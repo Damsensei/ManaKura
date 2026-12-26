@@ -20,7 +20,10 @@
 | Service worker | coquille seulement (`/`, `/assets/*`), jamais `/api/*` ; pas de réponse redirigée (login) mise en cache | ✅ |
 | Données hors ligne | IndexedDB nommée par compte ; purge (bases, file, caches, service worker, clé locale) à la déconnexion — test E2E | ✅ |
 | Dépendances | `pip-audit -r requirements.txt` le 2026-11-28 : aucune vulnérabilité connue | ✅ |
-| Connecteurs | désactivés par défaut sans configuration ; erreurs stockées tronquées (300 car.), sans secret | ✅ |
+| Connecteurs | désactivés par défaut sans configuration ; erreurs stockées tronquées (300 car.), sans secret ; pseudo MangaCollec retiré des messages d'erreur (`/user/[pseudo]`) | ✅ |
+| Secrets | table unique `runtime.SECRETS` : `/api/status` ne renvoie que « configuré / imposé par le déploiement », jamais la valeur ; saisie refusée si le déploiement impose la valeur ; tous retirés de la base téléchargée (`backup.SECRET_META`) — tests `test_settings_lot4` | ✅ (lot 4) |
+| Diagnostic (.zip) | liste blanche de champs ; texte libre expurgé (secrets connus, webhooks, jetons GitHub, paramètres d'URL `key`/`token`…, e-mails, pseudo, titres des séries, IP) ; erreurs de connecteurs réduites à un code ; aperçu identique au fichier | ✅ (lot 4) |
+| Ticket GitHub | jeton fine-grained limité au dépôt (Issues : écriture), envoyé seulement à `api.github.com` ; corps expurgé ; jamais renvoyé ni journalisé ; un ticket par rapport | ✅ (lot 4) |
 
 ## Limites connues
 - Les couvertures sont chargées par le navigateur depuis le CDN de la source (`img-src https:`) :

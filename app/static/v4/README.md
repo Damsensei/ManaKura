@@ -46,7 +46,6 @@ les modules par `import` relatif (revalidés à chaque chargement, `Cache-Contro
 | `#/decouverte/<anilist_id>` (`?q=`) | decouverte (fiche découverte en ligne) | `id` |
 | `#/magasin` (`?scan=1`, `?isbn=`) | magasin | |
 | `#/ajout` (`?q=`, `?creer=1` ouvre le formulaire de création) | ajout | |
-| `#/capture` (`?url=&title=&text=&isbn=&asin=&price=&currency=&shop=`, posés par `GET /capture`) | capture (confirmation d'un prix reçu du favori ou du partage mobile) | `query` |
 
 `params.query` contient la requête (`#/collection?q=lu:non` → `{ q: "lu:non" }`).
 Anciennes ancres redirigées (`router.LEGACY`) : `#collection`, `#lecture`, `#stats`, `#manquants`
@@ -200,11 +199,9 @@ avec portrait https ou initiales ; connecteur coupé → invitation à l'activer
 Tous ces appels partent **après** le premier affichage (squelettes) : la grille des tomes n'attend rien ; réponses mémorisées 60 s
 (`cached`) pour que l'en-tête et l'onglet Infos partagent la même requête.
 
-**Capture de prix** (`pages/capture.js` + `css/pages/capture.css`, besoin B4) : `#/capture` affiche les paramètres reçus
-**en texte seulement** (jamais en HTML), reconnaît le tome par ISBN (`store.byIsbn`), sinon sélecteur série → tome (ou
-« tome du catalogue » par ISBN), boutique, prix, neuf/occasion ; « Enregistrer le prix » → `POST /api/prices/capture`
-(422/404 affichés dans le formulaire) ; rien n'est écrit sans clic. `BookmarkletCard()` (favori « Envoyer à MangaTrack »,
-`GET /api/capture/bookmarklet`, lien à glisser + copie du code) est affiché dans Paramètres › Budget, prix et boutiques.
+**Capture de prix** : retirée (audit 2026-12, D2) ; `GET /capture` redirige vers l'accueil.
+
+**Paramètres** : `pages/parametres.js` (rubriques, `SECTIONS` + `HIDDEN` + `ALIASES`), `pages/parametres-aide.js` (Aide et diagnostic : rapports, ticket GitHub, diagnostic .zip, mises à jour, informations techniques), `pages/parametres-common.js` (briques communes).
 
 ## Collection = possession
 

@@ -29,8 +29,8 @@ succès, dernière erreur). API : `GET /api/connectors`, `PUT /api/connectors/{i
 Manga-Sanctuary (CGU : reproduction interdite), Bédéthèque, Manga-News : liens de **recherche**
 construits depuis le titre ou l'ISBN (`GET /api/series/{id}/external-links`), aucune page lue.
 Jikan (MyAnimeList non officiel) : **exclu** (contraire à la licence MAL).
-Capture de prix par le navigateur de l'utilisateur (favori, partage PWA) : pas un connecteur,
-aucune requête du serveur (voir `docs/utilisation.md`).
+La capture de prix par favori et partage PWA a été retirée (2026-12). Clé Google Books : saisissable
+dans Paramètres › Connecteurs et clés API (ou secret de déploiement, prioritaire).
 
 ## Garanties vérifiées par les tests
 - Installation neuve : tous inactifs ; démarrage, création manuelle, données, budget, plan,

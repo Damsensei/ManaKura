@@ -116,7 +116,7 @@ Les statistiques détaillées sont dans **Statistiques**.
   rouges = manquant, orange = à paraître), valeur, coût pour compléter.
 - **Prix unitaire** : remplace le prix moyen pour toute l'édition (utile pour les
   perfect editions, coffrets, imports). « Prix par défaut » annule la saisie et revient au prix
-éditeur officiel (BnF), sinon à une estimation (voir Paramètres › Budget, prix et boutiques).
+éditeur officiel (BnF), sinon à une estimation (voir Paramètres › Prix et boutiques).
 - **Mangas liés** (bas de la fiche) : séries des mêmes auteurs ou du même univers, avec
   « ✓ Dans la collection · N tomes » ou « Pas dans la collection ». Une série possédée
   ouvre sa fiche ; sinon, sa page MangaCollec.
@@ -249,24 +249,41 @@ d'une même série sont regroupés. Outils et liens se règlent dans Réglages �
 Écrire automatiquement chez eux demanderait leurs API privées et vos identifiants :
 la propagation reste donc assistée, en un clic par outil.
 
-## Application et mises à jour
+## Aide et diagnostic
 
-**Paramètres › Application et mises à jour** : version installée et vérification des nouvelles
-versions publiées sur GitHub (à activer ; une fois par jour au plus, ou « Vérifier maintenant »).
-Quand une version plus récente existe, un message s'affiche au démarrage avec un lien vers ses
-notes ; la mise à jour se fait ensuite sur le serveur ([installation](installation.md#mise-à-jour)).
-La même page explique l'installation sur téléphone et ce qui est en préparation pour le mobile.
+**Paramètres › Aide et diagnostic** regroupe ce qui sert quand quelque chose ne va pas
+(les anciennes adresses « Signaler un problème » et « Application et mises à jour » y mènent).
 
-## Signaler un problème
+- **Signaler un problème** : choisissez « Un problème » ou « Une idée », donnez un titre et une
+  description (les étapes et le résultat attendu sont facultatifs). « Joindre les informations
+  techniques » ajoute la version, l'appareil, la taille d'écran, la page et les dernières erreurs ;
+  « Voir les informations jointes » les montre avant l'enregistrement (jamais de mot de passe ni le
+  contenu de votre collection). Dans « Mes rapports » : **Créer le ticket** publie le rapport sur
+  GitHub en un clic si un jeton est enregistré (voir ci-dessous ; une seule fois par rapport, le
+  bouton devient « Ticket n° … ») ; sans jeton, **Ticket GitHub** ouvre un ticket prérempli (compte
+  GitHub nécessaire). Aussi : **Télécharger** (Markdown), **E-mail**, **Marquer traité**.
+- **Diagnostic technique** : **Télécharger le diagnostic (.zip)** produit un fichier à partager pour
+  analyser un problème : version, schéma, nombre de lignes par table, santé des connecteurs (code
+  d'erreur seulement), dernières tâches, navigateur et derniers messages de l'application. Aucune
+  donnée de collection, ni pseudo, ni e-mail, ni adresse IP, ni clé : le contenu est choisi champ par
+  champ et tout texte libre est expurgé. **Voir le contenu** affiche exactement ce que contient le
+  fichier.
+- **Mises à jour** : vérification des versions publiées sur GitHub (à activer ; une fois par jour au
+  plus, ou « Vérifier maintenant ») ; la mise à jour se fait sur le serveur
+  ([installation](installation.md#mise-à-jour)).
+- **Sur votre téléphone** : installation de l'application web ; lien vers le projet mobile.
+- **Informations techniques** (repliées) : système, inventaire des tables, journal des tâches.
 
-**Paramètres › Signaler un problème** : choisissez « Un problème » ou « Une idée », donnez un titre et
-une description (les étapes et le résultat attendu sont facultatifs). « Joindre les informations
-techniques » ajoute la version, l'appareil, la taille d'écran, la page et les dernières erreurs ;
-« Voir les informations jointes » les montre avant l'enregistrement (jamais de mot de passe ni le
-contenu de votre collection). Les rapports restent dans « Mes rapports » : **Télécharger** (fichier
-Markdown), **E-mail** (par le serveur si l'e-mail est configuré, sinon votre messagerie), **Ticket
-GitHub** (prérempli, compte GitHub nécessaire), **Marquer traité** une fois corrigé. « Tout
-télécharger » regroupe tous les rapports dans un seul fichier.
+### Clés API
+
+**Paramètres › Connecteurs et clés API › Clés API** : la clé Google Books (facultative, quota propre)
+et le jeton GitHub (facultatif, pour « Créer le ticket ») se saisissent ici. Une clé n'est jamais
+réaffichée (seulement « Configurée »), jamais incluse dans les exports, la base téléchargée ou le
+diagnostic. Une clé fournie par le déploiement (fichier secret ou variable d'environnement) est
+marquée « Défini par le déploiement » et ne se modifie pas ici. Jeton GitHub : créer un jeton
+« fine-grained » limité au dépôt MangaTrack, avec la seule permission **Issues : lecture et
+écriture**. Chaque connecteur a aussi un volet **Détails** (conditions d'utilisation, dernier
+succès, dernière erreur).
 
 ## Mode magasin
 
@@ -322,7 +339,7 @@ Détails, constats par site et limites : [sources-et-limites](sources-et-limites
 
 Quand vous lancez un relevé ou un aperçu, MangaTrack se présente aux boutiques avec **votre navigateur**
 (son identité et sa langue, jamais vos cookies). Un site qui refuse quand même reste un lien : ouvrez-le,
-puis utilisez le favori ci-dessous.
+puis, si besoin, saisissez le prix de l'édition sur la fiche série (Prix unitaire).
 
 ### Prix par défaut : tarif éditeur par catégorie (BnF)
 
@@ -332,8 +349,8 @@ Ce prix n'est pas cherché tome par tome : chaque tome est rangé dans une caté
 grand format, collector…) et par éditeur, et MangaTrack lit **une seule fois** le prix de trois tomes
 récents de chaque catégorie. Le tarif obtenu (par exemple « Manga poche · Kana : 7,10 € ») sert à tous
 les tomes et séries de la catégorie. C'est une source de base, automatique : une nouvelle catégorie
-(nouvel éditeur, nouveau format) est relevée au passage quotidien suivant. Paramètres › Budget, prix
-et boutiques › **Tarif éditeur par catégorie (BnF)** affiche les tarifs. Ce relevé ne fait pas partie
+(nouvel éditeur, nouveau format) est relevée au passage quotidien suivant. Le tarif retenu apparaît
+dans le détail du prix de chaque tome (source « éditeur »). Ce relevé ne fait pas partie
 du relevé des prix en boutique que vous lancez (bouton « Relever les prix ») : il n'y a rien à déclencher.
 
 **Un seul prix par tome**, le même partout (valeur de la collection, statistiques, en-tête de la
@@ -343,37 +360,9 @@ tarif BnF de sa catégorie ; en dernier recours un **barème fixe** par catégor
 modifiable — 7,50 € pour un manga poche). Seul le coefficient d'occasion se règle encore. Les
 exemplaires en double possédés comptent chacun dans la valeur.
 
-### Envoyer un prix depuis la page d'une boutique (favori « Envoyer à MangaTrack »)
-
-Amazon, FNAC, Cultura, Vinted et Leboncoin refusent les programmes : MangaTrack ne lit donc pas
-leurs pages. À la place, **c'est vous** qui consultez la page produit dans votre navigateur, et
-un favori transmet à MangaTrack ce que la page affiche déjà.
-
-1. Récupérer le code du favori : `GET /api/capture/bookmarklet` (connecté) renvoie `bookmarklet`,
-   une adresse `javascript:…` propre à votre installation (elle contient l'adresse de MangaTrack).
-2. Créer un favori (clic droit sur la barre de favoris → Ajouter une page), nom « Envoyer à
-   MangaTrack », adresse = ce code (un lien à glisser dans la barre sera proposé dans Réglages
-   quand l'écran sera livré).
-3. Sur la page d'un manga chez une boutique configurée, cliquer le favori : il lit les données
-   produit publiques de la page (JSON-LD `Product`/`Offer` : prix, devise, `gtin13`/`isbn` ;
-   à défaut les balises `product:price:amount` / `og:title`), puis **ouvre** MangaTrack
-   (`/capture?url=…&price=…&isbn=…`) dans un nouvel onglet.
-4. MangaTrack affiche le tome reconnu (par ISBN, sinon à choisir), la boutique et le prix :
-   **rien n'est enregistré tant que vous n'avez pas confirmé**.
-
-Pourquoi ce n'est pas du scraping : aucune requête n'est faite par le serveur MangaTrack vers la
-boutique, aucun robot, aucun en-tête déguisé ; le favori ne fait aucun appel réseau (`fetch`), il
-ouvre seulement une page. C'est l'équivalent d'une saisie manuelle pré-remplie. Le prix est
-accepté seulement pour une boutique configurée (domaine de la page), en https, entre 0 et 1 000 €.
-
-Limites : certaines pages n'ont pas de JSON-LD (prix à saisir) ; Safari peut bloquer un favori
-`javascript:` sur les sites à politique de sécurité stricte (non vérifié) ; Firefox et Chrome
-l'acceptent.
-
-**Sur mobile** (PWA installée, Android/Chrome) : depuis la page produit, **Partager → MangaTrack**.
-Le partage transmet l'adresse et le titre (pas le prix) : MangaTrack reconnaît l'ISBN ou l'ASIN
-Amazon dans l'adresse, vous saisissez le prix puis confirmez. iOS et Firefox ne proposent pas
-encore cette cible de partage.
+Le favori « Envoyer à MangaTrack » et le partage depuis le téléphone ont été retirés (décembre
+2026) : peu utilisés, ils doublaient la saisie du prix de l'édition. Un ancien favori ramène à
+l'accueil sans rien enregistrer ; les prix déjà envoyés restent en base et comptent toujours.
 
 ## Budget (et liste d'achats)
 

@@ -234,20 +234,19 @@ class PrixBrowserTests(unittest.TestCase):
         self.finish(external, errors)
 
     # ------------------------------------------------------------------ paramètres (API réelle)
-    def test_settings_reference_and_search_url(self):
+    def test_settings_prices_and_search_url(self):
         context, page, external, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         api = context.request
         try:
             page.goto("/#/parametres/prix")
-            card = page.locator("[data-testid=bareme]")
-            card.locator("li").first.wait_for()
-            # Barème fixe, en lecture seule : aucune saisie, valeurs et date du serveur.
-            self.assertEqual(card.locator("input").count(), 0)
-            reference = api.get("/api/valuation").json()
-            self.assertEqual(reference["reference_date"], "2026-11-29")
-            self.assertIn(f"{reference['reference']['poche']:.2f}".replace(".", ","), card.inner_text())
-            self.assertEqual(page.locator("[data-testid=bnf-known]").count(), 1)
+            page.get_by_role("button", name="Enregistrer les boutiques").wait_for()
+            # Audit 2026-12 (D5) : tarif BnF et barème ne sont plus affichés ici (sources automatiques,
+            # visibles sur chaque tome) ; le barème reste servi par l'API, fixe et daté.
+            self.assertEqual(page.locator("[data-testid=bareme], [data-testid=bnf-known]").count(), 0)
+            self.assertEqual(api.get("/api/valuation").json()["reference_date"], "2026-11-29")
+            # Budget : un seul endroit (Achats › Budget), lien depuis Prix et boutiques.
+            self.assertEqual(page.locator('.settings-content a[href="#/achats/budget"]').count(), 1)
             # Recherche directe : vider celle de Vinted la coupe (pas de retour à la valeur par défaut).
             page.get_by_role("button", name="Modifier Vinted").click()
             dialog = page.locator("dialog[open]")
@@ -303,7 +302,7 @@ class PrixBrowserTests(unittest.TestCase):
                         self.assert_clean_view(page, f"budget-{tag}")
                         page.screenshot(path=str(SHOTS / f"budget-{tag}.png"), full_page=True)
                         page.goto("/#/parametres/prix")
-                        page.locator("[data-testid=bareme] li").first.wait_for()
+                        page.get_by_role("button", name="Enregistrer les boutiques").wait_for()
                         self.assert_clean_view(page, f"parametres-{tag}")
                         page.screenshot(path=str(SHOTS / f"parametres-{tag}.png"), full_page=True)
                     finally:

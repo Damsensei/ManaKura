@@ -51,7 +51,7 @@ dossier avec `DATA_DIR`.
 | `todos` | liste d'envies / achats : `a_acheter` → `commande` \| `precommande` (`ordered_at`, `expected_at`, `shipping`, `order_ref`, `condition`) → `achete` (`received_at`, `purchased_at` = date de débit) ; annulation (retour `a_acheter`) ; `refund` + `refunded_at` ; `target_price` ; `gift` |
 | `local_box_possessions` | possession locale d'un coffret + `paid_price`, `purchase_date`, `shop` (v6, prix payé ≠ prix public `boxes.price`) |
 | `budgets` | annuel, exceptionnel (libellé `AAAA-MM…`), mensuel par série ; le budget mensuel global est le réglage `monthly_budget` (+ `budget_strict`, `budget_carry_over`) |
-| `prices`, `price_history`, `edition_prices`, `shop_cache` | relevés de prix, prix manuels (`prices` : aussi les relevés de `app/pricing.py`, statuts `ok`/`introuvable`/`refuse`/`erreur` ; `source` (v12) = `releve` (relevé automatique de l'application), `capture` (prix envoyé par le navigateur de l'utilisateur puis confirmé, `POST /api/prices/capture`), NULL = relevé antérieur à la v12 ; écrire `prices` avec la liste de colonnes explicite ; `shop_cache` : clés `magasin:<url>` du mode magasin) |
+| `prices`, `price_history`, `edition_prices`, `shop_cache` | relevés de prix, prix manuels (`prices` : aussi les relevés de `app/pricing.py`, statuts `ok`/`introuvable`/`refuse`/`erreur` ; `source` (v12) = `releve` (relevé automatique de l'application), `capture` (prix envoyé par l'ancien favori « Envoyer à MangaTrack », retiré en 2026-12 : lignes conservées et toujours prises en compte), NULL = relevé antérieur à la v12 ; écrire `prices` avec la liste de colonnes explicite ; `shop_cache` : clés `magasin:<url>` du mode magasin) |
 | `book_info` (v10) | fiche Google Books par ISBN (cache 30 j) : `status`, `price` + `currency` (EUR seulement retenu), `payload` (titre, éditeur, date, résumé court) |
 
 Règles (app/ledger.py, app/purchases.py) :
@@ -99,6 +99,7 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 11 | `series_personal.wish` (envies, défaut 0) ; `series.demographic` (démographie saisie d'une série locale ; NULL = détection). Ajouts de colonnes seulement, aucune donnée modifiée |
 | 12 | `prices.source` (provenance du relevé, NULL pour l'existant). Reprise du journal temporaire `meta.price_captures` (captures enregistrées avant la v12) : les relevés encore identiques (tome, boutique, état, prix, date) passent en `capture`, puis la clé est supprimée. Aucun prix modifié |
 | 13 | `source_decisions` (arbitrage des écarts entre MangaTrack et les sources). Création de table seulement |
+| 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : une version antérieure les ignore, ou sauvegarde `pre-migration-v15-*.db` |
 | 9 | `ledger.booked_on` renseigné pour les lignes sans date (prix saisi sans date d'achat : compté dans Stats mais dans aucun mois du Budget) : date d'achat de la source, sinon sa date de saisie, sinon création de la ligne, sinon jour de la reprise. Seule la date change (mêmes lignes, mêmes montants) |
 
 Procédure : sauvegarde `pre-migration-vN-*.db` dans `BACKUP_DIR` (volume `/backups`, hors du volume
@@ -138,11 +139,17 @@ nocturne vers `BACKUP_DIR` reste intégrale (reprise après sinistre).
 
 ## v14 — rapports de bug et idées
 
-`bug_reports(id INTEGER PK AUTOINCREMENT, kind bug|idee, title, description, steps, expected, context JSON|NULL, status ouvert|traite, created_at, updated_at)`.
-Rédigés dans Paramètres › Signaler un problème (app/reports.py) ; table incluse dans la sauvegarde personnelle (`backup.PERSONAL_TABLES`).
+`bug_reports(id INTEGER PK AUTOINCREMENT, kind bug|idee, title, description, steps, expected, context JSON|NULL, status ouvert|traite, created_at, updated_at, issue_url TEXT|NULL, issue_number INTEGER|NULL)` (`issue_*` : v16).
+Rédigés dans Paramètres › Aide et diagnostic (app/reports.py) ; table incluse dans la sauvegarde personnelle (`backup.PERSONAL_TABLES`).
 
 ## v15 — prix éditeur officiels
 
 `official_prices(isbn TEXT PK, source DEFAULT 'bnf', status ok|introuvable|refuse|erreur, price REAL|NULL, currency, title, url, fetched_at)`.
 Prix BnF des tomes témoins (app/bnf.py, 3 par catégorie de prix × éditeur) : lus une seule fois (trouvé ou absent : définitif), une erreur est retentée après un jour et ne remplace jamais un prix trouvé. Le tarif d'une catégorie (médiane des témoins) est calculé à la lecture (`catalog.bnf_tariffs`), sans table dédiée.
 Donnée publique, recalculable : non incluse dans la sauvegarde personnelle.
+
+## v16 — ticket GitHub d'un rapport
+
+`bug_reports.issue_url`, `bug_reports.issue_number` : renseignés par `POST /api/reports/{id}/github`
+(app/reports.py). Colonnes facultatives, aucune donnée modifiée ; migration idempotente
+(`tests/test_settings_lot4.py`, inventaire identique avant/après).

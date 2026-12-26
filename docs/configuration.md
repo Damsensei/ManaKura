@@ -40,11 +40,17 @@ présent **prime** sur l'assistant et les Réglages.
 | `session_secret` | clé HMAC des cookies de session |
 | `discord_webhook` | URL du webhook Discord (sinon celle saisie dans l'application) |
 | `google_books_api_key` | clé facultative de l'API Google Books (résumé et prix catalogue) ; sans clé, le quota anonyme peut être épuisé (429). Monté par `compose.yml` (`GOOGLE_BOOKS_API_KEY_FILE`) ; une clé fournie active le connecteur `googlebooks` |
+| `github_token` | jeton GitHub « fine-grained » (dépôt MangaTrack, permission Issues : écriture) pour créer directement les tickets depuis Aide et diagnostic ; variable `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE`. Facultatif : il peut aussi être saisi dans l'interface |
 | `smtp_password` | mot de passe SMTP |
 
 Propriétaire UID `10001` (utilisateur du conteneur), mode `600`. Chaque `*_FILE` a un
 équivalent en variable directe (`DISCORD_WEBHOOK_URL`, `SMTP_PASSWORD`…) pour un usage
 hors Docker ; le fichier est prioritaire.
+
+Webhook Discord, clé Google Books et jeton GitHub peuvent aussi être saisis dans l'interface
+(Paramètres › Notifications, Paramètres › Connecteurs et clés API) : gardés dans la base, jamais
+réaffichés. Une valeur fournie par le déploiement prime et verrouille la saisie. Liste unique des
+secrets : `app/runtime.py` (`SECRETS`) ; tous sont retirés de la base téléchargée.
 
 ## Réglages dans l'interface
 

@@ -2,6 +2,26 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Paramètres réorganisés** (audit 2026-12, lot 4) : 8 rubriques — Collection et données · Prix et
+  boutiques · Connecteurs et clés API · Notifications · Apparence · Compte · **Aide et diagnostic** ·
+  Avancé. « Signaler un problème », « Application et mises à jour », Système et Journal passent dans
+  Aide et diagnostic (anciennes adresses redirigées) ; le détail des connecteurs (conditions, santé)
+  est replié sous chaque connecteur. Retirés car en double : la carte budget (réglable dans
+  Achats › Budget, lien conservé), le bouton d'envoi du classeur dans Notifications (reste dans
+  Exporter), les cartes « Tarif éditeur BnF » et « Barème » (sources automatiques, visibles sur le
+  prix de chaque tome).
+- **Clés API dans l'interface** : clé Google Books et jeton GitHub se saisissent dans Connecteurs et
+  clés API (jamais réaffichés ; une valeur du déploiement prime). Table unique des secrets
+  (`app/runtime.py`) utilisée par le statut, la saisie et les copies de la base.
+- **Ticket GitHub direct** : « Créer le ticket » publie un rapport sur GitHub avec le jeton enregistré
+  (texte expurgé, un ticket par rapport). Migration **v16** : `bug_reports.issue_url`, `issue_number`.
+- **Diagnostic technique (.zip)** à télécharger (aperçu identique) : version, schéma, nombre de
+  lignes, santé des connecteurs, tâches, navigateur, derniers messages — sans donnée de collection,
+  pseudo, e-mail, IP ni clé. Le pseudo MangaCollec n'apparaît plus dans les erreurs de synchronisation.
+- **Favori « Envoyer à MangaTrack » et partage depuis le téléphone retirés** : `GET /capture` ramène à
+  l'accueil ; `POST /api/prices/capture` et `GET /api/capture/bookmarklet` supprimés. Les prix déjà
+  capturés restent en base et comptent toujours.
+
 - **Un seul prix par tome** (audit 2026-12, lot 3) : catalogue, valeur estimée, statistiques, plan
   d'achat, envies et exports utilisent la même cascade (`Catalog.price_info`) : relevé boutique le plus
   récent → prix saisi pour l'édition → Google Books → tarif BnF de la catégorie → barème fixe par
