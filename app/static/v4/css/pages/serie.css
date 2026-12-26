@@ -118,21 +118,11 @@
 .serie-desc-toggle:hover, .link-btn:hover { text-decoration: underline; }
 .serie-desc-src { margin: 0; }
 
-/* ---- où l'acheter : pastilles monogrammes (aucune image de marque) */
+/* ---- où l'acheter ; .shop-mono : monogramme local d'un site (aucune image de marque) */
 .serie-buy { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .serie-buy-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); }
 .serie-buy-title { margin: 0; font-size: var(--fs-m); }
-.shop-strip { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-1); min-width: 0; scrollbar-width: thin; }
-.shop-strip > .ref-skel { width: 100%; max-width: 24rem; }
-@media (min-width: 768px) { .shop-strip { flex-wrap: wrap; overflow-x: visible; } }
-.shop-pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-1); border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface); color: var(--text); text-decoration: none; }
-.shop-pill:hover { background: var(--surface-2); border-color: var(--border-strong); }
-.shop-pill > .ico { color: var(--muted); }
 .shop-mono { flex: 0 0 auto; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s); background: var(--surface-3); color: var(--text); font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: .02em; }
-.shop-pill[data-condition="occasion"] .shop-mono { background: transparent; border: 1px dashed var(--border-strong); }
-.shop-pill-text { display: flex; flex-direction: column; line-height: 1.2; }
-.shop-pill-name { font-size: var(--fs-s); font-weight: var(--fw-semi); }
-.shop-pill-meta { color: var(--muted); font-size: var(--fs-xs); }
 
 /* ---- onglet Infos : concordance MangaCollec, autres sites */
 .serie-sources { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); }

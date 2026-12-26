@@ -192,7 +192,7 @@ ou fichier brut (`request(…/cover, {method:"POST", body: fichier})`, 413/415 t
 (`ReferenceHead` : note de référence `GET /api/series/{id}/reference` avec crédit « Données : MangaUpdates » et lien,
 jamais mêlée à la note personnelle ; statut VO ; badge démographie corrigeable `PUT /api/catalog/series/{id}
 {field:"demographic"}` par menu), `Description` (synopsis de la fiche, replié à 4 lignes), `WhereToBuy` (« Où l'acheter » :
-`GET /api/volumes/{id}/shops`, `buy_url` sinon recherche ISBN, monogrammes CSS locaux, aucune image de marque ; tome visé
+`best` de `GET /api/volumes/{id}/prices`, neuf et occasion « à partir de », « Comparer les prix » pour toutes les boutiques ; tome visé
 = premier manquant, sinon à paraître, sinon dernier), `ConcordanceBadge` / `Concordance` (`GET /api/series/{id}/concordance` :
 « Identique à MangaCollec » ou tableau des écarts ici / MangaCollec), `OtherSites` (`GET /api/series/{id}/external-links`,
 Manga-Sanctuary « lien seulement »). `pages/serie-casting.js` — `Casting` (auteurs locaux, équipe et personnages AniList

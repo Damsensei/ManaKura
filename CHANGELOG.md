@@ -6,7 +6,7 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
-- **Prix simplifiés** : la fiche d'un tome montre seulement la boutique la moins chère, en neuf et en occasion. La
+- **Prix simplifiés** : la fiche d'un tome et le bloc « Où l'acheter » d'une série montrent seulement la boutique la moins chère, en neuf et en occasion. La
   comparaison complète s'ouvre au moment d'acheter, depuis Ma liste, Envies ou la fiche.
 - **Alerte occasion** (remplace « Prix cible ») : un seuil par tome à acheter ou par série en envie. Seule l'occasion
   alerte ; les seuils déjà saisis sont gardés.

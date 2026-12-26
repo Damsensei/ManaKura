@@ -7,6 +7,7 @@ Lancement : E2E=1 python -m unittest tests.e2e.test_v4_fiche -v
 Captures : tests/e2e/screenshots/apres/fiche/.
 """
 import base64
+import re
 import unittest
 
 from tests.e2e import test_e2e as base
@@ -59,6 +60,12 @@ class FicheBrowserTests(unittest.TestCase):
     @staticmethod
     def simulate(page, reference=REF, concordance=SAME, casting=None, anilist=False):
         page.route("**/api/series/*/reference*", lambda r: r.fulfill(json={"series_id": "x", **reference}))
+        def prices(route):
+            data = route.fetch().json()
+            offer = {"offers": 3, "checked_at": "2026-12-26T10:00:00+01:00", "url": "https://s.example/p"}
+            data["best"] = {"neuf": {**offer, "price": 7.2, "shop": "fnac", "name": "FNAC"}, "occasion": {**offer, "price": 2.5, "shop": "vinted", "name": "Vinted"}}
+            route.fulfill(json=data)
+        page.route("**/api/volumes/*/prices", prices)
         page.route("**/api/series/*/concordance", lambda r: r.fulfill(json={"series_id": "x", **concordance}))
         if casting:
             page.route("**/api/series/*/casting*", lambda r: r.fulfill(json={"series_id": "x", **casting}))
@@ -100,11 +107,17 @@ class FicheBrowserTests(unittest.TestCase):
                         page.get_by_text("VO : En cours").wait_for()
                         page.locator(".demo-badge").wait_for()
                         page.locator(".concord-slot").get_by_text("Identique à MangaCollec").wait_for()
-                        pills = page.locator(".serie-buy .shop-pill")
-                        pills.first.wait_for()
-                        hrefs = pills.evaluate_all("els => els.map(e => e.getAttribute('href'))")
-                        self.assertTrue(hrefs and all(h.startswith("https://") for h in hrefs), hrefs)
-                        self.assertEqual(page.locator(".serie-buy img").count(), 0, "logos = monogrammes locaux")
+                        # « Où l'acheter » : prix les plus bas seulement ; les boutiques sont dans la comparaison.
+                        buy = page.locator(".serie-buy")
+                        self.assertIn("FNAC", buy.locator(".best-price[data-condition=neuf]").inner_text())
+                        self.assertIn("à partir de", buy.locator(".best-price[data-condition=occasion]").inner_text())
+                        self.assertEqual(buy.locator("a").count(), 2)
+                        buy.screenshot(path=str(SHOTS / f"acheter-{width}-{scheme}.png"))
+                        buy.get_by_role("button", name="Comparer les prix").click()
+                        compare = page.get_by_role("dialog", name=re.compile("Comparer les prix"))
+                        compare.locator(".value-shop[data-shop=bdfugue]").wait_for()
+                        page.keyboard.press("Escape")
+                        compare.wait_for(state="detached")
                         tabs = page.get_by_role("navigation", name="Rubriques de la série")
                         for name in ("Tomes", "Casting", "Univers", "Infos"):
                             tabs.get_by_role("link", name=name).wait_for()

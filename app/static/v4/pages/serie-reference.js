@@ -1,16 +1,17 @@
 /* Fiche série façon BetaSeries (besoins D2, D3, D6, D7, C3) : note de référence, statut VO,
-   démographie corrigeable, description dépliable, « Où l'acheter » (pastilles locales par boutique),
+   démographie corrigeable, description dépliable, « Où l'acheter » (prix les plus bas, comparaison à la demande),
    « Sur d'autres sites » et concordance MangaCollec.
    Contrats : GET /api/series/{id}/reference (note MangaUpdates, repli AniList ; crédit affiché, jamais
    mélangée à la note personnelle), GET /api/series/{id}/concordance, GET /api/series/{id}/external-links,
-   GET /api/volumes/{id}/shops (liens construits depuis l'ISBN : buy_url, sinon url),
+   GET /api/volumes/{id}/prices (`best`, prix-tome.js),
    PUT /api/catalog/series/{id} {field:"demographic", value} (value "" = retour à la détection).
    Tout est chargé après le premier affichage (squelettes), aucun appel ne bloque la grille des tomes. */
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Menu, Skeleton, Tag, guard, h, icon } from "../core/ui.js";
-import { eur, isHttps, num, plural } from "../core/format.js";
+import { Button, Menu, Skeleton, Tag, guard, h, icon } from "../core/ui.js";
+import { isHttps, num, plural } from "../core/format.js";
+import { BestPrices, compareDialog } from "./prix-tome.js";
 
 const enc = encodeURIComponent;
 
@@ -137,29 +138,19 @@ export function buyTarget(series) {
     || states[states.length - 1] || [null])[0];
 }
 
-/** « Où l'acheter » : pastilles vers les boutiques configurées pour un tome (lien produit sinon recherche ISBN). */
+/** « Où l'acheter » : prix les plus bas du tome visé, en neuf et en occasion ; toutes les boutiques sont dans la comparaison. */
 export function WhereToBuy(volume, { title = "Où l'acheter" } = {}) {
   if (!volume) return null;
-  const list = h("div", { class: "shop-strip", "aria-live": "polite" }, h("span", { class: "skeleton skeleton--line ref-skel", "aria-hidden": "true" }));
+  const body = h("div", { "aria-live": "polite" }, h("span", { class: "skeleton skeleton--line ref-skel", "aria-hidden": "true" }));
+  const load = () => get(`/api/volumes/${enc(volume.id)}/prices`, { noQueue: true })
+    .then((data) => { if (box.isConnected) body.replaceChildren(BestPrices(data.best, { empty: "Aucun prix relevé pour l'instant : « Comparer les prix » interroge les boutiques." })); })
+    .catch(() => { if (box.isConnected) body.replaceChildren(h("p", { class: "muted small", text: "Prix indisponibles (hors ligne ?)." })); });
   const box = h("section", { class: "serie-buy", "aria-label": title },
     h("div", { class: "serie-buy-head" }, h("h2", { class: "serie-buy-title", text: title }),
       h("span", { class: "muted xs", text: `Tome ${volume.number}${volume.isbn ? ` · ISBN ${volume.isbn}` : ""}` })),
-    list);
-  later(() => cached(`/api/volumes/${enc(volume.id)}/shops`).then((info) => {
-    if (!box.isConnected) return;
-    const prices = new Map((info.prices || []).filter((p) => p.status === "ok" && p.price).map((p) => [p.shop, p.price]));
-    const links = (info.links || []).filter((l) => l.id !== "mangacollec" && isHttps(l.buy_url || l.url) && !/google\.[a-z.]+\/search/.test(l.url || ""));
-    if (!links.length) {
-      list.replaceChildren(h("p", { class: "muted small" }, "Aucune boutique configurée : ", h("a", { href: href("/parametres", "prix"), text: "Paramètres › Prix et boutiques" }), "."));
-      return;
-    }
-    list.replaceChildren(...links.map((l) => h("a", { class: "shop-pill", href: l.buy_url || l.url, target: "_blank", rel: "noopener noreferrer",
-      title: l.buy_url ? `Fiche produit chez ${l.name}` : `Rechercher l'ISBN chez ${l.name}`, dataset: { shop: l.id, condition: l.condition || "neuf" } },
-    shopMonogram(l.name),
-    h("span", { class: "shop-pill-text" }, h("span", { class: "shop-pill-name", text: l.name }),
-      h("small", { class: "shop-pill-meta", text: [l.condition === "occasion" ? "occasion" : "neuf", prices.has(l.id) ? eur(prices.get(l.id)) : null, l.buy_url ? null : "recherche"].filter(Boolean).join(" · ") })),
-    icon("external", "ico-s"))));
-  }).catch(() => { if (box.isConnected) list.replaceChildren(h("p", { class: "muted small", text: "Liens des boutiques indisponibles (hors ligne ?)." })); }));
+    body,
+    h("div", {}, Button({ label: "Comparer les prix", icon: "euro", size: "small", onClick: () => compareDialog(volume).closed.then(() => { if (box.isConnected) load(); }) })));
+  later(load);
   return box;
 }
 
