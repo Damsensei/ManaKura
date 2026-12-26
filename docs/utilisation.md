@@ -7,11 +7,21 @@ gauche sur tablette ; les rubriques d'une page sont des onglets en haut de la pa
 
 **Ordinateur** (grand écran et souris) : barre latérale complète. Chaque groupe (Collection, Achats,
 Statistiques, Paramètres) se déplie sur ses sous-écrans ; Mode magasin et Écarts entre sources
-(avec le nombre d'écarts à arbitrer) sont en bas. Le contenu occupe toute la largeur de l'écran.
+(avec le nombre d'écarts à arbitrer) sont en bas. « Écarts entre sources » n'apparaît que si un site
+synchronisé (MangaCollec) est actif. Le contenu occupe toute la largeur de l'écran.
+
+Sur téléphone et tablette, le nombre d'écarts à arbitrer s'affiche en pastille sur la roue des
+Paramètres, et « Écarts entre sources » s'ajoute en tête de la liste des Paramètres.
+
+**Achats** compte cinq onglets : Ma liste · Envies · Budget · Plan d'achat · Calendrier. Les séries
+suivies sans tome possédé sont dans **Envies**, filtre « Séries suivies » (l'ancien onglet « Suivies »
+y mène) : « Ajouter à mes achats » et « J'en possède » y sont proposés.
 
 Dans une fiche série (tablette et ordinateur), cliquer un tome affiche son **détail juste sous la
 grille** de son édition ; cliquer un autre tome change le détail, « ✕ » le ferme. Sur téléphone, le
-détail s'ouvre dans un volet qui monte du bas.
+détail s'ouvre dans un volet qui monte du bas. Le détail regroupe en un seul bloc **« Prix et où
+l'acheter »** : la valeur retenue, une ligne par boutique (prix relevé s'il existe, sinon lien),
+Google Books, le barème et « Comparer les prix en boutique ».
 
 En haut : recherche globale (raccourci `/`) et Paramètres ⚙. Le bouton ＋ ajoute une série, scanne
 un tome ou importe un fichier. Sur téléphone, « Sur l'écran d'accueil » (iPhone) ou « Installer
@@ -310,8 +320,9 @@ série » ou « Comparer les prix ». Idéal en boutique ou en convention pour �
 
 ## Liste cadeaux
 
-Budget → **🎁 Liste cadeaux à partager** → « Créer » : une page en lecture seule, sans
-connexion, à envoyer à la famille (« Partager » utilise le partage du téléphone). Elle
+Achats › Ma liste → **Liste cadeaux** (ou Paramètres › Collection et données › Partager : même
+bloc) → « Créer la liste cadeaux » : une page en lecture seule, sans connexion, à envoyer à la
+famille (titre modifiable, « Aperçu », « Partager » utilise le partage du téléphone). Elle
 contient les éléments « À acheter » cochés 🎁 dans la liste d'achats, avec couverture,
 prix indicatif, ISBN et liens boutiques. « Nouvelle adresse » révoque l'ancienne.
 

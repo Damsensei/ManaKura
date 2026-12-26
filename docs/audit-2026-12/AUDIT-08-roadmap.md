@@ -76,3 +76,11 @@ Aucun P0 n'a été trouvé.
 
 ## Lot 9 — Petites évolutions (P3/P4)
 - B2 alerte prix cible (après lot 8), B3 mode inventaire, B4 Annuler, B6 rééditions, B7 jeton d'API personnel ; option Statistiques à 6 sections (décision D6).
+
+## Lot 10 — Plan d'acquisition (demande utilisateur du 26/12/2026, **après la fin des lots 0 à 9**)
+- **Fusionner Plan d'achat et Calendrier** en un seul plan d'acquisition :
+  - les **nouvelles parutions** (sorties à venir des séries suivies) alimentent le **plan futur** (mois par mois, face au budget) ;
+  - en dehors des sorties, le plan **propose des acquisitions** : tomes parus que je n'ai pas (manquants des séries suivies).
+  - le plan intègre aussi les **séries suivies** sans tome possédé (aujourd'hui Envies › Séries suivies) : un seul endroit pour « quoi acheter ». **Objectif : simplifier l'application** pour les utilisateurs.
+- **Option « Découverte »** : un plan d'acquisition construit à partir de ce que d'autres lecteurs ont aimé (recommandations AniList déjà utilisées par Collection › Idées et Découverte).
+- À cadrer avant réalisation : écran unique (onglets Achats 5 → 4), sort de l'abonnement agenda (.ics) et des précommandes, réutilisation de `/api/plan` et des prévisions du budget.

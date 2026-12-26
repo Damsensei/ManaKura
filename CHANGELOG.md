@@ -2,6 +2,19 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Navigation simplifiée** (audit 2026-12, lot 5) :
+  - Achats passe de 6 à 5 onglets : « Séries suivies » devient un filtre d'**Envies** (« Tout · Séries
+    suivies · Tomes », avec « J'en possède ») ; `#/achats/suivies` y redirige.
+  - « Écarts entre sources » n'apparaît que si un site synchronisé est actif ; sur téléphone, pastille
+    sur la roue des Paramètres et entrée en tête de leur liste.
+  - Stats › Finances : la carte « Budget du mois (hors filtres) » devient une tuile qui mène à
+    Achats › Budget.
+  - Détail d'un tome : un seul bloc **« Prix et où l'acheter »** (au lieu de « Prix et valeur » et du
+    volet « Où l'acheter », qui listaient les mêmes boutiques) ; la ligne « Prix neuf » en double est
+    retirée.
+  - Liste cadeaux et abonnement agenda : un seul composant, identique dans Achats et dans Paramètres
+    (renommer, aperçu et « S'abonner » disponibles partout).
+
 - **Paramètres réorganisés** (audit 2026-12, lot 4) : 8 rubriques — Collection et données · Prix et
   boutiques · Connecteurs et clés API · Notifications · Apparence · Compte · **Aide et diagnostic** ·
   Avancé. « Signaler un problème », « Application et mises à jour », Système et Journal passent dans

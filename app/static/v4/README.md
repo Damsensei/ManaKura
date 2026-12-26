@@ -210,3 +210,5 @@ un tome possédé (`series.owned > 0`). Une série suivie sans tome possédé vi
 (`pages/achats-suivies.js`) ; la recherche globale la range dans « Suivies ou connues, non possédées ».
 Actions explicites sur une série non possédée : `pages/serie-actions.js` (`followKnown`, `purchaseDialog`,
 `ownedDialog`, `onlineDialog`, `activeConnectors`). Descriptif de série : `pages/serie-infos.js`.
+
+**Partage** (`pages/partage.js`) : `GiftShare({count})` et `CalendarShare()` — composants uniques de la liste cadeaux et de l'abonnement agenda, utilisés par Achats (Ma liste, Calendrier) et Paramètres › Collection et données.

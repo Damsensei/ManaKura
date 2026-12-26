@@ -107,7 +107,7 @@ class EnviesBrowserTests(unittest.TestCase):
             sid = made["series_id"]
             page.goto(f"/#/serie/{sid}/tome/{vid}")
             page.reload()
-            panel = page.locator(".sheet .tome-panel")
+            panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             panel.get_by_role("button", name="Changer la couverture").click()
             pane = panel.locator("[data-pane=couverture]")
             # Adresse https (l'image externe est bloquée par le test : seul l'enregistrement compte).
@@ -144,7 +144,7 @@ class EnviesBrowserTests(unittest.TestCase):
             page.screenshot(path=str(SHOTS / "couverture-grille-390.png"), full_page=True)
             # Retirer : retour à la couverture de la source (tome local : aucune).
             page.goto(f"/#/serie/{sid}/tome/{vid}")
-            panel = page.locator(".sheet .tome-panel")
+            panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             panel.get_by_role("button", name="Changer la couverture").click()
             panel.get_by_role("button", name="Retirer la couverture choisie").click()
             page.get_by_text("Couverture retirée.").wait_for()

@@ -14,7 +14,7 @@
 import * as store from "../core/store.js";
 import { get, request, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Check, Cover, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, textarea, toast, volumeLabel } from "../core/ui.js";
+import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, textarea, toast, volumeLabel } from "../core/ui.js";
 import { date, dateTime, eur, ranges } from "../core/format.js";
 import { PriceCompare, isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
 import { ExternalLink, StatusTag, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
@@ -203,10 +203,11 @@ function PriceValue(v) {
       attrs: { disabled: !(on.shops || on.googlebooks), title: on.shops || on.googlebooks ? null : "Connecteurs « Boutiques » et « Google Books » désactivés" },
       onClick: (event) => guard(event.currentTarget, () => load(true), { success: "Prix relevés." }) });
     // Une ligne par boutique configurée ; le relevé (neuf) s'y rattache par identifiant.
-    const rows = new Map((data.shops || []).map((r) => [r.shop, r]));
+    // Connecteur coupé : un seul message, les lignes restent de simples liens.
+    const rows = new Map((data.shops || []).filter((r) => r.status !== "desactive").map((r) => [r.shop, r]));
     const links = info.links || [];
     const lines = links.map((l) => ({ link: l, row: rows.get(l.id) || null }));
-    for (const r of data.shops || []) if (!links.some((l) => l.id === r.shop)) lines.push({ link: null, row: r });
+    for (const r of rows.values()) if (!links.some((l) => l.id === r.shop)) lines.push({ link: null, row: r });
     const buy = links.filter((l) => l.buy_url);
     const shopLine = ({ link, row }) => {
       const name = link?.name || row?.name || row?.shop;
@@ -234,6 +235,7 @@ function PriceValue(v) {
         : "Valeur indicative : ce tome n'est pas possédé, il ne compte pas dans la valeur de la collection." }),
       buy.length ? h("div", { class: "btn-row" }, buy.map((l) => external(l.buy_url, "btn btn--primary btn--small", icon("cart"), `Acheter sur ${l.name}`, icon("external", "ico-s")))) : null,
       h("h4", { class: "value-sub", text: "Boutiques" }),
+      on.shops ? null : h("p", { class: "muted xs", text: "Relevé en boutique coupé (connecteur « Boutiques » désactivé) : liens seulement." }),
       lines.length
         ? h("ul", { class: "value-shops tome-shops" }, lines.map(shopLine))
         : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),
