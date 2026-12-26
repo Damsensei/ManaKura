@@ -483,52 +483,6 @@ def resolve(choice, table=None, key=None):
     return len(rows)
 
 
-# ---- mise à jour de l'application -----------------------------------------------------------------
-def _update_file():
-    return config.DATA_DIR / "maj" / mobile.APK_NAME
-
-
-def find_update():
-    """Version plus récente chez le serveur associé, sinon sur GitHub. → {version, source} ou None."""
-    apk = state["apk"]
-    if apk and updates.is_newer(apk["version"], config.APP_VERSION):
-        return {"version": apk["version"], "source": "serveur"}
-    latest = updates.latest_release()
-    if latest and updates.is_newer(latest["version"], config.APP_VERSION):
-        return {"version": latest["version"], "source": "github"}
-    return None
-
-
-def fetch_update():
-    """Télécharge l'APK et contrôle son empreinte ; Android contrôlera la signature à l'installation."""
-    found = find_update()
-    if not found:
-        raise LinkError("L'application est à jour.")
-    target = _update_file()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        if found["source"] == "serveur":
-            link = current() or {}
-            wanted, response = state["apk"]["sha256"], _open(link["origin"], mobile.APK_URL, link.get("ca"), headers={"Accept-Encoding": "identity"}, timeout=60)
-        else:
-            base = f"https://github.com/{config.UPDATE_REPO}/releases/download/{urllib.parse.quote(found['version'])}/{mobile.APK_NAME}"
-            with urllib.request.urlopen(base + ".sha256", timeout=20) as sheet:  # noqa: S310 - adresse https fixe
-                wanted = sheet.read(200).decode("ascii").split()[0]
-            response = urllib.request.urlopen(base, timeout=60)  # noqa: S310 - adresse https fixe
-        digest = hashlib.sha256()
-        with response, target.open("wb") as file:
-            while chunk := response.read(1 << 16):
-                digest.update(chunk)
-                file.write(chunk)
-    except (OSError, ValueError, IndexError, KeyError, http.client.HTTPException) as error:
-        target.unlink(missing_ok=True)
-        raise LinkError("Téléchargement interrompu : réessayez.") from error
-    if digest.hexdigest() != wanted:
-        target.unlink(missing_ok=True)
-        raise LinkError("Fichier incomplet : réessayez.")
-    return found
-
-
 # ---- routes (application Android seulement) ----------------------------------------------------------
 def phone_only():
     if not config.PHONE:
@@ -612,13 +566,3 @@ class ChoiceInput(BaseModel):
 @router.post("/conflits")
 def link_resolve(values: ChoiceInput):
     return {"resolved": _guard(resolve, values.choice, values.table, values.key)}
-
-
-@router.get("/maj")
-def link_update():
-    return {"current": config.APP_VERSION, "found": _guard(find_update)}
-
-
-@router.post("/maj")
-def link_update_fetch():
-    return _guard(fetch_update)

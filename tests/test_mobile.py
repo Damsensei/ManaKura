@@ -52,7 +52,7 @@ class MobileApiTests(Base):
             (Path(folder) / "MangaTrack.apk").write_bytes(b"apk")
             (Path(folder) / "MangaTrack.json").write_text('{"version": "0.10.0", "code": 1000, "sha256": "ab"}')
             self.assertEqual(anonymous.get("/api/mobile").json()["apk"],
-                             {"version": "0.10.0", "code": 1000, "sha256": "ab", "size": 3, "url": "/telecharger/MangaTrack.apk"})
+                             {"version": "0.10.0", "code": 1000, "sha256": "ab", "size": 3, "schema": None, "url": "/telecharger/MangaTrack.apk"})
             response = anonymous.get(mobile.APK_URL)
             self.assertEqual(response.content, b"apk")
             self.assertEqual(response.headers["content-type"], "application/vnd.android.package-archive")

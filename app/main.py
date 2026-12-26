@@ -15,7 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, db, devices, diagnostics, exports, features, link, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, db, devices, diagnostics, exports, features, link, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
@@ -254,7 +254,7 @@ def shell_urls():
 def mobile_info():
     """Public (l'application le lit avant l'association) : reconnaît un serveur MangaTrack capable de
     synchroniser et annonce l'APK fourni. Aucune donnée personnelle."""
-    return {"app": "MangaTrack", "version": APP_VERSION, "sync": True, "apk": mobile.apk_info()}
+    return {"app": "MangaTrack", "version": APP_VERSION, "sync": True, "schema": migrations.LATEST, "apk": mobile.apk_info()}
 
 
 @app.get(mobile.APK_URL)
@@ -262,7 +262,7 @@ def mobile_apk():
     """Public : le même fichier est publié sur GitHub et ne contient ni adresse ni secret."""
     path = mobile.apk_path()
     if not path:
-        raise HTTPException(status_code=404, detail="Application Android absente de cette image.")
+        raise HTTPException(status_code=404, detail="Ce serveur n'a pas encore l'application Android : téléchargez-la sur GitHub.")
     return FileResponse(path, media_type="application/vnd.android.package-archive", filename=mobile.APK_NAME,
                         headers={"Cache-Control": "no-cache"})
 

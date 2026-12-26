@@ -90,7 +90,7 @@ class Import:
     def report(self):
         limit = 200
         shown = lambda rows: [{"line": line, "text": text} for line, text in rows[:limit]]  # noqa: E731
-        return {"counts": dict(sorted(self.counts.items())), "changes": sum(v for k, v in self.counts.items() if k not in ("same", "waiting")),
+        return {"counts": dict(sorted(self.counts.items())), "changes": sum(v for k, v in self.counts.items() if k not in ("same", "waiting", "ignored")),
                 "created": self.created[:limit], "created_count": len(self.created),
                 "conflicts": shown(self.conflicts), "conflicts_count": len(self.conflicts),
                 "errors": shown(sorted(self.errors)), "errors_count": len(self.errors),

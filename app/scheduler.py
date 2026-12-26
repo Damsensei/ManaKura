@@ -2,7 +2,7 @@
 import logging
 import threading
 
-from . import backup, bnf, config, db, enrich, link, notify, price_watch, runtime, sync, timeutil
+from . import backup, bnf, config, db, enrich, link, notify, price_watch, releases, runtime, sync, timeutil
 
 log = logging.getLogger("mangatrack.scheduler")
 _stop = threading.Event()
@@ -63,6 +63,8 @@ def tick():
 def _loop():
     while not _stop.wait(60):
         try:
+            if not config.PHONE:  # sur un téléphone, une tâche Android attend le réseau permis (Wi-Fi)
+                releases.tick()
             tick()
         except Exception:  # noqa: BLE001 - le planificateur ne doit jamais s'arrêter
             log.exception("Erreur du planificateur")

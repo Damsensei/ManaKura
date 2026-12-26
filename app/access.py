@@ -220,7 +220,6 @@ _TABLE = {
         GET /api/backup/personal.json
         GET /api/liaison
         GET /api/liaison/conflits
-        GET /api/liaison/maj
         POST /api/diagnostics/preview
         POST /api/diagnostics.zip
         GET /api/coffre
@@ -257,7 +256,6 @@ _TABLE = {
         POST /api/liaison/verifier
         POST /api/liaison/echanger
         POST /api/liaison/conflits
-        POST /api/liaison/maj
         POST /api/coffre/depot
         POST /api/coffre/depot/{token}/ouvrir
         POST /api/coffre/depot/{token}/restaurer
