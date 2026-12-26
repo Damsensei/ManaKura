@@ -14,7 +14,7 @@
 | `SYNC_HOUR` | `4` | heure de la synchronisation complète quotidienne |
 | `NOTIFY_HOUR` | `9` | heure des alertes de sortie |
 | `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages MangaCollec |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails ; facultatif, se règle aussi dans l'interface. `SMTP_HOST` défini : le déploiement l'emporte en bloc et verrouille la saisie. Port 465 : SSL direct |
 | `MAIL_DEFAULT_TO` | vide | destinataire(s) proposé(s) par défaut |
 
 | `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001) ; Ansible : `mangatrack_backup_dir` |
@@ -41,13 +41,13 @@ présent **prime** sur l'assistant et les Réglages.
 | `discord_webhook` | URL du webhook Discord (sinon celle saisie dans l'application) |
 | `google_books_api_key` | clé facultative de l'API Google Books (résumé et prix catalogue) ; sans clé, le quota anonyme peut être épuisé (429). Monté par `compose.yml` (`GOOGLE_BOOKS_API_KEY_FILE`) ; une clé fournie active le connecteur `googlebooks` |
 | `github_token` | jeton GitHub « fine-grained » (dépôt MangaTrack, permission Issues : écriture) pour créer directement les tickets depuis Aide et diagnostic ; variable `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE`. Facultatif : il peut aussi être saisi dans l'interface |
-| `smtp_password` | mot de passe SMTP |
+| `smtp_password` | mot de passe SMTP, utilisé seulement avec `SMTP_HOST` |
 
 Propriétaire UID `10001` (utilisateur du conteneur), mode `600`. Chaque `*_FILE` a un
 équivalent en variable directe (`DISCORD_WEBHOOK_URL`, `SMTP_PASSWORD`…) pour un usage
 hors Docker ; le fichier est prioritaire.
 
-Webhook Discord, clé Google Books et jeton GitHub peuvent aussi être saisis dans l'interface
+Webhook Discord, clé Google Books, jeton GitHub et serveur d'envoi (SMTP) peuvent aussi être saisis dans l'interface
 (Paramètres › Notifications, Paramètres › Services connectés) : gardés dans la base, jamais
 réaffichés. Une valeur fournie par le déploiement prime et verrouille la saisie. Liste unique des
 secrets : `app/runtime.py` (`SECRETS`) ; tous sont retirés de la base téléchargée.

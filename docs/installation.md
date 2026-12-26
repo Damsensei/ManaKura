@@ -63,7 +63,7 @@ l'assistant et les Réglages, et y apparaissent comme « défini par le déploie
 | --- | --- |
 | `MANGATRACK_ADMIN_PASSWORD` | mot de passe imposé (l'assistant ne s'affiche pas ; utilisateur `mangatrack_admin_user`) |
 | `MANGATRACK_DISCORD_WEBHOOK` | webhook Discord imposé |
-| `MANGATRACK_SMTP_PASSWORD` | mot de passe SMTP (seul moyen de le fournir) |
+| `MANGATRACK_SMTP_PASSWORD` | mot de passe SMTP, avec `mangatrack_smtp_host` (sinon : à saisir dans l'interface) |
 | `MANGATRACK_GOOGLE_BOOKS_API_KEY` | clé Google Books (gratuite, console Google Cloud) : quota propre au lieu du quota anonyme souvent épuisé |
 
 Une valeur définie est réécrite à chaque déploiement et l'application redémarre. Retirer
@@ -168,12 +168,15 @@ Chaque alerte n'est envoyée qu'une fois.
 
 ## E-mail (optionnel)
 
+Le plus simple : **Paramètres › Services connectés › E-mail (SMTP)**, puis « Tester ». Sinon, par le
+déploiement (prioritaire, la saisie est alors verrouillée) :
+
 Renseigner dans `.env` : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`,
 `MAIL_DEFAULT_TO` (destinataire proposé par défaut) ; mettre le mot de passe SMTP dans
 `/etc/mangatrack/smtp_password`, puis `docker compose up -d`.
 
 Pour Gmail : mot de passe d'application, `smtp.gmail.com`, port 587, STARTTLS.
-Sans SMTP, les boutons « E-mail » téléchargent le fichier Excel pour un envoi manuel.
+Sans serveur d'envoi, téléchargez le fichier (Excel, PDF ou CSV) et joignez-le vous-même.
 
 ## Mise à jour
 

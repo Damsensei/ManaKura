@@ -4,7 +4,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from . import auth, catalog, db, exports, notify, timeutil
 
@@ -25,19 +25,10 @@ class SheetInput(BaseModel):
     rows: list[list] = Field(max_length=20000)
 
 
-class MailInput(BaseModel):
-    to: list[str] = Field(min_length=1, max_length=10)
+class MailInput(exports.MailTo):
     subject: str = Field(default="Liste mangas", max_length=200)
     message: str = Field(default="", max_length=5000)
     sheet: Optional[SheetInput] = None
-
-    @field_validator("to")
-    @classmethod
-    def emails(cls, values):
-        for value in values:
-            if not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", value):
-                raise ValueError(f"Adresse invalide : {value}")
-        return values
 
 
 def _filename(title):
@@ -105,7 +96,7 @@ def export_workbook():
 @router.post("/api/mail", dependencies=Auth)
 def mail(values: MailInput):
     if not exports.mail_enabled():
-        raise HTTPException(status_code=400, detail="SMTP non configuré.")
+        raise HTTPException(status_code=400, detail="Serveur d'envoi non configuré (Paramètres › Services connectés › E-mail).")
     if values.sheet:
         columns = [c.model_dump() for c in values.sheet.columns]
         content = exports.workbook_bytes([(values.sheet.title, columns, values.sheet.rows)])
@@ -116,7 +107,7 @@ def mail(values: MailInput):
     try:
         exports.send_mail(values.to, values.subject, body, filename, content)
     except Exception as error:  # noqa: BLE001 - message lisible pour l'utilisateur
-        raise HTTPException(status_code=502, detail=f"Envoi impossible : {error}") from error
+        raise HTTPException(status_code=502, detail=f"Envoi impossible : {exports.mail_error(error)}") from error
     return {"status": "sent"}
 
 

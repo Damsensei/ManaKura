@@ -6,8 +6,8 @@
 
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
-import { Button, Field, Modal, Notice, Segmented, Tag, guard, h, icon, input } from "../core/ui.js";
-import { date, eur, toNumber, today } from "../core/format.js";
+import { Button, Check, Field, Modal, Notice, Segmented, Tag, guard, h, icon, input, select, toast } from "../core/ui.js";
+import { date, eur, plural, toNumber, today } from "../core/format.js";
 
 export { toNumber, today };
 
@@ -17,6 +17,8 @@ export function ensureCss(name) {
   if (document.querySelector(`link[data-page-css="${name}"]`)) return;
   document.head.append(h("link", { rel: "stylesheet", href: hrefCss, dataset: { pageCss: name } }));
 }
+
+export const MAIL_HELP = "Le serveur d'envoi se règle dans Paramètres › Services connectés › E-mail.";
 
 export const thisMonth = () => today().slice(0, 7);
 
@@ -164,7 +166,7 @@ function dialogForm(fields, onSubmit) {
 }
 
 /** Commander (ou précommander) un ou plusieurs articles : prix, port, boutique, réf./lot. */
-export function orderDialog(todos, { onDone } = {}) {
+export function orderDialog(todos, { onDone, shop = "" } = {}) {
   const list = Array.isArray(todos) ? todos : [todos];
   const single = list.length === 1 ? list[0] : null;
   const vol = single ? todoVolume(single) : null;
@@ -174,7 +176,7 @@ export function orderDialog(todos, { onDone } = {}) {
   const fields = [
     single ? Field({ label: "Prix du tome (€)", control: moneyInput("price", defaultPrice !== "" ? String(defaultPrice).replace(".", ",") : ""), help: vol ? catalogPrice(vol)?.text : "Laisser vide si inconnu" }) : null,
     Field({ label: list.length > 1 ? "Frais de port du lot (€)" : "Frais de port (€)", control: moneyInput("shipping", single?.shipping ?? ""), help: list.length > 1 ? "Comptés une seule fois, sur le premier article." : null }),
-    Field({ label: "Boutique", control: input({ name: "shop", value: single?.shop || "", maxlength: "100", autocomplete: "off" }) }),
+    Field({ label: "Boutique", control: input({ name: "shop", value: shop || single?.shop || "", maxlength: "100", autocomplete: "off" }) }),
     Field({ label: "Réf. de commande / lot", control: input({ name: "ref", value: single?.order_ref || "", maxlength: "100", autocomplete: "off" }) }),
     Field({ label: "Date de commande", control: input({ name: "ordered_at", type: "date", value: today(), max: today() }) }),
     h("div", { class: "field" }, h("span", { class: "field-label", text: "État" }),
@@ -211,7 +213,20 @@ export function orderDialog(todos, { onDone } = {}) {
 export function receiveDialog(todos, { onDone } = {}) {
   const list = Array.isArray(todos) ? todos : [todos];
   const single = list.length === 1 ? list[0] : null;
+  // Plusieurs articles : on coche ce qui est arrivé (colis partiel), commande par commande.
+  const orders = single ? [] : ordersOf(list);
+  const arrived = new Set((orders.length > 1 ? orders[0][2] : list).map((t) => t.id));
+  const checks = h("div", { class: "stack-s basket-items" });
+  const drawChecks = () => checks.replaceChildren(...list.map((t) => Check({ label: `${t.label}${t.price != null ? ` · ${eur(t.price)}` : ""}`, checked: arrived.has(t.id),
+    onChange: (on) => { if (on) arrived.add(t.id); else arrived.delete(t.id); } })));
+  if (!single) drawChecks();
   const fields = [
+    orders.length > 1 ? Field({ label: "Commande reçue", control: select({ name: "order", value: orders[0][0], on: { change: (e) => {
+      arrived.clear();
+      (orders.find(([key]) => key === e.target.value)?.[2] || list).forEach((t) => arrived.add(t.id));
+      drawChecks();
+    } } }, [...orders.map(([key, label]) => [key, label]), ["*", `Toutes (${list.length})`]]) }) : null,
+    single ? null : h("fieldset", { class: "field full" }, h("legend", { class: "field-label", text: "Articles arrivés" }), checks),
     single ? Field({ label: "Prix payé (€)", control: moneyInput("price", single.price != null ? String(single.price).replace(".", ",") : ""), help: "Prix réellement payé (port compris à part)." }) : null,
     Field({ label: "Date de réception", control: input({ name: "received_at", type: "date", value: today(), max: today() }) }),
     h("div", { class: "full" }, Notice({ text: single?.status === "precommande" || list.some((t) => t.status === "precommande")
@@ -224,13 +239,16 @@ export function receiveDialog(todos, { onDone } = {}) {
     const btn = modal.foot.querySelector(".btn--primary");
     await guard(btn, async () => {
       const price = single ? readMoney(form, "price", "Prix payé") : null;
-      for (const t of list) await send(`/api/todos/${t.id}/receive`, "POST", { received_at: form.elements.received_at.value || null, price: single ? price : null });
+      const received = list.filter((t) => arrived.has(t.id));
+      if (!received.length) throw new Error("Cochez au moins un article arrivé.");
+      for (const t of received) await send(`/api/todos/${t.id}/receive`, "POST", { received_at: form.elements.received_at.value || null, price: single ? price : null });
       modal.close(true);
       await refreshAll();
-      onDone?.(list.length);
-    }, { success: list.length > 1 ? `${list.length} articles reçus` : "Reçu : ajouté à la collection" });
+      onDone?.(received.length);
+      if (!single) toast(`${plural(received.length, "article reçu", "articles reçus")} : ajoutés à la collection`, { tone: "success" });
+    }, { success: single ? "Reçu : ajouté à la collection" : null });
   };
-  modal = Modal({ title: list.length > 1 ? `Réception de ${list.length} articles` : `Réception — ${single.label}`, content: dialogForm(fields, () => submit()),
+  modal = Modal({ title: list.length > 1 ? "Confirmer la réception" : `Réception — ${single.label}`, content: dialogForm(fields, () => submit()),
     actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Marquer reçu", variant: "primary", icon: "check", onClick: () => submit() }] });
   return modal;
 }
@@ -289,6 +307,20 @@ export async function addVolumesToList(volumes, { priority = 2 } = {}) {
   for (let i = 0; i < items.length; i += 1000) added += (await send("/api/todos/bulk", "POST", { items: items.slice(i, i + 1000) })).added || 0;
   await refreshAll();
   return added;
+}
+
+/** Commandes distinctes d'une liste d'articles : [clé, libellé, articles] (boutique, référence, date). */
+function ordersOf(list) {
+  const orders = new Map();
+  for (const t of list) {
+    const key = [t.shop || "", t.order_ref || "", t.ordered_at || ""].join("|");
+    if (!orders.has(key)) orders.set(key, []);
+    orders.get(key).push(t);
+  }
+  return [...orders].map(([key, items]) => {
+    const [shop, ref, day] = key.split("|");
+    return [key, `${[shop || "Sans boutique", ref && `réf. ${ref}`, day && date(day)].filter(Boolean).join(" · ")} (${items.length})`, items];
+  });
 }
 
 /** Précommande en un geste : met le tome en liste si besoin, puis commande (précommande si non paru). */

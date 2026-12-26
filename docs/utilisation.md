@@ -239,13 +239,17 @@ Fiche série → **Gérer la série** :
 
 **Paramètres › Services connectés** réunit tout ce qui relie MangaTrack à l'extérieur, trié par catégorie :
 séries et informations, livres et prix, alertes et envois. Chaque service porte son interrupteur et, dans
-son volet, ce qu'il lui faut : pseudo MangaCollec, clé Google Books, jeton GitHub, webhook Discord.
+son volet, ce qu'il lui faut : pseudo MangaCollec, clé Google Books, jeton GitHub, webhook Discord, serveur
+d'envoi des e-mails.
 
 - **MangaCollec** : son pseudo s'affiche sur sa ligne et se change dans « Profil et détails » ; actif ou
   désactivé ; **Adopter en local** copie suivis et possessions
   dans la collection locale → vous pouvez ensuite désactiver MangaCollec sans rien perdre
   (son catalogue public reste utilisé pour les nouveaux tomes des séries suivies).
   Désactiver sans adopter retire ses tomes de la collection (réversible).
+- **E-mail (SMTP)** : serveur, sécurité, port, identifiant, mot de passe et adresse d'expédition, puis « Tester ».
+  Gmail : `smtp.gmail.com`, STARTTLS, port 587 et un **mot de passe d'application**. Changer de serveur redemande
+  le mot de passe.
 - **Importer** un CSV ou Excel (colonnes Série, Tome, ISBN, Possédé, Éditeur — export
   d'un autre site ou votre tableur) : rapprochement par ISBN puis par « série + tome »,
   création des séries inconnues (case à cocher) et rapport des lignes non reconnues.
@@ -319,7 +323,10 @@ marche ? » le rappelle en haut de la page (ouvert jusqu'à ce que vous le refer
 2. **Lisez la réponse** : Déjà possédé, Il vous manque, Déjà commandé ou Pas encore paru ; pour une
    série, la liste des tomes manquants.
 3. **Ajoutez au panier** : total, port et reste du budget du mois.
-4. **« J'ai acheté »** : le tome entre dans la collection avec le prix payé (compté dans le budget).
+4. Payez en caisse, puis **« J'ai acheté ces tomes »** : ils entrent aussitôt dans la collection avec le prix payé
+   (compté dans le budget).
+
+Pour un achat sur internet, le tome n'est pas encore chez vous : voir « Acheter en ligne ».
 
 « En boutique » montre les prix des sites configurés. Le panier reste sur l'appareil, même sans
 réseau, et il est effacé à la déconnexion.
@@ -337,13 +344,33 @@ code-barres. Verdict immédiat — « ✓ Vous l'avez déjà ! », « Il vous ma
 « À paraître », « Inconnu » — avec « Je viens de l'acheter », « À la liste », « Fiche
 série » ou « Comparer les prix ». Idéal en boutique ou en convention pour éviter les doublons.
 
+## Acheter en ligne
+
+Achats › **Ma liste** suit une commande internet du panier jusqu'à votre étagère :
+
+1. **« Acheter en ligne »** : cochez les tomes et choisissez la boutique.
+   - **Amazon** : un lien ouvre toute la liste ; le site demande de confirmer avant de la mettre au panier. Les
+     tomes sans référence Amazon s'ouvrent un par un.
+   - **FNAC, BDfugue, Cultura…** : ces sites n'offrent pas de lien pour remplir un panier d'un coup. MangaTrack
+     ouvre la page de chaque tome ; touchez « Ajouter au panier » sur le site, puis « Suivant ».
+2. **« J'ai commandé »** : boutique, frais de port et référence ; les tomes passent dans « Commandé » (montant
+   engagé dans le budget, pas encore dans la collection).
+3. **« Confirmer la réception »** à l'arrivée du colis : cochez ce qui est arrivé, commande par commande (colis
+   partiel possible). Les tomes entrent alors dans la collection et la dépense est enregistrée.
+
+MangaTrack ne se connecte jamais à votre compte marchand et ne passe aucune commande à votre place.
+
 ## Liste cadeaux
 
-Achats › Envies → **Partager** → « Créer la liste cadeaux » : une page en lecture seule, sans connexion, à envoyer à la
-famille (titre modifiable, « Aperçu », « Partager » utilise le partage du téléphone). Elle
-contient les tomes « À acheter » de votre liste d'achats, avec couverture,
-prix indicatif, ISBN et liens boutiques ; « Articles visibles » permet d'en décocher. Une série en
-envie dont aucun tome n'est dans la liste d'achats n'y figure pas. « Nouvelle adresse » révoque l'ancienne.
+Achats › Envies → **Partager** : les tomes « À acheter » de votre liste d'achats, avec prix indicatif, ISBN et
+liens boutiques. « Articles visibles » permet d'en décocher ; une série en envie dont aucun tome n'est dans la
+liste d'achats n'y figure pas. Trois façons de l'envoyer :
+
+- **Télécharger en PDF** (à lire ou imprimer, liens cliquables, total indicatif) ou **en CSV** (tableur) ;
+- **Envoyer par e-mail** : le PDF ou le CSV en pièce jointe, avec votre message (serveur d'envoi à régler dans
+  Services connectés) ;
+- **Page web privée** (facultative) : la même liste à une adresse secrète, toujours à jour, sans connexion.
+  « Nouvelle adresse » révoque l'ancienne.
 
 ## Sauvegardes
 
@@ -472,8 +499,8 @@ sa racine sur le téléphone pour que l'agenda accepte l'abonnement.
 
 - **⤓ Excel** exporte le tableau courant **tel qu'affiché** (recherche, filtres et tri
   appliqués), avec en-têtes figés, filtres automatiques et montants en euros.
-- **✉ E-mail** envoie ce même fichier en pièce jointe (SMTP requis ; sinon le fichier est
-  téléchargé).
+- **✉ E-mail** envoie ce même fichier en pièce jointe (serveur d'envoi à régler dans
+  Paramètres › Services connectés › E-mail).
 - **Réglages → Classeur Excel complet** : onglets Éditions, Tomes possédés, Manquants,
   À paraître, Suggestions, À faire.
 

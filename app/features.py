@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from . import auth, backup, catalog, db, enrich, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
+from . import auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
 
 router = APIRouter()
 
@@ -353,6 +353,40 @@ def _gift_items(connection):
     return items
 
 
+def _gift_file(kind):
+    """(nom de fichier, contenu, type, titre) de la liste cadeaux ; 404 si elle est vide."""
+    with db.session() as connection:
+        title = db.get_meta(connection, "gift_title") or gifts.DEFAULT_TITLE
+        items = _gift_items(connection)
+    if not items:
+        raise HTTPException(status_code=404, detail="Aucun article visible dans la liste cadeaux.")
+    return gifts.filename(title, kind), gifts.build(kind, title, items), gifts.MIME[kind], title
+
+
+@router.get("/api/gift/export.{kind}", dependencies=Auth)
+def gift_export(kind: Literal["pdf", "csv"]):
+    name, content, mime, _ = _gift_file(kind)
+    return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+
+
+class GiftMail(exports.MailTo):
+    format: Literal["pdf", "csv"] = "pdf"
+    message: str = Field(default="", max_length=5000)
+
+
+@router.post("/api/gift/mail", dependencies=Auth)
+def gift_mail(values: GiftMail):
+    if not exports.mail_enabled():
+        raise HTTPException(status_code=400, detail="Serveur d'envoi non configuré (Paramètres › Services connectés › E-mail).")
+    name, content, mime, title = _gift_file(values.format)
+    body = values.message.strip() or "Bonjour,\n\nVoici ma liste d'idées cadeaux, en pièce jointe.\n"
+    try:
+        exports.send_mail(values.to, title, body, name, content, mimetype=mime)
+    except Exception as error:  # noqa: BLE001 - message lisible pour l'utilisateur
+        raise HTTPException(status_code=502, detail=f"Envoi impossible : {exports.mail_error(error)}") from error
+    return {"status": "sent"}
+
+
 @router.get("/gift/{token}", response_class=HTMLResponse)
 def gift_page(token: str):
     """Page publique (sans connexion) : idées cadeaux, prix indicatifs et liens boutiques."""
@@ -360,7 +394,7 @@ def gift_page(token: str):
         expected = db.get_meta(connection, "gift_token")
         if not expected or not hmac.compare_digest(token.encode(), expected.encode()):
             raise HTTPException(status_code=404)
-        title = db.get_meta(connection, "gift_title") or "Idées cadeaux mangas"
+        title = db.get_meta(connection, "gift_title") or gifts.DEFAULT_TITLE
         items = _gift_items(connection)
     esc = html.escape
     cards = "".join(

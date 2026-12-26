@@ -6,6 +6,14 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Serveur d'envoi des e-mails réglable dans l'interface** (Services connectés › E-mail) avec bouton « Tester » et
+  erreurs en clair ; SSL (port 465) accepté. Un serveur fourni par le déploiement reste prioritaire.
+- **Liste cadeaux en PDF ou CSV**, à télécharger ou à envoyer par e-mail ; la page web privée devient facultative.
+- **Acheter en ligne** (Achats › Ma liste) : toute la liste dans le panier Amazon en un lien, page par page pour les
+  autres boutiques, puis « J'ai commandé ».
+- Corrigé : le mode magasin affichait « null » dans le panier vide tant que le budget n'était pas chargé.
+- **« Confirmer la réception »** pour une commande entière ou un colis partiel : les tomes entrent dans la collection.
+
 - **Paramètres › « Services connectés »** (ex-« Connecteurs et clés API ») : une seule liste, triée par catégorie.
   - La clé Google Books, le jeton GitHub, le webhook Discord et le pseudo MangaCollec se règlent dans la ligne de
     leur service ; les cartes « Clés API » et « MangaCollec » disparaissent.

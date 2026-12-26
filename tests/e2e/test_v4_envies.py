@@ -94,7 +94,16 @@ class EnviesBrowserTests(unittest.TestCase):
                     self.settle(page)
                     page.get_by_role("button", name="Partager", exact=True).click()
                     dialog = page.get_by_role("dialog")
-                    dialog.get_by_role("button", name="Créer la liste cadeaux").click()
+                    # Fichiers PDF et CSV ; sans serveur d'envoi, lien vers son réglage.
+                    for kind, start in (("PDF", b"%PDF-"), ("CSV", b"\xef\xbb\xbf")):
+                        with page.expect_download() as waiting:
+                            dialog.get_by_role("button", name=f"Télécharger en {kind}").click()
+                        path = waiting.value.path()
+                        self.assertTrue(path.read_bytes().startswith(start))
+                        self.assertTrue(waiting.value.suggested_filename.endswith("." + kind.lower()))
+                    dialog.get_by_role("link", name="serveur d'envoi").wait_for()
+                    dialog.locator("summary", has_text="Page web privée").click()
+                    dialog.get_by_role("button", name="Créer la page").click()
                     url = dialog.get_by_label("Adresse de la liste cadeaux").input_value()
                     self.assertIn(label, api.get(url).text())
                     dialog.get_by_text("Articles visibles").click()
@@ -104,7 +113,7 @@ class EnviesBrowserTests(unittest.TestCase):
                     self.assert_no_overflow(page, f"partage-{width}")
                     page.screenshot(path=str(SHOTS / f"partage-{width}.png"))
                     dialog.get_by_role("button", name="Désactiver").click()
-                    dialog.get_by_text("Aucune adresse active").wait_for()
+                    dialog.get_by_role("button", name="Créer la page").wait_for()
                     dialog.get_by_role("button", name="Fermer").last.click()
                     dialog.wait_for(state="detached")
                     page.goto("/#/parametres/donnees")

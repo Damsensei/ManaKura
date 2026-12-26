@@ -5,6 +5,8 @@ sinon la valeur saisie dans l'assistant de première installation ou les Paramè
 par `backup` (copies sans secrets), par `/api/status` (état « configuré / imposé
 par le déploiement », jamais la valeur) et par la saisie de Paramètres › Services connectés.
 Tout nouveau secret s'ajoute ici, et nulle part ailleurs."""
+import json
+
 from . import config, db
 
 # clé meta → env : attribut de config prioritaire (déploiement) ; label : affiché à l'utilisateur ;
@@ -13,6 +15,7 @@ SECRETS = {
     "discord_webhook": {"env": "DISCORD_WEBHOOK_URL", "label": "Webhook Discord", "editable": True},
     "google_books_api_key": {"env": "GOOGLE_BOOKS_API_KEY", "label": "Clé API Google Books", "editable": True},
     "github_token": {"env": "GITHUB_TOKEN", "label": "Jeton GitHub (tickets)", "editable": True},
+    "smtp_password": {"env": "SMTP_PASSWORD", "label": "Mot de passe e-mail (SMTP)", "editable": True},
     "session_secret": {"env": "SESSION_SECRET", "label": "Clé de session", "editable": False},
     "session_version": {"env": None, "label": "Version de session", "editable": False},
     "calendar_token": {"env": None, "label": "Adresse secrète du calendrier", "editable": False},
@@ -61,3 +64,22 @@ def google_books_key():
 
 def github_token():
     return secret("github_token")
+
+
+SMTP_FIELDS = ("host", "port", "security", "user", "sender", "default_to")
+
+
+def smtp():
+    """Serveur d'envoi effectif. Le déploiement (SMTP_HOST) l'emporte **en bloc** ; sinon la saisie de
+    Services connectés. Un mot de passe du déploiement ne part donc jamais vers un serveur saisi, ni l'inverse."""
+    if config.SMTP_HOST:
+        security = "ssl" if config.SMTP_PORT == 465 else "starttls" if config.SMTP_STARTTLS else "none"
+        return {"host": config.SMTP_HOST, "port": config.SMTP_PORT, "security": security, "user": config.SMTP_USER,
+                "sender": config.SMTP_FROM, "default_to": config.MAIL_DEFAULT_TO, "password": config.SMTP_PASSWORD, "locked": True}
+    try:
+        saved = json.loads(_meta("smtp_settings") or "{}")
+    except ValueError:
+        saved = {}
+    return {"host": saved.get("host") or "", "port": saved.get("port") or 587, "security": saved.get("security") or "starttls",
+            "user": saved.get("user") or "", "sender": saved.get("sender") or "",
+            "default_to": saved.get("default_to") or config.MAIL_DEFAULT_TO, "password": _meta("smtp_password"), "locked": False}

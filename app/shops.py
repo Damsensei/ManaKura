@@ -129,6 +129,57 @@ def links(volume, shops):
     return result
 
 
+CART_MAX = 30  # tomes par lien : l'adresse reste courte et la page de confirmation lisible
+
+
+def cart_urls(shop, asins):
+    """Adresses ouvrant le panier de la boutique avec plusieurs tomes, ou [] si elle n'en propose pas.
+
+    Seul Amazon a une adresse publique pour cela (formulaire « Add to Cart » de son programme partenaires :
+    la page demande confirmation avant d'ajouter). Aucun lien public trouvé pour la FNAC, BDfugue ou Cultura
+    (12/2026) : leurs tomes s'ouvrent un par un. MangaTrack n'appelle jamais ces adresses, il les affiche."""
+    host = urllib.parse.urlparse(shop["url"]).netloc
+    if not re.fullmatch(r"www\.amazon\.(fr|com|de|es|it|co\.uk|com\.be)", host):
+        return []
+    urls = []
+    for start in range(0, len(asins), CART_MAX):
+        query = {}
+        for index, asin in enumerate(asins[start:start + CART_MAX], start=1):
+            query[f"ASIN.{index}"], query[f"Quantity.{index}"] = asin, 1
+        urls.append(f"https://{host}/gp/aws/cart/add.html?{urllib.parse.urlencode(query)}")
+    return urls
+
+
+def asin_of(volume):
+    """ASIN d'un tome : celui du catalogue, sinon son ISBN-10 (identique chez Amazon pour un livre), sinon None."""
+    asin = str(volume.get("asin") or "").strip().upper()
+    if _ASIN.match(asin):
+        return asin
+    isbn = volume.get("isbn") or ""
+    return isbn10_of(isbn) if len(isbn) == 13 else isbn if len(isbn) == 10 else None
+
+
+def basket(volumes, shop_list):
+    """Panier en ligne : pour chaque boutique de neuf, adresses groupées et tomes à ouvrir un par un."""
+    result = []
+    for shop in shop_list:
+        if shop["condition"] != "neuf":
+            continue
+        pages, grouped = [], []
+        for volume in volumes:
+            link = next(iter(links(volume, [shop])), None)
+            if link:
+                pages.append({"volume_id": volume["id"], "url": link["buy_url"] or link["url"]})
+            asin = asin_of(volume)
+            if asin:
+                grouped.append((volume["id"], asin))
+        urls = cart_urls(shop, [asin for _, asin in grouped])
+        result.append({"id": shop["id"], "name": shop["name"], "cart_urls": urls,
+                       "grouped": [volume_id for volume_id, _ in grouped] if urls else [], "pages": pages})
+    # Boutiques à panier groupé d'abord (l'ordre des réglages est gardé ensuite).
+    return sorted(result, key=lambda s: not s["cart_urls"])
+
+
 def _price(value):
     try:
         return round(float(str(value).replace(",", ".").replace(" ", "").strip()), 2)

@@ -203,7 +203,7 @@ def reports_mail(values: ReportMail):
     try:
         exports.send_mail(values.to, subject, body, _filename(items), export_markdown(items).encode("utf-8"), mimetype="text/markdown")
     except Exception as error:  # noqa: BLE001 - message lisible pour l'utilisateur
-        raise HTTPException(status_code=502, detail=f"Envoi impossible : {error}") from error
+        raise HTTPException(status_code=502, detail=f"Envoi impossible : {exports.mail_error(error)}") from error
     return {"status": "sent", "count": len(items)}
 
 

@@ -67,7 +67,8 @@ class Redactor:
 
     def __init__(self, connection=None):
         values = [runtime.secret(key) for key in runtime.SECRET_KEYS]
-        values += [config.SMTP_PASSWORD, getattr(config, "ADMIN_PASSWORD", ""), config.SESSION_SECRET]
+        mail = runtime.smtp()
+        values += [config.SMTP_PASSWORD, *(mail[k] for k in ("password", "host", "user", "sender", "default_to")), getattr(config, "ADMIN_PASSWORD", ""), config.SESSION_SECRET]
         self.secrets = sorted({v for v in values if v and len(v) >= 6}, key=len, reverse=True)
         self.pseudo = runtime.mangacollec_user()
         self.titles = []

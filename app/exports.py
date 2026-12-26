@@ -1,14 +1,18 @@
-"""Exports Excel (.xlsx) et envoi par e-mail."""
+"""Exports Excel (.xlsx), CSV et envoi par e-mail."""
+import csv
 import io
 import re
 import smtplib
+import socket
+import ssl
 from email.message import EmailMessage
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from pydantic import BaseModel, Field, field_validator
 
-from . import config, connectors
+from . import connectors, runtime
 
 HEADER_FILL = PatternFill("solid", fgColor="2B2D42")
 HEADER_FONT = Font(bold=True, color="FFFFFF")
@@ -57,26 +61,83 @@ def workbook_bytes(sheets):
     return buffer.getvalue()
 
 
+def csv_bytes(columns, rows):
+    """CSV pour tableur français : « ; », UTF-8 avec BOM, texte neutralisé contre les formules."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(columns)
+    writer.writerows([[_safe(value) for value in row] for row in rows])
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+class MailTo(BaseModel):
+    """Destinataires d'un envoi (base commune des requêtes d'envoi)."""
+    to: list[str] = Field(min_length=1, max_length=10)
+
+    @field_validator("to")
+    @classmethod
+    def emails(cls, values):
+        for value in values:
+            if not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", value):
+                raise ValueError(f"Adresse invalide : {value}")
+        return values
+
+
 def mail_enabled():
-    return bool(config.SMTP_HOST and config.SMTP_FROM)
+    server = runtime.smtp()
+    return bool(server["host"] and server["sender"])
 
 
-def send_mail(recipients, subject, body, filename, content, sender=None, mimetype=XLSX):
-    if not mail_enabled():
-        raise RuntimeError("SMTP non configuré (SMTP_HOST, SMTP_FROM).")
+def mail_error(error):
+    """Cause d'un échec d'envoi, en clair (sans la réponse brute du serveur quand elle n'aide pas)."""
+    if isinstance(error, smtplib.SMTPAuthenticationError):
+        return "identifiant ou mot de passe refusé par le serveur (Gmail, Outlook… demandent un mot de passe d'application)."
+    if isinstance(error, smtplib.SMTPNotSupportedError):
+        return "le serveur ne propose pas ce type de sécurité ou de connexion : vérifiez « Sécurité » et le port."
+    if isinstance(error, smtplib.SMTPRecipientsRefused):
+        return "destinataire refusé par le serveur."
+    if isinstance(error, smtplib.SMTPSenderRefused):
+        return "adresse d'expéditeur refusée par le serveur."
+    if isinstance(error, ssl.SSLCertVerificationError):
+        return "le certificat du serveur n'est pas reconnu."
+    if isinstance(error, ssl.SSLError):
+        return "la connexion chiffrée a échoué : vérifiez « Sécurité » et le port (587 : STARTTLS, 465 : SSL)."
+    if isinstance(error, socket.gaierror):
+        return "serveur introuvable : vérifiez son nom."
+    if isinstance(error, (TimeoutError, ConnectionError, smtplib.SMTPServerDisconnected)):
+        return "le serveur ne répond pas : vérifiez le port et la sécurité."
+    return str(error)
+
+
+def send_mail(recipients, subject, body, filename=None, content=None, sender=None, mimetype=XLSX):
+    """Envoie un message, avec une pièce jointe si `filename` est donné."""
+    server = runtime.smtp()
+    if not (server["host"] and server["sender"]):
+        raise RuntimeError("serveur d'envoi non configuré (Paramètres › Services connectés › E-mail).")
     if not connectors.is_enabled("smtp"):
-        raise RuntimeError("Connecteur e-mail désactivé (Paramètres › Services connectés).")
+        raise RuntimeError("connecteur e-mail désactivé (Paramètres › Services connectés).")
     message = EmailMessage()
-    message["From"] = config.SMTP_FROM
+    message["From"] = server["sender"]
     message["To"] = ", ".join(recipients)
     message["Subject"] = subject
     message.set_content(body)
-    maintype, subtype = mimetype.split("/")
-    message.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
-    factory = sender or smtplib.SMTP
-    with factory(config.SMTP_HOST, config.SMTP_PORT, timeout=30) as smtp:
-        if config.SMTP_STARTTLS:
-            smtp.starttls()
-        if config.SMTP_USER:
-            smtp.login(config.SMTP_USER, config.SMTP_PASSWORD)
-        smtp.send_message(message)
+    if filename:
+        maintype, subtype = mimetype.split("/")
+        message.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
+    # Certificat vérifié pour un serveur saisi ; un déploiement existant (serveur local) garde son comportement.
+    context = None if server["locked"] else ssl.create_default_context()
+    try:
+        if server["security"] == "ssl":
+            connection = (sender or smtplib.SMTP_SSL)(server["host"], server["port"], timeout=30, context=context)
+        else:
+            connection = (sender or smtplib.SMTP)(server["host"], server["port"], timeout=30)
+        with connection as smtp:
+            if server["security"] == "starttls":
+                smtp.starttls(context=context)
+            if server["user"]:
+                smtp.login(server["user"], server["password"])
+            smtp.send_message(message)
+    except Exception as error:
+        connectors.report("smtp", False, mail_error(error))
+        raise
+    connectors.report("smtp", True)

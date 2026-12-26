@@ -442,12 +442,12 @@ export async function render(root, params, ctx) {
       const a = monthOverview?.available;
       drawBar(monthOverview && monthOverview.budget_configured !== false
         ? (a < 0 ? `Panier vide · budget du mois dépassé de ${eur(-a)}` : `Panier vide · ${eur(a)} disponibles ce mois`) : "", a < 0);
-      cartEl.replaceChildren(h("h2", {}, icon("cart"), " Panier du jour"),
+      cartEl.replaceChildren(...[h("h2", {}, icon("cart"), " Panier du jour"), // filtre : replaceChildren écrirait « null »
         monthOverview && monthOverview.budget_configured === false
           ? h("p", { class: "small" }, "Aucun budget mensuel défini. ", h("a", { href: "#/achats/budget", text: "Définir mon budget" }))
           : monthOverview ? h("dl", { class: "kv cart-kv" }, h("dt", { text: "Disponible ce mois" }),
             h("dd", { class: ["num cart-remaining", monthOverview.available < 0 && "is-over"], dataset: { testid: "panier-disponible" } }, h("b", { text: eur(monthOverview.available) }))) : null,
-        h("p", { class: "muted small", text: "Vide. Cherchez un tome puis « Ajouter au panier » pour savoir si tout rentre dans le budget." }));
+        h("p", { class: "muted small", text: "Vide. Cherchez un tome puis « Ajouter au panier » pour savoir si tout rentre dans le budget." })].filter(Boolean));
       return;
     }
     const byId = new Map((planRes?.cart?.lines || []).map((l) => [l.id, l]));

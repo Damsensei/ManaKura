@@ -234,7 +234,8 @@ class BrowserTests(unittest.TestCase):
                     self.assertEqual(search.input_value(), "Lame")
                     page.goto("/#/collection?q=100%25%3F%26")
                     # Le changement d'adresse est traité après goto : attendre la valeur, sans délai fixe.
-                    page.wait_for_function("(el) => el.value === '100%?&'", arg=search.element_handle())
+                    # Champ relu à chaque essai : la page peut être redessinée entre-temps.
+                    page.wait_for_function("() => document.querySelector('.lib-search-input')?.value === '100%?&'")
                 finally:
                     context.close()
                 self.assertEqual(external, [])

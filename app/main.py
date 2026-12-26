@@ -289,7 +289,7 @@ def status():
         log = [dict(r) for r in connection.execute("SELECT * FROM sync_log ORDER BY id DESC LIMIT 10")]
     found = auth.credentials()
     return {"sync": sync.state, "log": log, "user": runtime.mangacollec_user(),
-            "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": config.MAIL_DEFAULT_TO,
+            "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"],
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
                         "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": runtime.locked("discord_webhook"),
                         # Jeton d'API personnel : date de création seulement (null = aucun jeton).

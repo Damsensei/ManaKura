@@ -171,7 +171,7 @@ async function renderData(redraw) {
       Button({ label: "Collection (CSV)", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/export/collection.csv", "collection.csv")) }),
       Button({ label: "Classeur Excel complet", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/export/workbook.xlsx", "collection.xlsx")) }),
       status.mail ? Button({ label: "Envoyer par e-mail", icon: "mail", onClick: () => mailDialog(status) }) : null),
-    status.mail ? null : h("p", { class: "muted small", text: "Envoi par e-mail indisponible : aucun serveur d'envoi (SMTP) n'est configuré pour cette installation." }));
+    status.mail ? null : h("p", { class: "muted small" }, "Pour envoyer le classeur par e-mail : ", h("a", { href: "#/parametres/connecteurs", text: "régler le serveur d'envoi (Services connectés)" }), "."));
 
   const restoreInput = h("input", { type: "file", accept: "application/json,.json", class: "sr-only", id: "restore-file" });
   restoreInput.addEventListener("change", () => guard(null, async () => {
@@ -330,7 +330,7 @@ async function renderNotifications(redraw) {
       ? h("div", { class: "stack-s" }, Tag("Serveur d'envoi configuré", { tone: "read", icon: "check" }),
         status.mail_default_to ? h("p", { class: "small" }, "Destinataire par défaut : ", h("strong", { text: status.mail_default_to })) : null,
         h("p", { class: "muted small" }, "Envoi du classeur : ", h("a", { href: href("/parametres", "donnees"), text: "Collection et données › Exporter" }), "."))
-      : Notice({ text: "Aucun serveur d'envoi (SMTP) n'est configuré. Il se règle par les variables de déploiement de l'installation (voir docs/configuration.md)." }));
+      : h("p", { class: "small" }, "Aucun serveur d'envoi. ", h("a", { href: "#/parametres/connecteurs", text: "Le régler dans Services connectés › E-mail" }), "."));
   return [discord, mail];
 }
 
@@ -355,18 +355,18 @@ const KEYS = {
 };
 
 async function renderConnectors(redraw) {
-  const [list, sources, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), store.loadStatus({ force: true }).catch(() => ({}))]);
+  const [list, sources, smtp, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), get("/api/account/smtp"), store.loadStatus({ force: true }).catch(() => ({}))]);
   const groups = SERVICE_GROUPS.map((g) => ({ title: g.title, items: list.filter((c) => g.ids.includes(c.id)) }));
   const known = new Set(SERVICE_GROUPS.flatMap((g) => g.ids));
   groups.at(-1).items.push(...list.filter((c) => !known.has(c.id)));
   return [
     Notice({ text: "Tout est facultatif : votre collection, vos achats et votre budget fonctionnent sans ces services. Un service inactif ne fait aucune requête. Les clés restent sur votre serveur et ne sont jamais réaffichées." }),
     h("section", { class: "card stack" }, groups.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3", text: g.title }),
-      h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { sources, status, redraw })))))),
+      h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { sources, smtp, status, redraw })))))),
     apiTokenCard(status, redraw)];
 }
 
-function serviceRow(c, { sources, status, redraw }) {
+function serviceRow(c, { sources, smtp, status, redraw }) {
   const key = KEYS[c.id];
   const secret = key ? status.secrets?.[key.id] || {} : null;
   const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
@@ -374,8 +374,8 @@ function serviceRow(c, { sources, status, redraw }) {
     : c.last_ok ? Tag("Fonctionne", { tone: "read", icon: "check", title: `Dernier succès : ${dateTime(c.last_ok)}` }) : null;
   const own = c.id === "mangacollec" ? mangacollecPane(c, sources, status, redraw) : key ? secretPane(key, secret, redraw)
     : c.id === "shops" ? h("p", { class: "small" }, h("a", { href: "#/parametres/prix", text: "Choisir les boutiques (Prix et boutiques)" }))
-      : c.id === "smtp" && !c.configured ? h("p", { class: "small", text: "Le serveur d'envoi se règle par les variables de déploiement (voir docs/configuration.md)." }) : null;
-  const summary = key ? `${key.name} et détails` : c.id === "mangacollec" ? "Profil et détails" : "Détails";
+      : c.id === "smtp" ? smtpPane(smtp, redraw) : null;
+  const summary = key ? `${key.name} et détails` : c.id === "mangacollec" ? "Profil et détails" : c.id === "smtp" ? "Serveur et détails" : "Détails";
   return h("li", { class: "list-row connector-row", dataset: { connector: c.id } },
     h("div", { class: "list-row-main" },
       h("span", { class: "row" }, h("strong", { text: c.name }), c.enabled ? health : null,
@@ -425,6 +425,36 @@ function secretPane(key, secret, redraw) {
     placeholder: secret.set ? "Déjà enregistré — nouvelle valeur pour remplacer" : key.placeholder }) }),
   h("div", { class: "form-actions" }, submit(secret.set ? "Remplacer" : "Enregistrer"),
     secret.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save("", e.currentTarget, `${key.label} : retiré.`) }) : null));
+}
+
+/** Serveur d'envoi (GET|PUT|DELETE /api/account/smtp). Mot de passe jamais réaffiché ; changer de serveur le redemande. */
+const SMTP_SECURITY = [["starttls", "STARTTLS (port 587)"], ["ssl", "SSL/TLS (port 465)"], ["none", "Aucune (réseau local)"]];
+function smtpPane(smtp, redraw) {
+  const test = smtp.configured ? form((data, button) => guard(button, () => send("/api/account/smtp/test", "POST", { to: String(data.get("to") || "").trim() }, { noQueue: true }), { success: "E-mail de test envoyé." }),
+    Field({ label: "Envoyer un e-mail de test à", control: input({ name: "to", type: "email", required: true, autocomplete: "email", value: smtp.default_to || smtp.sender }) }),
+    h("div", { class: "form-actions" }, submit("Tester"))) : null;
+  if (smtp.locked) return h("div", { class: "stack-s" }, Tag(`Défini par le déploiement : ${smtp.host}`, { icon: "shield" }), test);
+  const port = numberInput("port", smtp.port, { min: "1", max: "65535", step: "1", required: true });
+  const security = select({ name: "security", value: smtp.security }, SMTP_SECURITY);
+  security.addEventListener("change", () => { port.value = { starttls: "587", ssl: "465", none: "25" }[security.value]; });
+  return h("div", { class: "stack-s" }, form(async (data, button) => {
+    const text = (name) => String(data.get(name) || "").trim();
+    const ok = await guard(button, () => send("/api/account/smtp", "PUT", { host: text("host"), port: Number(data.get("port")), security: data.get("security"), user: text("user"),
+      password: String(data.get("password") || "") || null, sender: text("sender"), default_to: text("default_to") }, { noQueue: true }), { success: "Serveur d'envoi enregistré." });
+    if (ok) { await store.loadStatus({ force: true }); redraw(); }
+  }, h("div", { class: "form-grid" },
+    Field({ label: "Serveur", control: input({ name: "host", required: true, maxlength: "253", value: smtp.host, placeholder: "smtp.gmail.com", autocomplete: "off", spellcheck: "false" }) }),
+    Field({ label: "Sécurité", control: security }),
+    Field({ label: "Port", control: port }),
+    Field({ label: "Identifiant", control: input({ name: "user", maxlength: "254", value: smtp.user, autocomplete: "off", spellcheck: "false" }), help: "Souvent votre adresse. Vide si le serveur n'en demande pas." }),
+    Field({ label: "Mot de passe", control: input({ name: "password", type: "password", maxlength: "500", autocomplete: "new-password", placeholder: smtp.password_set ? "Déjà enregistré — à remplir pour remplacer" : "" }), help: "Gmail et Outlook : un mot de passe d'application, pas celui du compte." }),
+    Field({ label: "Adresse d'expédition", control: input({ name: "sender", type: "email", required: true, maxlength: "254", value: smtp.sender }) }),
+    Field({ label: "Destinataire habituel", control: input({ name: "default_to", type: "email", maxlength: "254", value: smtp.default_to }), help: "Facultatif : proposé à chaque envoi." })),
+  h("div", { class: "form-actions" }, submit(),
+    smtp.configured ? Button({ label: "Retirer", variant: "danger", onClick: async (e) => {
+      const ok = await guard(e.currentTarget, () => send("/api/account/smtp", "DELETE", undefined, { noQueue: true }), { success: "Serveur d'envoi retiré." });
+      if (ok) { await store.loadStatus({ force: true }); redraw(); }
+    } }) : null)), test);
 }
 
 /** Profil MangaCollec : pseudo, synchronisation, adoption en local. */

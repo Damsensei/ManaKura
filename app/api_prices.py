@@ -30,6 +30,20 @@ def volume_shops(volume_id: str):
         return {"volume": volume, "links": shops.links(volume, shop_list), "prices": _prices(connection, volume_id)}
 
 
+class BasketInput(BaseModel):
+    volume_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+@router.post("/api/shops/basket", dependencies=Auth)
+def shops_basket(values: BasketInput):
+    """Adresses pour commander plusieurs tomes en ligne (aucune requête vers les boutiques)."""
+    with db.session() as connection:
+        data = catalog.Catalog(connection)
+        found = [data.volumes[i] for i in dict.fromkeys(values.volume_ids) if i in data.volumes]
+        views = [data.volume_view(v, data.edition_view(v["edition_id"])) for v in found]
+        return {"shops": shops.basket(views, data.settings["shops"])}
+
+
 class EditionPriceInput(BaseModel):
     unit_price: Optional[float] = Field(default=None, ge=0, le=1000)
 

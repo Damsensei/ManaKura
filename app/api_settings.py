@@ -1,11 +1,13 @@
 """Réglages, mot de passe et secrets saisissables (extrait de main.py, audit 2026-12)."""
+import json
+import re
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from . import auth, config, db, pricing, runtime
+from . import auth, config, connectors, db, exports, pricing, runtime
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -119,6 +121,87 @@ def account_integrations(values: IntegrationsInput):
             if value is not None and not runtime.locked(key):
                 db.set_meta(connection, key, value.strip())
     return {"status": "ok", "secrets": runtime.secrets_status()}
+
+
+# ---- serveur d'envoi (SMTP) ---------------------------------------------------------------------
+_ADDRESS = r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$"
+
+
+class SmtpInput(BaseModel):
+    """`password` absent ou vide = garder celui déjà enregistré (jamais renvoyé par l'API)."""
+    host: str = Field(max_length=253, pattern=r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
+    port: int = Field(default=587, ge=1, le=65535)
+    security: Literal["starttls", "ssl", "none"] = "starttls"
+    user: str = Field(default="", max_length=254, pattern=r"^\S*$")
+    password: Optional[str] = Field(default=None, max_length=500)
+    sender: str = Field(max_length=254, pattern=_ADDRESS)
+    default_to: str = Field(default="", max_length=254)
+
+    @field_validator("default_to")
+    @classmethod
+    def _recipient(cls, value):
+        if value and not re.match(_ADDRESS, value):
+            raise ValueError("adresse e-mail invalide")
+        return value
+
+
+def _smtp_view():
+    server = runtime.smtp()
+    return {**{k: server[k] for k in runtime.SMTP_FIELDS}, "password_set": bool(server["password"]),
+            "locked": server["locked"], "configured": exports.mail_enabled()}
+
+
+def _smtp_editable():
+    if config.SMTP_HOST:
+        raise HTTPException(status_code=409, detail="Serveur d'envoi défini par le déploiement (SMTP_HOST) : il se modifie là-bas.")
+
+
+@router.get("/api/account/smtp", dependencies=Auth)
+def smtp_settings():
+    return _smtp_view()
+
+
+@router.put("/api/account/smtp", dependencies=Auth)
+def smtp_save(values: SmtpInput):
+    _smtp_editable()
+    current = runtime.smtp()
+    password = values.password or None
+    if values.user and not password:
+        if not current["password"]:
+            raise HTTPException(status_code=422, detail="Mot de passe : obligatoire avec un identifiant.")
+        # Le mot de passe enregistré ne part jamais vers un autre serveur ni en clair sans être ressaisi.
+        if values.host.lower() != current["host"].lower() or (values.security == "none" != current["security"]):
+            raise HTTPException(status_code=422, detail="Ressaisissez le mot de passe : le serveur ou la sécurité a changé.")
+    with db.session() as connection:
+        db.set_meta(connection, "smtp_settings", json.dumps({k: getattr(values, k) for k in runtime.SMTP_FIELDS}, ensure_ascii=False))
+        if not values.user:
+            db.set_meta(connection, "smtp_password", "")
+        elif password:
+            db.set_meta(connection, "smtp_password", password)
+    return _smtp_view()
+
+
+@router.delete("/api/account/smtp", dependencies=Auth)
+def smtp_remove():
+    _smtp_editable()
+    with db.session() as connection:
+        connection.execute("DELETE FROM meta WHERE key IN ('smtp_settings','smtp_password')")
+    return _smtp_view()
+
+
+class SmtpTestInput(BaseModel):
+    to: str = Field(max_length=254, pattern=_ADDRESS)
+
+
+@router.post("/api/account/smtp/test", dependencies=Auth)
+def smtp_test(values: SmtpTestInput):
+    if not exports.mail_enabled():
+        raise HTTPException(status_code=400, detail="Enregistrez d'abord le serveur d'envoi.")
+    try:
+        exports.send_mail([values.to], "MangaTrack : e-mail de test", "L'envoi d'e-mails depuis MangaTrack fonctionne.\n")
+    except Exception as error:  # noqa: BLE001 - message lisible pour l'utilisateur
+        raise HTTPException(status_code=502, detail=f"Envoi impossible : {exports.mail_error(error)}") from error
+    return {"status": "sent"}
 
 
 # ---- jeton d'API personnel (lecture seule) ----------------------------------------------------

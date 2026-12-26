@@ -501,5 +501,8 @@ details.disclosure[open] > summary::before { rotate: 45deg; }
 .btn--small.mcal-toggle, .btn--small.mcal-today { min-height: var(--control-h); }
 .mcal-toggle:hover { color: var(--text); }
 /* Partage (pages/partage.js) : liste cadeaux et abonnement agenda, mêmes blocs dans Achats et Paramètres. */
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.basket-items { max-height: 240px; overflow-y: auto; margin-top: var(--sp-2); }
+.basket-guide { padding: var(--sp-3); border-radius: var(--r-m); background: var(--surface-2); }
 .share-gift, .share-calendar { min-width: 0; }
 .share-gift .row, .share-calendar .row { flex-wrap: wrap; }

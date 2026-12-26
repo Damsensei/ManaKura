@@ -50,7 +50,7 @@ CONNECTORS = {
     "discord": {"name": "Discord (webhook)", "capabilities": ["notifications"],
                 "terms": "Webhook fourni par l'utilisateur.", "configured": lambda: bool(runtime.discord_webhook())},
     "smtp": {"name": "E-mail (SMTP)", "capabilities": ["export", "notifications"],
-             "terms": "Serveur SMTP de l'utilisateur.", "configured": lambda: bool(config.SMTP_HOST)},
+             "terms": "Serveur SMTP de l'utilisateur.", "configured": lambda: bool(runtime.smtp()["host"])},
     "bnf": {"name": "BnF (prix éditeur officiel)", "capabilities": ["prix", "isbn"],
             "terms": "API SRU officielle du catalogue général de la BnF, données ouvertes (Licence Ouverte) ; "
                      "recherche par ISBN, robots.txt respecté, 3 à 5 s entre deux requêtes, cache 6 mois. "

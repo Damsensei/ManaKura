@@ -14,9 +14,10 @@ import {
 } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
 import {
-  PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, readMoney,
+  MAIL_HELP, PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, readMoney,
   isReleased, receiveDialog, refreshAll, refundDialog, targetDialog, todoVolume,
 } from "./achats-common.js";
+import { onlineBasket } from "./panier.js";
 
 const TABS = [
   { id: "liste", label: "Ma liste", icon: "list" },
@@ -105,12 +106,20 @@ function renderList(body, params, ctx) {
       Segmented({ label: "Trier", value: view.sort, options: [{ value: "priorite", label: "Priorité" }, { value: "sortie", label: "Date de sortie" }],
         onChange: (v) => { view.sort = v; setView("achats-liste", { sort: v }); drawGroups(); } }),
       h("div", { class: "btn-row" },
+        Button({ label: "Acheter en ligne", icon: "cart", onClick: () => buyOnline(store.todos()) }),
         Button({ label: selecting ? "Terminer la sélection" : "Sélectionner", icon: selecting ? "x" : "check", variant: "ghost", attrs: { "aria-pressed": String(selecting) }, onClick: () => { selecting = !selecting; selected.clear(); drawToolbar(); drawGroups(); } }),
         Button({ label: "Exporter ou envoyer la liste", icon: "download", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu" }, onClick: (e) => Menu(e.currentTarget, [
           { label: "Exporter (Excel)", hint: "Toute la liste, tous statuts", icon: "download", onClick: exportList },
           { label: "Envoyer par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: mailList },
         ]) }),
         Button({ label: "Article libre", icon: "plus", onClick: () => freeItemDialog() })));
+  }
+
+  /** Tomes « à acheter » envoyés vers le panier d'une boutique (pages/panier.js), dans l'ordre affiché. */
+  function buyOnline(todos, onOrdered) {
+    const volumes = todos.filter((t) => t.status === "a_acheter").sort(cmp).map(todoVolume).filter(Boolean);
+    if (!volumes.length) { toast("Aucun tome à acheter dans la liste."); return; }
+    onlineBasket(volumes, { onOrdered });
   }
 
   /** Feuille Excel de la liste (POST /api/export, /api/mail) : mêmes colonnes que l'onglet « À faire » du classeur. */
@@ -130,7 +139,7 @@ function renderList(body, params, ctx) {
     const to = input({ type: "email", name: "to", required: true, autocomplete: "email" });
     Modal({
       title: "Envoyer la liste par e-mail",
-      content: Field({ label: "Destinataire", control: to, help: "Nécessite un serveur d'envoi configuré (SMTP) et le connecteur e-mail actif." }),
+      content: Field({ label: "Destinataire", control: to, help: MAIL_HELP }),
       actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Envoyer", variant: "primary", icon: "mail", onClick: (e, modal) => guard(e.currentTarget, async () => {
         await send("/api/mail", "POST", { to: [to.value.trim()], subject: "MangaTrack — liste d'achats", sheet: listSheet() }, { noQueue: true });
         modal.close(true);
@@ -163,6 +172,7 @@ function renderList(body, params, ctx) {
       const section = h("section", { class: "achats-group", dataset: { status: g.status }, "aria-label": g.title },
         h("div", { class: "section-head" }, h("h2", {}, icon(g.icon), ` ${g.title} `, h("span", { class: "tab-count", text: num(total) })),
           h("span", { class: "muted small" }, g.status === "achete" ? "" : `${g.status === "a_acheter" ? "prévu" : "engagé"} ${eur(sum)}`),
+          (g.status === "commande" || g.status === "precommande") && !selecting ? Button({ label: "Confirmer la réception", icon: "check", size: "small", attrs: { "aria-label": `Confirmer la réception : ${g.title.toLowerCase()}` }, onClick: () => receiveDialog(items) }) : null,
           selecting && total ? Button({ label: "Tout", size: "small", variant: "ghost", onClick: () => { const all = shown.every((t) => selected.has(t.id)); shown.forEach((t) => (all ? selected.delete(t.id) : selected.add(t.id))); drawGroups(); } }) : null),
         total ? h("ul", { class: "todo-list" }, shown.map((t) => TodoCard(t))) : h("p", { class: "muted small", text: "Rien à acheter pour l'instant." }),
         total > shown.length ? Button({ label: `Afficher ${Math.min(20, total - shown.length)} de plus (${plural(total - shown.length, "restant")})`, variant: "ghost", onClick: () => { view.receivedLimit += 20; setView("achats-liste", { receivedLimit: view.receivedLimit }); drawGroups(); } }) : null);
@@ -300,6 +310,7 @@ function renderList(body, params, ctx) {
     bulkBar.replaceChildren(...[ // filtre : replaceChildren écrirait « null »
       h("span", { class: "bulk-count", text: `${plural(items.length, "sélectionné")}` }),
       toOrder.length ? Button({ label: `Commander (${toOrder.length})`, icon: "package", variant: "primary", size: "small", onClick: () => orderDialog(toOrder, { onDone: () => selected.clear() }) }) : null,
+      toOrder.some(todoVolume) ? Button({ label: "Acheter en ligne", icon: "cart", size: "small", onClick: () => buyOnline(toOrder, () => selected.clear()) }) : null,
       toReceive.length ? Button({ label: `Reçu (${toReceive.length})`, icon: "check", size: "small", onClick: () => receiveDialog(toReceive, { onDone: () => selected.clear() }) }) : null,
       Button({ label: "Supprimer", icon: "trash", variant: "danger", size: "small", onClick: async (e) => {
         if (!await confirmDialog({ title: `Supprimer ${plural(items.length, "article")} ?`, text: "Les dépenses déjà reçues restent dans le registre.", confirmLabel: "Supprimer", danger: true })) return;
