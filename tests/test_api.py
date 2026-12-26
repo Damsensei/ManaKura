@@ -11,7 +11,7 @@ os.environ.setdefault("SCHEDULER_ENABLED", "false")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import connectors, auth, config, db, main, pricing, shops, sync, timeutil  # noqa: E402
+from app import auth, config, connectors, db, jobs, main, pricing, shops, sync, timeutil  # noqa: E402
 from tests import fixtures as fx  # noqa: E402
 
 H = {"X-Requested-With": "fetch"}
@@ -149,13 +149,15 @@ class ApiTests(unittest.TestCase):
         return network, calls
 
     def test_price_check_uses_polite_path(self):
-        """GET /api/volumes/{id}/prices?refresh=1 : robots.txt lu puis page, par app/pricing.py (plus de lecture directe)."""
+        """POST /api/volumes/{id}/prices : robots.txt lu puis page, par app/pricing.py (plus de lecture directe)."""
         connectors.set_enabled("shops", True)  # consentement explicite
         self.login()
         network, calls = self._web(robots={"www.fnac.com": "User-agent: *\nDisallow: /*Search="})
         with mock.patch.object(pricing, "_network", network), mock.patch.object(pricing, "public_url", lambda url: True), \
+                mock.patch.object(jobs, "_spawn", lambda run, name: run()), \
                 mock.patch.object(pricing, "POLITE", pricing.Polite(delay=0)):
-            r = self.client.get("/api/volumes/v-o2/prices?refresh=1")
+            self.assertEqual(self.client.post("/api/volumes/v-o2/prices", headers=H).status_code, 202)
+            r = self.client.get("/api/volumes/v-o2/prices")
         self.assertEqual(r.status_code, 200, r.text)
         rows = {row["shop"]: row for row in r.json()["shops"]}
         self.assertEqual((rows["bdfugue"]["status"], rows["bdfugue"]["price"]), ("ok", 6.9))
@@ -170,8 +172,10 @@ class ApiTests(unittest.TestCase):
         network, calls = self._web(redirect={"www.bdfugue.com": "http://127.0.0.1:8000/admin"})
         with mock.patch.object(pricing, "_network", network), \
                 mock.patch.object(pricing, "public_url", lambda url: "127.0.0.1" not in url), \
+                mock.patch.object(jobs, "_spawn", lambda run, name: run()), \
                 mock.patch.object(pricing, "POLITE", pricing.Polite(delay=0)):
-            r = self.client.get("/api/volumes/v-o2/prices?refresh=1").json()
+            self.client.post("/api/volumes/v-o2/prices", headers=H)
+            r = self.client.get("/api/volumes/v-o2/prices").json()
         row = {x["shop"]: x for x in r["shops"]}["bdfugue"]
         self.assertEqual((row["status"], row["price"]), ("refuse", None))
         self.assertFalse(any("127.0.0.1" in u for u in calls))  # ni robots.txt ni page sur l'adresse interne

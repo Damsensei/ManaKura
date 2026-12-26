@@ -313,10 +313,29 @@ def valuation_overview(group: Literal["categorie", "serie", "editeur", "demograp
 
 
 @router.get("/api/volumes/{volume_id}/prices", dependencies=Auth)
-def volume_prices(volume_id: str, refresh: int = Query(default=0, ge=0, le=1)):
-    """Relevés par boutique + Google Books + barème. refresh=0 : cache seul (aucun réseau) ;
-    refresh=1 : nouveau relevé (connecteurs « Boutiques » / « Google Books » actifs seulement)."""
-    return _guard(valuation.volume_prices, volume_id, bool(refresh))
+def volume_prices(volume_id: str):
+    """Derniers relevés par boutique + Google Books + barème, sans aucun appel réseau. Pendant une
+    comparaison (`job.running`), les boutiques arrivent au fur et à mesure."""
+    return _guard(valuation.volume_prices, volume_id)
+
+
+@router.post("/api/volumes/{volume_id}/prices", dependencies=Auth, status_code=202)
+def volume_prices_compare(volume_id: str):
+    """« Comparer les prix » : relit les boutiques cochées (neuf et occasion) et Google Books pour ce tome."""
+    _require_price_source()
+    with db.session() as connection:
+        if not connection.execute("SELECT 1 FROM volumes WHERE id=?", (volume_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Tome inconnu.")
+    try:
+        return pricing.start_compare(volume_id)
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+def _require_price_source():
+    if not (connectors.is_enabled("shops") or connectors.is_enabled("googlebooks")):
+        raise HTTPException(status_code=409, detail="Connecteurs « Boutiques » et « Google Books » désactivés "
+                                                    "(Paramètres → Connecteurs et clés API).")
 
 
 class PriceRefreshInput(BaseModel):
@@ -330,9 +349,7 @@ def prices_refresh(values: PriceRefreshInput):
     """Relevé en tâche de fond, ≤ 50 tomes par appel (tomes possédés de la série d'abord)."""
     if bool(values.volume_ids) == bool(values.series_id):
         raise HTTPException(status_code=422, detail="Indiquer volume_ids ou series_id (un seul des deux).")
-    if not (connectors.is_enabled("shops") or connectors.is_enabled("googlebooks")):
-        raise HTTPException(status_code=409, detail="Connecteurs « Boutiques » et « Google Books » désactivés "
-                                                    "(Paramètres → Sources et connecteurs).")
+    _require_price_source()
     with db.session() as connection:
         cat = catalog_module.Catalog(connection)
         if values.series_id:

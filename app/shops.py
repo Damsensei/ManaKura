@@ -4,7 +4,9 @@ Le réseau passe uniquement par app/pricing.py (robots.txt RFC 9309, délai par 
 redirections revérifiées, garde SSRF). Rien n'est contourné : une page bloquée (403/429/503, captcha) est signalée et le lien
 direct reste proposé. Formats lus :
 - « jsonld » : données produit standard schema.org (Product/Offer, ItemList), microdonnées ;
-- « vinted » : cartes d'annonces rendues côté serveur (image, titre, état, prix).
+- « vinted » : cartes d'annonces rendues côté serveur (image, titre, état, prix) ;
+- « fnac » : page de recherche (lien du premier livre papier) puis fiche (EAN, prix, vendeur, autres offres) ;
+- « abebooks » : page d'un ISBN (offres neuves et d'occasion, port compris).
 
 En-têtes envoyés (décision D10, 26/12/2026) : quand l'utilisateur lance lui-même un relevé ou un
 aperçu, le User-Agent et la langue de son navigateur (ordinateur ou téléphone ; `VISITOR`, posé par
@@ -19,6 +21,7 @@ import contextvars
 import html as html_lib
 import json
 import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -111,6 +114,8 @@ def links(volume, shops):
     isbn10 = isbn10_of(isbn) if len(isbn) == 13 else (isbn if len(isbn) == 10 else None)
     for shop in shops:
         template = shop["url"]
+        if not isbn and "{isbn" in template.split("?")[0]:
+            continue  # adresse par ISBN seulement (AbeBooks) : aucun lien valable pour ce tome
         if ("{isbn}" in template or "{isbn10}" in template) and not isbn:
             template = template.replace("{isbn10}", "{query}").replace("{isbn}", "{query}")
         url = (template.replace("{isbn10}", urllib.parse.quote(isbn10 or isbn)).replace("{isbn}", urllib.parse.quote(isbn))
@@ -194,6 +199,8 @@ def parse_products(page, page_url):
             offers = node.get("offers") or {}
             offer = offers[0] if isinstance(offers, list) and offers else offers if isinstance(offers, dict) else {}
             price = _price(offer.get("price") or offer.get("lowPrice") or "")
+            count = offer.get("offerCount") or (len(offers) if isinstance(offers, list) else 1)
+            seller = offer.get("seller")
             url = node.get("url") or offer.get("url") or page_url
             key = (node["name"], url)
             if key in seen:
@@ -203,11 +210,13 @@ def parse_products(page, page_url):
             isbn = re.sub(r"[^0-9Xx]", "", str(node.get("isbn") or node.get("gtin13") or node.get("gtin") or "")) or None
             results.append({"title": html_lib.unescape(str(node["name"])), "price": price, "total": None,
                             "condition": "neuf", "image": _image(node.get("image")), "url": url,
-                            "in_stock": None if stock is None else int(stock), "isbn": isbn})
+                            "in_stock": None if stock is None else int(stock), "isbn": isbn,
+                            "offers": int(count) if str(count).isdigit() else 1,
+                            "seller": seller.get("name") if isinstance(seller, dict) else None})
     return results[:MAX_RESULTS]
 
 
-def parse_vinted(page):
+def parse_vinted(page, limit=MAX_RESULTS):
     """Cartes d'annonces Vinted : alt = « titre, état: X, prix €, prix avec frais € »."""
     results = []
     for image, alt, item_id in _VINTED_CARD.findall(page):
@@ -220,9 +229,141 @@ def parse_vinted(page):
                         "condition": state.group(1).strip() if state else "occasion",
                         "image": html_lib.unescape(image), "url": f"https://www.vinted.fr/items/{item_id}",
                         "in_stock": 1})
-        if len(results) >= MAX_RESULTS:
+        if len(results) >= limit:
             break
     return results
+
+
+# ---- FNAC et AbeBooks ---------------------------------------------------------------------------
+_FNAC_CARD = re.compile(r'<article[^>]+class="Article-itemGroup')
+_FNAC_OTHERS = re.compile(r"(\d+)\s+(neuf|occasion)s?\s+(?:à|dès)\s+(\d+(?:[.,]\d+)?)\s*€")
+_ABE_BLOCK = re.compile(r'<div id="book-\d+"')
+
+
+def fnac_product_link(page):
+    """Fiche du premier livre papier d'une page de recherche FNAC ; None si aucun résultat."""
+    for card in _FNAC_CARD.split(page)[1:]:
+        if 'data-nature="physic"' not in card:
+            continue  # version numérique
+        product = re.search(r'data-prid="(\d+)"', card)
+        link = product and re.search(rf'href="(https://www\.fnac\.com/(?:[\w-]+/)?a{product.group(1)}/[^"#?]*)', card)
+        if link:
+            return html_lib.unescape(link.group(1))
+    return None
+
+
+def parse_fnac(page, page_url, isbn):
+    """Meilleure offre neuve et meilleure offre d'occasion d'une fiche FNAC, seulement si l'EAN est le bon."""
+    product = next((p for p in parse_products(page, page_url) if p["isbn"] == isbn), None)
+    if not product:
+        return []
+    summary = re.search(r'data-automation-id="\d+-offers-button-\d+"[^>]*>(.*?)</button>', page, re.S)
+    text = html_lib.unescape(re.sub(r"<[^>]+>", " ", summary.group(1))) if summary else ""
+    others = {kind: (int(count), _price(price)) for count, kind, price in _FNAC_OTHERS.findall(re.sub(r"\s+", " ", text))}
+    found = []
+    count, lowest = others.get("neuf", (0, None))
+    price, seller = product["price"], product["seller"]
+    own = bool(price) and (seller or "").upper().startswith("FNAC")
+    if price or lowest:
+        cheaper = lowest is not None and (not price or lowest < price)
+        found.append({"condition": "neuf", "price": lowest if cheaper else price, "in_stock": product["in_stock"],
+                      "url": product["url"], "seller": None if cheaper else seller,
+                      "marketplace": int(cheaper or not own),
+                      # Le résumé « 4 neufs à… » compte l'offre de la fiche quand il part du même prix.
+                      "offers": max(1, count if lowest == price or not price else count + 1)})
+    count, lowest = others.get("occasion", (0, None))
+    if lowest:
+        found.append({"condition": "occasion", "price": lowest, "in_stock": 1, "url": product["url"], "seller": None,
+                      "marketplace": 1, "offers": count})
+    return found
+
+
+def parse_abebooks(page, page_url, isbn):
+    """Meilleure offre (port compris) par état sur la page AbeBooks d'un ISBN."""
+    nodes = [node for data in _jsonld_blocks(page) for node in _walk(data)]
+    known = {str(n.get("isbn") or "").upper() for n in nodes if "Book" in _type(n)}
+    if not known & {isbn.upper(), isbn10_of(isbn)}:
+        return []
+    listed = {"neuf": [], "occasion": []}
+    for block in _ABE_BLOCK.split(page)[1:]:
+        data = dict(re.findall(r'data-csa-c-(cost|shipping-cost|item-condition|purchase-currency)="([^"]*)"', block))
+        price, shipping = _price(data.get("cost", "")), _price(data.get("shipping-cost", ""))
+        if not price or data.get("purchase-currency") != "EUR":
+            continue
+        seller = re.search(r'navigate="sellerstorefront"[^>]*>([^<]+)', block)
+        condition = "occasion" if "occasion" in data.get("item-condition", "") else "neuf"
+        listed[condition].append({"price": price, "shipping": shipping, "total": round(price + (shipping or 0), 2),
+                                  "seller": html_lib.unescape(seller.group(1)).strip() if seller else None})
+    found = []
+    for condition, schema in (("neuf", "NewCondition"), ("occasion", "UsedCondition")):
+        summary = next((n for n in nodes if "AggregateOffer" in _type(n) and n.get("priceCurrency") == "EUR"
+                        and str(n.get("itemCondition") or "").endswith(schema)), {})
+        best = min(listed[condition], key=lambda o: o["total"], default=None)
+        if not best and _price(summary.get("lowPrice") or ""):
+            best = {"price": _price(summary["lowPrice"]), "shipping": None, "total": None, "seller": None}
+        if best:
+            found.append({**best, "condition": condition, "in_stock": 1, "url": page_url, "marketplace": 1,
+                          "offers": max(int(summary.get("offerCount") or 0), len(listed[condition]), 1)})
+    return found
+
+
+# ---- annonces sans ISBN (Vinted) : le titre doit désigner exactement ce tome --------------------
+_LOT = re.compile(r"\b(lots?|tomes|mangas|livres|volumes|collection|pack|double)\b|\b\d+\s*(?:a|au|et)\s*\d+\b")
+_SPECIAL = re.compile(r"\b(collector|jaquette|exclusi\w*|limitee?|variant\w*|deluxe|luxe|perfect|coffret|leclerc|speciale?|"
+                      r"ultimate|kanzenban|integrale|couleurs?|color|master)\b")
+_FOREIGN = re.compile(r"\b(anglais|english|japonais|japan\w*|vo|allemand|deutsch|italien|italiano|espagnol|espanol)\b")
+_NEUTRAL = {"tome", "t", "vol", "volume", "n", "no", "numero", "manga", "livre", "bd", "edition", "originale", "vf",
+            "francais", "francaise", "en", "le", "de", "du", "neuf", "glenat", "kana", "pika", "kurokawa", "panini"}
+
+
+def _plain(text):
+    text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
+def listing_matches(title, series, number, edition=None):
+    """Vrai si une annonce sans ISBN désigne ce tome : série exacte (ni « Magazine », ni « Super »),
+    un seul numéro, pas un lot, pas une autre édition ni une autre langue. Dans le doute : faux."""
+    if number is None or number != int(number):
+        return False
+    text, key = _plain(re.sub(r"\([^)]*\)", " ", title)), _plain(re.sub(r"\([^)]*\)", " ", series))
+    place = re.search(rf"(?<!\S){re.escape(key)}(?!\S)", text) if key else None
+    if not place:
+        return False
+    before, after = text[:place.start()], text[place.end():]
+    rest = f"{before} | {after}"
+    if _LOT.search(rest) or _FOREIGN.search(rest):
+        return False
+    wanted, found = set(_SPECIAL.findall(_plain(edition))), set(_SPECIAL.findall(rest))
+    if (wanted and not wanted & found) or (not wanted and found):
+        return False
+    numbers = re.findall(r"(?<!\d)\d{1,3}(?!\d)", rest)
+    if len(numbers) != 1 or int(numbers[0]) != int(number):
+        return False
+    # Mots entre la série et le numéro (ou collés à la série) : seulement « tome », « édition »…
+    if re.search(r"\d", after):
+        near = before.split() + re.split(r"\d", after, maxsplit=1)[0].split()
+    else:
+        near = before.split() + after.split()[:1]
+    near = [re.sub(r"\d+", "", word) for word in near]
+    return all(not word or word in _NEUTRAL or word in wanted for word in near)
+
+
+_META_CHARSET = re.compile(rb'<meta\s+(?:charset=["\']?|[^>]*?content=["\'][^"\'>]*?charset=)([\w-]+)', re.I)
+
+
+def _decode(body, headers=None):
+    """Texte d'une page selon le jeu de caractères annoncé (en-tête, sinon balise meta), UTF-8 par défaut."""
+    declared = headers.get_content_charset() if hasattr(headers, "get_content_charset") else None
+    if not declared:
+        meta = _META_CHARSET.search(body[:200_000])
+        declared = meta.group(1).decode("ascii") if meta else "utf-8"
+    if declared.lower() in ("iso-8859-1", "latin-1", "latin1"):
+        declared = "cp1252"  # ce que lisent les navigateurs
+    try:
+        return body.decode(declared, errors="replace")
+    except LookupError:
+        return body.decode("utf-8", errors="replace")
 
 
 def _fetch(url, browser_ua=False, opener=None, timeout=20):
@@ -233,7 +374,7 @@ def _fetch(url, browser_ua=False, opener=None, timeout=20):
     request = urllib.request.Request(url, headers=request_headers(browser_ua))
     try:
         with (opener or urllib.request.urlopen)(request, timeout=timeout) as response:
-            page = response.read(6_000_000).decode("utf-8", errors="replace")
+            page = _decode(response.read(6_000_000), getattr(response, "headers", None))
             final = response.geturl() if hasattr(response, "geturl") else url
             status = getattr(response, "status", 200)
     except urllib.error.HTTPError as error:

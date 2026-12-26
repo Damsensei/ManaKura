@@ -1,7 +1,7 @@
 /* Achats — outils partagés par les onglets d'Achats, le mode magasin et l'ajout (lot L5).
    Trois prix à ne jamais confondre (exigence 7) :
    - prix public : relevé chez une boutique ou saisi pour l'édition (source affichée) ;
-   - prix estimé : moyenne éditeur/type/défaut ou « édition spéciale » (toujours marqué « estimé ») ;
+   - prix estimé : barème de la catégorie (toujours marqué « estimé ») ;
    - payé : ligne du registre des dépenses (/api/ledger), seule source de « payé ». */
 
 import * as store from "../core/store.js";
@@ -21,13 +21,12 @@ export function ensureCss(name) {
 export const thisMonth = () => today().slice(0, 7);
 
 /** Le prix d'un tome est-il une estimation (moyenne) ? Même règle que le serveur (purchases.py). */
-export const isEstimated = (source) => /^prix moyen/i.test(source || "") || source === "édition spéciale";
+export const isEstimated = (source) => /^prix moyen/i.test(source || "");
 
 /** Libellé de la source d'un prix public/estimé. */
 export function sourceLabel(source) {
   if (!source) return "source inconnue";
   if (source === "manuel") return "prix saisi pour l'édition";
-  if (source === "édition spéciale") return "estimé : édition spéciale";
   if (/^prix moyen/i.test(source)) return `estimé : ${source}`;
   if (source === "editeur:bnf") return "prix éditeur officiel (BnF)";
   if (/^tarif BnF /.test(source)) return `tarif éditeur BnF · ${source.slice(10)}`;
@@ -138,15 +137,15 @@ function compareRows(res, ctx) {
   const rows = [];
   const offers = [];
   for (const shop of res.results || []) {
-    const best = (shop.results || []).filter((r) => r.price && r.match !== false).sort((a, b) => a.price - b.price)[0];
-    offers.push({ shop, best });
+    const priced = (shop.results || []).filter((r) => r.price && r.match !== false).sort((a, b) => a.price - b.price);
+    offers.push({ shop, best: priced[0], count: priced.length });
   }
   offers.sort((a, b) => (a.best ? a.best.price : 1e9) - (b.best ? b.best.price : 1e9));
-  for (const { shop, best } of offers) {
+  for (const { shop, best, count } of offers) {
     const status = best ? null : (COMPARE_STATUS[shop.status] || "indisponible");
     rows.push(h("li", { class: "compare-row" },
       h("span", { class: "grow" }, h("span", { text: shop.name }), " ", Tag(shop.condition === "occasion" ? "occasion" : "neuf", { tone: shop.condition === "occasion" ? "loan" : "owned" })),
-      best ? h("b", { class: "num", text: eur(best.price) }) : h("small", { class: "muted", text: status }),
+      best ? h("b", { class: "num", text: `${count > 1 ? "à partir de " : ""}${eur(best.price)}` }) : h("small", { class: "muted", text: status }),
       h("a", { class: "btn btn--ghost btn--small", href: best?.url || shop.url_recherche, target: "_blank", rel: "noopener noreferrer" }, icon("external"), h("span", { class: "sr-only", text: `Ouvrir ${shop.name}` }))));
   }
   const others = linkOnlyShops(new Set((res.results || []).map((s) => s.shop)), ctx);

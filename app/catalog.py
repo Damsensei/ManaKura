@@ -137,8 +137,8 @@ class Catalog:
         from .pricing import price_shops  # import local : pricing dépend de ce module
         value_shops = {s["id"] for s in price_shops(self.settings.get("shops") or [])}
         self.shop_new = {}
-        for r in q("SELECT volume_id, shop, price, url, fetched_at FROM prices "
-                   "WHERE status='ok' AND condition='neuf' AND price > 0"):
+        for r in q("SELECT volume_id, shop, price, url, fetched_at, offers FROM prices "
+                   "WHERE status='ok' AND condition='neuf' AND price > 0 AND COALESCE(marketplace, 0)=0"):
             if r["shop"] not in value_shops:
                 continue
             best = self.shop_new.get(r["volume_id"])
@@ -192,7 +192,6 @@ class Catalog:
         self.editions_by_series = defaultdict(list)
         for edition in self.editions.values():
             self.editions_by_series[edition["series_id"]].append(edition)
-        # Mots-clés « édition spéciale » normalisés une fois (et non à chaque tome).
         self._unit = {}
         self._demographic = {}
         # Tags et genres AniList en cache (démographie) : lus ici, pendant la session (connexion partagée).
@@ -327,7 +326,7 @@ class Catalog:
         tariff = self.bnf_tariff(edition) if edition else None
         if shop:
             found = {**common, "price": round(shop["price"], 2), "source": f"boutique:{shop['shop']}", "source_kind": "boutique",
-                     "date": shop["fetched_at"], "url": shop["url"], "view_source": shop["shop"]}
+                     "date": shop["fetched_at"], "url": shop["url"], "offers": shop["offers"], "view_source": shop["shop"]}
         elif edition.get("id") in self.edition_prices:
             found = {**common, "price": round(float(self.edition_prices[edition["id"]]), 2), "source": "manuel",
                      "source_kind": "manuel", "date": None, "view_source": "manuel"}

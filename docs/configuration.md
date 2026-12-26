@@ -58,22 +58,18 @@ Stockés en base (table `settings`), modifiables dans **Réglages** :
 
 | Réglage | Défaut |
 | --- | --- |
-| Prix moyen par type | Manga 7,20 € · Global Manga 7,95 € · Manhwa 9,95 € · Manhua 9,95 € · Roman 8,50 € · BD 14,50 € · Anime Comics 9,99 € · Guidebook 12,00 € |
-| Autres types | 7,50 € |
-| Éditions spéciales | 13,50 € si le titre d'édition contient un mot-clé (perfect, deluxe, collector, ultimate, kanzenban, intégrale, luxe, master, full color, couleur) |
 | Coefficient occasion | 0,55 × prix neuf, si aucun prix d'occasion relevé |
 | Rappels de sortie | 7 et 0 jours avant |
 | Alertes nouveaux tomes | activées |
 | Horizon du planning | 90 jours |
-| Boutiques | BDfugue (aperçu données produit, relevé auto), Vinted (aperçu), Amazon, FNAC, Bazar du Manga, Leboncoin (liens + repli moteur) |
+| Boutiques | comparées : BDfugue, FNAC, AbeBooks, Vinted ; liens seulement : Amazon, Cultura, Leboncoin, Bazar du Manga |
 
 ### Boutiques
 
 Chaque boutique : identifiant, nom, condition (`neuf` / `occasion`), modèle d'URL,
-**aperçu** (`Lien seul`, `données produit` = JSON-LD schema.org, `Vinted`), case
-« relevé de prix auto » et case « UA navigateur » (désactivée par défaut, voir
-[sources-et-limites](sources-et-limites.md#option-ua-navigateur)). Le domaine utilisé par
-`site:` est déduit de l'URL (ou du `site:` d'une URL Google). Dans l'URL, `{isbn}` est remplacé par l'ISBN du tome et `{query}` par
+**lecture de la page** (automatique, données produit schema.org, FNAC, AbeBooks ou Vinted), case
+« Comparer les prix dans cette boutique » et, en mode expert, case « navigateur » pour les tâches
+automatiques (voir [sources-et-limites](sources-et-limites.md#identité-envoyée-aux-boutiques)). Dans l'URL, `{isbn}` est remplacé par l'ISBN du tome et `{query}` par
 « série tome N » (utile pour les sites d'occasion où l'ISBN est rarement saisi). Sans
 ISBN, `{isbn}` est remplacé par la requête texte.
 

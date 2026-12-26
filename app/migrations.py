@@ -301,8 +301,40 @@ def _v16(connection):
         connection.execute("ALTER TABLE bug_reports ADD COLUMN issue_number INTEGER")
 
 
+
+def _v17(connection):
+    """Comparer les prix (audit 2026-12 lot 8) : meilleure offre par boutique et par état.
+    Colonnes facultatives de `prices` : port, total, vendeur, nombre d'offres (« à partir de »), vendeur
+    tiers, explication du dernier essai. Liste de boutiques enregistrée : FNAC et Vinted lues, AbeBooks
+    ajoutée ; « auto » (jusque-là sans effet) devient vrai pour les boutiques neuves déjà
+    relevées, sauf Amazon et Cultura, qui interdisent la lecture automatique.
+    Retour arrière : sauvegarde pre-migration-v16 (une version antérieure refuse cette base)."""
+    present = _columns(connection, "prices")
+    for name, kind in (("shipping", "REAL"), ("total", "REAL"), ("seller", "TEXT"), ("offers", "INTEGER"),
+                       ("marketplace", "INTEGER"), ("detail", "TEXT")):
+        if name not in present:
+            connection.execute(f"ALTER TABLE prices ADD COLUMN {name} {kind}")
+    row = connection.execute("SELECT value FROM settings WHERE key='shops'").fetchone()
+    if not row or connection.execute("SELECT 1 FROM meta WHERE key='shops_v17'").fetchone():
+        return
+    from .db import DEFAULT_SETTINGS  # import local : db dépend de ce module
+    saved = json.loads(row["value"])
+    if not isinstance(saved, list):
+        return
+    for shop in saved:
+        host = shop.get("url", "")
+        if shop.get("id") in ("fnac", "vinted"):
+            shop.update(auto=True, preview=shop["id"])
+        elif shop.get("condition") == "neuf" and shop.get("id") not in ("amazon", "cultura") and "google." not in host and "mangacollec.com" not in host:
+            shop["auto"] = True
+    if not any(shop.get("id") == "abebooks" for shop in saved):
+        saved.append(next(dict(s) for s in DEFAULT_SETTINGS["shops"] if s["id"] == "abebooks"))
+    connection.execute("UPDATE settings SET value=? WHERE key='shops'", (json.dumps(saved, ensure_ascii=False),))
+    connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('shops_v17', '1')")
+
+
 MIGRATIONS = [(1, _v1), (2, _v2), (3, _v3), (4, _v4), (5, _v5), (6, _v6), (7, _v7), (8, _v8), (9, _v9), (10, _v10),
-              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16)]
+              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17)]
 LATEST = MIGRATIONS[-1][0]
 
 

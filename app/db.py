@@ -130,13 +130,13 @@ DEFAULT_SETTINGS = {
         "poche": 7.50, "grand_format": 12.50, "kanzenban": 15.00, "collector": 13.50, "coffret": 8.00,
         "light_novel": 10.50, "artbook": 18.00, "manhwa": 10.95, "bd": 15.00,
     },
-    # preview : format de l'aperçu (« jsonld », « vinted », vide = lien seul).
+    # auto : boutique relevée par « Comparer les prix » (sinon simple lien).
+    # preview : lecture de la page (« jsonld », « fnac », « abebooks », « vinted », vide = données produit si présentes).
     # search_url : page de recherche publique lue par le mode magasin (GET /api/shops/search,
     # app/pricing.py) ; {query} = ISBN ou texte saisi. Vide = pas de recherche directe
     # (refus constatés ci-dessous, ou page Google). robots.txt est vérifié à chaque appel.
-    # Constat du 27/11/2026 : Amazon (202 + vérification), FNAC, Leboncoin (403) et
-    # Bazar du Manga (503) refusent les requêtes automatiques ; BDfugue refuse un
-    # User-Agent non navigateur ; Vinted répond.
+    # Constat : Amazon (202 + vérification), Leboncoin (403) et Bazar du Manga (503) refusent les
+    # requêtes automatiques (27/11/2026) ; FNAC, AbeBooks et Vinted répondent (26/12/2026).
     "shops": [
         {"id": "bdfugue", "name": "BDfugue", "condition": "neuf",
          "url": "https://www.bdfugue.com/catalogsearch/result/?q={isbn}",
@@ -147,12 +147,14 @@ DEFAULT_SETTINGS = {
          "auto": False, "preview": "", "browser_ua": False},
         {"id": "fnac", "name": "FNAC", "condition": "neuf",
          "url": "https://www.fnac.com/SearchResult/ResultList.aspx?Search={isbn}",
-         "auto": False, "preview": "", "browser_ua": False},
+         "auto": True, "preview": "fnac", "browser_ua": False},
         {"id": "bazardumanga", "name": "Bazar du Manga", "condition": "neuf",
          "url": "https://www.google.com/search?q=site%3Abazardumanga.com+{isbn}",
          "auto": False, "preview": "", "browser_ua": False},
+        {"id": "abebooks", "name": "AbeBooks", "condition": "occasion",
+         "url": "https://www.abebooks.fr/products/isbn/{isbn}", "auto": True, "preview": "abebooks", "browser_ua": False},
         {"id": "vinted", "name": "Vinted", "condition": "occasion",
-         "url": "https://www.vinted.fr/catalog?search_text={query}", "auto": False, "preview": "vinted", "browser_ua": False,
+         "url": "https://www.vinted.fr/catalog?search_text={query}", "auto": True, "preview": "vinted", "browser_ua": False,
          "search_url": "https://www.vinted.fr/catalog?search_text={query}"},
         {"id": "leboncoin", "name": "Leboncoin", "condition": "occasion",
          "url": "https://www.leboncoin.fr/recherche?text={query}", "auto": False, "preview": "", "browser_ua": False},

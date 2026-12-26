@@ -171,4 +171,12 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Lot 7 : `net.py`, `jobs.py`, `main.py` découpé (763 → 310 lignes), ancienne interface retirée, identité et délai des relevés (D10), utilitaires de l'interface regroupés.
 - Preuves : 358 tests lancés dont 61 ignorés (navigateur), puis ces 61 tests navigateur lancés à part, tous OK ; `check_css_classes` 0 ; contrôle des noms et imports des 47 modules de l'interface : 0 alerte.
 - Non testé : image Docker (Docker absent du poste) ; relevés réels avec la nouvelle identité.
-- Prochaine action : lot 8 (comparaison des prix), puis 9 et 10 (B-40, B-41).
+- Suite : lot 8 ci-dessous.
+
+## Audit 2026-12, lot 8 et version 0.9.0 — 26 décembre 2026 (Claude)
+
+- Comparer les prix : `shops.parse_fnac`, `parse_abebooks`, `listing_matches` (annonces sans ISBN), `pricing.start_compare` (tâche par tome), migration v17, bloc unique dans la fiche du tome.
+- Déprécié supprimé (routes, réglages, adresses 3.x) ; version 0.9.0.
+- Preuves : `tests/test_compare_lot8.py` sur extraits de pages réelles, tests unitaires et navigateur ; essai réel sur 2 tomes depuis le poste : FNAC, AbeBooks et Vinted répondent.
+- Non testé : image Docker ; lecture depuis l'adresse du serveur (la FNAC peut la refuser : la boutique reste alors un lien).
+- Prochaine action : lot 9, puis 10 (B-40, B-41).

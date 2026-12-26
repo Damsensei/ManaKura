@@ -216,10 +216,9 @@ def summary(connection, cat=None, volume_ids=None, lines=None):
             "coverage": result["coverage"], "owned": result["owned"]}
 
 
-def volume_prices(volume_id, refresh=False, opener=None, polite=None):
-    """Relevés d'un tome (boutiques, Google Books, barème) et sa valeur retenue.
-
-    `refresh` False : cache seulement (aucun réseau) ; True : nouveau relevé (connecteurs actifs)."""
+def volume_prices(volume_id):
+    """Derniers relevés d'un tome (boutiques, Google Books, barème) et sa valeur retenue. Jamais de
+    réseau : le relevé est une tâche de fond (pricing.start_compare), `job` en donne l'état."""
     with db.session() as connection:
         cat = catalog_module.Catalog(connection)
         volume = cat.volumes.get(volume_id)
@@ -227,9 +226,9 @@ def volume_prices(volume_id, refresh=False, opener=None, polite=None):
             raise LookupError("Tome inconnu.")
         target = pricing._volume(cat, volume_id)
         shop_list = cat.settings["shops"]
-    network = True if refresh else None
-    rows = pricing.shop_prices(target, shop_list, refresh=network, opener=opener, polite=polite)
-    book = pricing.googlebooks(target["isbn"], refresh=network, opener=opener)
+    job = pricing.compare_status(volume_id)   # lu avant les relevés : « terminé » = tout est enregistré
+    rows = pricing.shop_prices(target, shop_list, refresh=None)
+    book = pricing.googlebooks(target["isbn"], refresh=None)
     with db.session() as connection:
         cat = catalog_module.Catalog(connection)
         prices = Prices(connection, cat)
@@ -239,6 +238,7 @@ def volume_prices(volume_id, refresh=False, opener=None, polite=None):
             "volume_id": volume_id, "isbn": target["isbn"], "owned": volume_id in cat.possessions,
             "valuation": value,
             "shops": rows,
+            "job": job,
             "googlebooks": book,
             "bareme": {"category": key, "label": CATEGORIES[key], "price": prices.reference[key],
                        "date": prices.reference_date, "estimated": True},

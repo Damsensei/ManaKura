@@ -141,7 +141,7 @@ class SerieBrowserTests(base.BrowserTests):
             # relevé désactivé expliqué ; plus de volet « Où l'acheter » séparé.
             block = panel.locator("[data-testid=prix-valeur]")
             block.locator(".tome-shops li").first.wait_for()
-            block.get_by_text("activez le connecteur Boutiques").wait_for()
+            block.get_by_text("Activer le connecteur Boutiques").wait_for()
             self.assertEqual(panel.get_by_role("button", name="Où l'acheter", exact=True).count(), 0)
             self.assertEqual(panel.locator(".tome-shops").count(), 1)
             page.keyboard.press("Escape")

@@ -87,7 +87,17 @@ async function renderNotFound(root) {
   root.replaceChildren(EmptyState({ icon: "search", title: "Page introuvable", text: "Cette adresse ne correspond à aucune page de MangaTrack.", action: { label: "Retour à l'accueil", href: "#/" } }));
 }
 
+/** Ancre interne (« Aller au contenu » → #view) : focus sur l'élément, sans changer de page. */
+function followAnchor() {
+  const id = location.hash.slice(1);
+  if (!id || id.startsWith("/")) return false;
+  history.replaceState(history.state, "", `#${routerState.current?.key || "/"}`);
+  document.getElementById(id)?.focus();
+  return Boolean(routerState.current);
+}
+
 async function onChange() {
+  if (followAnchor()) return;
   const next = resolve();
   const previous = routerState.current;
   const fresh = routerState.fresh;

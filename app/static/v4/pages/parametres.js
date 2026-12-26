@@ -245,7 +245,7 @@ async function renderPrices(redraw) {
   const drawShops = () => shopList.replaceChildren(...shops.map((s, i) => h("li", { class: "list-row" },
     h("span", { class: "list-row-main" }, h("span", { text: s.name }),
       h("span", { class: "row" }, Tag(s.condition === "occasion" ? "Occasion" : "Neuf", { tone: s.condition === "occasion" ? "loan" : "owned", icon: s.condition === "occasion" ? "refresh" : "package" }),
-        s.auto ? Tag("Relevé de prix", { tone: "brand", icon: "euro" }) : null, s.preview ? Tag("Aperçu", { icon: "search" }) : null,
+        s.auto ? Tag("Comparée", { tone: "brand", icon: "euro" }) : Tag("Lien seulement", { icon: "external" }),
         s.search_url ? Tag("Recherche directe", { icon: "store" }) : null)),
     Button({ label: `Modifier ${s.name}`, icon: "edit", variant: "ghost", iconOnly: true, onClick: () => editShop(shops, i, drawShops, expert) }))));
   drawShops();
@@ -267,7 +267,7 @@ function editShop(shops, index, redrawList, expert, isNew = false) {
     condition: select({ name: "condition", value: s.condition }, [["neuf", "Neuf"], ["occasion", "Occasion"]]),
     url: input({ name: "url", type: "url", value: s.url, required: true, maxlength: "500" }),
     buy: input({ name: "buy_url", type: "url", value: s.buy_url || "", maxlength: "500", placeholder: "facultatif" }),
-    preview: select({ name: "preview", value: s.preview || "" }, [["", "Lien seul"], ["jsonld", "Aperçu : données produit"], ["vinted", "Aperçu : Vinted"]]),
+    preview: select({ name: "preview", value: s.preview || "" }, [["", "Automatique"], ["jsonld", "Données produit"], ["fnac", "FNAC"], ["abebooks", "AbeBooks"], ["vinted", "Vinted"]]),
     search: input({ name: "search_url", type: "url", value: s.search_url || "", maxlength: "500", placeholder: "https://exemple.fr/recherche?q={query}" }),
   };
   const auto = h("input", { type: "checkbox", checked: Boolean(s.auto) });
@@ -279,8 +279,8 @@ function editShop(shops, index, redrawList, expert, isNew = false) {
       Field({ label: "Adresse de recherche", control: f.url, help: "Ex. https://exemple.fr/recherche?q={isbn}" }),
       Field({ label: "Fiche produit directe", control: f.buy, help: "Facultatif, avec {isbn}, {isbn10} ou {asin} (Amazon : …/dp/{asin})." }),
       Field({ label: "Recherche directe (mode magasin)", control: f.search, help: "{query} = titre ou ISBN saisi en magasin. Laisser vide = pas de recherche directe (lien seulement). Un site qui refuse la lecture automatique reste un simple lien." }),
-      h("div", { class: "form-grid" }, Field({ label: "État", control: f.condition }), Field({ label: "Aperçu des résultats", control: f.preview })),
-      h("label", { class: "check" }, auto, h("span", { text: "Relevé de prix automatique" })),
+      h("div", { class: "form-grid" }, Field({ label: "État", control: f.condition }), Field({ label: "Lecture de la page", control: f.preview })),
+      h("label", { class: "check" }, auto, h("span", { text: "Comparer les prix dans cette boutique (à votre demande ; conditions d’utilisation du site à vérifier)" })),
       expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques (nuit) : se présenter comme un navigateur, suivi de « MangaTrack ». Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
       expert ? Field({ label: "Identifiant technique", control: f.id }) : null),
     actions: [

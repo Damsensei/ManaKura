@@ -1,6 +1,31 @@
 # Journal des versions
 
+> **Numérotation** (décision du 26/12/2026) : MangaTrack est en **bêta, version 0.9.0**, et reste en 0.x.y
+> jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
+> d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
+
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
+
+- **Version 0.9.0 (bêta)** et retrait de tout ce qui était déprécié :
+  - Routes supprimées : `POST /api/prices/check` et `PUT /api/editions/{id}/reading` ; `GET
+    /api/volumes/{id}/prices` ne prend plus `refresh` (il ne fait plus jamais de réseau).
+  - Anciens réglages de prix (`price_by_type`, `price_by_publisher`, `price_default`, `price_special`,
+    `special_keywords`) et anciennes adresses 3.x (`#collection`, `#/achats/suivies`…) supprimés.
+  - Toujours lues, car ce sont vos données : anciennes sauvegardes, ancien nom de la base, migrations.
+  - Corrigé : « Aller au contenu » (clavier) renvoyait à l'accueil.
+
+- **Comparer les prix** (audit 2026-12, lot 8) :
+  - Fiche d'un tome : un seul bouton **« Comparer les prix »** ; chaque boutique s'affiche dès qu'elle a
+    répondu. FNAC, **AbeBooks** (nouvelle) et Vinted sont lues, en plus de BDfugue.
+  - Une seule offre par boutique et par état : la meilleure, port compris quand le site l'indique. Prix
+    exact s'il n'y a qu'une offre, **« à partir de »** s'il y en a plusieurs.
+  - Seul le livre exact est retenu (ISBN). Vinted n'en donne pas : le titre doit désigner la série et ce
+    tome seulement ; lots, autres éditions et autres langues sont écartés.
+  - Un prix de vendeur tiers ou d'occasion ne sert jamais à estimer la valeur neuve de la collection.
+  - Une boutique lue il y a moins d'une heure n'est pas relue. Aucun relevé automatique des boutiques.
+  - Paramètres › Prix et boutiques : la case « Comparer les prix dans cette boutique » (auparavant sans
+    effet) décide des boutiques lues. Amazon, Cultura, Leboncoin et Bazar du Manga restent des liens.
+  - Migration v17.
 
 - **Dette technique** (audit 2026-12, lot 7) :
   - Relevés de prix : les boutiques voient votre navigateur (ordinateur ou téléphone) **suivi de
@@ -11,7 +36,6 @@
     utilitaires de l'interface regroupés.
   - Une redirection ne peut plus emporter un jeton vers un autre site.
   - « Lu jusqu'au tome N » se déduit des tomes lus.
-  - Dépréciées, encore disponibles : `POST /api/prices/check`, `PUT /api/editions/{id}/reading`.
 
 - **Sauvegardes et exploitation** (audit 2026-12, lot 6) :
   - Sauvegardes automatiques (nuit, avant migration) **sans secrets** : ni compte, ni clé de session,

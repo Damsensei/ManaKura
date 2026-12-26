@@ -25,10 +25,11 @@ import itertools
 import json
 import logging
 import re
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, wait
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed, wait
 from datetime import timedelta
 
 from . import catalog as catalog_module, config, connectors, db, jobs, net, runtime, shops, timeutil
@@ -40,6 +41,9 @@ TIMEOUT = 8               # secondes par requête (relevés en tâche de fond)
 SEARCH_TIMEOUT = 4        # secondes par requête en mode magasin
 SEARCH_BUDGET = 15        # secondes au total pour une recherche magasin (robots.txt, délai, page)
 DOMAIN_DELAY = (3.0, 5.0) # secondes entre deux requêtes vers un même domaine, tirées au hasard (D10)
+COMPARE_BUDGET = 30       # secondes au total pour comparer les prix d'un tome
+FORCE_AFTER = timedelta(hours=1)  # « Comparer » ne relit pas une boutique lue il y a moins d'une heure
+NET_SLOTS = threading.BoundedSemaphore(4)  # requêtes simultanées, toutes boutiques et BnF confondues
 ROBOTS_TTL = 24 * 3600
 ROBOTS_ERROR_TTL = 600
 MAX_REDIRECTS = 3         # redirections suivies pour une page (chacune revérifiée)
@@ -170,7 +174,7 @@ def robots_allows(url, user_agent, opener=None, polite=None, timeout=TIMEOUT):
         polite.wait(parsed.netloc.lower())
         request = urllib.request.Request(root + "/robots.txt", headers={"User-Agent": user_agent, "Accept": "text/plain"})
         try:
-            with (opener or _robots_open)(request, timeout=timeout) as response:
+            with NET_SLOTS, (opener or _robots_open)(request, timeout=timeout) as response:
                 parser = Robots(response.read(512_000).decode("utf-8", errors="replace"))
         except urllib.error.HTTPError as error:
             if error.code in (401, 403):
@@ -214,7 +218,8 @@ def polite_get(url, browser_ua=False, opener=None, polite=None, timeout=TIMEOUT)
         if not allowed:
             return {"status": "refuse", "page": "", "url": current, "detail": "Refusé par robots.txt."}
         polite.wait(_host(current))
-        status, page, final = shops._fetch(current, browser_ua, opener or _page_open, timeout=timeout)
+        with NET_SLOTS:
+            status, page, final = shops._fetch(current, browser_ua, opener or _page_open, timeout=timeout)
         if status == "redirect":
             current = urllib.parse.urljoin(current, page)
             continue
@@ -244,6 +249,11 @@ def price_shops(shop_list):
     return [s for s in shop_list if s.get("condition") == "neuf" and not excluded(s)]
 
 
+def scanned_shops(shop_list, used=True):
+    """Boutiques relevées (« auto ») ; `used` faux = neuf seulement (relevé d'une série entière)."""
+    return [s for s in shop_list if s.get("auto") and not excluded(s) and (used or s.get("condition") == "neuf")]
+
+
 def _pick(products, page, isbn, number):
     """Produit retenu sur la page : exactement le bon livre, sinon rien (pas de prix approximatif)."""
     priced = [p for p in products if p.get("price")]
@@ -263,92 +273,168 @@ def _pick(products, page, isbn, number):
     return matching[0] if len(matching) == 1 else None
 
 
-def scan_shop(link, isbn=None, number=None, opener=None, polite=None, timeout=TIMEOUT):
-    """Relevé d'une boutique pour un tome ; ne lève jamais d'exception."""
-    base = {"shop": link["id"], "name": link["name"], "status": "erreur", "price": None, "url": link["url"],
-            "in_stock": None, "checked_at": timeutil.now_iso(), "detail": None, "cached": False}
+def _read_shop(link, volume, get):
+    """(offres, refus) d'une boutique : une offre par état, la meilleure. `refus` = réponse sans page."""
+    isbn, preview = volume.get("isbn"), link.get("preview")
+    if preview in ("fnac", "abebooks") and not isbn:
+        return [], None
+    got = get(link["url"])
+    if got["status"] != "ok":
+        return [], got
+    page, url = got["page"], got["url"]
+    if preview == "fnac":
+        found = shops.parse_fnac(page, url, isbn)   # recherche redirigée vers la fiche
+        product = None if found else shops.fnac_product_link(page)
+        if product:
+            got = get(product)
+            if got["status"] != "ok":
+                return [], got
+            found = shops.parse_fnac(got["page"], got["url"], isbn)
+        return found, None
+    if preview == "abebooks":
+        return shops.parse_abebooks(page, url, isbn), None
+    if preview == "vinted":
+        exact = [p for p in shops.parse_vinted(page, limit=200) if p["price"] and shops.listing_matches(
+            p["title"], volume.get("series"), volume.get("number"), volume.get("edition"))]
+        if not exact:
+            return [], None
+        best = min(exact, key=lambda p: p["total"] or p["price"])
+        return [{"condition": "occasion", "price": best["price"], "total": best["total"], "url": best["url"], "in_stock": 1,
+                 "marketplace": 1, "offers": len(exact), "detail": "Annonce reconnue à son titre : à vérifier."}], None
+    products = shops.parse_products(page, url)
+    best = _pick(products, page, isbn, volume.get("number"))
+    if best:
+        return [{"condition": link.get("condition") or "neuf", "price": best["price"], "url": best.get("url") or url,
+                 "in_stock": best.get("in_stock"), "seller": best.get("seller"), "offers": best.get("offers") or 1}], None
+    if not products and shops._BLOCKED.search(page[:20000]):
+        return [], {"status": "refuse", "detail": "Défi anti-robot : ouvrir le lien."}
+    return [], None
+
+
+OFFER_FIELDS = ("shipping", "total", "seller", "offers", "marketplace", "detail")
+
+
+def _item(link, **values):
+    return {"shop": link["id"], "name": link["name"], "condition": link.get("condition") or "neuf", "status": "erreur",
+            "price": None, "url": link["url"], "in_stock": None, "checked_at": timeutil.now_iso(), "cached": False,
+            **dict.fromkeys(OFFER_FIELDS), **values}
+
+
+def scan_shop(link, volume, opener=None, polite=None, timeout=TIMEOUT):
+    """Relevés d'une boutique pour un tome (un par état trouvé, sinon un seul sans prix) ; ne lève jamais d'exception."""
     try:
-        got = polite_get(link["url"], link.get("browser_ua"), opener, polite, timeout)
-        if got["status"] != "ok":
-            return {**base, "status": got["status"], "detail": got["detail"]}
-        products = shops.parse_products(got["page"], got["url"])
-        found = _pick(products, got["page"], isbn, number)
-        if not found:
-            blocked = shops._BLOCKED.search(got["page"][:20000]) and not products
-            return {**base, "url": got["url"], "status": "refuse" if blocked else "introuvable"}
-        return {**base, "status": "ok", "price": found["price"], "url": found.get("url") or got["url"],
-                "in_stock": found.get("in_stock")}
+        found, refusal = _read_shop(link, volume, lambda url: polite_get(url, link.get("browser_ua"), opener, polite, timeout))
+        if refusal:
+            return [_item(link, status=refusal["status"], detail=refusal["detail"])]
+        return [_item(link, status="ok", **offer) for offer in found] or [_item(link, status="introuvable")]
     except Exception as error:  # noqa: BLE001 - un relevé ne doit jamais casser la tâche
         log.warning("Relevé %s en échec : %s", link.get("id"), error)
-        return {**base, "detail": "Erreur de lecture de la page."}
+        return [_item(link, detail="Erreur de lecture de la page.")]
 
 
 def _cached_shop_rows(connection, volume_id):
-    return {r["shop"]: dict(r) for r in connection.execute(
-        "SELECT * FROM prices WHERE volume_id=? AND condition='neuf'", (volume_id,))}
+    rows = {}
+    for r in connection.execute("SELECT * FROM prices WHERE volume_id=?", (volume_id,)):
+        rows.setdefault(r["shop"], []).append(dict(r))
+    return rows
 
 
-def _fresh(row, now):
-    if not row or not row["fetched_at"]:
+def _fresh(rows, now, force=False):
+    """Boutique déjà lue récemment (dernière lecture, tous états confondus)."""
+    last = max((r for r in rows or [] if r["fetched_at"]), key=lambda r: r["fetched_at"], default=None)
+    if not last:
         return False
-    days = ERROR_TTL_DAYS if normalize_status(row["status"]) == "erreur" else PRICE_TTL_DAYS
-    return row["fetched_at"] >= (now - timedelta(days=days)).isoformat()
+    failed = normalize_status(last["status"]) == "erreur"
+    if force:
+        return not failed and last["fetched_at"] >= (now - FORCE_AFTER).isoformat()
+    return last["fetched_at"] >= (now - timedelta(days=ERROR_TTL_DAYS if failed else PRICE_TTL_DAYS)).isoformat()
 
 
 def _row_view(link, row):
-    return {"shop": link["id"], "name": link["name"], "status": normalize_status(row["status"]), "price": row["price"],
-            "url": row["url"] or link["url"], "in_stock": row["in_stock"], "checked_at": row["fetched_at"],
-            "detail": None, "cached": True}
+    return _item(link, condition=row["condition"], status=normalize_status(row["status"]), price=row["price"],
+                 url=row["url"] or link["url"], in_stock=row["in_stock"], checked_at=row["fetched_at"], cached=True,
+                 **{k: row[k] for k in OFFER_FIELDS})
 
 
 def _store_shop(connection, volume_id, item):
-    """Écrit le relevé ; un nouvel échec n'efface jamais un prix relevé avec succès (il reste daté)."""
-    previous = connection.execute("SELECT status FROM prices WHERE volume_id=? AND shop=? AND condition='neuf'",
-                                  (volume_id, item["shop"])).fetchone()
-    if item["status"] != "ok" and previous is not None and previous["status"] == "ok":
+    """Écrit le relevé. Un échec n'efface jamais un prix relevé avec succès : il reste daté, et `detail`
+    dit que le dernier essai a échoué. Une annonce d'occasion disparue, elle, n'est plus proposée."""
+    condition = item.get("condition") or "neuf"
+    previous = connection.execute("SELECT status FROM prices WHERE volume_id=? AND shop=? AND condition=?",
+                                  (volume_id, item["shop"], condition)).fetchone()
+    gone = item["status"] == "introuvable" and condition == "occasion"
+    if item["status"] != "ok" and previous is not None and previous["status"] == "ok" and not gone:
+        connection.execute("UPDATE prices SET detail=? WHERE volume_id=? AND shop=? AND condition=?",
+                           (f"Dernier essai le {item['checked_at'][:10]} : {item.get('detail') or 'aucun résultat.'}",
+                            volume_id, item["shop"], condition))
         return
     connection.execute("INSERT OR REPLACE INTO prices(volume_id, shop, condition, price, in_stock, url, status, "
-                       "fetched_at, source) VALUES(?,?,?,?,?,?,?,?,'releve')",
-                       (volume_id, item["shop"], "neuf", item["price"], item["in_stock"], item["url"], item["status"],
-                        item["checked_at"]))
+                       "fetched_at, source, shipping, total, seller, offers, marketplace, detail) "
+                       "VALUES(?,?,?,?,?,?,?,?,'releve',?,?,?,?,?,?)",
+                       (volume_id, item["shop"], condition, item["price"], item["in_stock"], item["url"], item["status"],
+                        item["checked_at"], *(item.get(k) for k in OFFER_FIELDS)))
     if item["status"] == "ok" and item["price"]:
         connection.execute("INSERT INTO price_history VALUES(?,?,?,?,?,?)",
-                           (volume_id, item["shop"], "neuf", item["price"], item["in_stock"], item["checked_at"]))
+                           (volume_id, item["shop"], condition, item["price"], item["in_stock"], item["checked_at"]))
 
 
-def shop_prices(volume, shop_list, refresh=False, opener=None, polite=None):
-    """Relevés par boutique d'un tome : cache en base, réseau seulement si `refresh` et connecteur actif.
+def _store_scan(volume_id, items):
+    """Enregistre le relevé d'une boutique ; l'autre état, s'il n'est plus proposé, est retiré."""
+    with db.session() as connection:
+        for item in items:
+            _store_shop(connection, volume_id, item)
+        if items[0]["status"] in ("ok", "introuvable"):
+            seen = {item["condition"] for item in items}
+            for row in connection.execute("SELECT condition FROM prices WHERE volume_id=? AND shop=?",
+                                          (volume_id, items[0]["shop"])).fetchall():
+                if row["condition"] == "occasion" and "occasion" not in seen:
+                    _store_shop(connection, volume_id, {**items[0], "condition": "occasion", "status": "introuvable",
+                                                        "price": None, **dict.fromkeys(OFFER_FIELDS)})
+
+
+def shop_prices(volume, shop_list, refresh=False, opener=None, polite=None, used=True, budget=COMPARE_BUDGET):
+    """Relevés par boutique d'un tome : cache en base, réseau seulement si connecteur actif.
 
     `refresh` : None = jamais de réseau ; False = réseau pour les relevés absents ou périmés ;
-    True = réseau pour toutes les boutiques."""
-    links = shops.links(volume, price_shops(shop_list))
+    True = réseau, sauf boutique lue il y a moins d'une heure. Chaque boutique est enregistrée dès
+    qu'elle a répondu (affichage progressif) ; au-delà de `budget` secondes, elle est en erreur."""
+    links = shops.links(volume, scanned_shops(shop_list, used))
     now = timeutil.now()
     with db.session() as connection:
         cached = _cached_shop_rows(connection, volume["id"])
     enabled = connectors.is_enabled("shops")
     results, todo = [], []
     for link in links:
-        row = cached.get(link["id"])
-        if refresh is None or not enabled or (refresh is False and _fresh(row, now)):
-            if row:
-                results.append(_row_view(link, row))
-            else:
-                results.append({"shop": link["id"], "name": link["name"], "price": None, "url": link["url"], "in_stock": None,
-                                "checked_at": None, "cached": False, "status": "desactive" if not enabled else "non_releve",
-                                "detail": None})
+        rows = cached.get(link["id"]) or []
+        if refresh is None or not enabled or _fresh(rows, now, force=refresh):
+            main = link.get("condition") or "neuf"
+            rows = [r for r in rows if r["condition"] == main or r["status"] == "ok"]
+            results.extend(_row_view(link, r) for r in rows)
+            if not rows:
+                results.append(_item(link, status="non_releve" if enabled else "desactive", checked_at=None))
         else:
             todo.append(link)
     if todo:
-        with ThreadPoolExecutor(max_workers=min(6, len(todo))) as pool:
-            fresh = list(pool.map(shops.bound(lambda link: scan_shop(link, volume.get("isbn"), volume.get("number"), opener, polite)), todo))
-        ok = any(item["status"] in ("ok", "introuvable") for item in fresh)
-        connectors.report("shops", ok or not fresh, None if ok else "Aucune boutique n'a répondu (refus ou erreur).")
-        with db.session() as connection:
-            for item in fresh:
-                _store_shop(connection, volume["id"], item)
-        results.extend(fresh)
+        pool = ThreadPoolExecutor(max_workers=min(6, len(todo)))
+        futures = {pool.submit(shops.bound(scan_shop), link, volume, opener, polite): link for link in todo}
+        fresh = {}
+        try:
+            for future in as_completed(futures, timeout=budget):
+                fresh[futures[future]["id"]] = future.result()
+                _store_scan(volume["id"], future.result())
+        except FuturesTimeout:
+            for link in todo:
+                if link["id"] not in fresh:
+                    fresh[link["id"]] = [_item(link, detail="Délai dépassé.")]
+                    _store_scan(volume["id"], fresh[link["id"]])
+        pool.shutdown(wait=False, cancel_futures=True)
+        items = [item for found in fresh.values() for item in found]
+        ok = any(item["status"] in ("ok", "introuvable") for item in items)
+        connectors.report("shops", ok, None if ok else "Aucune boutique n'a répondu (refus ou erreur).")
+        results.extend(items)
     order = {link["id"]: i for i, link in enumerate(links)}
-    return sorted(results, key=lambda r: order.get(r["shop"], 99))
+    main = {link["id"]: link.get("condition") or "neuf" for link in links}
+    return sorted(results, key=lambda r: (order.get(r["shop"], 99), r["condition"] != main.get(r["shop"])))
 
 
 # ---- Google Books (API publique officielle) --------------------------------------------------
@@ -441,14 +527,15 @@ def _volume(cat, volume_id):
         return None
     edition = cat.editions[volume["edition_id"]]
     series = cat.series.get(edition["series_id"], {})
-    return {"id": volume_id, "isbn": volume.get("isbn"), "number": volume.get("number"), "series": series.get("title") or ""}
+    return {"id": volume_id, "isbn": volume.get("isbn"), "number": volume.get("number"), "series": series.get("title") or "",
+            "edition": edition.get("title"), "asin": volume.get("asin")}
 
 
-def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=None):
+def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=None, used=False):
     """Relève boutiques et Google Books pour ≤ 50 tomes (cache réutilisé sauf `force`).
 
     Le prix éditeur BnF n'en fait pas partie : source de base, il est relevé seul chaque jour
-    par le planificateur (bnf.start)."""
+    par le planificateur (bnf.start). `used` : lit aussi les boutiques d'occasion (un seul tome)."""
     volume_ids = list(dict.fromkeys(volume_ids))[:MAX_REFRESH]
     with db.session() as connection:
         cat = catalog_module.Catalog(connection)
@@ -456,11 +543,11 @@ def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=
         targets = [v for v in (_volume(cat, vid) for vid in volume_ids) if v]
     summary = {"total": len(targets), "ok": 0, "errors": 0}
     for volume in targets:
-        rows = shop_prices(volume, shop_list, refresh=True if force else False, opener=opener, polite=polite)
-        book = googlebooks(volume["isbn"], refresh=True if force else False, opener=opener)
+        rows = shop_prices(volume, shop_list, refresh=bool(force), opener=opener, polite=polite, used=used)
+        book = googlebooks(volume["isbn"], refresh=bool(force), opener=opener)
         if any(r["status"] == "ok" for r in rows) or book.get("status") == "ok":
             summary["ok"] += 1
-        if all(r["status"] in ("erreur", "refuse") for r in rows) and book.get("status") in ("erreur", "refuse"):
+        if rows and all(r["status"] in ("erreur", "refuse") for r in rows) and book.get("status") in ("erreur", "refuse"):
             summary["errors"] += 1
         if progress:
             progress(summary)
@@ -468,7 +555,7 @@ def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=
 
 
 def start_refresh(volume_ids, force=False):
-    """Lance la tâche de fond ; RuntimeError si une tâche tourne déjà."""
+    """Relevé de plusieurs tomes (série) ; RuntimeError si un tel relevé tourne déjà."""
     done = itertools.count(1)
 
     def progress(summary):
@@ -480,6 +567,23 @@ def start_refresh(volume_ids, force=False):
 
 def job_status():
     return _job.status()
+
+
+_compare = {}   # tome → tâche « Comparer les prix » : deux tomes se comparent en même temps
+
+
+def start_compare(volume_id):
+    """« Comparer les prix » d'un tome, occasion comprise ; RuntimeError si ce tome est déjà en cours."""
+    for key in [k for k, job in _compare.items() if k != volume_id and not job.status()["running"]]:
+        _compare.pop(key, None)
+    job = _compare.setdefault(volume_id, jobs.Job("price-compare", "Les prix de ce tome sont déjà en cours de relevé.", total=1))
+    return job.start(shops.bound(lambda: refresh_volumes([volume_id], force=True, used=True)))
+
+
+def compare_status(volume_id):
+    """{running, started_at, finished_at, error} de la comparaison d'un tome."""
+    job = _compare.get(volume_id)
+    return job.status() if job else {"running": False, "started_at": None, "finished_at": None, "error": None}
 
 
 # ---- mode magasin : recherche directe dans les boutiques ---------------------------------------

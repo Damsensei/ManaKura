@@ -462,7 +462,7 @@ def overview(month=None, context=None):
     for i in range(12):
         m = _shift(month, i)
         items = releases.get(m, [])
-        estimated_items = sum(1 for v in items if v["price_source"].startswith("prix moyen") or v["price_source"] == "édition spéciale")
+        estimated_items = sum(1 for v in items if v["price_source"].startswith("prix moyen"))
         booked = preorders_by_month.get(m, [])
         forecast.append({"month": m, "count": len(items), "cost": _money(sum(v["price_new"] for v in items)),
                          "estimated_prices": estimated_items, "preorders": len(booked),
@@ -514,7 +514,7 @@ def _candidates(cat, editions, volumes, todos, month, strategy):
     rows = []
     for v in pool:
         edition = editions.get(v["edition_id"]) or {}
-        known_price = not (v["price_source"].startswith("prix moyen") or v["price_source"] == "édition spéciale")
+        known_price = not v["price_source"].startswith("prix moyen")
         target = targets.get(v["id"])
         if v["state"] == "a_paraitre" or (v["release_date"] or "")[:7] == month:
             reason, rank = "Sortie du mois", 0

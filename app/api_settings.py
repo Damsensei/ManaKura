@@ -18,7 +18,7 @@ class ShopInput(BaseModel):
     condition: Literal["neuf", "occasion"]
     url: str = Field(pattern=r"^https://", max_length=500)
     auto: bool = False
-    preview: Literal["", "jsonld", "vinted"] = ""
+    preview: Literal["", "jsonld", "fnac", "abebooks", "vinted"] = ""
     browser_ua: bool = False
     buy_url: Optional[str] = Field(default=None, pattern=r"^(https://.*)?$", max_length=500)  # fiche produit ({isbn}, {isbn10})
     search_url: Optional[str] = Field(default=None, pattern=r"^(https://.*)?$", max_length=500)  # mode magasin ({query})

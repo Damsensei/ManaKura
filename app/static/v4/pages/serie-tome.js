@@ -8,7 +8,7 @@
    GET|PUT /api/volumes/{id}/personal, POST /api/loans, POST /api/loans/{id}/return,
    GET /api/volumes/{id}/copies, POST /api/copies, PATCH|DELETE /api/copies/{id},
    POST /api/volumes/{id}/buy, POST /api/todos, GET /api/volumes/{id}/shops,
-   GET /api/volumes/{id}/prices?refresh=0|1 + GET /api/volumes/{id}/shops (bloc « Prix et où l'acheter »),
+   GET|POST /api/volumes/{id}/prices (« Comparer les prix ») + GET /api/volumes/{id}/shops (bloc « Prix et où l'acheter »),
    PUT /api/catalog/volume/{id} {field,value}, DELETE /api/catalog/volume/{id}/corrections,
    couverture du tome : PUT …/volume/{id} {field:"image"}, POST|DELETE /api/volumes/{id}/cover (fichier brut). */
 import * as store from "../core/store.js";
@@ -16,8 +16,8 @@ import { get, request, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, stateTone, textarea, toast, volumeLabel } from "../core/ui.js";
 import { date, dateTime, eur, ranges } from "../core/format.js";
-import { PriceCompare, isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
-import { ExternalLink, StatusTag, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
+import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
+import { ExternalLink, StatusTag, offerPrice, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
 
 const enc = encodeURIComponent;
 const CONDITIONS = [["", "—"], ["neuf", "Neuf"], ["très bon", "Très bon"], ["bon", "Bon"], ["moyen", "Moyen"], ["abîmé", "Abîmé"]];
@@ -179,53 +179,54 @@ function copyButton(value, label) {
 /** Bloc « Prix et où l'acheter » (audit 2026-12, R12 : remplace « Prix et valeur » + « Où l'acheter ») :
  *  valeur retenue (même cascade que partout, Catalog.price_info), achat direct, une ligne par boutique
  *  configurée (prix relevé s'il existe, statut, lien), Google Books, barème, comparateur replié.
- *  Lecture du cache seulement (aucun réseau) ; « Relever les prix » = refresh=1. */
+ *  Derniers relevés enregistrés ; « Comparer les prix » lance la tâche du tome, suivie ligne par ligne. */
 function PriceValue(v) {
   usePrixCss();
   const TITLE = "Prix et où l'acheter";
   const host = h("section", { class: "card stack-s tome-value", "aria-label": TITLE, dataset: { testid: "prix-valeur" } },
     h("h3", { class: "h3", text: TITLE }), Skeleton({ kind: "lines", count: 3 }));
-  const compare = PriceCompare({ volume: v });  // gardé entre deux relevés (ouvert ou non)
-  const load = async (refresh = false) => {
-    const [data, info] = await Promise.all([
-      get(`/api/volumes/${enc(v.id)}/prices${refresh ? "?refresh=1" : ""}`, { noQueue: true }),
-      get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }).catch(() => ({ links: [] })),
-    ]);
-    draw(data, info);
+  const address = `/api/volumes/${enc(v.id)}/prices`;
+  let info = { links: [] };
+  const load = async () => { const data = await get(address, { noQueue: true }); draw(data); return data; };
+  /** Suit la comparaison : chaque boutique s'affiche dès qu'elle a répondu. */
+  const follow = async () => {
+    let data = await load();
+    while (data.job?.running && host.isConnected) {
+      await new Promise((resolve) => { setTimeout(resolve, 1500); });
+      if (host.isConnected) data = await load();
+    }
     return data;
   };
+  const compare = async () => {
+    await send(address, "POST", {}, { noQueue: true });
+    const data = await follow();
+    if (!host.isConnected || data.job?.running) return;
+    if (data.job?.error) toast(`Comparaison interrompue : ${data.job.error}`, { tone: "error" });
+    else toast("Prix comparés.", { tone: "success" });
+  };
   const external = (url, cls, ...children) => h("a", { class: cls, href: url, target: "_blank", rel: "noopener noreferrer" }, ...children);
-  const draw = (data, info) => {
+  const draw = (data) => {
     const val = data.valuation || {};
     const on = data.connectors || {};
-    const relever = Button({ label: "Relever les prix", icon: "refresh", size: "small",
-      attrs: { disabled: !(on.shops || on.googlebooks), title: on.shops || on.googlebooks ? null : "Connecteurs « Boutiques » et « Google Books » désactivés" },
-      onClick: (event) => guard(event.currentTarget, () => load(true), { success: "Prix relevés." }) });
-    // Une ligne par boutique configurée ; le relevé (neuf) s'y rattache par identifiant.
-    // Connecteur coupé : un seul message, les lignes restent de simples liens.
-    const rows = new Map((data.shops || []).filter((r) => r.status !== "desactive").map((r) => [r.shop, r]));
+    const running = Boolean(data.job?.running);
+    const button = Button({ label: running ? "Comparaison en cours…" : "Comparer les prix", icon: "refresh", size: "small",
+      attrs: { disabled: running || !(on.shops || on.googlebooks), title: on.shops || on.googlebooks ? null : "Connecteurs « Boutiques » et « Google Books » désactivés" },
+      onClick: (event) => guard(event.currentTarget, compare) });
+    // Une ligne par boutique configurée et par état trouvé (la meilleure offre) ; boutique non relevée = simple lien.
+    // Connecteur coupé : un seul message, les lignes restent des liens.
     const links = info.links || [];
-    const lines = links.map((l) => ({ link: l, row: rows.get(l.id) || null }));
-    for (const r of rows.values()) if (!links.some((l) => l.id === r.shop)) lines.push({ link: null, row: r });
+    const rows = (data.shops || []).filter((r) => r.status !== "desactive");
+    const lines = links.flatMap((link) => {
+      const found = rows.filter((r) => r.shop === link.id);
+      return found.length ? found.map((row) => ({ link, row })) : [{ link, row: null }];
+    });
+    lines.push(...rows.filter((r) => !links.some((l) => l.id === r.shop)).map((row) => ({ link: null, row })));
+    const pending = (row) => running && (!row.checked_at || row.checked_at < data.job.started_at);
     const buy = links.filter((l) => l.buy_url);
-    const shopLine = ({ link, row }) => {
-      const name = link?.name || row?.name || row?.shop;
-      const status = row?.status || "lien";
-      const url = link?.url || row?.url;
-      return h("li", { class: "value-shop", dataset: { shop: link?.id || row?.shop, status } },
-        h("div", { class: "value-shop-main" },
-          h("span", { class: "value-shop-name", text: name }),
-          link ? Tag(link.condition === "occasion" ? "occasion" : "neuf", { tone: link.condition === "occasion" ? "loan" : "owned" }) : null,
-          row ? StatusTag(row.status) : null,
-          row?.price != null ? h("b", { class: "num", text: eur(row.price) }) : null,
-          row && (row.in_stock === 0 || row.in_stock === false) ? h("small", { class: "muted", text: "indisponible" }) : null),
-        h("small", { class: "muted", text: !row ? "lien seulement" : row.status === "ok" ? (row.checked_at ? `relevé le ${dateTime(row.checked_at)}${row.cached ? " (cache)" : ""}` : "") : statusHelp(row.status, row.detail) }),
-        url ? ExternalLink(url, row?.status === "ok" ? "Ouvrir" : "Voir sur le site", { cls: "value-shop-link", srLabel: ` ${name} (nouvel onglet)` }) : null);
-    };
     host.replaceChildren(...[
       h("h3", { class: "h3", text: TITLE }),
       h("div", { class: "value-head" },
-        h("span", { class: "value-amount num", dataset: { testid: "valeur-tome" }, text: val.price != null ? eur(val.price) : "—" }),
+        h("span", { class: "value-amount num", dataset: { testid: "valeur-tome" }, text: val.price != null ? offerPrice(val.price, val.offers) : "—" }),
         val.estimated ? Tag("estimation", { tone: "unreleased", icon: "info" }) : Tag("prix observé", { tone: "owned", icon: "check" })),
       h("p", { class: "small value-source" }, h("span", { text: valueSource(val) }), " · ", h("span", { class: "muted", text: valueDate(val) }),
         val.url ? [" · ", ExternalLink(val.url, "voir", { srLabel: " (nouvel onglet)" })] : null),
@@ -233,20 +234,47 @@ function PriceValue(v) {
         ? "Valeur actuelle estimée au prix public neuf : jamais additionnée à ce que vous avez payé."
         : "Valeur indicative : ce tome n'est pas possédé, il ne compte pas dans la valeur de la collection." }),
       buy.length ? h("div", { class: "btn-row" }, buy.map((l) => external(l.buy_url, "btn btn--primary btn--small", icon("cart"), `Acheter sur ${l.name}`, icon("external", "ico-s")))) : null,
-      h("h4", { class: "value-sub", text: "Boutiques" }),
+      h("div", { class: "row-between" }, h("h4", { class: "value-sub", text: "Boutiques" }), button),
       on.shops ? null : h("p", { class: "muted xs", text: "Relevé en boutique coupé (connecteur « Boutiques » désactivé) : liens seulement." }),
+      on.shops || on.googlebooks ? null : h("p", { class: "muted xs" }, h("a", { href: href("/parametres", "connecteurs"), text: "Activer le connecteur Boutiques ou Google Books" })),
       lines.length
-        ? h("ul", { class: "value-shops tome-shops" }, lines.map(shopLine))
+        ? h("ul", { class: "value-shops tome-shops", "aria-busy": String(running) }, lines.map(({ link, row }) => shopLine(link, row, row && pending(row))))
         : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),
+      on.shops ? h("p", { class: "muted xs", text: "Meilleure offre affichée par chaque site, à vérifier avant d'acheter. Rien n'est enregistré comme payé." }) : null,
       googleCard(data.googlebooks || {}),
       data.bareme ? h("p", { class: "muted xs", text: `Barème ${data.bareme.label} : ${eur(data.bareme.price)} (estimation${data.bareme.date ? ` du ${date(data.bareme.date)}` : ""}), utilisé faute de prix observé.` }) : null,
-      h("div", { class: "btn-row" }, relever,
-        on.shops || on.googlebooks ? null : h("small", { class: "muted" }, "Relevé des prix coupé : ", h("a", { href: href("/parametres", "connecteurs"), text: "activez le connecteur Boutiques ou Google Books" }), ".")),
-      compare].filter(Boolean));
+    ].filter(Boolean));
   };
-  load().catch((error) => host.replaceChildren(h("h3", { class: "h3", text: TITLE }),
-    Notice({ tone: "warn", text: `Prix indisponibles : ${error.message}` })));
+  get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }).catch(() => ({ links: [] }))
+    .then((found) => { info = found; return follow(); })
+    .catch((error) => host.replaceChildren(h("h3", { class: "h3", text: TITLE }),
+      Notice({ tone: "warn", text: `Prix indisponibles : ${error.message}` })));
   return host;
+}
+
+/** Une offre : boutique, état, prix (« à partir de » si plusieurs offres), port, vendeur, date du relevé. */
+function shopLine(link, row, pending) {
+  const name = link?.name || row?.name || row?.shop;
+  const condition = row?.condition || link?.condition;
+  const found = row?.status === "ok" && row.price != null;
+  const facts = !found ? [] : [
+    row.offers > 1 ? `${row.offers} offres` : null,
+    row.shipping > 0 ? `+ ${eur(row.shipping)} de port` : row.shipping === 0 ? "port offert" : null,
+    row.shipping == null && row.total > row.price ? `${eur(row.total)} avec les frais du site` : null,
+    row.seller ? `vendu par ${row.seller}` : row.marketplace ? "vendeur tiers" : null,
+    row.checked_at ? `relevé le ${dateTime(row.checked_at)}` : null].filter(Boolean);
+  const text = pending ? "Recherche en cours…" : !row ? "lien seulement" : found ? facts.join(" · ") : statusHelp(row.status, row.detail);
+  const url = found ? row.url : link?.url || row?.url;
+  return h("li", { class: "value-shop", dataset: { shop: link?.id || row?.shop, status: pending ? "en_cours" : row?.status || "lien", condition } },
+    h("div", { class: "value-shop-main" },
+      h("span", { class: "value-shop-name", text: name }),
+      Tag(condition === "occasion" ? "occasion" : "neuf", { tone: condition === "occasion" ? "loan" : "owned" }),
+      row && !found && !pending ? StatusTag(row.status) : null,
+      found ? h("b", { class: "num", text: offerPrice(row.price, row.offers) }) : null,
+      found && (row.in_stock === 0 || row.in_stock === false) ? h("small", { class: "muted", text: "indisponible" }) : null),
+    h("small", { class: "muted", text }),
+    found && row.detail && !pending ? h("small", { class: "muted", text: row.detail }) : null,
+    url ? ExternalLink(url, found ? "Ouvrir" : "Voir sur le site", { cls: "value-shop-link", srLabel: ` ${name} (nouvel onglet)` }) : null);
 }
 
 /** Carte Google Books (« résumé Google ») : titre, éditeur, date, résumé ; sinon statut lisible. */

@@ -15,14 +15,14 @@ from tests.test_features import Base, H
 PRODUCT = """<script type="application/ld+json">{{"@type":"Product","name":"{name}","isbn":"{isbn}",
   "image":"https://img.example/p.jpg","offers":{{"@type":"Offer","url":"https://a.example/p/{isbn}",
   "price":"{price}","priceCurrency":"EUR","availability":"https://schema.org/InStock"}}}}</script>"""
-SHOP_A = {"id": "shopa", "name": "Boutique A", "condition": "neuf", "url": "https://a.example/s?q={isbn}", "auto": False,
+SHOP_A = {"id": "shopa", "name": "Boutique A", "condition": "neuf", "url": "https://a.example/s?q={isbn}", "auto": True,
           "preview": "jsonld", "browser_ua": False, "search_url": "https://a.example/s?q={query}"}
-SHOP_B = {"id": "shopb", "name": "Boutique B", "condition": "neuf", "url": "https://b.example/s?q={isbn}", "auto": False,
+SHOP_B = {"id": "shopb", "name": "Boutique B", "condition": "neuf", "url": "https://b.example/s?q={isbn}", "auto": True,
           "preview": "jsonld", "browser_ua": False, "search_url": "https://b.example/s?q={query}"}
 MANGACOLLEC = {"id": "mangacollec", "name": "MangaCollec", "condition": "neuf", "url": "https://www.mangacollec.com/s?q={isbn}",
-               "auto": False, "preview": "jsonld", "browser_ua": False, "search_url": "https://www.mangacollec.com/s?q={query}"}
+               "auto": True, "preview": "jsonld", "browser_ua": False, "search_url": "https://www.mangacollec.com/s?q={query}"}
 GOOGLE = {"id": "gg", "name": "Via Google", "condition": "neuf", "url": "https://www.google.com/search?q=site%3Ax.fr+{isbn}",
-          "auto": False, "preview": "", "browser_ua": False, "search_url": "https://www.google.com/search?q={query}"}
+          "auto": True, "preview": "", "browser_ua": False, "search_url": "https://www.google.com/search?q={query}"}
 VINTED = {"id": "occasion-x", "name": "Occasion X", "condition": "occasion", "url": "https://www.vinted.fr/catalog?search_text={query}",
           "auto": False, "preview": "vinted", "browser_ua": False}
 
@@ -236,6 +236,8 @@ class ShopScanTests(ValuationBase):
         again = pricing.shop_prices(self.volume(), shop_list, refresh=False, opener=web, polite=self.polite)
         self.assertEqual(len(web.calls), count)  # cache en base : aucune nouvelle requête
         self.assertTrue(all(r["cached"] for r in again))
+        with db.session() as connection:   # au-delà d'une heure, un nouveau relevé est permis
+            connection.execute("UPDATE prices SET fetched_at='2026-01-01T00:00:00+00:00'")
         broken = FakeWeb(errors={"a.example": 429, "b.example": 403})
         pricing.shop_prices(self.volume(), shop_list, refresh=True, opener=broken, polite=pricing.Polite(delay=0))
         with db.session() as connection:
@@ -245,7 +247,8 @@ class ShopScanTests(ValuationBase):
 
     def test_disabled_connectors_make_no_request_and_refresh_route(self):
         with mock.patch("urllib.request.urlopen", side_effect=no_network), mock.patch.object(pricing, "_network", no_network):
-            detail = self.client.get("/api/volumes/v-n1/prices?refresh=1").json()
+            self.assertEqual(self.client.post("/api/volumes/v-n1/prices", headers=H).status_code, 409)
+            detail = self.client.get("/api/volumes/v-n1/prices").json()
             self.assertTrue(all(r["status"] == "desactive" for r in detail["shops"]))
             self.assertEqual(detail["googlebooks"]["status"], "desactive")
             self.assertEqual(self.client.post("/api/prices/refresh", headers=H, json={"series_id": "s-naruto"}).status_code, 409)

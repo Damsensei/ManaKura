@@ -7,7 +7,7 @@
 
 import * as store from "../core/store.js";
 import { Tag, h, icon } from "../core/ui.js";
-import { date, dateTime } from "../core/format.js";
+import { date, dateTime, eur } from "../core/format.js";
 import { ensureCss } from "./achats-common.js";
 
 export const usePrixCss = () => ensureCss("prix");
@@ -28,7 +28,7 @@ export const StatusTag = (status) => { const s = statusOf(status); return Tag(s.
 export function statusHelp(status, detail) {
   if (status === "refuse") return "Le site refuse la lecture automatique (robots.txt, protection anti-robot ou quota). Rien n'est contourné : ouvrez le site.";
   if (status === "desactive") return "Recherche directe coupée (connecteur « Boutiques » désactivé) : lien seulement.";
-  if (status === "introuvable") return "Aucun résultat sur ce site.";
+  if (status === "introuvable") return detail || "Ce tome n'y est pas proposé.";
   if (status === "non_releve") return "Aucun relevé pour l'instant.";
   if (status === "erreur") return detail || "Le site n'a pas répondu.";
   return detail || "";
@@ -40,6 +40,9 @@ export function ExternalLink(url, label, { cls = "", srLabel } = {}) {
   return h("a", { class: ["ext-link", cls], href: url, target: "_blank", rel: "noopener noreferrer" },
     label ? h("span", { text: label }) : null, icon("external", "ico-s"), srLabel ? h("span", { class: "sr-only", text: srLabel }) : null);
 }
+
+/** « à partir de 6,24 € » quand un prix résume plusieurs offres, sinon le prix exact du site. */
+export const offerPrice = (price, offers) => `${Number(offers) > 1 ? "à partir de " : ""}${eur(price)}`;
 
 const shopName = (id) => (store.settings().shops || []).find((s) => s.id === id)?.name || id;
 

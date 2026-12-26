@@ -47,38 +47,26 @@ MangaCollec ne publie **aucun prix**. La valeur est une **estimation** :
 C'est un ordre de grandeur pour l'assurance ou le budget, pas une cote : les éditions
 épuisées, collectors ou premières impressions peuvent valoir bien plus.
 
-## Boutiques et onglet « Prix »
+## Boutiques
 
-Recherche par **ISBN** (neuf) ou par **« série tome N »** (occasion : les annonces citent
-rarement l'ISBN). Ordre de recherche pour chaque boutique :
+Chaque tome liste les boutiques configurées. « Comparer les prix » lit celles qui sont cochées
+(Paramètres › Prix et boutiques) ; les autres restent de simples liens.
 
-1. **Visite directe** (aperçu dans l'application) si le site l'autorise ;
-2. sinon **repli par moteur de recherche** avec opérateurs : `"ISBN" (site:fnac.com OR site:amazon.fr …)`
-   pour le neuf, `série tome N (site:vinted.fr OR site:leboncoin.fr)` pour l'occasion —
-   deux requêtes au plus, quel que soit le nombre de sites bloqués ;
-3. **toujours** : « Ouvrir sur le site » et « Chercher via Google » (mêmes opérateurs),
-   ouverts dans votre navigateur.
-
-Chaque résultat passe un **filtre regex** : l'ISBN-13 ou l'ISBN-10 complet (tirets
-acceptés) pour le neuf, le numéro de tome (« tome 5 », « T05 », « t.5 », « vol. 5 », sans
-confondre avec 15 ou 50) pour l'occasion. Les annonces non conformes (lots, autre tome)
-restent visibles mais grisées « autre tome ? » et ne comptent pas dans « Moins cher trouvé ».
-Résultats gardés 6 h. Une fiche trouvée par ISBN pour un tome de la collection enregistre
-son prix neuf (valorisation).
-
-### Constat lors de la conception (27/11/2026, requêtes depuis le réseau domestique)
-
-| Site | Requête automatique | Traitement |
+| Site | Lecture (constat du 26/12/2026, réseau domestique) | Ce qui est retenu |
 | --- | --- | --- |
-| BDfugue | fiche produit exacte par ISBN (JSON-LD), mais **403** avec l'User-Agent de l'application | aperçu si « UA navigateur » est coché, sinon repli moteur |
-| Vinted | page de résultats lisible (annonces : image, titre, état, prix, prix avec frais) | aperçu direct |
-| Amazon | 202 + page de vérification | lien + repli moteur |
-| FNAC, Leboncoin, Cultura | 403 (anti-robot) | lien + repli moteur |
-| Bazar du Manga | 503 | lien + repli moteur |
-| Google (page de résultats) | page JavaScript / consentement, inexploitable | lien « Chercher via Google » seulement |
-| DuckDuckGo (HTML) | fonctionne quelques requêtes avec un UA navigateur, puis 202 anti-robot | non utilisé (pas fiable) |
+| FNAC | recherche par ISBN puis fiche (2 pages) | meilleure offre neuve et meilleure occasion, si l'EAN est le bon ; vendeur tiers signalé |
+| AbeBooks | page de l'ISBN | meilleure offre par état, port compris ; prix de libraires, souvent au-dessus du neuf français pour le neuf |
+| Vinted | recherche « série tome N » | annonce la moins chère dont le titre désigne ce tome et lui seul |
+| BDfugue | fiche par ISBN (JSON-LD) ; peut refuser (403) | prix de la fiche |
+| Amazon, Cultura, Leboncoin, Bazar du Manga | refus, ou lecture interdite par robots.txt | lien seulement |
 
-Ces comportements évoluent : un site peut s'ouvrir ou se fermer sans préavis.
+Ces comportements évoluent : un site peut s'ouvrir ou se fermer sans préavis. La FNAC et Vinted n'ont pas
+été essayées depuis l'adresse d'un serveur : elles peuvent la refuser. Les conditions d'utilisation des
+sites n'ont pas été vérifiées par le projet ; décochez une boutique si elles vous l'interdisent.
+
+Vinted ne donne pas d'ISBN. Une annonce est écartée si elle vise plusieurs tomes (« lot », « tomes 1 à 5 »,
+« 5 et 6 »), un autre titre (« One Piece Magazine », « Dragon Ball Super »), une autre édition ou une autre
+langue. Dans le doute, elle est écartée : mieux vaut aucun prix qu'un faux.
 
 ### Pas de moteur de repli
 
@@ -107,10 +95,12 @@ n'est jamais réessayé autrement.
 
 ### Relevé de prix
 
-Le bouton « Relever les prix » (Manquants, fiche d'un tome) interroge les boutiques
-cochées « relevé de prix auto », 15 tomes maximum par lot, et lit uniquement les données
-produit standard (JSON-LD schema.org `Product`/`Offer`, microdonnées `itemprop="price"`).
-Vérifier qu'il s'agit du bon produit avant d'acheter.
+- **« Comparer les prix »** (fiche d'un tome) : boutiques cochées, neuf et occasion, 30 s au plus ; une
+  boutique lue il y a moins d'une heure n'est pas relue.
+- **« Relever les prix de la série »** : boutiques neuves cochées seulement, 50 tomes au plus.
+- Aucun relevé des boutiques n'est planifié.
+- Un échec n'efface pas un prix déjà relevé : il reste daté, avec la raison du dernier échec.
+- Seul un prix neuf vendu par la boutique elle-même sert à estimer la valeur de la collection.
 
 ## AniList et Wikipédia (infos de série, recommandations)
 

@@ -141,12 +141,11 @@ Filtres pour élargir).
   avez et ce qui manque), « Manquent : t. 6–13 », le nombre et le coût, et les actions
   « Tous à la liste », « Prix du t.N » ; toucher le titre ouvre la fiche série. Tri : les plus proches d'être
   complètes, coût, risque d'épuisement d'abord, alphabétique.
-- **Liste** : un tome par ligne, sélection multiple, relevé de prix par lot.
+- **Liste** : un tome par ligne, sélection multiple.
 - L'export Excel donne toujours la liste des tomes, dans l'ordre affiché. **⚠ épuisement** signale un tome d'une édition en arrêt de commercialisation :
 son stock ne sera pas renouvelé. Cocher des lignes puis :
 
-- **Ajouter à la liste** : crée les éléments dans À faire (sans doublon) ;
-- **Relever les prix** : interroge les boutiques « auto » (15 tomes maximum par lot).
+- **Ajouter à la liste** : crée les éléments dans À faire (sans doublon).
 
 ## Achats → Sorties
 
@@ -343,7 +342,8 @@ calendrier et de la liste cadeaux. Étapes : [DATA-MODEL.md](DATA-MODEL.md).
 - Saisir un **ISBN**, un titre ou **« Série tome N »** : la saisie propose vos tomes
   manquants et à paraître (avec leur ISBN), vos séries et les idées. Les raccourcis
   « À acheter » lancent directement la recherche des prochains tomes.
-- Depuis la fiche d'un tome : **⌕ Comparer les boutiques**.
+- Depuis la fiche d'un tome : **Comparer les prix**. Chaque boutique affiche sa meilleure offre dès qu'elle a
+  répondu : prix exact s'il n'y en a qu'une, « à partir de » s'il y en a plusieurs, avec le port quand il est connu.
 - Chaque boutique à recherche directe affiche ses résultats (titre, prix) lus dans le respect
   de son robots.txt ; une boutique qui refuse, ou sans recherche directe, donne le lien direct
   (« Autres boutiques »). « Chercher via Google » ouvre la requête `site:` dans votre navigateur.
@@ -367,7 +367,7 @@ récents de chaque catégorie. Le tarif obtenu (par exemple « Manga poche · Ka
 les tomes et séries de la catégorie. C'est une source de base, automatique : une nouvelle catégorie
 (nouvel éditeur, nouveau format) est relevée au passage quotidien suivant. Le tarif retenu apparaît
 dans le détail du prix de chaque tome (source « éditeur »). Ce relevé ne fait pas partie
-du relevé des prix en boutique que vous lancez (bouton « Relever les prix ») : il n'y a rien à déclencher.
+du relevé des prix en boutique que vous lancez (bouton « Comparer les prix ») : il n'y a rien à déclencher.
 
 **Un seul prix par tome**, le même partout (valeur de la collection, statistiques, en-tête de la
 bibliothèque, plan d'achat, envies, exports), pris dans cet ordre : dernier prix neuf relevé en

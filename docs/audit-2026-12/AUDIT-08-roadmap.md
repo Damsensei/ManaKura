@@ -71,7 +71,7 @@ Aucun P0 n'a été trouvé.
 - Écarts avec le plan : `read_upto` est déduit de `reads` à la lecture, mais encore écrit (versions et sauvegardes anciennes) ; `sync.py` et `mangacollec.Client` gardent leur propre tâche et leur propre délai (compté depuis la **fin** de la page précédente, plus doux que `net.Throttle`) ; les pages boutiques restent dans `pricing.py`.
 - Front v3 retiré (T14, 3 817 lignes, 82 `innerHTML`) ; `PUT /api/editions/{id}/reading` déprécié (T13) ; module `http.py` commun avec contrôle SSRF (T7, T8) ; classe `Job` commune (T9) ; utilitaires front mutualisés (T16–T18) ; `read_upto` dérivé (T12) ; User-Agent construit depuis `APP_VERSION` (T20) ; `main.py` découpé par domaine ; docs obsolètes mises à jour (`architecture.md`, `DATA-MODEL.md`, `SECURITY.md`).
 
-## Lot 8 — Comparer les prix (P2, après décisions D1, D2)
+## Lot 8 — Comparer les prix — **fait le 26/12/2026** (migration v17, la v16 étant prise par le lot 4)
 - Détail : AUDIT-06 §5. Parseurs FNAC, AbeBooks, Vinted sur `pricing` ; colonnes facultatives dans `prices` (migration v16, pas de nouvelle table) ; affichage progressif ; une bascule par boutique ; aucun relevé planifié des boutiques.
 - **Décisions utilisateur du 26/12/2026** : FNAC, AbeBooks et Vinted gardées toutes les trois (D9) ; une seule offre par boutique, la meilleure (D11) ; User-Agent et délai faits au lot 7 (D10).
 - **Affichage du prix** : « à partir de X € » là où un prix résume plusieurs offres ; dans la vérification, le prix exact affiché par le site s'il n'y a qu'une offre, « à partir de » s'il y en a plusieurs.

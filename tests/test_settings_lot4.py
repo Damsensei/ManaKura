@@ -65,7 +65,7 @@ class MigrationV16Tests(Base):
             connection.commit()
             before = migrations.inventory(connection)
             report = migrations.apply(connection, config.DB_PATH)
-            self.assertEqual(report["applied"], [16])
+            self.assertEqual(report["applied"], list(range(16, migrations.LATEST + 1)))
             self.assertEqual(migrations.inventory(connection), before)
             self.assertEqual(connection.execute("SELECT title, issue_url FROM bug_reports").fetchone()[:], ("Rapport fictif", None))
             migrations._v16(connection)  # idempotente

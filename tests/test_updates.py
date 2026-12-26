@@ -65,12 +65,12 @@ class UpdateCheckTests(Base):
 
     def test_falls_back_to_tags_and_keeps_last_known_on_error(self):
         connectors.set_enabled("github", True)
-        state = updates.check(force=True, opener=opener_for({"releases/latest": 404, "tags?per_page=20": [{"name": "v4.0"}, {"name": "v4.1"}, {"name": "dev"}]}))
-        self.assertEqual(state["latest"]["version"], "v4.1")
+        state = updates.check(force=True, opener=opener_for({"releases/latest": 404, "tags?per_page=20": [{"name": "v0.1"}, {"name": f"v{config.APP_VERSION}"}, {"name": "dev"}]}))
+        self.assertEqual(state["latest"]["version"], f"v{config.APP_VERSION}")
         self.assertFalse(state["update_available"])  # même version que celle installée
         state = updates.check(force=True, opener=opener_for({}))
         self.assertEqual(state["error"], "GitHub injoignable")
-        self.assertEqual(state["latest"]["version"], "v4.1")
+        self.assertEqual(state["latest"]["version"], f"v{config.APP_VERSION}")
 
     def test_no_release_published(self):
         connectors.set_enabled("github", True)

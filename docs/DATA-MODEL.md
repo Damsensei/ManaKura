@@ -1,4 +1,4 @@
-# Modèle de données (schéma v16)
+# Modèle de données (schéma v17)
 
 SQLite, fichier `DATA_DIR/mangatrack.db`. Version courante : `meta.schema_version`
 (voir `app/migrations.py`). Montants en euros décimaux (centimes arrondis).
@@ -102,6 +102,7 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 14 | `bug_reports` (rapports de bug et idées). Création de table seulement |
 | 15 | `official_prices` (prix éditeur BnF par ISBN). Création de table seulement |
 | 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : sauvegarde `pre-migration-v15-*.db` |
+| 17 | `prices.shipping`, `total`, `seller`, `offers`, `marketplace`, `detail` (meilleure offre par boutique et par état). Colonnes seulement, aucun relevé modifié. Liste de boutiques enregistrée : FNAC et Vinted lues, AbeBooks ajoutée, `auto` vrai pour les boutiques neuves déjà relevées (une seule fois, `meta.shops_v17`) ; retour arrière : sauvegarde `pre-migration-v16-*` |
 | 9 | `ledger.booked_on` renseigné pour les lignes sans date (prix saisi sans date d'achat : compté dans Stats mais dans aucun mois du Budget) : date d'achat de la source, sinon sa date de saisie, sinon création de la ligne, sinon jour de la reprise. Seule la date change (mêmes lignes, mêmes montants) |
 
 Procédure : sauvegarde `pre-migration-vN-*.db` dans `BACKUP_DIR` (volume `/backups`, hors du volume
@@ -179,3 +180,11 @@ Donnée publique, recalculable : non incluse dans la sauvegarde personnelle.
 `bug_reports.issue_url`, `bug_reports.issue_number` : renseignés par `POST /api/reports/{id}/github`
 (app/reports.py). Colonnes facultatives, aucune donnée modifiée ; migration idempotente
 (`tests/test_settings_lot4.py`, inventaire identique avant/après).
+
+## v17 — comparer les prix
+
+`prices` : une ligne par (tome, boutique, état), la meilleure offre. Nouvelles colonnes, toutes facultatives :
+`shipping` (port, NULL si inconnu), `total` (port ou frais du site compris), `seller`, `offers` (nombre d'offres
+résumées : > 1 = « à partir de »), `marketplace` (1 = vendeur tiers : affiché, jamais retenu comme valeur neuve),
+`detail` (précision, ou échec du dernier essai quand un prix antérieur est gardé). Une annonce d'occasion disparue
+passe en `introuvable`. `price_history` est inchangée.

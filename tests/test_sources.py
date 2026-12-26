@@ -336,7 +336,7 @@ class MigrationV12Tests(SourcesBase):
             self.assertTrue(Path(report["backup"]).name.startswith("pre-migration-v11-"))
             sources = dict(connection.execute("SELECT volume_id, source FROM prices").fetchall())
             self.assertEqual(sources, {"v-n1": "capture", "v-n2": None, "v-n3": None})
-            self.assertEqual([tuple(r)[:8] for r in connection.execute("SELECT * FROM prices ORDER BY volume_id")], prices_before)
+            self.assertEqual([tuple(r)[:8] for r in connection.execute("SELECT * FROM prices ORDER BY volume_id")], [r[:8] for r in prices_before])
             self.assertIsNone(db.get_meta(connection, "price_captures"))
             migrations._v12(connection)  # idempotente
             self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], [])

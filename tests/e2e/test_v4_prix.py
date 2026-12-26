@@ -48,14 +48,18 @@ def prices_payload(volume_id):
     return {"volume_id": volume_id, "isbn": "9782505088288", "owned": True,
             "valuation": {"price": 7.2, "source": "boutique:bdfugue", "source_kind": "boutique", "date": NOW,
                           "url": "https://www.bdfugue.com/produit-3", "category": "poche", "category_label": "Manga poche", "estimated": False},
-            "shops": [{"shop": "bdfugue", "name": "BDfugue", "status": "ok", "price": 7.2, "url": "https://www.bdfugue.com/produit-3",
-                       "in_stock": 1, "checked_at": NOW, "cached": True, "detail": None},
-                      {"shop": "cultura", "name": "Cultura", "status": "refuse", "price": None, "url": "https://www.cultura.com/s?q=1",
+            "shops": [{"shop": "bdfugue", "name": "BDfugue", "condition": "neuf", "status": "ok", "price": 7.2, "url": "https://www.bdfugue.com/produit-3",
+                       "in_stock": 1, "offers": 1, "checked_at": NOW, "cached": True, "detail": None},
+                      {"shop": "abebooks", "name": "AbeBooks", "condition": "occasion", "status": "ok", "price": 6.24, "shipping": 2.99,
+                       "total": 9.23, "seller": "Librairie simulée", "offers": 53, "marketplace": 1, "in_stock": 1,
+                       "url": "https://www.abebooks.fr/x", "checked_at": NOW, "cached": True, "detail": None},
+                      {"shop": "cultura", "name": "Cultura", "condition": "neuf", "status": "refuse", "price": None, "url": "https://www.cultura.com/s?q=1",
                        "in_stock": None, "checked_at": NOW, "cached": False, "detail": "403"}],
             "googlebooks": {"status": "ok", "title": "Titre Google simulé", "publisher": "Éditeur simulé", "published": "2021-03-10",
                             "pages": 192, "description": "Résumé simulé du tome.", "price": None, "currency": None, "price_kind": None,
                             "url": "https://books.google.fr/books?id=simule", "checked_at": NOW, "cached": True, "detail": None},
             "bareme": {"category": "poche", "label": "Manga poche", "price": 7.5, "date": "2026-11-29", "estimated": True},
+            "job": {"running": False, "started_at": None, "error": None},
             "connectors": {"shops": True, "googlebooks": True}}
 
 
@@ -117,7 +121,7 @@ class PrixBrowserTests(unittest.TestCase):
             block.locator(".value-amount").wait_for()
             self.assertIn("estimation", block.inner_text())
             self.assertIn("Barème", block.inner_text())
-            self.assertTrue(block.get_by_role("button", name="Relever les prix").is_disabled())
+            self.assertTrue(block.get_by_role("button", name="Comparer les prix").is_disabled())
             # Date de sortie et ISBN (copiable) dans le descriptif du tome.
             panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             self.assertEqual(panel.locator("[data-testid=tome-isbn]").inner_text(), "9782723492607")
@@ -136,6 +140,21 @@ class PrixBrowserTests(unittest.TestCase):
             context.close()
         # Le 409 attendu (connecteurs coupés) est journalisé par Chromium comme ressource en échec : pas une erreur JS.
         self.finish(external, [e for e in errors if "status of 409" not in e])
+
+    # ------------------------------------------------------------------ lien « Aller au contenu »
+    def test_skip_link_focuses_the_page_without_leaving_it(self):
+        context, page, external, errors = self.open(1440, 900)
+        try:
+            page.goto("/#/achats/budget")
+            page.locator("[data-testid=budget-completer]").wait_for()
+            page.locator(".skip-link").focus()
+            page.keyboard.press("Enter")
+            page.locator("#view:focus").wait_for()
+            page.wait_for_url("**/#/achats/budget")
+            self.assertTrue(page.locator("[data-testid=budget-completer]").is_visible())
+        finally:
+            context.close()
+        self.finish(external, errors)
 
     # ------------------------------------------------------------------ mode magasin
     def test_store_mode_results_refusal_and_cart(self):
@@ -196,13 +215,34 @@ class PrixBrowserTests(unittest.TestCase):
             for expected in ("prix observé", "Boutique BDfugue", "Refusé par le site", "Titre Google simulé", "Éditeur simulé"):
                 self.assertIn(expected, text)
             self.assertIn("noopener", block.locator(".value-shop[data-status=refuse] a").get_attribute("rel"))
-            # Relever : refresh=1 demandé au serveur.
-            seen = []
-            page.on("request", lambda r: seen.append(r.url) if PRICES.search(r.url) else None)
-            block.get_by_role("button", name="Relever les prix").click()
-            page.get_by_text("Prix relevés.").wait_for()
-            self.assertTrue(any("refresh=1" in u for u in seen), seen)
+            # Une offre : prix exact ; plusieurs : « à partir de », port et vendeur.
+            self.assertNotIn("à partir de", block.locator(".value-shop[data-shop=bdfugue]").inner_text())
+            many = block.locator(".value-shop[data-shop=abebooks]").inner_text()
+            for expected in ("à partir de", "53 offres", "de port", "Librairie simulée"):
+                self.assertIn(expected, many)
+            # Comparer : tâche lancée, puis lignes affichées au fur et à mesure.
+            state = {"polls": 0, "posted": 0}
+
+            def prices(route):
+                data = prices_payload(owned["id"])
+                if route.request.method == "POST":
+                    state["posted"] += 1
+                    return route.fulfill(status=202, json={"running": True})
+                state["polls"] += 1
+                if state["polls"] == 1:
+                    data["job"] = {"running": True, "started_at": "2026-11-29T15:00:00+01:00", "error": None}
+                    data["shops"][0]["checked_at"] = "2026-11-29T15:00:02+01:00"
+                return route.fulfill(json=data)
+            page.unroute(PRICES)
+            page.route(PRICES, prices)
+            block.get_by_role("button", name="Comparer les prix").click()
+            block.locator(".value-shop[data-shop=abebooks][data-status=en_cours]").wait_for()
+            self.assertEqual(block.locator(".value-shop[data-shop=bdfugue]").get_attribute("data-status"), "ok")
+            page.get_by_text("Prix comparés.").wait_for()
+            self.assertEqual(state["posted"], 1)
+            self.assertEqual(block.locator("[data-status=en_cours]").count(), 0)
             self.assert_no_overflow(page, "tome-prix")
+            block.screenshot(path=str(SHOTS / "test-tome-prix.png"))
         finally:
             context.close()
         self.finish(external, errors)
