@@ -113,13 +113,13 @@ class PrixBrowserTests(unittest.TestCase):
             owned = self.store_owned
             sid = self.series_of(context, owned["id"])
             page.goto(f"/#/serie/{sid}/tome/{owned['id']}")
-            block = page.locator(".sheet .tome-value")
+            block = page.locator(":is(.sheet, .tome-inline) .tome-value")
             block.locator(".value-amount").wait_for()
             self.assertIn("estimation", block.inner_text())
             self.assertIn("Barème", block.inner_text())
             self.assertTrue(block.get_by_role("button", name="Relever les prix").is_disabled())
             # Date de sortie et ISBN (copiable) dans le descriptif du tome.
-            panel = page.locator(".sheet .tome-panel")
+            panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             self.assertEqual(panel.locator("[data-testid=tome-isbn]").inner_text(), "9782723492607")
             self.assertTrue(panel.get_by_role("button", name="Copier l'ISBN").is_visible())
             self.assertNotEqual(panel.locator("[data-testid=tome-sortie]").inner_text().strip(), "")
@@ -189,7 +189,7 @@ class PrixBrowserTests(unittest.TestCase):
         try:
             owned = self.store_owned
             page.goto(f"/#/serie/{self.series_of(context, owned['id'])}/tome/{owned['id']}")
-            block = page.locator(".sheet .tome-value")
+            block = page.locator(":is(.sheet, .tome-inline) .tome-value")
             block.locator(".value-google").wait_for()
             self.assertEqual(flat(block.locator("[data-testid=valeur-tome]").inner_text()), money(7.2))
             text = block.inner_text()

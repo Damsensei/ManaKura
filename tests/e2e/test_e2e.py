@@ -161,11 +161,11 @@ class BrowserTests(unittest.TestCase):
         edition = next(e for e in payload["editions"] if e["series"] == "Lame d'Encre")
         tome = next(v for v in payload["volumes"] if v["edition_id"] == edition["id"] and v["number"] == 1)
         routes = ("", "collection", "collection/lecture", "collection/prets", "collection/doublons", "collection/idees",
-                  "achats", "achats/budget", "achats/plan", "achats/calendrier", "achats/suivies",
+                  "achats", "achats/envies", "achats/budget", "achats/plan", "achats/calendrier",
                   "stats", "stats/collection", "stats/lecture", "stats/finances", "stats/auteurs", "stats/editeurs",
                   "stats/genres", "stats/editions", "stats/temps", "stats/progression",
                   "parametres", "parametres/donnees", "parametres/prix", "parametres/notifications", "parametres/connecteurs",
-                  "parametres/apparence", "parametres/compte", "parametres/avance", "magasin", "ajout",
+                  "parametres/apparence", "parametres/compte", "parametres/aide", "parametres/avance", "magasin", "ajout",
                   f"serie/{edition['series_id']}", f"serie/{edition['series_id']}/tome/{tome['id']}")
         for width in widths:
             with self.subTest(width=width):

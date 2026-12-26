@@ -189,7 +189,7 @@ export function onlineDialog(item, mode) {
         }
         await store.load({ force: true });
         m.close(true);
-        toast(mode === "suivre" ? `« ${title} » suivie, sans tome possédé (Achats › Suivies).` : `« ${title} » ajoutée à votre collection.`, { tone: "success" });
+        toast(mode === "suivre" ? `« ${title} » suivie, sans tome possédé (Achats › Envies).` : `« ${title} » ajoutée à votre collection.`, { tone: "success" });
         navigate(href("/serie", adopted.series_id));
       }),
     }],

@@ -4,7 +4,7 @@
    tome (Sheet, serie-tome.js) piloté par l'URL #/serie/<id>/tome/<vid> ; mode Lecture = toucher N
    marque lus 1→N (read-until). Outils d'édition et autres éditions : serie-editions.js. Infos : descriptif AniList/Wikipédia, note et avis (serie-infos.js).
    Règle : collection = possession. Une série suivie sans tome possédé est signalée comme telle
-   (Achats › Suivies) avec ses actions explicites ; une série hors /api/data a une fiche catalogue. */
+   (Achats › Envies) avec ses actions explicites ; une série hors /api/data a une fiche catalogue. */
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
@@ -269,12 +269,12 @@ export function render(root, params, ctx) {
   function drawStatus() {
     const main = s.main || s.editions[0];
     status.replaceChildren(...(s.owned > 0 ? [] : [Notice({
-      text: "Série suivie, aucun tome possédé : elle n'est pas dans votre collection. Vous la retrouvez dans Achats › Suivies, le calendrier et les alertes de sortie.",
+      text: "Série suivie, aucun tome possédé : elle n'est pas dans votre collection. Vous la retrouvez dans Achats › Envies (séries suivies), le calendrier et les alertes de sortie.",
     }, h("div", { class: "btn-row" },
       Button({ label: "Ajouter à mes achats", icon: "cart", variant: "primary", onClick: () => purchaseDialog(s.id, s.title, { editionId: main?.id }) }),
       WishButton(s.id, { wish: info?.personal?.wish }),
       main ? Button({ label: "Je possède déjà des tomes", variant: "ghost", onClick: () => ownedDialog(main.id, s.title) }) : null,
-      Button({ label: "Voir mes séries suivies", variant: "ghost", href: href("/achats", "suivies") })))]));
+      Button({ label: "Voir mes séries suivies", variant: "ghost", href: href("/achats", "envies", { vue: "suivies" }) })))]));
   }
   function drawTags() {
     const missing = s.editions.flatMap((e) => store.volumesOf(e.id)).filter((v) => store.volumeState(v).state === "manquant" && !v.in_todo && !store.todoFor(v.id));
@@ -352,7 +352,7 @@ export function render(root, params, ctx) {
       if (button.isConnected) ctx.navigate(href("/serie", params.id), { replace: true });
     }, { success: owning ? "Série retirée de la collection." : "Série plus suivie." });
   }
-  const back = owning ? { href: "#/collection", label: "Collection" } : { href: href("/achats", "suivies"), label: "Séries suivies" };
+  const back = owning ? { href: "#/collection", label: "Collection" } : { href: href("/achats", "envies", { vue: "suivies" }), label: "Séries suivies" };
   const body = tab === "infos"
     ? h("div", { class: "stack" }, SourcesBlock(s.id), SeriesInfo(s.id, { title: s.title }))
     : tab === "casting" ? Casting(s.id)

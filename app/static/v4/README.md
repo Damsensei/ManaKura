@@ -206,7 +206,7 @@ Tous ces appels partent **après** le premier affichage (squelettes) : la grille
 ## Collection = possession
 
 La bibliothèque (Collection › Mes séries) et ses compteurs ne prennent que les séries ayant au moins
-un tome possédé (`series.owned > 0`). Une série suivie sans tome possédé vit dans **Achats › Suivies**
+un tome possédé (`series.owned > 0`). Une série suivie sans tome possédé vit dans **Achats › Envies** (vue « Séries suivies »)
 (`pages/achats-suivies.js`) ; la recherche globale la range dans « Suivies ou connues, non possédées ».
 Actions explicites sur une série non possédée : `pages/serie-actions.js` (`followKnown`, `purchaseDialog`,
 `ownedDialog`, `onlineDialog`, `activeConnectors`). Descriptif de série : `pages/serie-infos.js`.

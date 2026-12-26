@@ -1,5 +1,6 @@
 /* Achats › Envies — #/achats/envies : want list par priorité (besoin B5, GET /api/wishlist?sort=).
    Séries sans tome possédé (suivies, marquées envie ou idée en liste) et tomes « à acheter ».
+   Vues (?vue=) : tout · séries suivies (ex-onglet « Suivies », audit 2026-12 R7) · tomes.
    Une envie n'entre jamais dans la collection (collection = possession) et rien n'est compté
    comme payé : le coût est un prix connu, sinon le barème (« estimé »).
    Écritures : priorité/retrait d'une série PUT /api/wishlist/series/{id} {wish, priority} ;
@@ -12,8 +13,10 @@ import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
 import { Button, Cover, EmptyState, ErrorState, Notice, Segmented, Skeleton, Tag, guard, h, select } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
-import { purchaseDialog } from "./serie-actions.js";
+import { ownedDialog, purchaseDialog } from "./serie-actions.js";
 
+const VIEWS = [{ value: "tout", label: "Tout" }, { value: "suivies", label: "Séries suivies" }, { value: "tomes", label: "Tomes" }];
+const inView = (item, vue) => (vue === "suivies" ? item.kind === "series" && item.following : vue === "tomes" ? item.kind === "volume" : true);
 const SORTS = [{ value: "priority", label: "Priorité" }, { value: "release", label: "Sortie" }, { value: "cost", label: "Coût" }];
 export const PRIORITY_LABEL = { 1: "Haute", 2: "Normale", 3: "Basse" };
 
@@ -25,8 +28,10 @@ export function PriorityBadge(priority) {
 }
 
 export function render(body, params, ctx) {
-  const view = getView("achats-envies", { sort: "priority" });
+  const view = getView("achats-envies", { sort: "priority", vue: "tout" });
   if (!SORTS.some((s) => s.value === view.sort)) view.sort = "priority";
+  if (VIEWS.some((v) => v.value === params.query?.vue)) view.vue = params.query.vue;
+  if (!VIEWS.some((v) => v.value === view.vue)) view.vue = "tout";
   const host = h("div", { class: "stack achats-envies" });
   body.append(host);
   ctx.setTitle("Envies · Achats");
@@ -43,24 +48,41 @@ export function render(body, params, ctx) {
       return;
     }
     if (mine !== token) return;
-    const items = res.items || [];
+    const all = res.items || [];
+    const items = all.filter((item) => inView(item, view.vue));
+    const save = () => setView("achats-envies", { sort: view.sort, vue: view.vue });
     const sorter = h("div", { class: "row-between envies-toolbar" },
-      h("p", { class: "muted small", text: `${plural(items.length, "envie")} · ${eur(res.totals?.cost || 0)}${res.totals?.estimated ? " (estimé)" : ""}` }),
-      Segmented({ label: "Trier les envies", value: view.sort, options: SORTS, onChange: (sort) => { view.sort = sort; setView("achats-envies", { sort }); draw(); } }));
+      Segmented({ label: "Afficher", value: view.vue, options: VIEWS, onChange: (vue) => { view.vue = vue; save(); draw(); } }),
+      Segmented({ label: "Trier les envies", value: view.sort, options: SORTS, onChange: (sort) => { view.sort = sort; save(); draw(); } }));
+    const summary = h("p", { class: "muted small", text: `${plural(items.length, "envie")}${view.vue === "tout" ? ` · ${eur(res.totals?.cost || 0)}${res.totals?.estimated ? " (estimé)" : ""}` : ""}` });
     if (!items.length) {
-      host.replaceChildren(sorter, EmptyState({
-        icon: "star", title: "Aucune envie pour l'instant",
+      host.replaceChildren(sorter, view.vue === "suivies" ? EmptyState({
+        icon: "bell", title: "Aucune série suivie sans tome possédé",
+        text: "Cherchez un titre dans la recherche en haut de page, puis choisissez « Suivre cette série » : elle apparaîtra ici, hors de votre collection.",
+        action: { label: "Ajouter une série", icon: "plus", href: "#/ajout" },
+      }) : EmptyState({
+        icon: "star", title: view.vue === "tomes" ? "Aucun tome à acheter" : "Aucune envie pour l'instant",
         text: "Sur la fiche d'une série que vous n'avez pas, choisissez « Ajouter à mes envies » : elle arrive ici, hors de votre collection.",
         action: { label: "Chercher une série", icon: "search", href: "#/ajout" },
       }));
       return;
     }
+    const followed = view.vue === "suivies" ? followedNotice(items) : null;
     host.replaceChildren(...[
       sorter,
-      totalsCard(res.totals),
+      summary,
+      followed,
+      view.vue === "tout" ? totalsCard(res.totals) : null,
       h("ul", { class: "list card envies-list", "aria-label": "Envies" }, items.map(row)),
       h("p", { class: "muted xs", text: res.note || "" }),
-    ]);
+    ].filter(Boolean));
+  }
+
+  /** Vue « Séries suivies » : rappel de la règle collection = possession et coût pour commencer. */
+  function followedNotice(list) {
+    const volumes = list.reduce((t, i) => t + (i.volumes || 0), 0);
+    const cost = list.reduce((t, i) => t + (i.cost || 0), 0);
+    return Notice({ text: `${plural(list.length, "série suivie", "séries suivies")} sans tome possédé : hors de la collection et de ses compteurs, avec alertes de sortie. ${plural(volumes, "tome paru", "tomes parus")} à commencer${cost ? ` (≈ ${eur(cost, { round: true })})` : ""}.` });
   }
 
   function totalsCard(totals = {}) {
@@ -102,8 +124,9 @@ export function render(body, params, ctx) {
           h("span", { class: ["price-tag", item.cost_estimated && "is-estimated"] }, h("b", { class: "num", text: eur(item.cost || 0) }), " ", item.cost_estimated ? "estimé" : "connu"))),
       h("div", { class: "btn-row envie-actions" },
         prio,
-        isSeries ? Button({ label: "En liste d'achats", icon: "cart", size: "small", onClick: () => purchaseDialog(item.series_id, item.title, { editionId: item.edition_id }) })
+        isSeries ? Button({ label: "Ajouter à mes achats", icon: "cart", size: "small", onClick: () => purchaseDialog(item.series_id, item.title, { editionId: item.edition_id }) })
           : Button({ label: "Voir ma liste", size: "small", variant: "ghost", href: "#/achats" }),
+        isSeries && item.following && item.edition_id ? Button({ label: "J'en possède", size: "small", variant: "ghost", onClick: () => ownedDialog(item.edition_id, item.title) }) : null,
         isSeries && item.wish ? Button({ label: "Retirer des envies", icon: "x", size: "small", variant: "ghost", onClick: (event) => guard(event.currentTarget, async () => {
           await send(`/api/wishlist/series/${encodeURIComponent(item.series_id)}`, "PUT", { wish: false }, { noQueue: true });
           await draw();

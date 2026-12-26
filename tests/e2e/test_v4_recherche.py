@@ -103,9 +103,10 @@ class SearchBrowserTests(base.BrowserTests):
             sheet = context.request.get(f"/api/series/{sid}/sheet").json()
             self.assertEqual(sheet["progress"]["owned"], 0)
 
-            # Espace « Suivies » (Achats) : présente ; Collection : absente.
+            # Achats › Envies, vue « Séries suivies » (ancienne adresse redirigée) : présente ; Collection : absente.
             page.goto("/#/achats/suivies")
-            page.locator(f'.suivie-row[data-series-id="{sid}"]').wait_for()
+            page.wait_for_url("**/#/achats/envies?vue=suivies")
+            page.locator(f'.envie-row[data-series-id="{sid}"]').wait_for()
             self.check_page(page, f"{width}-suivies")
             page.goto("/#/collection")
             page.locator(".lib-results").wait_for()
@@ -123,9 +124,9 @@ class SearchBrowserTests(base.BrowserTests):
             self.assertTrue(page.locator("[data-group=collection]").is_hidden())
             search.fill("")
 
-            # Ajouter à mes achats (t. 1-3) depuis l'espace Suivies.
-            page.goto("/#/achats/suivies")
-            page.locator(f'.suivie-row[data-series-id="{sid}"]').get_by_role("button", name="Ajouter à mes achats").click()
+            # Ajouter à mes achats (t. 1-3) depuis Envies › Séries suivies.
+            page.goto("/#/achats/envies?vue=suivies")
+            page.locator(f'.envie-row[data-series-id="{sid}"]').get_by_role("button", name="Ajouter à mes achats").click()
             dialog = page.get_by_role("dialog")
             dialog.get_by_label("Tomes à acheter").fill("1-3")
             dialog.get_by_role("button", name="Ajouter à mes achats").click()
@@ -182,7 +183,8 @@ class SearchBrowserTests(base.BrowserTests):
             with self.subTest(width=width):
                 context, page, external, errors = self.open(width, height)
                 page.set_default_timeout(8000)
-                title = f"Série Inventée {width}"
+                # Pas de nombre final : « Série Inventée 1440 » se lirait « tome 1440 » de la série créée à 390 px.
+                title = "Série Inventée " + ("Mobile" if width < 1024 else "Bureau")
                 try:
                     before = self.counters(context)
                     page.locator("#global-search").fill(title)

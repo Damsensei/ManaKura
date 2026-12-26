@@ -1,5 +1,6 @@
-/* Achats (lot L5) — #/achats/<onglet> : Liste (en premier) · Envies (want list par priorité, achats-envies.js) ·
-   Budget · Plan d'achat · Calendrier · Suivies (séries suivies sans tome possédé, hors collection).
+/* Achats (lot L5) — #/achats/<onglet> : Liste (en premier) · Envies (want list par priorité, séries suivies
+   sans tome possédé comprises : vue « Séries suivies », achats-envies.js) · Budget · Plan d'achat · Calendrier.
+   Ancien onglet « suivies » : redirigé vers la vue « Séries suivies » des Envies.
    Liste : cartes groupées par statut (À acheter · Commandé · Précommandé · Reçu), statut changé
    uniquement par des actions explicites (machine à états du serveur : order/receive/cancel/refund),
    jamais par une liste déroulante. Le comparateur de prix est replié dans le panneau d'un article. */
@@ -17,27 +18,28 @@ import {
   PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, readMoney,
   isReleased, receiveDialog, refreshAll, refundDialog, targetDialog, todoVolume,
 } from "./achats-common.js";
+import { GiftShare } from "./partage.js";
 
 const TABS = [
   { id: "liste", label: "Ma liste", icon: "list" },
   { id: "envies", label: "Envies", icon: "star" },
   { id: "budget", label: "Budget", icon: "euro" },
-  { id: "plan", label: "Plan d'achat", icon: "star" },
+  { id: "plan", label: "Plan d'achat", icon: "cart" },
   { id: "calendrier", label: "Calendrier", icon: "calendar" },
-  { id: "suivies", label: "Suivies", icon: "star" },
 ];
 const LOADERS = {
   envies: () => import("./achats-envies.js"),
   budget: () => import("./achats-budget.js"),
   plan: () => import("./achats-plan.js"),
   calendrier: () => import("./achats-calendrier.js"),
-  suivies: () => import("./achats-suivies.js"),
 };
 
 export async function render(root, params, ctx) {
   ensureCss("achats");
   // Ancienne rubrique « À compléter » : c'est un filtre de la bibliothèque (manquants).
   if (params.tab === "a-completer") { ctx.navigate(href("/collection", { q: "etat:manquant" }), { replace: true }); return undefined; }
+  // Ancien onglet « Suivies » : vue de la rubrique Envies (favoris, liens externes).
+  if (params.tab === "suivies") { ctx.navigate(href("/achats", "envies", { vue: "suivies" }), { replace: true }); return undefined; }
   const tab = TABS.some((t) => t.id === params.tab) ? params.tab : "liste";
   const current = TABS.find((t) => t.id === tab);
   ctx.setTitle(`${current.label} · Achats`);
@@ -291,22 +293,9 @@ function renderList(body, params, ctx) {
     }] });
   }
 
-  async function giftDialog() {
-    const info = await get("/api/gift").catch(() => ({ token: null }));
+  function giftDialog() {
     const count = store.todos().filter((t) => t.gift && t.status === "a_acheter").length;
-    const content = h("div", { class: "stack-s" });
-    const draw = (token) => {
-      const url = token ? `${location.origin}/gift/${token}` : null;
-      content.replaceChildren(
-        h("p", { text: `${plural(count, "article")} « à acheter » marqué${count > 1 ? "s" : ""} cadeau (menu ⋯ d'un article). Vos proches voient la liste en lecture seule, sans compte.` }),
-        url ? Field({ label: "Adresse à partager", control: input({ value: url, readonly: true, on: { focus: (e) => e.target.select() } }) }) : Notice({ text: "Aucune adresse active." }),
-        h("div", { class: "btn-row" },
-          url ? Button({ label: "Copier", icon: "copy", onClick: () => navigator.clipboard?.writeText(url).then(() => toast("Adresse copiée", { tone: "success" }), () => toast("Copie impossible : sélectionnez l'adresse", { tone: "error" })) }) : null,
-          Button({ label: url ? "Nouvelle adresse" : "Créer l'adresse", icon: "share", variant: url ? "secondary" : "primary", onClick: (e) => guard(e.currentTarget, async () => draw((await send("/api/gift", "POST", { action: "create" })).token)) }),
-          url ? Button({ label: "Désactiver", icon: "x", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => draw((await send("/api/gift", "POST", { action: "disable" })).token)) }) : null));
-    };
-    draw(info.token);
-    Modal({ title: "Liste cadeaux partageable", content, actions: [{ label: "Fermer", variant: "ghost", value: false }] });
+    Modal({ title: "Liste cadeaux partageable", content: GiftShare({ count }), actions: [{ label: "Fermer", variant: "ghost", value: false }] });
   }
 
   function drawBulk() {

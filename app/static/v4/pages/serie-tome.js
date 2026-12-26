@@ -1,21 +1,22 @@
 /* Panneau tome (contenu du Sheet ouvert par serie.js sur #/serie/<id>/tome/<vid>).
    Actions selon l'état : possédé (lu/non lu, lu jusqu'ici, retirer, Mon exemplaire, Prêter/Rendu,
    Exemplaires et revente) ; manquant (Marquer possédé, Acheter, Ajouter à la liste, prix cible) ;
-   à paraître (Précommander, Ajouter à la liste). Pour tous : Où l'acheter, Corriger.
+   à paraître (Précommander, Ajouter à la liste). Pour tous : « Prix et où l'acheter » (un seul bloc :
+   valeur retenue, une ligne par boutique avec prix relevé et lien, Google Books, comparateur), Corriger.
    Les libellés « Prêter » et « Exemplaires » sont cités par Collection › Prêts / Doublons.
    Contrats : POST /api/volumes/{id}/read|read-until, PUT /api/volumes/{id}/owned,
    GET|PUT /api/volumes/{id}/personal, POST /api/loans, POST /api/loans/{id}/return,
    GET /api/volumes/{id}/copies, POST /api/copies, PATCH|DELETE /api/copies/{id},
    POST /api/volumes/{id}/buy, POST /api/todos, GET /api/volumes/{id}/shops, POST /api/prices/check,
-   GET /api/volumes/{id}/prices?refresh=0|1 (bloc « Prix et valeur » : valeur retenue, boutiques, Google Books),
+   GET /api/volumes/{id}/prices?refresh=0|1 + GET /api/volumes/{id}/shops (bloc « Prix et où l'acheter »),
    PUT /api/catalog/volume/{id} {field,value}, DELETE /api/catalog/volume/{id}/corrections,
    couverture du tome : PUT …/volume/{id} {field:"image"}, POST|DELETE /api/volumes/{id}/cover (fichier brut). */
 import * as store from "../core/store.js";
 import { get, request, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, textarea, toast, volumeLabel } from "../core/ui.js";
+import { Button, Check, Cover, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, textarea, toast, volumeLabel } from "../core/ui.js";
 import { date, dateTime, eur, ranges } from "../core/format.js";
-import { PriceCompare, isReleased, moneyInput, preorderVolume, readMoney, sourceLabel, targetDialog, today } from "./achats-common.js";
+import { PriceCompare, isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
 import { ExternalLink, StatusTag, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
 
 const enc = encodeURIComponent;
@@ -29,17 +30,6 @@ function stateTag(v, st) {
   const [tone, ico] = STATE_TONE[st.state] || STATE_TONE["non-paru"];
   const label = volumeLabel(v, { ...st, loaned: false }).split(" · ").slice(1).join(" · ");
   return Tag(label, { tone, icon: ico, title: volumeLabel(v, st) });
-}
-
-let connectorsAt = 0;
-let shopsOn = false;
-/** Connecteur « Boutiques » actif ? (cache 30 s ; seul le relevé de prix en dépend). */
-async function shopsConnector() {
-  if (Date.now() - connectorsAt < 30000) return shopsOn;
-  const list = await get("/api/connectors").catch(() => []);
-  shopsOn = Array.isArray(list) && list.some((c) => c.id === "shops" && c.enabled);
-  connectorsAt = Date.now();
-  return shopsOn;
 }
 
 /** Formulaire qui appelle `onSubmit(form, bouton)` ; le bouton d'envoi est le premier .btn--primary. */
@@ -133,7 +123,6 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     st.owned && { key: "exemplaire", label: "Mon exemplaire", icon: "edit", build: () => personalPane(v, refresh) },
     st.owned && !st.loaned && { key: "pret", label: "Prêter", icon: "arrow-out", build: () => loanPane(v, refresh) },
     st.owned && { key: "copies", label: "Exemplaires", icon: "copy", build: () => copiesPane(v, refresh) },
-    { key: "acheter", label: "Où l'acheter", icon: "store", build: () => shopsPane(v) },
     { key: "couverture", label: "Changer la couverture", icon: "upload", build: () => coverPane(v, refresh) },
     { key: "corriger", label: "Corriger", icon: "edit", build: () => fixPane(v, refresh) },
   ].filter(Boolean);
@@ -165,7 +154,6 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
         v.title ? h("p", { class: "small", text: v.title }) : null, st2)),
     h("dl", { class: "kv" }, h("dt", { text: "Sortie" }), h("dd", { dataset: { testid: "tome-sortie" }, text: v.release_date ? date(v.release_date) : "date inconnue" }),
       v.isbn ? [h("dt", { text: "ISBN" }), h("dd", { class: "tome-isbn" }, h("span", { class: "num", dataset: { testid: "tome-isbn" }, text: v.isbn }), copyButton(v.isbn, "ISBN"))] : null,
-      h("dt", { text: "Prix neuf" }), h("dd", { text: v.price_new != null ? `${eur(v.price_new)} · ${sourceLabel(v.price_source)}` : "—" }),
       typeof v.paid === "number" ? [h("dt", { text: "Payé" }), h("dd", { text: eur(v.paid) })] : null),
     PriceValue(v),
     notices, primary.childElementCount ? primary : null, fill, tools, panes);
@@ -188,27 +176,54 @@ function copyButton(value, label) {
   } });
 }
 
-// ------------------------------------------------------------------ prix et valeur
-/** Bloc « Prix et valeur » : valeur retenue (source, date, estimation ?), relevés par boutique,
- *  fiche Google Books. Lecture du cache seulement (aucun réseau) ; « Relever les prix » = refresh=1. */
+// ------------------------------------------------------------------ prix et où l'acheter
+/** Bloc « Prix et où l'acheter » (audit 2026-12, R12 : remplace « Prix et valeur » + « Où l'acheter ») :
+ *  valeur retenue (même cascade que partout, Catalog.price_info), achat direct, une ligne par boutique
+ *  configurée (prix relevé s'il existe, statut, lien), Google Books, barème, comparateur replié.
+ *  Lecture du cache seulement (aucun réseau) ; « Relever les prix » = refresh=1. */
 function PriceValue(v) {
   usePrixCss();
-  const host = h("section", { class: "card stack-s tome-value", "aria-label": "Prix et valeur", dataset: { testid: "prix-valeur" } },
-    h("h3", { class: "h3", text: "Prix et valeur" }), Skeleton({ kind: "lines", count: 3 }));
+  const TITLE = "Prix et où l'acheter";
+  const host = h("section", { class: "card stack-s tome-value", "aria-label": TITLE, dataset: { testid: "prix-valeur" } },
+    h("h3", { class: "h3", text: TITLE }), Skeleton({ kind: "lines", count: 3 }));
+  const compare = PriceCompare({ volume: v });  // gardé entre deux relevés (ouvert ou non)
   const load = async (refresh = false) => {
-    const data = await get(`/api/volumes/${enc(v.id)}/prices${refresh ? "?refresh=1" : ""}`, { noQueue: true });
-    draw(data);
+    const [data, info] = await Promise.all([
+      get(`/api/volumes/${enc(v.id)}/prices${refresh ? "?refresh=1" : ""}`, { noQueue: true }),
+      get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }).catch(() => ({ links: [] })),
+    ]);
+    draw(data, info);
     return data;
   };
-  const draw = (data) => {
+  const external = (url, cls, ...children) => h("a", { class: cls, href: url, target: "_blank", rel: "noopener noreferrer" }, ...children);
+  const draw = (data, info) => {
     const val = data.valuation || {};
     const on = data.connectors || {};
     const relever = Button({ label: "Relever les prix", icon: "refresh", size: "small",
       attrs: { disabled: !(on.shops || on.googlebooks), title: on.shops || on.googlebooks ? null : "Connecteurs « Boutiques » et « Google Books » désactivés" },
       onClick: (event) => guard(event.currentTarget, () => load(true), { success: "Prix relevés." }) });
-    const shops = data.shops || [];
+    // Une ligne par boutique configurée ; le relevé (neuf) s'y rattache par identifiant.
+    const rows = new Map((data.shops || []).map((r) => [r.shop, r]));
+    const links = info.links || [];
+    const lines = links.map((l) => ({ link: l, row: rows.get(l.id) || null }));
+    for (const r of data.shops || []) if (!links.some((l) => l.id === r.shop)) lines.push({ link: null, row: r });
+    const buy = links.filter((l) => l.buy_url);
+    const shopLine = ({ link, row }) => {
+      const name = link?.name || row?.name || row?.shop;
+      const status = row?.status || "lien";
+      const url = link?.url || row?.url;
+      return h("li", { class: "value-shop", dataset: { shop: link?.id || row?.shop, status } },
+        h("div", { class: "value-shop-main" },
+          h("span", { class: "value-shop-name", text: name }),
+          link ? Tag(link.condition === "occasion" ? "occasion" : "neuf", { tone: link.condition === "occasion" ? "loan" : "owned" }) : null,
+          row ? StatusTag(row.status) : null,
+          row?.price != null ? h("b", { class: "num", text: eur(row.price) }) : null,
+          row && (row.in_stock === 0 || row.in_stock === false) ? h("small", { class: "muted", text: "indisponible" }) : null),
+        h("small", { class: "muted", text: !row ? "lien seulement" : row.status === "ok" ? (row.checked_at ? `relevé le ${dateTime(row.checked_at)}${row.cached ? " (cache)" : ""}` : "") : statusHelp(row.status, row.detail) }),
+        url ? ExternalLink(url, row?.status === "ok" ? "Ouvrir" : "Voir sur le site", { cls: "value-shop-link", srLabel: ` ${name} (nouvel onglet)` }) : null);
+    };
     host.replaceChildren(...[
-      h("h3", { class: "h3", text: "Prix et valeur" }),
+      h("h3", { class: "h3", text: TITLE }),
       h("div", { class: "value-head" },
         h("span", { class: "value-amount num", dataset: { testid: "valeur-tome" }, text: val.price != null ? eur(val.price) : "—" }),
         val.estimated ? Tag("estimation", { tone: "unreleased", icon: "info" }) : Tag("prix observé", { tone: "owned", icon: "check" })),
@@ -217,22 +232,18 @@ function PriceValue(v) {
       h("p", { class: "muted xs", text: data.owned
         ? "Valeur actuelle estimée au prix public neuf : jamais additionnée à ce que vous avez payé."
         : "Valeur indicative : ce tome n'est pas possédé, il ne compte pas dans la valeur de la collection." }),
+      buy.length ? h("div", { class: "btn-row" }, buy.map((l) => external(l.buy_url, "btn btn--primary btn--small", icon("cart"), `Acheter sur ${l.name}`, icon("external", "ico-s")))) : null,
       h("h4", { class: "value-sub", text: "Boutiques" }),
-      shops.length
-        ? h("ul", { class: "value-shops" }, shops.map((r) => h("li", { class: "value-shop", dataset: { shop: r.shop, status: r.status } },
-          h("div", { class: "value-shop-main" },
-            h("span", { class: "value-shop-name", text: r.name || r.shop }), StatusTag(r.status),
-            r.price != null ? h("b", { class: "num", text: eur(r.price) }) : null,
-            r.in_stock === 0 || r.in_stock === false ? h("small", { class: "muted", text: "indisponible" }) : null),
-          h("small", { class: "muted", text: r.status === "ok" ? (r.checked_at ? `relevé le ${dateTime(r.checked_at)}${r.cached ? " (cache)" : ""}` : "") : statusHelp(r.status, r.detail) }),
-          r.url ? ExternalLink(r.url, r.status === "ok" ? "Ouvrir" : "Voir sur le site", { cls: "value-shop-link", srLabel: ` ${r.name || r.shop} (nouvel onglet)` }) : null)))
-        : h("p", { class: "muted small", text: "Aucune boutique neuve relevable (Paramètres › Prix et boutiques)." }),
+      lines.length
+        ? h("ul", { class: "value-shops tome-shops" }, lines.map(shopLine))
+        : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),
       googleCard(data.googlebooks || {}),
       data.bareme ? h("p", { class: "muted xs", text: `Barème ${data.bareme.label} : ${eur(data.bareme.price)} (estimation${data.bareme.date ? ` du ${date(data.bareme.date)}` : ""}), utilisé faute de prix observé.` }) : null,
       h("div", { class: "btn-row" }, relever,
-        on.shops || on.googlebooks ? null : h("small", { class: "muted" }, "Relevés coupés : ", h("a", { href: href("/parametres", "connecteurs"), text: "activer les connecteurs" }), "."))].filter(Boolean));
+        on.shops || on.googlebooks ? null : h("small", { class: "muted" }, "Relevé des prix coupé : ", h("a", { href: href("/parametres", "connecteurs"), text: "activez le connecteur Boutiques ou Google Books" }), ".")),
+      compare].filter(Boolean));
   };
-  load().catch((error) => host.replaceChildren(h("h3", { class: "h3", text: "Prix et valeur" }),
+  load().catch((error) => host.replaceChildren(h("h3", { class: "h3", text: TITLE }),
     Notice({ tone: "warn", text: `Prix indisponibles : ${error.message}` })));
   return host;
 }
@@ -417,43 +428,6 @@ function soldDialog(copy, refresh, cancel) {
     onClose: () => { if (!saved) cancel?.(); },
   });
   price.focus();
-}
-
-// ------------------------------------------------------------------ où l'acheter
-async function shopsPane(v) {
-  const [info, active] = await Promise.all([get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }), shopsConnector()]);
-  const host = h("div", { class: "stack-s" });
-  const draw = (data) => {
-    const prices = data.prices || [];
-    const best = new Map();
-    for (const p of prices) if (p.price != null && (!best.has(p.shop) || p.price < best.get(p.shop).price)) best.set(p.shop, p);
-    const buy = (data.links || []).filter((l) => l.buy_url);
-    const external = (url, cls, ...children) => h("a", { class: cls, href: url, target: "_blank", rel: "noopener noreferrer" }, ...children);
-    const check = active
-      ? Button({ label: "Relever les prix", icon: "refresh", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
-        await send("/api/prices/check", "POST", { volume_ids: [v.id] }, { noQueue: true });
-        draw(await get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }));
-      }, { success: "Prix relevés." }) })
-      : h("p", { class: "muted xs" }, "Relevé automatique des prix : activez le connecteur Boutiques (",
-        h("a", { href: href("/parametres", "connecteurs"), text: "Paramètres › Connecteurs" }), ").");
-    host.replaceChildren();
-    append(host, [
-      buy.length ? h("div", { class: "btn-row" }, buy.map((l) => external(l.buy_url, "btn btn--primary", icon("cart"), `Acheter sur ${l.name}`, icon("external", "ico-s")))) : null,
-      (data.links || []).length
-        ? h("ul", { class: "list card tome-shops" }, data.links.map((l) => {
-          const p = best.get(l.id) || best.get(l.name);
-          return h("li", { class: "list-row" },
-            h("div", { class: "list-row-main" }, h("span", {}, l.name, " ", Tag(l.condition === "occasion" ? "occasion" : "neuf", { tone: l.condition === "occasion" ? "loan" : "owned" })),
-              p ? h("small", { text: `${eur(p.price)}${p.in_stock === 0 ? " · indisponible" : ""} · relevé ${dateTime(p.fetched_at)}` }) : null),
-            external(l.url, "btn btn--ghost btn--small", icon("external"), h("span", { class: "sr-only", text: `Chercher sur ${l.name}` })));
-        }))
-        : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),
-      prices.length ? h("p", { class: "muted xs", text: `Prix relevés : ${prices.length} · meilleur ${eur(Math.min(...prices.filter((p) => p.price != null).map((p) => p.price)))}` }) : null,
-      h("div", { class: "btn-row" }, check),
-      PriceCompare({ volume: v })]);
-  };
-  draw(info);
-  return host;
 }
 
 // ------------------------------------------------------------------ couverture du tome (besoin D5)

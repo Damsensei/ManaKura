@@ -432,12 +432,9 @@ details.disclosure[open] > summary::before { rotate: 45deg; }
 .decouverte-head .grow, .serie-catalog-head .grow { min-width: min(100%, 260px); }
 .lib-followed { margin: 0; }
 .lib-followed[hidden] { display: none; }
-.suivie-row { flex-wrap: wrap; }
-.suivie-row .list-row-main { min-width: min(100%, 200px); }
 /* Vignette de recherche sans image : la couverture typographique reste à 32 px. */
 .search-item .cover--placeholder { padding: 0; max-width: 32px; }
 .search-item .cover--placeholder > span { display: none; }
-.suivie-row .thumb { text-decoration: none; }
 /* Paramètres › À reporter : liens par outil sous le libellé, bouton « Fait » en haut à droite. */
 .outbox-row { align-items: flex-start; flex-wrap: wrap; }
 .outbox-row .list-row-main { min-width: min(100%, 220px); gap: var(--sp-1); }
@@ -501,3 +498,6 @@ details.disclosure[open] > summary::before { rotate: 45deg; }
 /* Bascule et « Ce mois-ci » : boutons discrets mais cibles ≥ 40 px, même en mode ordinateur dense. */
 .btn--small.mcal-toggle, .btn--small.mcal-today { min-height: var(--control-h); }
 .mcal-toggle:hover { color: var(--text); }
+/* Partage (pages/partage.js) : liste cadeaux et abonnement agenda, mêmes blocs dans Achats et Paramètres. */
+.share-gift, .share-calendar { min-width: 0; }
+.share-gift .row, .share-calendar .row { flex-wrap: wrap; }

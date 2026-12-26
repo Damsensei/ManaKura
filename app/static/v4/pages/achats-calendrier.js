@@ -8,9 +8,10 @@ import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
-import { Button, Cover, EmptyState, Field, Notice, Segmented, Tag, guard, h, input, toast } from "../core/ui.js";
+import { Button, Cover, EmptyState, Notice, Segmented, Tag, guard, h, toast } from "../core/ui.js";
 import { date, eur, month as fmtMonth, num, plural } from "../core/format.js";
 import { PriceTag, fetchOverview, preorderVolume, today } from "./achats-common.js";
+import { CalendarShare } from "./partage.js";
 import { CalendarToggle, MonthCalendar, calendarDate } from "../core/calendar.js";
 import { getPref, setPref } from "./accueil-prefs.js";
 
@@ -118,21 +119,8 @@ export function render(body) {
         })))));
   }
 
-  async function drawIcs() {
-    let info = { token: null };
-    try { info = await get("/api/calendar"); } catch { /* affiché sans adresse */ }
-    const paint = (token) => {
-      const url = token ? `${location.origin}/calendar/${token}.ics` : null;
-      icsEl.replaceChildren(...[ // filtre : replaceChildren écrirait « null »
-        h("h2", { text: "Abonnement agenda (.ics)" }),
-        h("p", { class: "muted small", text: "Vos sorties à venir dans Google Agenda, Apple Calendrier ou Thunderbird. L'adresse est secrète : quiconque la connaît voit vos sorties." }),
-        url ? Field({ label: "Adresse d'abonnement", control: input({ value: url, readonly: true, on: { focus: (e) => e.target.select() } }) }) : null,
-        h("div", { class: "btn-row" },
-          url ? Button({ label: "Copier", icon: "copy", onClick: () => navigator.clipboard?.writeText(url).then(() => toast("Adresse copiée", { tone: "success" }), () => toast("Copie impossible : sélectionnez l'adresse", { tone: "error" })) }) : null,
-          Button({ label: url ? "Nouvelle adresse" : "Créer l'adresse", icon: "calendar", variant: url ? "secondary" : "primary", onClick: (e) => guard(e.currentTarget, async () => paint((await send("/api/calendar", "POST", {})).token)) }),
-          url ? Button({ label: "Désactiver", icon: "x", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => paint((await send("/api/calendar", "POST", { action: "disable" })).token)) }) : null)].filter(Boolean));
-    };
-    paint(info.token);
+  function drawIcs() {
+    icsEl.replaceChildren(h("h2", { text: "Abonnement agenda (.ics)" }), CalendarShare());
   }
 
   function calendar() {

@@ -145,7 +145,7 @@ export function renderLibrary(container, params, ctx) {
   let scope = { series: [], tomes: [] };
 
   // ---- portée : collection = possession. Séries avec au moins un tome possédé, et leurs tomes ;
-  // les séries seulement suivies vivent dans Achats › Suivies (lien sous la barre d'outils).
+  // les séries seulement suivies vivent dans Achats › Envies, vue « Séries suivies » (lien sous la barre d'outils).
   const followedNote = h("p", { class: "lib-followed muted small", "aria-live": "polite" });
   function computeScope() {
     const all = store.seriesList();
@@ -155,7 +155,7 @@ export function renderLibrary(container, params, ctx) {
     scope = { series, tomes };
     const followedOnly = all.filter((s) => s.owned === 0 && s.following).length;
     followedNote.replaceChildren(...(followedOnly ? [`${plural(followedOnly, "série suivie", "séries suivies")} sans tome possédé (hors collection) : `,
-      h("a", { href: href("/achats", "suivies"), text: "voir Achats › Suivies" })] : []));
+      h("a", { href: href("/achats", "envies", { vue: "suivies" }), text: "voir Achats › Envies" })] : []));
     followedNote.hidden = !followedOnly;
   }
 

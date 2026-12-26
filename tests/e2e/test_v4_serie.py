@@ -39,7 +39,7 @@ class SerieBrowserTests(base.BrowserTests):
 
     def panel(self, page, vid):
         self.tile(page, vid).click()
-        panel = page.locator(".sheet .tome-panel")
+        panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
         panel.wait_for()
         return panel
 
@@ -101,7 +101,7 @@ class SerieBrowserTests(base.BrowserTests):
             self.goto(page, sid)
             # Possédé : actions et rubriques (libellés cités par Collection › Prêts / Doublons).
             panel = self.panel(page, vols[1]["id"])
-            for label in ("Marquer lu", "Retirer de la collection", "Mon exemplaire", "Prêter", "Exemplaires", "Où l'acheter", "Corriger"):
+            for label in ("Marquer lu", "Retirer de la collection", "Mon exemplaire", "Prêter", "Exemplaires", "Corriger"):
                 self.assertTrue(panel.get_by_role("button", name=label, exact=True).is_visible(), label)
             panel.get_by_role("button", name="Mon exemplaire", exact=True).click()
             form = panel.get_by_role("form", name="Mon exemplaire")
@@ -132,15 +132,18 @@ class SerieBrowserTests(base.BrowserTests):
             dialog = page.get_by_role("dialog", name=f"Acheter Panneau {width} t.3")
             dialog.get_by_label("Prix payé (€)").fill("7,10")
             dialog.get_by_role("button", name="Enregistrer l'achat").click()
-            panel = page.locator(".sheet .tome-panel")
+            panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             panel.get_by_role("button", name="Marquer lu", exact=True).wait_for()
             self.assertEqual(self.volumes(context, eid)[3]["state"], "possede")
             self.assertEqual(context.request.get(f"/api/volumes/{vols[3]['id']}/personal").json()["paid"]["total"], 7.1)
 
-            # Où l'acheter : liens boutiques (aucun appel externe), relevé désactivé expliqué.
-            panel.get_by_role("button", name="Où l'acheter", exact=True).click()
-            panel.locator(".tome-shops li").first.wait_for()
-            panel.get_by_text("activez le connecteur Boutiques").wait_for()
+            # Prix et où l'acheter (un seul bloc, R12) : une ligne par boutique, aucun appel externe,
+            # relevé désactivé expliqué ; plus de volet « Où l'acheter » séparé.
+            block = panel.locator("[data-testid=prix-valeur]")
+            block.locator(".tome-shops li").first.wait_for()
+            block.get_by_text("activez le connecteur Boutiques").wait_for()
+            self.assertEqual(panel.get_by_role("button", name="Où l'acheter", exact=True).count(), 0)
+            self.assertEqual(panel.locator(".tome-shops").count(), 1)
             page.keyboard.press("Escape")
 
             # À paraître : précommander (liste + commande).
@@ -184,7 +187,7 @@ class SerieBrowserTests(base.BrowserTests):
             loan.get_by_label("Prêté à").fill("Alex")
             loan.get_by_text("Toute l'édition (3 tomes possédés)").click()
             loan.get_by_role("button", name="Enregistrer le prêt").click()
-            panel = page.locator(".sheet .tome-panel")
+            panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             panel.get_by_role("button", name="Rendu", exact=True).wait_for()
             loaned = {n: v["loaned_to"] for n, v in self.volumes(context, eid).items()}
             self.assertEqual(loaned, {1: "Alex", 2: "Alex", 3: "Alex"})

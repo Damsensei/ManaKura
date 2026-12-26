@@ -8,7 +8,7 @@ import * as store from "../core/store.js";
 import { href } from "../core/router.js";
 import { Button, Field, Meter, Notice, SectionHead, h, input } from "../core/ui.js";
 import { eur, month, num, plural } from "../core/format.js";
-import { BarChart, Donut, HBars, Ring, Split, StackBar, StatTile } from "../charts.js";
+import { BarChart, Donut, HBars, Ring, StackBar, StatTile } from "../charts.js";
 import { SortTable } from "./stats-table.js";
 import {
   card, currentMonth, demographicParts, entityParts, eur0, longMonth, monthly, q, serieLink, shelfBlock, statesStack, tagEst, tagPaid, tagPublic, tiles,
@@ -134,19 +134,13 @@ export function finances(s, ctx) {
       StatTile({ label: "Prix moyen payé", value: eur(f.average_paid), tag: tagPaid(), hint: plural(f.paid_volumes, "tome payé", "tomes payés") }),
       StatTile({ label: "Coût pour compléter", value: eur0(c.missing_cost), tag: tagEst(), hint: plural(c.missing, "tome manquant", "tomes manquants"), href: href("/collection", { q: "etat:manquant" }) }),
       StatTile({ label: "Valeur de la collection", value: eur0(c.value_new), tag: tagPublic() }),
-    ]),
+      // Le détail du budget du mois (payé / engagé / prévu) vit dans Achats › Budget et sur l'accueil (R9).
+      b && Number(b.budget) > 0 ? StatTile({ label: `Budget de ${longMonth(b.month)}`, value: eur0(b.available), hint: `reste sur ${eur0(b.budget)} · hors filtres`, href: "#/achats/budget" }) : null,
+    ].filter(Boolean)),
   ];
   const top = [];
   if (value) top.push(block("Payé réel vs valeur estimée", ...value));
-  if (b && Number(b.budget) > 0) {
-    top.push(card(`Budget de ${longMonth(b.month)} (hors filtres)`, Split({ label: "Budget du mois", total: b.budget, format: (v) => eur(v), parts: [
-      { key: "paid", label: "Payé", value: b.paid, pattern: "solid", tone: "owned" },
-      // même « engagé » que /api/budget/overview, la page Budget et l'accueil (précommandes du mois seulement)
-      { key: "committed", label: "Engagé (commandes et précommandes du mois)", value: b.committed, pattern: "hatch", tone: "ordered" },
-      { key: "estimated", label: "Prévu (sorties, prix estimés)", value: b.estimated, pattern: "dots", tone: "unreleased" },
-    ] }), h("p", { class: "small muted", text: `Budget ${eur(b.budget)} · reste après payé et engagé : ${eur(b.available)}.` })));
-  }
-  if (top.length) nodes.push(top.length > 1 ? h("div", { class: "stats-cols" }, top) : top[0]);
+  if (top.length) nodes.push(top[0]);
   // Valeur actuelle (coût aujourd'hui) : ici et non dans Achats › Budget, qui ne parle que de ce qu'on met de côté.
   nodes.push(ValueGroupsCard());
   nodes.push(card(null, BarChart({ title: "Payé par mois", data: monthly(f.by_month, "paid", ctx), format: eur0, valueLabel: "Payé", color: 4 })));

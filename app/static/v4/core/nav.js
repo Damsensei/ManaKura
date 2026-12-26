@@ -38,7 +38,6 @@ export const TREE = [
     { label: "Budget", path: "/achats/budget" },
     { label: "Plan d'achat", path: "/achats/plan" },
     { label: "Calendrier", path: "/achats/calendrier" },
-    { label: "Séries suivies", path: "/achats/suivies" },
   ] },
   { id: "stats", label: "Statistiques", icon: "chart", path: "/stats", children: [
     { label: "Vue d'ensemble", path: "/stats", also: ["/stats/apercu"] },
@@ -76,6 +75,11 @@ const groupOf = (item, route) => item.id === route?.route?.nav
   || (item.children || []).some((c) => matchesPath(c, route?.path)) || matchesPath(item, route?.path);
 
 /** Construit la barre latérale complète dans <nav class="app-nav"> ; renvoie update(route). */
+/** Dernier état des écarts entre sources (GET /api/sources/diff) : une source synchronisée est-elle
+    disponible, et combien d'écarts restent à arbitrer. Mis à jour par buildSidebar (événement mt4:diffs-state). */
+let diffs = { available: false, count: 0 };
+export const diffState = () => diffs;
+
 export function buildSidebar(nav) {
   const open = readOpen();
   const badges = {};
@@ -86,6 +90,8 @@ export function buildSidebar(nav) {
     const badge = item.badge ? h("span", { class: "nav-badge", hidden: true }) : null;
     if (badge) badges[item.badge] = badge;
     const link = h("a", { class: "nav-tree-link", href: `#${item.path}` }, icon(item.icon), h("span", { class: "grow", text: item.label }), badge);
+    // Écarts : entrée affichée seulement si une source synchronisée est disponible (audit 2026-12, R2).
+    if (item.id === "ecarts") link.hidden = true;
     if (!item.children) { tree.append(link); groups.push({ item, link }); continue; }
     const list = h("ul", { class: "nav-tree-sub", id: `nav-sub-${item.id}` },
       item.children.map((child) => h("li", {}, h("a", { class: "nav-tree-sublink", href: `#${child.path}`, dataset: { path: child.path } }, child.label))));
@@ -119,16 +125,24 @@ export function buildSidebar(nav) {
     }
   }
 
-  /** Nombre d'écarts à arbitrer (GET /api/sources/diff), seulement en mode ordinateur. */
+  // Téléphone et tablette : pas de barre latérale, la pastille va sur la roue des Paramètres.
+  const settingsLink = document.getElementById("settings-link");
+  const gearBadge = h("span", { class: "nav-badge header-badge", hidden: true });
+  settingsLink?.append(gearBadge);
+  const ecartsLink = groups.find((g) => g.item.id === "ecarts")?.link;
+
+  /** Écarts à arbitrer (GET /api/sources/diff) : entrée latérale, pastille et état partagé. */
   async function refreshBadges() {
-    if (!isDesktop() || !badges.ecarts) return;
     try {
       const data = await get("/api/sources/diff", { noQueue: true });
-      const count = data.to_decide || 0;
-      badges.ecarts.hidden = !count;
-      badges.ecarts.textContent = count ? num(count) : "";
-      badges.ecarts.title = count ? `${count} écart(s) à arbitrer` : "";
-    } catch { badges.ecarts.hidden = true; }
+      diffs = { available: (data.sources || []).some((s) => s.available), count: data.to_decide || 0 };
+    } catch { diffs = { available: diffs.available, count: 0 }; }
+    const { available, count } = diffs;
+    const label = count ? `${count} écart(s) à arbitrer` : "";
+    if (ecartsLink) ecartsLink.hidden = !available && !count;
+    if (badges.ecarts) Object.assign(badges.ecarts, { hidden: !count, textContent: count ? num(count) : "", title: label });
+    Object.assign(gearBadge, { hidden: !count || isDesktop(), textContent: count ? num(count) : "", title: label });
+    window.dispatchEvent(new CustomEvent("mt4:diffs-state", { detail: diffs }));
   }
   refreshBadges();
   window.addEventListener("mt4:sync", () => setTimeout(refreshBadges, 4000));

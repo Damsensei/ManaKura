@@ -14,8 +14,10 @@ import {
   confirmDialog, guard, h, icon, input, select, textarea, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural } from "../core/format.js";
-import { card, copyField, form, isExpert, numberInput, saveSettings, setExpert, submit, toNumber } from "./parametres-common.js";
+import { card, form, isExpert, numberInput, saveSettings, setExpert, submit, toNumber } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
+import { diffState } from "../core/nav.js";
+import { CalendarShare, GiftShare } from "./partage.js";
 
 export { isExpert };
 
@@ -45,12 +47,23 @@ export function render(root, params, ctx) {
   const current = section || (wide() ? SECTIONS[0] : null);
   if (current) ctx.setTitle(`${current.label} · Paramètres`);
 
-  const nav = h("nav", { class: "settings-nav", "aria-label": "Rubriques des paramètres" },
-    h("ul", { class: "list" }, SECTIONS.map((s) => h("li", {},
-      h("a", { class: "list-row settings-link", href: href("/parametres", s.id), "aria-current": current?.id === s.id ? "page" : null },
-        h("span", { class: "settings-ico" }, icon(s.icon)),
-        h("span", { class: "list-row-main" }, h("span", { text: s.label }), h("small", { text: s.hint })),
-        icon("chevron-right", "ico-s settings-chevron"))))));
+  // Sans barre latérale (téléphone, tablette), « Écarts entre sources » s'ajoute en tête de liste
+  // quand une source synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2).
+  const row = (s, badge = null) => h("li", {},
+    h("a", { class: "list-row settings-link", href: href("/parametres", s.id), "aria-current": current?.id === s.id ? "page" : null },
+      h("span", { class: "settings-ico" }, icon(s.icon)),
+      h("span", { class: "list-row-main" }, h("span", { text: s.label }), h("small", { text: s.hint })),
+      badge, icon("chevron-right", "ico-s settings-chevron")));
+  const list = h("ul", { class: "list" });
+  const drawList = () => {
+    const { available, count } = diffState();
+    const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer MangaTrack et les sites synchronisés" },
+      count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
+    list.replaceChildren(...[diffRow, ...SECTIONS.map((s) => row(s))].filter(Boolean));
+  };
+  drawList();
+  window.addEventListener("mt4:diffs-state", drawList);
+  const nav = h("nav", { class: "settings-nav", "aria-label": "Rubriques des paramètres" }, list);
 
   const content = h("div", { class: "settings-content" });
   const layout = h("div", { class: ["settings-layout", current ? "has-section" : "is-index"] }, nav, content);
@@ -62,7 +75,7 @@ export function render(root, params, ctx) {
   const mq = window.matchMedia("(min-width: 1024px)");
   const onChange = () => { if (!section) { root.replaceChildren(); render(root, params, ctx); } };
   mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
+  return () => { mq.removeEventListener("change", onChange); window.removeEventListener("mt4:diffs-state", drawList); };
 }
 
 async function drawSection(section, content) {
@@ -89,9 +102,7 @@ function personalLine(personal) {
 }
 
 async function renderData(redraw) {
-  const [sources, status, gift, calendar] = await Promise.all([
-    get("/api/sources"), store.loadStatus().catch(() => ({})), get("/api/gift").catch(() => ({})), get("/api/calendar").catch(() => ({})),
-  ]);
+  const [sources, status] = await Promise.all([get("/api/sources"), store.loadStatus().catch(() => ({}))]);
   const c = sources.counts || {};
   const report = h("div", { class: "stack-s", "aria-live": "polite" });
 
@@ -186,41 +197,16 @@ async function renderData(redraw) {
         Notice({ tone: "info", text: "Copie de toute la base (catalogue, collection, dépenses, réglages), sans les secrets : compte et mot de passe, clé de session, webhook Discord, clés et jetons en sont retirés. Restaurée, elle ramène à l'assistant de première installation (compte à recréer)." }),
         h("div", {}, Button({ label: "Télécharger la base complète", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/full.sqlite", "mangatrack.db")) })))));
 
+  // Composants communs avec Achats (R5/R6) : Ma liste › Liste cadeaux et Calendrier › Abonnement.
   const shareCard = card("Partager", null,
-    h("div", { class: "stack-s" }, h("h4", { text: "Liste cadeaux" }),
-      h("p", { class: "muted small", text: "Une page en lecture seule, sans connexion, pour la famille et les amis : les éléments « À acheter » marqués cadeau, avec prix indicatif et liens boutiques." }),
-      gift.token ? giftBlock(gift, redraw) : h("div", {}, Button({ label: "Créer la liste cadeaux", icon: "share", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/gift", "POST", { action: "create" }); redraw(); }) }))),
+    h("div", { class: "stack-s" }, h("h4", { text: "Liste cadeaux" }), GiftShare(),
+      h("p", { class: "muted xs" }, "Les articles se marquent « cadeau » dans ", h("a", { href: "#/achats", text: "Achats › Ma liste" }), ".")),
     h("hr"),
-    h("div", { class: "stack-s" }, h("h4", { text: "Agenda des sorties" }),
-      h("p", { class: "muted small", text: "Abonnez votre agenda (téléphone, Google Agenda, Outlook) aux sorties des séries suivies : mis à jour automatiquement." }),
-      calendar.token ? calendarBlock(calendar.token, redraw) : h("div", {}, Button({ label: "Créer l'adresse d'abonnement", icon: "calendar", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/calendar", "POST", {}); redraw(); }) }))));
+    h("div", { class: "stack-s" }, h("h4", { text: "Agenda des sorties" }), CalendarShare(),
+      h("p", { class: "muted xs" }, "Aussi dans ", h("a", { href: "#/achats/calendrier", text: "Achats › Calendrier" }), ".")));
 
   const summary = Notice({ text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence ; les sites externes ne sont que des sources facultatives.` });
   return [summary, importCard, exportCard, backupCard, shareCard];
-}
-
-function giftBlock(gift, redraw) {
-  const url = `${location.origin}/gift/${gift.token}`;
-  return h("div", { class: "stack-s" },
-    form(async (data, button) => { await guard(button, () => send("/api/gift", "POST", { action: "title", title: String(data.get("title") || "") }), { success: "Titre enregistré." }); },
-      h("div", { class: "row" }, h("div", { class: "grow" }, Field({ label: "Titre de la page", control: input({ name: "title", maxlength: "120", value: gift.title || "", placeholder: "Idées cadeaux mangas" }) })), h("div", { class: "self-end" }, Button({ label: "Renommer", type: "submit" })))),
-    copyField(url, "Adresse de la liste cadeaux"),
-    h("div", { class: "btn-row" },
-      navigator.share ? Button({ label: "Partager", icon: "share", onClick: () => navigator.share({ title: gift.title || "Idées cadeaux mangas", url }).catch(() => {}) }) : null,
-      Button({ label: "Aperçu", icon: "external", href: url, attrs: { target: "_blank", rel: "noopener" } }),
-      Button({ label: "Nouvelle adresse", variant: "ghost", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/gift", "POST", { action: "create" }); redraw(); }) }),
-      Button({ label: "Désactiver", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/gift", "POST", { action: "disable" }); redraw(); }) })));
-}
-
-function calendarBlock(tokenValue, redraw) {
-  const url = `${location.origin}/calendar/${tokenValue}.ics`;
-  return h("div", { class: "stack-s" },
-    copyField(url, "Adresse du calendrier"),
-    h("div", { class: "btn-row" },
-      Button({ label: "S'abonner", icon: "calendar", href: url.replace(/^https?:/, "webcal:") }),
-      Button({ label: "Nouvelle adresse", variant: "ghost", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/calendar", "POST", {}); redraw(); }) }),
-      Button({ label: "Désactiver", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/calendar", "POST", { action: "disable" }); redraw(); }) })),
-    h("p", { class: "muted small", text: "Adresse secrète : la partager donne accès au planning des sorties, rien d'autre. « Nouvelle adresse » invalide l'ancienne." }));
 }
 
 function mailDialog(status) {
@@ -263,7 +249,7 @@ async function renderPrices(redraw) {
         s.search_url ? Tag("Recherche directe", { icon: "store" }) : null)),
     Button({ label: `Modifier ${s.name}`, icon: "edit", variant: "ghost", iconOnly: true, onClick: () => editShop(shops, i, drawShops, expert) }))));
   drawShops();
-  const shopsCard = card("Boutiques", "Liens « Où l'acheter » des fiches, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec votre navigateur (son identité et sa langue, jamais vos cookies) ; un site qui refuse reste un lien.",
+  const shopsCard = card("Boutiques", "Liens « Prix et où l'acheter » des tomes, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec votre navigateur (son identité et sa langue, jamais vos cookies) ; un site qui refuse reste un lien.",
     shopList,
     h("div", { class: "form-actions" },
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
