@@ -1,25 +1,34 @@
-# MangaTrack
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/logo-readme-dark.png">
+    <img alt="MangaTrack, bibliothèque de mangas" src="docs/branding/logo-readme-light.png" width="440">
+  </picture>
+</p>
 
 **Votre collection de mangas, chez vous.** Ce que vous possédez, ce qu'il vous reste à lire,
 ce qui vous manque, ce qui sort et ce que vous pouvez encore dépenser ce mois-ci, sur une seule
 application auto-hébergée, gratuite et sans publicité.
 
-![Accueil de MangaTrack sur ordinateur](docs/images/accueil-ordinateur.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accueil-ordinateur-sombre.png">
+  <img alt="Accueil de MangaTrack sur ordinateur : chiffres clés et prochaines lectures" src="docs/images/accueil-ordinateur.png">
+</picture>
 
-> Projet personnel, **non affilié** à MangaCollec ni à aucun autre site cité.
+> Projet personnel, **non affilié** aux sites et services auxquels il peut se connecter.
 > Captures réalisées avec des données fictives.
 
 ---
 
 ## En bref
 
-- 📚 **Votre collection vous appartient** : MangaTrack est la référence. Les sites comme
-  [MangaCollec](https://www.mangacollec.com) sont des sources facultatives, jamais obligatoires.
+- 📚 **Votre collection vous appartient** : MangaTrack est la référence. Les sites externes
+  sont des connecteurs facultatifs, jamais obligatoires.
 - 🔎 **Recherche naturelle** : tapez « Boruto tome 4 », un ISBN ou `editeur:kana lu:non`.
 - 💶 **Budget réel** : ce que vous avez payé, ce qui est engagé, ce qu'il reste ce mois-ci et
   quoi acheter en priorité.
 - 🏪 **Mode magasin** : scannez un code-barres en librairie, MangaTrack vous dit si vous l'avez déjà.
-- 🔄 **Écarts entre sources** : MangaTrack compare votre collection à MangaCollec et vous guide pour la mettre à jour.
+- 🔄 **Écarts entre sources** : MangaTrack compare votre collection à vos sources connectées et vous guide pour les
+  mettre à jour.
 - 📱 **Ordinateur et téléphone** : barre latérale complète et pleine largeur sur grand écran,
   application installable sur le téléphone.
 - 🔒 **Rien ne sort sans votre accord** : une installation neuve ne contacte aucun site ;
@@ -36,18 +45,31 @@ application auto-hébergée, gratuite et sans publicité.
 | Ne pas racheter un tome en boutique | **Mode magasin** : scan ou « titre tome N » |
 | Suivre mes prêts et doublons | **Collection › Prêts / Doublons** |
 | Comprendre ma collection | **Statistiques** : valeur, complétion, rythme de lecture et d'achat, éditeurs, auteurs… |
-| Garder MangaCollec à jour | **Écarts entre sources** : choisir qui a raison, puis « Mettre à jour MangaCollec » |
-| Sauvegarder, importer, exporter | **Paramètres › Ma collection et données** (CSV, Excel, sauvegarde complète) |
-| Savoir s'il existe une nouvelle version | **Paramètres › Application et mises à jour** |
-| Signaler un bug ou proposer une idée | **Paramètres › Signaler un problème** : rapport à télécharger, envoyer par e-mail ou ouvrir en ticket GitHub |
+| Garder mes sources connectées à jour | **Écarts entre sources** : choisir qui a raison, puis suivre le guide de mise à jour |
+| Sauvegarder, importer, exporter | **Paramètres › Collection et données** (CSV, Excel, sauvegarde complète) |
+| Savoir s'il existe une nouvelle version | **Paramètres › Aide et diagnostic** |
+| Signaler un bug ou proposer une idée | **Paramètres › Aide et diagnostic** : rapport à télécharger, envoyer par e-mail ou ouvrir en ticket GitHub |
 
 Le guide complet des écrans est dans [docs/utilisation.md](docs/utilisation.md).
 
+### Sur ordinateur
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/collection-ordinateur-sombre.png">
+  <img alt="Collection sur ordinateur : mur de couvertures, filtres et progression de chaque série" src="docs/images/collection-ordinateur-clair.png">
+</picture>
+
+### Sur téléphone
+
 <p align="center">
-  <img src="docs/images/collection-fiche.png" alt="Fiche d'une série avec le détail d'un tome sous la grille" width="70%">
-  &nbsp;
-  <img src="docs/images/accueil-telephone.png" alt="Accueil sur téléphone" width="22%">
+  <img alt="Accueil sur téléphone, thème clair" src="docs/images/accueil-telephone.png" width="24%">
+  <img alt="Collection sur téléphone, thème clair" src="docs/images/collection-telephone-clair.png" width="24%">
+  <img alt="Accueil sur téléphone, thème sombre" src="docs/images/accueil-telephone-sombre.png" width="24%">
+  <img alt="Collection sur téléphone, thème sombre" src="docs/images/collection-telephone-sombre.png" width="24%">
 </p>
+
+L'application Android et le site partagent cette interface (captures : navigateur mobile, 390 px). Le nouveau design arrivera dans
+le prochain APK : la version 0.11.0 à télécharger affiche encore l'ancien.
 
 ## Installation
 
@@ -73,7 +95,7 @@ git pull && docker compose up -d --build && docker compose restart proxy
 
 Les données sont conservées et le schéma est migré automatiquement (sauvegarde faite juste avant).
 Pour être prévenu des nouvelles versions, activez la vérification dans
-**Paramètres › Application et mises à jour** (une requête par jour au plus vers GitHub, rien n'est
+**Paramètres › Aide et diagnostic** (une requête par jour au plus vers GitHub, rien n'est
 installé à votre place).
 
 ## Sur téléphone
@@ -89,7 +111,7 @@ Guide : [docs/MOBILE.md](docs/MOBILE.md).
 
 MangaTrack lit uniquement des pages et API publiques, lentement, avec les connecteurs que vous
 avez activés. Il n'utilise aucune API privée et ne contourne aucune protection anti-robot. C'est
-pourquoi il **n'écrit jamais lui-même sur MangaCollec** : il vous ouvre les bonnes pages, vous
+pourquoi il **n'écrit jamais lui-même sur une source connectée** : il vous ouvre les bonnes pages, vous
 validez, puis la synchronisation suivante vérifie. Détails : [docs/sources-et-limites.md](docs/sources-et-limites.md).
 
 ## Documentation
@@ -117,4 +139,4 @@ CSP stricte. Méthode de travail : [docs/DEVELOPMENT-WORKFLOW.md](docs/DEVELOPME
 
 ## Licence
 
-À définir avant publication (aucun fichier `LICENSE` fourni).
+À définir : aucune licence n'est encore accordée ([étude](docs/LICENCE-ETUDE.md)).
