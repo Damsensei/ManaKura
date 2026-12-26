@@ -64,7 +64,7 @@ Aucun P0 n'a été trouvé.
 - R7 Envies absorbe Séries suivies (6 → 5 onglets, route redirigée) ; R2 Écarts : une entrée conditionnelle + pastille mobile (B5) ; R9 carte Budget retirée de Finances ; R10 liens « coût pour compléter » cohérents ; R12 liste « Prix et où l'acheter » unique dans le panneau tome ; R5/R6 composants Liste cadeaux et Agenda uniques ; constantes de routes (évite les liens cassés).
 - **Acceptation** : écrans adressables 41 → 38 ; toutes les capacités de la matrice AUDIT-07 vérifiées en E2E.
 
-## Lot 6 — Sécurité des sauvegardes et exploitation (P2/P3)
+## Lot 6 — Sécurité des sauvegardes et exploitation (P2/P3) — **fait le 26/12/2026**
 - Décision D3 sur les secrets des sauvegardes automatiques ; purge des `pre-migration-*` ; refus de démarrer sur une base plus récente que le code ; `--forwarded-allow-ips` limité au réseau Docker ; `POST /api/calendar` typé.
 
 ## Lot 7 — Dette technique (P3/P4)

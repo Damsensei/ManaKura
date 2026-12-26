@@ -2,6 +2,7 @@
 pré-migration dans BACKUP_DIR (D5). Hors ligne, base isolée (fixtures)."""
 import logging
 import os
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -187,18 +188,20 @@ class PreMigrationBackupDirTests(unittest.TestCase):
     def test_falls_back_when_writing_in_backup_dir_fails(self):
         target_dir = Path(self.tmp.name) / "nas"
         target_dir.mkdir()
-        real_connect = sqlite3.connect
+        real_copy = shutil.copyfile
 
-        def connect(path, *args, **kwargs):
-            if Path(path).parent == target_dir:
-                raise sqlite3.OperationalError("disque plein")
-            return real_connect(path, *args, **kwargs)
+        def copyfile(source, target, *args, **kwargs):
+            if Path(target).parent == target_dir:
+                Path(target).write_bytes(b"partiel")
+                raise OSError("disque plein")
+            return real_copy(source, target, *args, **kwargs)
 
         with mock.patch.dict(os.environ, {"BACKUP_DIR": str(target_dir)}), \
-                mock.patch("app.migrations.sqlite3.connect", side_effect=connect), \
+                mock.patch("app.migrations.shutil.copyfile", side_effect=copyfile), \
                 self.assertLogs("mangatrack.migrations", logging.WARNING):
             target = migrations.backup_before(self.connection, self.db_path, 8)
         self.assertEqual(target.parent, self.data / "backups")
+        self.assertEqual(list(target_dir.iterdir()), [])  # aucun fichier tronqué laissé
 
     def test_without_backup_dir_keeps_data_dir(self):
         env = {k: v for k, v in os.environ.items() if k != "BACKUP_DIR"}

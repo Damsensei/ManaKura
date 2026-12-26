@@ -2,6 +2,16 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Sauvegardes et exploitation** (audit 2026-12, lot 6) :
+  - Sauvegardes automatiques (nuit, avant migration) **sans secrets** : ni compte, ni clé de session,
+    ni clés API, webhook ou adresses secrètes. Après une restauration, toutes les sessions sont
+    fermées et ces éléments sont à ressaisir s'ils ne viennent pas du déploiement. Les anciennes
+    sauvegardes restent restaurables.
+  - Les 5 dernières copies `pre-migration-*` sont gardées, les plus anciennes sont supprimées.
+  - Démarrage refusé, sans rien écrire, si la base vient d'une version plus récente de l'application.
+  - `X-Forwarded-For` n'est cru que depuis une adresse privée (`FORWARDED_ALLOW_IPS`).
+  - `POST /api/calendar` refuse une action inconnue (422) au lieu de régénérer l'adresse.
+
 - **Navigation simplifiée** (audit 2026-12, lot 5) :
   - Achats passe de 6 à 5 onglets : « Séries suivies » devient un filtre d'**Envies** (« Tout · Séries
     suivies · Tomes », avec « J'en possède ») ; `#/achats/suivies` y redirige.

@@ -187,7 +187,7 @@ async function renderData(redraw) {
     await store.load({ force: true });
     redraw();
   }));
-  const backupCard = card("Sauvegardes", "Tout ce qui est à vous tient dans la sauvegarde personnelle. Rangez-la où vous voulez (cloud, NAS…). Sauvegarde automatique chaque nuit si un dossier de sauvegarde est configuré sur le serveur.",
+  const backupCard = card("Sauvegardes", "Tout ce qui est à vous tient dans la sauvegarde personnelle. Rangez-la où vous voulez (cloud, NAS…). Sauvegarde automatique chaque nuit, sans mot de passe ni clé, si un dossier de sauvegarde est configuré sur le serveur.",
     h("div", { class: "btn-row" },
       Button({ label: "Sauvegarde personnelle (.json)", icon: "download", variant: "primary", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/personal.json", "mangatrack-perso.json")) }),
       h("label", { class: "btn", for: "restore-file" }, icon("upload"), "Restaurer…"), restoreInput),

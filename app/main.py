@@ -435,11 +435,15 @@ def calendar_info():
         return {"token": db.get_meta(connection, "calendar_token")}
 
 
+class CalendarInput(BaseModel):
+    action: Optional[Literal["disable"]] = None
+
+
 @app.post("/api/calendar", dependencies=[Auth])
-def calendar_token(values: dict):
+def calendar_token(values: CalendarInput):
     """Crée ou régénère l'adresse ({"action": "disable"} la supprime)."""
     with db.session() as connection:
-        if values.get("action") == "disable":
+        if values.action == "disable":
             connection.execute("DELETE FROM meta WHERE key='calendar_token'")
             return {"token": None}
         token = secrets.token_urlsafe(24)

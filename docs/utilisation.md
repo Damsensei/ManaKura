@@ -333,6 +333,11 @@ exemplaires, prêts, mode local, réglages, prix), « Base complète (.db) », e
 d'une sauvegarde personnelle. Sauvegarde automatique chaque nuit dans le dossier
 `mangatrack_backup_dir` (NAS possible), 14 conservées.
 
+La base complète et les sauvegardes automatiques ne contiennent ni compte, ni clé, ni adresse
+secrète. Après la restauration d'un fichier `.db`, il faut donc recréer le compte (sauf s'il est
+fourni par le déploiement), ressaisir les clés API et le webhook Discord, et recréer les adresses du
+calendrier et de la liste cadeaux. Étapes : [DATA-MODEL.md](DATA-MODEL.md).
+
 ## Prix (comparateur de boutiques)
 
 - Saisir un **ISBN**, un titre ou **« Série tome N »** : la saisie propose vos tomes

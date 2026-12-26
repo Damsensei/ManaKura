@@ -10,10 +10,12 @@ jamais renuméroter une migration publiée.
 import json
 import logging
 import os
+import shutil
 import sqlite3
+import tempfile
 from pathlib import Path
 
-from . import timeutil
+from . import dbcopy, timeutil
 
 log = logging.getLogger("mangatrack.migrations")
 
@@ -309,6 +311,25 @@ def current_version(connection):
     return int(row[0]) if row else 0
 
 
+class DatabaseTooRecent(RuntimeError):
+    """Base écrite par une version plus récente de l'application."""
+
+
+def refuse_newer(connection):
+    """À appeler avant toute écriture : un code ancien sur un schéma plus récent pourrait perdre
+    des données sans le dire. La base n'est pas modifiée."""
+    try:
+        version = current_version(connection)
+    except sqlite3.OperationalError:
+        return  # base neuve : pas encore de table meta
+    if version > LATEST:
+        message = (f"Base en version {version}, application limitée à la version {LATEST} : démarrage refusé, base non "
+                   "modifiée. Redéployez la version récente de MangaTrack, ou restaurez la sauvegarde "
+                   f"pre-migration-v{LATEST}-*.db (procédure : docs/DATA-MODEL.md).")
+        log.critical(message)
+        raise DatabaseTooRecent(message)
+
+
 def inventory(connection):
     """Nombre de lignes par table : comparaison avant/après migration ou restauration."""
     tables = [r[0] for r in connection.execute(
@@ -341,7 +362,8 @@ def _backup_directory(db_path):
 
 
 def backup_before(connection, db_path, version):
-    """Copie cohérente de la base avant migration (rollback = restaurer ce fichier)."""
+    """Copie cohérente de la base avant migration (rollback = restaurer ce fichier), sans secrets
+    (décision D3) : préparée à côté de la base, puis seulement déposée dans le dossier de sauvegarde."""
     if not db_path or str(db_path) == ":memory:":
         return None
     name = f"pre-migration-v{version}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.db"
@@ -352,17 +374,22 @@ def backup_before(connection, db_path, version):
         target = candidate / name
         try:
             candidate.mkdir(parents=True, exist_ok=True)
-            destination = sqlite3.connect(target)
-            try:
-                connection.backup(destination)
-            finally:
-                destination.close()
-            return target
+            with tempfile.TemporaryDirectory(dir=Path(db_path).parent, prefix="copie-") as staging:
+                prepared = Path(staging) / "copy.db"
+                dbcopy.copy(connection, prepared)
+                dbcopy.strip_secrets(prepared)
+                shutil.copyfile(prepared, target)
         except (OSError, sqlite3.Error):
             if candidate == local:
                 raise
             log.warning("Sauvegarde avant migration impossible dans %s : repli sur %s", candidate, local, exc_info=True)
             Path(target).unlink(missing_ok=True)
+            continue
+        try:
+            dbcopy.purge_pre_migration(candidate)
+        except OSError:  # la sauvegarde est faite : une purge en échec ne bloque pas la migration
+            log.warning("Purge des sauvegardes d'avant migration impossible dans %s", candidate, exc_info=True)
+        return target
     return None
 
 

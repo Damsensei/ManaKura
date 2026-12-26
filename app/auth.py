@@ -13,7 +13,7 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
 
-from . import config, db, timeutil
+from . import config, db, dbcopy, timeutil
 
 COOKIE = "mca_session"
 MAX_FAILURES = 5
@@ -68,7 +68,15 @@ def revoke_sessions():
 
 
 def ensure_session_secret():
-    """Sans secret monté, la clé de session est générée une fois et gardée dans le volume de données."""
+    """Sans secret monté, la clé de session est générée une fois et gardée dans le volume de données.
+
+    Base restaurée depuis une copie sans secrets : la version de session repart de l'heure courante.
+    Sans cela, avec une clé montée par le déploiement (donc inchangée), un cookie révoqué avant la
+    restauration redeviendrait valide."""
+    with db.session() as connection:
+        if db.get_meta(connection, dbcopy.RESTORED_MARK):
+            db.set_meta(connection, "session_version", str(int(time.time())))
+            connection.execute("DELETE FROM meta WHERE key=?", (dbcopy.RESTORED_MARK,))
     if config.SESSION_SECRET:
         return
     with db.session() as connection:

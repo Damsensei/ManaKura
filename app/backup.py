@@ -7,12 +7,10 @@ MangaCollec : liste d'achats, notes, prêts, exemplaires, mode local, réglages,
 import json
 import logging
 import os
-import sqlite3
 import tempfile
-from contextlib import closing
 from pathlib import Path
 
-from . import db, ledger, runtime, timeutil
+from . import config, db, dbcopy, ledger, timeutil
 
 log = logging.getLogger("mangatrack.backup")
 FORMAT = "mangatrack/personal-v3"
@@ -26,10 +24,6 @@ PERSONAL_TABLES = ["todos", "series_personal", "volume_notes", "loans", "local_f
                    "outbox", "imports", "overrides", "external_ids", "local_box_possessions", "copies",
                    "connectors", "budgets", "reads", "reading_queue", "ledger", "lists", "list_items",
                    "source_decisions", "bug_reports"]
-# Secrets retirés de la copie .db téléchargée par défaut : qui détient le fichier ne peut ni
-# forger une session ni utiliser le webhook, les clés ou les adresses secrètes.
-# Liste tirée de la table déclarative unique (runtime.SECRETS), retirés compris (« brave_api_key »).
-SECRET_META = runtime.SECRET_KEYS
 SNAPSHOTS_KEEP = 10
 # Catalogue créé dans l'application (identifiants local-…) : seule source de ces lignes,
 # donc indispensable à la restauration ; les lignes des sources externes ne sont pas touchées.
@@ -46,29 +40,22 @@ def sqlite_bytes(include_secrets=True):
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "copy.db"
         with db.session() as connection:
-            destination = sqlite3.connect(target)
-            connection.backup(destination)
-            destination.close()
+            dbcopy.copy(connection, target)
         if not include_secrets:
-            with closing(sqlite3.connect(target)) as copy:
-                copy.execute(f"DELETE FROM meta WHERE key IN ({','.join('?' * len(SECRET_META))})", SECRET_META)  # noqa: S608
-                copy.execute("DELETE FROM account")
-                copy.commit()
-                copy.execute("VACUUM")
+            dbcopy.strip_secrets(target)
         return target.read_bytes()
 
 
 def snapshot(reason="pre-restore"):
-    """Instantané de la base courante dans DATA_DIR/backups (retour arrière d'une restauration)."""
-    from . import config
+    """Instantané de la base courante dans DATA_DIR/backups (retour arrière d'une restauration).
+
+    Intégral : il reste à côté de la base elle-même, qui contient les mêmes secrets."""
     directory = Path(config.DB_PATH).parent / "backups"
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{reason}-{timeutil.now().strftime('%Y%m%d-%H%M%S-%f')}.db"
     with db.session() as connection:
-        destination = sqlite3.connect(target)
         connection.commit()
-        connection.backup(destination)
-        destination.close()
+        dbcopy.copy(connection, target)
     for old in sorted(directory.glob(f"{reason}-*.db"))[:-SNAPSHOTS_KEEP]:
         old.unlink(missing_ok=True)
     return target
@@ -136,14 +123,21 @@ def restore_personal(data, snapshot_first=True):
 
 
 def run_scheduled():
-    """Sauvegarde nocturne si BACKUP_DIR est monté ; conserve les KEEP dernières."""
+    """Sauvegarde nocturne si BACKUP_DIR est monté ; conserve les KEEP dernières.
+
+    Sans secrets (décision D3, 26/12/2026) : le dossier est souvent un NAS ou un cloud."""
     directory = os.getenv("BACKUP_DIR")
+    for folder in filter(None, (directory, Path(config.DB_PATH).parent / "backups")):
+        try:
+            dbcopy.purge_pre_migration(folder)
+        except OSError:
+            log.warning("Purge des sauvegardes d'avant migration impossible dans %s", folder, exc_info=True)
     if not directory or not Path(directory).is_dir():
         return None
     stamp = timeutil.now().strftime("%Y%m%d-%H%M")
     target = Path(directory)
     try:
-        (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes())
+        (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
         (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
     except OSError:
         log.exception("Sauvegarde vers %s impossible", directory)

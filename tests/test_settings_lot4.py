@@ -48,8 +48,8 @@ class SecretsTableTests(Base):
 
     def test_downloaded_database_has_no_secret(self):
         self.client.put("/api/account/integrations", headers=H, json={"google_books_api_key": GOOGLE_KEY, "github_token": GITHUB_TOKEN, "discord_webhook": WEBHOOK})
-        self.assertEqual(backup.SECRET_META, runtime.SECRET_KEYS)
-        self.assertIn("brave_api_key", backup.SECRET_META)  # retirée : toujours expurgée des copies
+        # Liste unique : dbcopy.strip_secrets lit directement runtime.SECRET_KEYS (test_backup_lot6).
+        self.assertIn("brave_api_key", runtime.SECRET_KEYS)  # retirée : toujours expurgée des copies
         data = self.client.get("/api/backup/full.sqlite").content
         for value in (GOOGLE_KEY, GITHUB_TOKEN, WEBHOOK):
             self.assertNotIn(value.encode(), data)

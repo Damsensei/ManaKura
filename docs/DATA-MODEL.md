@@ -99,14 +99,26 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 11 | `series_personal.wish` (envies, défaut 0) ; `series.demographic` (démographie saisie d'une série locale ; NULL = détection). Ajouts de colonnes seulement, aucune donnée modifiée |
 | 12 | `prices.source` (provenance du relevé, NULL pour l'existant). Reprise du journal temporaire `meta.price_captures` (captures enregistrées avant la v12) : les relevés encore identiques (tome, boutique, état, prix, date) passent en `capture`, puis la clé est supprimée. Aucun prix modifié |
 | 13 | `source_decisions` (arbitrage des écarts entre MangaTrack et les sources). Création de table seulement |
-| 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : une version antérieure les ignore, ou sauvegarde `pre-migration-v15-*.db` |
+| 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : sauvegarde `pre-migration-v15-*.db` |
 | 9 | `ledger.booked_on` renseigné pour les lignes sans date (prix saisi sans date d'achat : compté dans Stats mais dans aucun mois du Budget) : date d'achat de la source, sinon sa date de saisie, sinon création de la ligne, sinon jour de la reprise. Seule la date change (mêmes lignes, mêmes montants) |
 
 Procédure : sauvegarde `pre-migration-vN-*.db` dans `BACKUP_DIR` (volume `/backups`, hors du volume
 de la base) s'il est configuré et inscriptible, sinon dans `DATA_DIR/backups` (avertissement journalisé), avant toute migration
-d'une base contenant des données, puis chaque migration dans un SAVEPOINT. **Rollback** :
-arrêter l'application, remplacer le fichier de base par la sauvegarde `pre-migration-…`,
-redéployer la version précédente.
+d'une base contenant des données, puis chaque migration dans un SAVEPOINT. Ces copies sont **sans
+secrets** (voir « Copie complète `.db` ») ; les 5 plus récentes de chaque dossier sont gardées
+(purge après une migration et chaque nuit).
+
+**Base plus récente que le code** : l'application refuse de démarrer, sans rien écrire dans la base
+(`migrations.refuse_newer`, message dans les journaux du conteneur).
+
+**Rollback** :
+1. si l'application répond encore, télécharger la sauvegarde personnelle (.json), qui contient les
+   saisies faites depuis la migration ;
+2. arrêter l'application ; mettre de côté `mangatrack.db` avec ses fichiers `-wal` et `-shm` (ne
+   pas laisser ces deux derniers à côté de la base restaurée) ;
+3. copier `pre-migration-…` à la place de `mangatrack.db` (lisible et inscriptible par l'UID 10001) ;
+4. redéployer la version précédente, puis suivre « Après une restauration » ci-dessous ;
+5. restaurer la sauvegarde personnelle de l'étape 1 (colonnes inconnues ignorées).
 
 ## Sauvegarde personnelle (`personal-v3`)
 JSON : tables personnelles (dont `ledger`, `lists`, `list_items`) + catalogue local
@@ -123,8 +135,20 @@ registre est reconstruit depuis les achats, exemplaires et coffrets restaurés (
 `session_version`, `discord_webhook`, `brave_api_key`, `calendar_token`, `gift_token` retirées,
 puis `VACUUM` (aucune page libre ne les conserve). Restaurer ce fichier ramène à l'assistant de
 première installation (compte à recréer, adresses calendrier/cadeaux à régénérer).
-`?secrets=1` donne la copie intégrale, à protéger comme un mot de passe. La sauvegarde
-nocturne vers `BACKUP_DIR` reste intégrale (reprise après sinistre).
+`?secrets=1` donne la copie intégrale, à protéger comme un mot de passe. La liste des clés retirées
+est celle de `runtime.SECRETS` (`dbcopy.strip_secrets`).
+
+La sauvegarde nocturne et les copies d'avant migration sont elles aussi sans secrets depuis le lot 6
+(26/12/2026). Les fichiers écrits avant cette date en contiennent encore ; ils restent restaurables.
+Seuls les instantanés `pre-restore-*` restent intégraux : ils ne quittent pas le volume de la base.
+
+### Après une restauration
+- Compte : fourni par le déploiement, il fonctionne tel quel ; sinon l'assistant de première
+  installation s'ouvre (réseau local seulement). **Le terminer aussitôt** : il crée le compte.
+- Toutes les sessions sont fermées : nouvelle clé de session, ou nouvelle version de session si la
+  clé est fournie par le déploiement.
+- À ressaisir si elles ne viennent pas du déploiement : clés API et webhook Discord. À recréer :
+  adresses du calendrier et de la liste cadeaux.
 
 ## Imports et exports
 - Import CSV/XLSX borné : 50 000 lignes, 60 colonnes, 2 000 caractères par cellule ; XLSX refusé

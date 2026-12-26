@@ -222,6 +222,7 @@ def session():
             _generation = secrets.randbits(32)
             connection = connect()
             try:
+                migrations.refuse_newer(connection)
                 connection.executescript(SCHEMA)
                 migrate(connection)
                 migrations.apply(connection, config.DB_PATH)
