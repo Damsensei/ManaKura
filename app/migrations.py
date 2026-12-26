@@ -263,7 +263,7 @@ def _v13(connection):
 
 
 def _v14(connection):
-    """Rapports de bug et idées (app/reports.py) : rédigés dans Paramètres › Signaler un problème,
+    """Rapports de bug et idées (app/reports.py) : rédigés dans Paramètres › Aide et diagnostic,
     gardés pour être exportés (Markdown), envoyés par e-mail ou ouverts en ticket GitHub.
     kind : bug | idee ; status : ouvert | traite ; context : informations techniques jointes (JSON)."""
     _script(connection, """
@@ -287,8 +287,20 @@ def _v15(connection):
     """)
 
 
+def _v16(connection):
+    """Ticket GitHub créé directement depuis un rapport (app/reports.py, audit 2026-12 lot 4) :
+    adresse et numéro du ticket, pour ne jamais en créer deux pour le même rapport. Colonnes
+    facultatives ajoutées ; aucune donnée existante modifiée (retour arrière : colonnes ignorées
+    par une version antérieure, ou sauvegarde pre-migration-v15)."""
+    present = _columns(connection, "bug_reports")
+    if "issue_url" not in present:
+        connection.execute("ALTER TABLE bug_reports ADD COLUMN issue_url TEXT")
+    if "issue_number" not in present:
+        connection.execute("ALTER TABLE bug_reports ADD COLUMN issue_number INTEGER")
+
+
 MIGRATIONS = [(1, _v1), (2, _v2), (3, _v3), (4, _v4), (5, _v5), (6, _v6), (7, _v7), (8, _v8), (9, _v9), (10, _v10),
-              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15)]
+              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16)]
 LATEST = MIGRATIONS[-1][0]
 
 

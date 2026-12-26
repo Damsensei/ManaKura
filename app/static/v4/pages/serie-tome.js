@@ -226,7 +226,7 @@ function PriceValue(v) {
             r.in_stock === 0 || r.in_stock === false ? h("small", { class: "muted", text: "indisponible" }) : null),
           h("small", { class: "muted", text: r.status === "ok" ? (r.checked_at ? `relevé le ${dateTime(r.checked_at)}${r.cached ? " (cache)" : ""}` : "") : statusHelp(r.status, r.detail) }),
           r.url ? ExternalLink(r.url, r.status === "ok" ? "Ouvrir" : "Voir sur le site", { cls: "value-shop-link", srLabel: ` ${r.name || r.shop} (nouvel onglet)` }) : null)))
-        : h("p", { class: "muted small", text: "Aucune boutique neuve relevable (Paramètres › Budget, prix et boutiques)." }),
+        : h("p", { class: "muted small", text: "Aucune boutique neuve relevable (Paramètres › Prix et boutiques)." }),
       googleCard(data.googlebooks || {}),
       data.bareme ? h("p", { class: "muted xs", text: `Barème ${data.bareme.label} : ${eur(data.bareme.price)} (estimation${data.bareme.date ? ` du ${date(data.bareme.date)}` : ""}), utilisé faute de prix observé.` }) : null,
       h("div", { class: "btn-row" }, relever,
@@ -447,7 +447,7 @@ async function shopsPane(v) {
               p ? h("small", { text: `${eur(p.price)}${p.in_stock === 0 ? " · indisponible" : ""} · relevé ${dateTime(p.fetched_at)}` }) : null),
             external(l.url, "btn btn--ghost btn--small", icon("external"), h("span", { class: "sr-only", text: `Chercher sur ${l.name}` })));
         }))
-        : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Budget, prix et boutiques)." }),
+        : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),
       prices.length ? h("p", { class: "muted xs", text: `Prix relevés : ${prices.length} · meilleur ${eur(Math.min(...prices.filter((p) => p.price != null).map((p) => p.price)))}` }) : null,
       h("div", { class: "btn-row" }, check),
       PriceCompare({ volume: v })]);

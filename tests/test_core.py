@@ -331,11 +331,6 @@ class ShopTests(unittest.TestCase):
         for text in ("One Piece Tome 15", "One Piece T50", "lot tomes 1 à 4"):
             self.assertFalse(shops.relevant({"title": text, "url": "", "snippet": ""}, number=5), text)
 
-    def test_shop_domain(self):
-        google_shop = {"url": "https://www.google.com/search?q=site%3Abazardumanga.com+{isbn}"}
-        self.assertEqual(shops.shop_domain(google_shop), "bazardumanga.com")
-        self.assertEqual(shops.shop_domain({"url": "https://www.fnac.com/Search?x={isbn}"}), "fnac.com")
-
     def test_fetch_reports_blocked_site_and_redirect(self):
         def busy(request, timeout):
             raise urllib.error.HTTPError(request.full_url, 503, "busy", {}, None)

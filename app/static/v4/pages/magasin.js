@@ -78,7 +78,7 @@ function HelpCard() {
   h("div", { class: "stack-s" },
     h("p", { class: "small", text: "À utiliser en librairie, en convention ou sur un salon : savoir en quelques secondes si vous avez déjà un tome, et si l'achat rentre dans votre budget." }),
     h("ol", { class: "stack-s" }, steps.map(([title, text]) => h("li", { class: "small" }, h("strong", { text: `${title} : ` }), text))),
-    h("p", { class: "muted xs", text: "« En boutique » montre les prix trouvés sur les sites configurés (Paramètres › Budget, prix et boutiques). Le panier reste sur ce téléphone, même sans réseau, et il est effacé à la déconnexion." })));
+    h("p", { class: "muted xs", text: "« En boutique » montre les prix trouvés sur les sites configurés (Paramètres › Prix et boutiques). Le panier reste sur ce téléphone, même sans réseau, et il est effacé à la déconnexion." })));
   return box;
 }
 
@@ -293,7 +293,7 @@ export async function render(root, params, ctx) {
       shopsRes.length
         ? h("ul", { class: "shopres-list" }, shopsRes.map((shop) => shopBlock(shop, cartable, inCart)))
         : h("p", { class: "small" }, "Aucune boutique n'a de recherche directe. Ajoutez une « adresse de recherche directe » à une boutique dans ",
-          h("a", { href: href("/parametres", "prix"), text: "Paramètres › Budget, prix et boutiques" }), "."),
+          h("a", { href: href("/parametres", "prix"), text: "Paramètres › Prix et boutiques" }), "."),
       otherShops(shopsRes, onlineCtx.params)));
   }
 

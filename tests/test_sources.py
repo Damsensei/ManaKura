@@ -1,5 +1,5 @@
 """Sources 4.1 : liens Amazon (ASIN), MangaUpdates, repli AniList et casting, liens externes,
-concordance MangaCollec, capture de prix par le navigateur, favori et partage PWA.
+concordance MangaCollec, redirection de l'ancien favori de capture (retiré).
 Aucun appel réseau : openers simulés, base isolée (fixtures)."""
 import json
 import urllib.error
@@ -10,7 +10,7 @@ from unittest import mock
 import sqlite3
 from contextlib import closing
 
-from app import capture, config, connectors, db, enrich, mangaupdates, migrations, overrides, pricing, references, shops
+from app import config, connectors, db, enrich, mangaupdates, migrations, overrides, pricing, references, shops
 from tests.test_features import Base, H, Response
 
 AMAZON = {"id": "amazon", "name": "Amazon", "condition": "neuf", "url": "https://www.amazon.fr/s?k={isbn}",
@@ -291,101 +291,25 @@ class ConcordanceTests(SourcesBase):
         self.assertEqual(self.client.get("/api/series/nope/concordance").status_code, 404)
 
 
-class CaptureTests(SourcesBase):
-    def prices(self):
-        with db.session() as connection:
-            return [dict(r) for r in connection.execute("SELECT * FROM prices")]
+class CaptureRemovedTests(SourcesBase):
+    """Favori et partage « Envoyer à MangaTrack » retirés (audit 2026-12, D2) : l'ancienne adresse
+    renvoie à l'accueil sans rien écrire ; les routes d'enregistrement et de favori n'existent plus."""
 
-    def isbn(self, volume_id="v-n1"):
+    def test_old_bookmark_redirects_home_without_writing(self):
         with db.session() as connection:
-            return connection.execute("SELECT isbn FROM volumes WHERE id=?", (volume_id,)).fetchone()[0]
-
-    def test_get_capture_redirects_to_front_without_writing(self):
-        before = self.prices()
-        url = "https://www.bdfugue.com/naruto-tome-1-9782505088288"
-        r = self.client.get("/capture", params={"url": url, "title": "Naruto T01", "price": "6,99 €", "currency": "eur",
-                                                "isbn": "", "shop": ""}, follow_redirects=False)
+            before = connection.execute("SELECT COUNT(*) FROM prices").fetchone()[0]
+        r = self.client.get("/capture?url=https://www.bdfugue.com/x&price=6.90&isbn=9782505000017", follow_redirects=False)
         self.assertEqual(r.status_code, 303)
-        location = r.headers["location"]
-        self.assertTrue(location.startswith("/#/capture?"))
-        params = dict(urllib.parse.parse_qsl(location.split("?", 1)[1]))
-        self.assertEqual(params, {"url": url, "title": "Naruto T01", "price": "6.99", "currency": "EUR",
-                                  "isbn": "9782505088288", "shop": "bdfugue"})
-        self.assertEqual(self.prices(), before)
-
-    def test_share_target_text_and_amazon_asin(self):
-        r = self.client.get("/capture", params={"title": "Frieren", "text": "Regarde https://www.amazon.fr/dp/B0CXYZ1234?tag=x"},
-                            follow_redirects=False)
-        params = dict(urllib.parse.parse_qsl(r.headers["location"].split("?", 1)[1]))
-        self.assertEqual((params["asin"], params["shop"]), ("B0CXYZ1234", "amazon"))
-        self.assertTrue(params["url"].startswith("https://www.amazon.fr/dp/"))
-        bad = self.client.get("/capture", params={"url": "javascript:alert(1)", "price": "5000"}, follow_redirects=False)
-        self.assertEqual(bad.headers["location"], "/#/capture?")
-
-    def test_capture_without_session_relaunches_once_then_login(self):
-        self.client.cookies.clear()
-        r = self.client.get("/capture", params={"url": "https://www.fnac.com/a1", "price": "7"}, follow_redirects=False)
-        self.assertEqual(r.status_code, 200)
-        self.assertIn('http-equiv="refresh"', r.text)
-        self.assertIn("_r=1", r.text)
-        self.assertNotIn("<script", r.text)
-        again = self.client.get("/capture", params={"url": "https://www.fnac.com/a1", "_r": "1"}, follow_redirects=False)
-        self.assertEqual((again.status_code, again.headers["location"]), (303, "/login"))
-        self.assertEqual(self.client.get("/api/capture/bookmarklet").status_code, 401)
-
-    def test_post_capture_records_validated_price(self):
-        isbn = self.isbn()
-        r = self.client.post("/api/prices/capture", headers=H, json={
-            "isbn": isbn, "shop": "fnac", "price": 6.99, "url": "https://www.fnac.com/a123/Naruto-T01"})
-        self.assertEqual(r.status_code, 201, r.text)
-        self.assertEqual((r.json()["source"], r.json()["volume_id"], r.json()["condition"]), ("capture", "v-n1", "neuf"))
-        row = [p for p in self.prices() if p["shop"] == "fnac"][0]
-        self.assertEqual((row["volume_id"], row["price"], row["status"]), ("v-n1", 6.99, "ok"))
-        self.assertEqual(row["source"], "capture")
+        self.assertEqual(r.headers["location"], "/")
         with db.session() as connection:
-            self.assertIsNone(db.get_meta(connection, "price_captures"))  # plus de journal temporaire (v12)
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM price_history WHERE shop='fnac'").fetchone()[0], 1)
-        by_volume = self.client.post("/api/prices/capture", headers=H, json={
-            "volume_id": "v-n2", "price": 4.5, "url": "https://www.vinted.fr/items/42", "condition": "occasion"})
-        self.assertEqual((by_volume.status_code, by_volume.json()["shop"]), (201, "vinted"))
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM prices").fetchone()[0], before)
+        self.assertEqual(self.client.get("/api/capture/bookmarklet").status_code, 404)
+        self.assertIn(self.client.post("/api/prices/capture", headers=H, json={"isbn": "9782505000017", "price": 6.9,
+                                                                             "url": "https://www.bdfugue.com/x"}).status_code, (404, 405))
 
-    def test_post_capture_rejections(self):
-        isbn = self.isbn()
-        base = {"isbn": isbn, "price": 6.99, "url": "https://www.fnac.com/a1"}
-        cases = [({"url": "http://www.fnac.com/a1"}, 422), ({"url": "https://evil.example/fnac.com"}, 422),
-                 ({"url": "https://www.mangacollec.com/volumes/x"}, 422), ({"price": 0}, 422), ({"price": 1000}, 422),
-                 ({"shop": "amazon"}, 422), ({"isbn": "9789999999999"}, 404), ({"isbn": None}, 422)]
-        for change, status in cases:
-            with self.subTest(change=change):
-                r = self.client.post("/api/prices/capture", headers=H, json={**base, **change})
-                self.assertEqual(r.status_code, status, r.text)
-        self.assertEqual(self.client.post("/api/prices/capture", json=base).status_code, 403)  # sans X-Requested-With
-        self.assertEqual([p for p in self.prices() if p["shop"] == "fnac"], [])
-
-    def test_bookmarklet_code(self):
-        result = self.client.get("/api/capture/bookmarklet").json()
-        code = result["bookmarklet"]
-        self.assertTrue(code.startswith("javascript:(function(){"))
-        self.assertIn('"http://testserver"+\'/capture?\'', code)
-        self.assertIn("application/ld+json", code)
-        self.assertIn("gtin13", code)
-        self.assertIn("product:price:amount", code)
-        self.assertIn("window.open", code)
-        self.assertNotIn("fetch(", code)
-        self.assertNotIn("%", code)
-        self.assertNotIn("\n", code)
-
-    def test_manifest_share_target(self):
-        manifest = json.loads((Path(__file__).parent.parent / "app" / "static" / "manifest.webmanifest").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["share_target"], {"action": "/capture", "method": "GET",
-                                                    "params": {"title": "title", "text": "text", "url": "url"}})
-
-    def test_price_parsing(self):
-        self.assertEqual(capture.parse_price("1 234,50"), None)
-        self.assertEqual(capture.parse_price("12,50 €"), 12.5)
-        self.assertEqual(capture.parse_price("1.234,50"), None)
-        self.assertEqual(capture.parse_price("7.2"), 7.2)
-        self.assertEqual(capture.parse_price("abc"), None)
+    def test_manifest_has_no_share_target(self):
+        manifest = json.loads((Path(__file__).resolve().parents[1] / "app/static/manifest.webmanifest").read_text(encoding="utf-8"))
+        self.assertNotIn("share_target", manifest)
 
 
 class MigrationV12Tests(SourcesBase):

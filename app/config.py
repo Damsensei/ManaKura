@@ -58,6 +58,9 @@ DISCORD_WEBHOOK_URL = _secret("DISCORD_WEBHOOK_URL")
 # Clé facultative de l'API Google Books (sans clé, quota anonyme partagé : 429 constaté le
 # 29/11/2026) ; vide = appel sans clé.
 GOOGLE_BOOKS_API_KEY = _secret("GOOGLE_BOOKS_API_KEY")
+# Jeton GitHub « fine-grained » (Issues : écriture, limité à UPDATE_REPO) : ticket créé directement
+# depuis Paramètres › Aide et diagnostic ; sinon saisi dans l'application (runtime.SECRETS).
+GITHUB_TOKEN = _secret("GITHUB_TOKEN")
 NOTIFY_HOUR = _int("NOTIFY_HOUR", 9)
 
 SMTP_HOST = os.getenv("SMTP_HOST", "")

@@ -163,7 +163,7 @@ class MigrationV15Tests(Base):
             connection.commit()
             before = migrations.inventory(connection)
             report = migrations.apply(connection, config.DB_PATH)
-            self.assertEqual(report["applied"], [15])
+            self.assertEqual(report["applied"], list(range(15, migrations.LATEST + 1)))
             after = migrations.inventory(connection)
             self.assertEqual(after.pop("official_prices"), 0)
             self.assertEqual(before, after)

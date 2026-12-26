@@ -1,6 +1,26 @@
 """Valeurs effectives : l'environnement (ou un fichier secret) est prioritaire,
-sinon la valeur saisie dans l'assistant de première installation ou les Réglages."""
+sinon la valeur saisie dans l'assistant de première installation ou les Paramètres.
+
+`SECRETS` est la **table déclarative unique des secrets** (audit 2026-12, lot 4) : elle est lue
+par `backup` (copies téléchargées sans secrets), par `/api/status` (état « configuré / imposé
+par le déploiement », jamais la valeur) et par la saisie de Paramètres › Connecteurs et clés API.
+Tout nouveau secret s'ajoute ici, et nulle part ailleurs."""
 from . import config, db
+
+# clé meta → env : attribut de config prioritaire (déploiement) ; label : affiché à l'utilisateur ;
+# editable : saisissable dans Paramètres ; retired : plus lu, gardé pour être retiré des copies.
+SECRETS = {
+    "discord_webhook": {"env": "DISCORD_WEBHOOK_URL", "label": "Webhook Discord", "editable": True},
+    "google_books_api_key": {"env": "GOOGLE_BOOKS_API_KEY", "label": "Clé API Google Books", "editable": True},
+    "github_token": {"env": "GITHUB_TOKEN", "label": "Jeton GitHub (tickets)", "editable": True},
+    "session_secret": {"env": "SESSION_SECRET", "label": "Clé de session", "editable": False},
+    "session_version": {"env": None, "label": "Version de session", "editable": False},
+    "calendar_token": {"env": None, "label": "Adresse secrète du calendrier", "editable": False},
+    "gift_token": {"env": None, "label": "Adresse secrète de la liste cadeaux", "editable": False},
+    "brave_api_key": {"env": None, "label": "Clé Brave Search (retirée)", "editable": False, "retired": True},
+}
+SECRET_KEYS = tuple(SECRETS)
+EDITABLE = tuple(k for k, v in SECRETS.items() if v["editable"])
 
 
 def _meta(key):
@@ -8,13 +28,34 @@ def _meta(key):
         return db.get_meta(connection, key) or ""
 
 
+def locked(key):
+    """True si le déploiement impose la valeur (variable d'environnement ou fichier secret)."""
+    env = SECRETS[key]["env"]
+    return bool(env and getattr(config, env, ""))
+
+
+def secret(key):
+    """Valeur effective d'un secret : déploiement d'abord, sinon valeur saisie (meta)."""
+    env = SECRETS[key]["env"]
+    return (getattr(config, env, "") if env else "") or _meta(key)
+
+
+def secrets_status():
+    """État des secrets saisissables, sans jamais leur valeur : {clé: {label, set, locked}}."""
+    return {key: {"label": SECRETS[key]["label"], "set": bool(secret(key)), "locked": locked(key)} for key in EDITABLE}
+
+
 def mangacollec_user():
     return config.MANGACOLLEC_USER or _meta("mangacollec_user")
 
 
 def discord_webhook():
-    return config.DISCORD_WEBHOOK_URL or _meta("discord_webhook")
+    return secret("discord_webhook")
 
 
 def google_books_key():
-    return config.GOOGLE_BOOKS_API_KEY or _meta("google_books_api_key")
+    return secret("google_books_api_key")
+
+
+def github_token():
+    return secret("github_token")

@@ -1,4 +1,4 @@
-/* Informations techniques jointes aux rapports de bug (Paramètres › Signaler un problème).
+/* Informations techniques jointes aux rapports de bug (Paramètres › Aide et diagnostic).
    Les dernières erreurs JavaScript de l'onglet sont gardées en sessionStorage (10 au plus, texte
    court) ; rien n'est envoyé tant que l'utilisateur n'enregistre pas un rapport. */
 

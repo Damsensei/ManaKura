@@ -1,8 +1,9 @@
-/* Paramètres — chaque réglage existe à un seul endroit (R-12).
-   Rubriques : Ma collection et données · Budget, prix et boutiques · Notifications · Connecteurs · Écarts entre sources ·
-   Apparence · Compte · Avancé (interrupteur : système, journal, connecteurs détaillés, report ⇄).
-   Routes : #/parametres (liste sur mobile, 1re rubrique sur grand écran), #/parametres/<rubrique>.
-   N'utilise que des routes API existantes. */
+/* Paramètres — chaque réglage existe à un seul endroit (R-12 ; audit 2026-12, lot 4).
+   Rubriques : Collection et données · Prix et boutiques · Connecteurs et clés API · Notifications ·
+   Apparence · Compte · Aide et diagnostic (parametres-aide.js) · Avancé (interrupteur : report ⇄, maintenance).
+   « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les
+   anciennes adresses #/parametres/rapport et #/parametres/application mènent à « Aide et diagnostic ».
+   Routes : #/parametres (liste sur mobile, 1re rubrique sur grand écran), #/parametres/<rubrique>. */
 
 import * as store from "../core/store.js";
 import * as offline from "../core/offline.js";
@@ -13,30 +14,34 @@ import {
   confirmDialog, guard, h, icon, input, select, textarea, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural } from "../core/format.js";
-import { BookmarkletCard } from "./capture.js";
-import { clientContext } from "../core/diagnostics.js";
+import { card, copyField, form, isExpert, numberInput, saveSettings, setExpert, submit, toNumber } from "./parametres-common.js";
+import { renderHelp } from "./parametres-aide.js";
+
+export { isExpert };
 
 const SECTIONS = [
-  { id: "donnees", label: "Ma collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
-  { id: "prix", label: "Budget, prix et boutiques", hint: "Budget du mois, prix éditeur (BnF), boutiques", icon: "euro", render: renderPrices },
+  { id: "donnees", label: "Collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
+  { id: "prix", label: "Prix et boutiques", hint: "Estimation des prix, boutiques", icon: "euro", render: renderPrices },
+  { id: "connecteurs", label: "Connecteurs et clés API", hint: "Sites et services externes, clés", icon: "plug", render: renderConnectors },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail", icon: "bell", render: renderNotifications },
-  { id: "connecteurs", label: "Connecteurs", hint: "Sites et services externes, tous facultatifs", icon: "plug", render: renderConnectors },
-  { id: "ecarts", label: "Écarts entre sources", hint: "Comparer MangaTrack et les sites synchronisés", icon: "sync", render: renderDiffs },
-  { id: "apparence", label: "Apparence", hint: "Thème clair, sombre ou automatique", icon: "palette", render: renderAppearance },
-  { id: "application", label: "Application et mises à jour", hint: "Version, mises à jour, téléphone, mobile (à venir)", icon: "download", render: renderApplication },
-  { id: "rapport", label: "Signaler un problème", hint: "Rapport de bug ou idée, à télécharger ou envoyer", icon: "alert", render: renderReports },
+  { id: "apparence", label: "Apparence", hint: "Thème, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "compte", label: "Compte", hint: "Mot de passe, déconnexion", icon: "user", render: renderAccount },
-  { id: "avance", label: "Avancé", hint: "Système, journal, intégrations", icon: "terminal", render: renderAdvanced },
+  { id: "aide", label: "Aide et diagnostic", hint: "Signaler un problème, diagnostic, mises à jour", icon: "alert", render: renderHelp },
+  { id: "avance", label: "Avancé", hint: "Report vers d'autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ];
-const EXPERT_KEY = "mt4:expert";
-export function isExpert() { try { return localStorage.getItem(EXPERT_KEY) === "1"; } catch { return false; } }
-function setExpert(on) { try { if (on) localStorage.setItem(EXPERT_KEY, "1"); else localStorage.removeItem(EXPERT_KEY); } catch { /* indisponible */ } }
+// Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
+// anciennes rubriques fusionnées dans « Aide et diagnostic ».
+const HIDDEN = [
+  { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
+];
+const ALIASES = { rapport: "aide", application: "aide" };
+const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
 
 const wide = () => window.matchMedia("(min-width: 1024px)").matches;
 let token = 0;
 
 export function render(root, params, ctx) {
-  const section = SECTIONS.find((s) => s.id === params.section) || null;
+  const section = findSection(params.section);
   const current = section || (wide() ? SECTIONS[0] : null);
   if (current) ctx.setTitle(`${current.label} · Paramètres`);
 
@@ -71,36 +76,6 @@ async function drawSection(section, content) {
     if (mine !== token) return;
     content.replaceChildren(ErrorState({ message: error.message, onRetry: () => drawSection(section, content) }));
   }
-}
-
-// ------------------------------------------------------------------ briques
-function card(title, intro, ...children) {
-  return h("section", { class: "card stack" },
-    h("div", { class: "stack-s" }, h("h3", { text: title }), intro ? h("p", { class: "muted small", text: intro }) : null),
-    ...children);
-}
-function form(onSubmit, ...children) {
-  return h("form", { class: "stack", novalidate: false, on: { submit: (e) => { e.preventDefault(); onSubmit(new FormData(e.target), e.submitter, e.target); } } }, ...children);
-}
-const submit = (label = "Enregistrer") => Button({ label, variant: "primary", type: "submit" });
-const numberInput = (name, value, attrs = {}) => input({ name, type: "number", inputmode: "decimal", step: "0.01", min: "0", value: value ?? "", ...attrs });
-const toNumber = (v) => (v === null || v === "" ? null : Number(String(v).replace(",", ".")));
-
-async function saveSettings(values, button, message = "Enregistré.") {
-  return guard(button, async () => {
-    const all = await send("/api/settings", "PUT", values);
-    store.patchSettings(all);
-    toast(message, { tone: "success" });
-    return all;
-  });
-}
-
-function copyField(value, label) {
-  const field = input({ value, readonly: true, "aria-label": label });
-  return h("div", { class: "row" }, h("div", { class: "grow" }, field),
-    Button({ label: "Copier", icon: "copy", onClick: async () => {
-      try { await navigator.clipboard.writeText(value); toast("Adresse copiée.", { tone: "success" }); } catch { field.select(); }
-    } }));
 }
 
 // ------------------------------------------------------------------ Ma collection et données
@@ -268,19 +243,6 @@ async function renderPrices(redraw) {
   const st = store.settings();
   const expert = isExpert();
 
-  const budget = card("Budget du mois", "Le montant que vous vous autorisez chaque mois. Les budgets annuels, exceptionnels et par série se règlent dans Achats › Budget.",
-    form((data, button) => saveSettings({
-      monthly_budget: toNumber(data.get("monthly_budget")) ?? 0, shipping_per_order: toNumber(data.get("shipping")) ?? 0,
-      budget_strict: data.get("strict") === "on", budget_carry_over: data.get("carry") === "on",
-    }, button, "Budget enregistré."),
-    h("div", { class: "form-grid" },
-      Field({ label: "Budget mensuel (€)", control: numberInput("monthly_budget", st.monthly_budget, { max: "100000" }) }),
-      Field({ label: "Frais de port par commande (€)", control: numberInput("shipping", st.shipping_per_order, { max: "1000" }), help: "Ajoutés à chaque commande en ligne." })),
-    h("div", { class: "stack-s" },
-      Switch({ name: "strict", label: "Budget strict : signaler tout achat qui dépasse", checked: Boolean(st.budget_strict) }),
-      Switch({ name: "carry", label: "Reporter le reste non dépensé sur le mois suivant", checked: Boolean(st.budget_carry_over) })),
-    h("div", { class: "form-actions" }, submit())));
-
   // Prix des tomes : une seule cascade côté serveur (Catalog.price_info) ; le barème de dernier
   // recours est fixe, par catégorie, daté. Seul le coefficient occasion reste réglable.
   const estimation = card("Estimation des prix", "Un tome vaut le dernier prix neuf relevé en boutique, sinon le prix que vous avez saisi pour son édition (fiche série), sinon son prix Google Books, sinon le tarif éditeur BnF de sa catégorie, sinon le barème fixe de sa catégorie. Le même prix sert partout (valeur, statistiques, plan d'achat) et n'est jamais confondu avec ce que vous avez payé.",
@@ -306,43 +268,9 @@ async function renderPrices(redraw) {
     h("div", { class: "form-actions" },
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
       Button({ label: "Enregistrer les boutiques", variant: "primary", onClick: (e) => saveShops(shops, e.currentTarget, redraw) })));
-  // Favori « Envoyer à MangaTrack » (capture de prix par la page consultée, confirmée dans #/capture).
-  return [budget, await officialCard(), estimation, await referenceCard(), shopsCard, BookmarkletCard()];
-}
-
-/** Tarif éditeur BnF par catégorie (connecteur « bnf », source de base) : état et tarifs, en lecture.
- *  Relevé automatique (planificateur), une fois par catégorie : aucun bouton (GET /api/prices/official/status). */
-async function officialCard() {
-  const state = await get("/api/prices/official/status", { noQueue: true }).catch(() => null);
-  if (!state) return card("Tarif éditeur par catégorie (BnF)", "État indisponible pour le moment.");
-  const tariffs = state.tariffs || [];
-  const lines = [
-    h("p", { class: "small", dataset: { testid: "bnf-known" }, text: `${state.categories_priced || 0} catégorie${(state.categories_priced || 0) > 1 ? "s" : ""} sur ${state.categories || 0} avec un tarif · ${plural(state.known, "tome témoin lu", "tomes témoins lus")}.` }),
-  ];
-  if (tariffs.length) lines.push(h("ul", { class: "list", dataset: { testid: "bnf-tariffs" } }, tariffs.map((t) => h("li", { class: "list-row" },
-    h("span", { class: "list-row-main", text: `${t.label}${t.publisher ? ` · ${t.publisher}` : ""}` }),
-    h("span", { class: "muted xs", text: plural(t.samples, "témoin") }),
-    h("span", { class: "num", text: `${Number(t.price).toFixed(2).replace(".", ",")} €` })))));
-  if (state.running) lines.push(Meter({ label: "Relevé automatique en cours", value: state.done, max: Math.max(state.total, 1) }));
-  else if (state.finished_at) lines.push(h("p", { class: "muted xs", text: `Dernier relevé automatique ${dateTime(state.finished_at)}${state.error ? ` : interrompu (${state.error})` : ""}.` }));
-  return card("Tarif éditeur par catégorie (BnF)", "Le prix public fixé par l'éditeur (loi Lang sur le prix unique du livre), lu au catalogue de la Bibliothèque nationale de France. MangaTrack range chaque tome dans une catégorie (manga poche, grand format, collector…) et par éditeur ; pour chacune, il lit une seule fois le prix de quelques tomes témoins récents et en garde le tarif médian. Chaque tome de la catégorie s'appuie sur ce tarif. Source de base, automatique : une nouvelle catégorie est relevée au passage quotidien suivant. Il ne fait pas partie du relevé des prix en boutique.",
-    ...lines);
-}
-
-/** Barème de dernier recours (lecture seule) : prix public neuf moyen d'un tome par catégorie,
- *  fixe et daté (GET /api/valuation : reference, reference_labels, reference_date). */
-async function referenceCard() {
-  const info = await get("/api/valuation", { noQueue: true }).catch(() => null);
-  const values = info?.reference || {};
-  const labels = info?.reference_labels || Object.fromEntries(Object.keys(values).map((k) => [k, k]));
-  const rows = Object.keys(labels).filter((k) => values[k] != null).map((k) => h("li", { class: "list-row" },
-    h("span", { class: "list-row-main", text: labels[k] }),
-    h("span", { text: `${Number(values[k]).toFixed(2).replace(".", ",")} €` })));
-  return h("section", { class: "card stack", dataset: { testid: "bareme" } },
-    h("div", { class: "stack-s" }, h("h3", { text: "Barème de dernier recours" }),
-      h("p", { class: "muted small", text: "Utilisé seulement quand aucun prix éditeur ni relevé n'est connu pour le tome, son édition ou son éditeur. Il n'entre jamais dans ce que vous avez payé et n'est pas modifiable, pour que les valeurs restent comparables." })),
-    h("ul", { class: "list" }, rows),
-    h("p", { class: "muted xs", dataset: { testid: "bareme-date" }, text: info?.reference_date ? `Ordre de grandeur des prix publics constatés en France au ${date(info.reference_date)}.` : "" }));
+  const budgetLink = h("p", { class: "muted small" }, "Budget mensuel, frais de port et budgets par série : ",
+    h("a", { href: "#/achats/budget", text: "Achats › Budget" }), ".");
+  return [estimation, shopsCard, budgetLink];
 }
 
 function editShop(shops, index, redrawList, expert, isNew = false) {
@@ -430,15 +358,14 @@ async function renderNotifications(redraw) {
     status.mail
       ? h("div", { class: "stack-s" }, Tag("Serveur d'envoi configuré", { tone: "read", icon: "check" }),
         status.mail_default_to ? h("p", { class: "small" }, "Destinataire par défaut : ", h("strong", { text: status.mail_default_to })) : null,
-        h("div", {}, Button({ label: "Envoyer le classeur maintenant", icon: "mail", onClick: () => mailDialog(status) })))
+        h("p", { class: "muted small" }, "Envoi du classeur : ", h("a", { href: href("/parametres", "donnees"), text: "Collection et données › Exporter" }), "."))
       : Notice({ text: "Aucun serveur d'envoi (SMTP) n'est configuré. Il se règle par les variables de déploiement de l'installation (voir docs/configuration.md)." }));
   return [discord, mail];
 }
 
 // ------------------------------------------------------------------ Connecteurs
 async function renderConnectors(redraw) {
-  const [list, sources, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), store.loadStatus().catch(() => ({}))]);
-  const expert = isExpert();
+  const [list, sources, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), store.loadStatus({ force: true }).catch(() => ({}))]);
   const intro = Notice({ text: "Votre collection, vos achats et votre budget fonctionnent sans eux, même sans Internet. Un connecteur désactivé ne fait aucune requête. Les sources de base (prix éditeur de la BnF) restent toujours actives." });
   const rows = h("ul", { class: "list" }, list.map((c) => {
     const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
@@ -448,7 +375,7 @@ async function renderConnectors(redraw) {
       h("span", { class: "list-row-main" },
         h("span", { class: "row" }, h("strong", { text: c.name }), c.enabled ? health : null),
         h("small", { text: c.capabilities.map((x) => x.label).join(" · ") }),
-        expert ? h("small", { text: c.terms }) : null),
+        connectorDetails(c)),
       c.always_on ? Tag("Source de base", { tone: "read", icon: "check", title: "Toujours active" }) : Switch({ label: c.enabled ? "Actif" : "Inactif", checked: c.enabled, onChange: (checked, e) => guard(null, async () => {
         e.target.disabled = true;
         try { await send(`/api/connectors/${encodeURIComponent(c.id)}`, "PUT", { enabled: checked }); } finally { e.target.disabled = false; }
@@ -456,7 +383,7 @@ async function renderConnectors(redraw) {
         redraw();
       }) }));
   }));
-  const parts = [intro, card("Sources de données", null, rows)];
+  const parts = [intro, card("Sources de données", null, rows), keysCard(status, redraw)];
 
   const mc = sources.mangacollec || {};
   const counts = sources.counts || {};
@@ -479,6 +406,50 @@ async function renderConnectors(redraw) {
         } }))));
   }
   return parts;
+}
+
+/** Détail repliable d'un connecteur : conditions d'utilisation et santé (ex-carte « Avancé › Connecteurs : détail »). */
+function connectorDetails(c) {
+  return h("details", { class: "disclosure connector-details" }, h("summary", { text: "Détails" }),
+    h("dl", { class: "kv small" },
+      h("dt", { text: "Conditions" }), h("dd", { text: c.terms || "—" }),
+      h("dt", { text: "Dernier succès" }), h("dd", { text: c.last_ok ? dateTime(c.last_ok) : "jamais" }),
+      h("dt", { text: "Dernière erreur" }), h("dd", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" })));
+}
+
+/** Clés API saisissables (runtime.SECRETS) : jamais réaffichées, seulement « configurée » ou non.
+ *  Une clé imposée par le déploiement (variable d'environnement ou fichier) n'est pas modifiable ici. */
+const KEYS = [
+  { id: "google_books_api_key", label: "Clé Google Books", placeholder: "AIza…", pattern: "[\\w\\-]+",
+    help: "Facultative : sans clé, Google Books limite vite le nombre de recherches. Console Google Cloud › API et services › Identifiants (API Books activée)." },
+  { id: "github_token", label: "Jeton GitHub (signalements)", placeholder: "github_pat_…", pattern: "(github_pat|ghp)_[A-Za-z0-9_]+",
+    help: "Facultatif : permet à « Aide et diagnostic » de créer directement un ticket. Jeton « fine-grained » limité au dépôt MangaTrack, permission Issues : lecture et écriture, rien d'autre." },
+];
+
+function keysCard(status, redraw) {
+  const secrets = status.secrets || {};
+  const save = async (key, value, button, message) => {
+    const ok = await guard(button, () => send("/api/account/integrations", "PUT", { [key]: value }), { success: message });
+    if (ok) { await store.loadStatus({ force: true }); redraw(); }
+  };
+  const block = (k) => {
+    const st = secrets[k.id] || {};
+    const state = h("div", { class: "row" },
+      st.set ? Tag("Configurée", { tone: "read", icon: "check" }) : Tag("Absente", { tone: "unreleased", icon: "info" }),
+      st.locked ? Tag("Défini par le déploiement", { icon: "shield" }) : null);
+    if (st.locked) return h("div", { class: "stack-s" }, h("h4", { text: k.label }), state);
+    const field = input({ name: k.id, type: "password", autocomplete: "off", spellcheck: "false", pattern: k.pattern, maxlength: "255",
+      placeholder: st.set ? "Configurée — saisissez une nouvelle valeur pour la remplacer" : k.placeholder });
+    return form((data, button) => {
+      const value = String(data.get(k.id) || "").trim();
+      if (!value) { toast("Saisissez la clé.", { tone: "error" }); return; }
+      save(k.id, value, button, `${k.label} enregistrée.`);
+    }, h("h4", { text: k.label }), state, Field({ label: st.set ? "Nouvelle valeur" : "Valeur", control: field, help: k.help }),
+    h("div", { class: "form-actions" }, submit(st.set ? "Remplacer" : "Enregistrer"),
+      st.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save(k.id, "", e.currentTarget, `${k.label} retirée.`) }) : null));
+  };
+  return card("Clés API", "Saisies ici, gardées sur votre serveur, jamais réaffichées ni incluses dans les exports, sauvegardes personnelles ou diagnostics.",
+    ...KEYS.flatMap((k, i) => (i ? [h("hr"), block(k)] : [block(k)])));
 }
 
 // ------------------------------------------------------------------ Écarts entre sources
@@ -675,181 +646,6 @@ async function renderAccount() {
   return [account, logout];
 }
 
-// ------------------------------------------------------------------ Signaler un problème
-const REPORT_KINDS = { bug: "Bug", idee: "Idée" };
-const MAILTO_MAX = 1800;   // au-delà, certains logiciels de messagerie tronquent le lien mailto
-const ISSUE_MAX = 6000;    // longueur raisonnable d'une adresse de ticket GitHub prérempli
-
-function reportText(r) {
-  const parts = [`[${REPORT_KINDS[r.kind] || r.kind}] ${r.title}`, ""];
-  if (r.description) parts.push(r.description, "");
-  if (r.steps) parts.push("Étapes pour reproduire :", r.steps, "");
-  if (r.expected) parts.push("Résultat attendu :", r.expected, "");
-  if (r.context) parts.push("Informations techniques :", JSON.stringify(r.context, null, 2));
-  return parts.join("\n");
-}
-const shorten = (text, max) => (text.length > max ? `${text.slice(0, max)}\n\n(texte tronqué : rapport complet dans le fichier téléchargé)` : text);
-
-function issueUrl(repo, r) {
-  const body = shorten(reportText(r).split("\n").slice(2).join("\n"), ISSUE_MAX);
-  const label = r.kind === "bug" ? "bug" : "enhancement";
-  return `https://github.com/${repo}/issues/new?${new URLSearchParams({ title: r.title, body, labels: label })}`;
-}
-const mailtoUrl = (to, r) => `mailto:${encodeURIComponent(to || "")}?${new URLSearchParams({ subject: `MangaTrack : ${r.title}`, body: shorten(reportText(r), MAILTO_MAX) }).toString().replace(/\+/g, "%20")}`;
-
-async function mailReports(button, data, ids, redraw) {
-  const field = input({ name: "to", type: "email", value: data.mail_default_to || "", required: true, autocomplete: "email" });
-  const choice = await Modal({ title: "Envoyer par e-mail", content: h("div", { class: "stack-s" },
-    Field({ label: "Destinataire", control: field, help: "Le rapport est joint en fichier Markdown." })),
-  actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Envoyer", variant: "primary", icon: "mail", value: true }] }).closed;
-  const to = choice === true ? field.value.trim() : "";
-  if (!to) return;
-  await guard(button, () => send("/api/reports/mail", "POST", { to: [to], ids }), { success: `Envoyé à ${to}.` });
-  redraw?.();
-}
-
-function ReportForm(redraw) {
-  let kind = "bug";
-  let preview = null;
-  const title = input({ name: "title", required: true, minlength: "3", maxlength: "160", placeholder: "Ex. La recherche « Boruto tome 4 » ne trouve rien" });
-  const description = textarea({ name: "description", rows: "4", maxlength: "8000", placeholder: "Ce qui se passe, ce que vous faisiez juste avant." });
-  const steps = textarea({ name: "steps", rows: "3", maxlength: "4000", placeholder: "1. Ouvrir…\n2. Cliquer sur…" });
-  const expected = textarea({ name: "expected", rows: "2", maxlength: "4000" });
-  const bugOnly = h("div", { class: "form-grid" },
-    Field({ label: "Étapes pour reproduire (facultatif)", control: steps }),
-    Field({ label: "Ce que vous attendiez (facultatif)", control: expected }));
-  let withContext = true;
-  const previewBox = h("pre", { class: "release-notes report-context" });
-  const details = h("details", { class: "disclosure" }, h("summary", { text: "Voir les informations jointes" }), previewBox);
-  details.addEventListener("toggle", async () => {
-    if (!details.open) return;
-    preview = preview || await get("/api/reports/context").catch(() => null);
-    previewBox.textContent = JSON.stringify({ server: preview, client: clientContext() }, null, 2);
-  });
-  const kindSwitch = Segmented({ label: "Type", value: kind, options: [{ value: "bug", label: "Un problème" }, { value: "idee", label: "Une idée" }],
-    onChange: (v) => { kind = v; bugOnly.hidden = v !== "bug"; } });
-  return card("Nouveau rapport", "Décrivez le problème ou l'idée : le rapport est gardé ici, puis vous le téléchargez, l'envoyez par e-mail ou l'ouvrez en ticket GitHub pour la prochaine version.",
-    form(async (_data, button, el) => {
-      const ok = await guard(button, () => send("/api/reports", "POST", {
-        kind, title: title.value.trim(), description: description.value.trim(),
-        steps: kind === "bug" ? steps.value.trim() : "", expected: kind === "bug" ? expected.value.trim() : "",
-        include_context: withContext, client: withContext ? clientContext() : null,
-      }), { success: "Rapport enregistré : choisissez maintenant comment l'envoyer." });
-      if (ok) { el.reset(); redraw(); }
-    }, kindSwitch,
-    Field({ label: "Titre", control: title }),
-    Field({ label: "Description", control: description }),
-    bugOnly,
-    Check({ label: "Joindre les informations techniques (version, appareil, erreurs récentes ; ni mot de passe ni contenu de la collection)", checked: true, onChange: (v) => { withContext = v; details.hidden = !v; } }),
-    details,
-    h("div", { class: "form-actions" }, submit("Enregistrer le rapport"))));
-}
-
-function ReportList(data, redraw) {
-  const items = data.items || [];
-  if (!items.length) return card("Mes rapports", null, h("p", { class: "small muted", text: "Aucun rapport pour l'instant." }));
-  const open = items.filter((r) => r.status === "ouvert");
-  const all = items.map((r) => r.id).join(",");
-  const tools = h("div", { class: "btn-row" },
-    Button({ label: "Tout télécharger", icon: "download", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${all}`, "mangatrack-rapports.md")) }),
-    data.mail ? Button({ label: "Tout envoyer par e-mail", icon: "mail", onClick: (e) => mailReports(e.currentTarget, data, items.map((r) => r.id)) }) : null);
-  const row = (r) => h("li", { class: "list-row report-row" },
-    h("div", { class: "list-row-main" },
-      h("div", { class: "row" }, h("strong", { text: r.title }), Tag(REPORT_KINDS[r.kind] || r.kind, { tone: r.kind === "bug" ? "missing" : "unreleased" }),
-        r.status === "traite" ? Tag("Traité", { tone: "read", icon: "check" }) : null),
-      h("small", { text: `N° ${r.id} · ${dateTime(r.created_at)}${r.context ? " · infos techniques jointes" : ""}` })),
-    h("div", { class: "btn-row" },
-      Button({ label: "Télécharger", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${r.id}`, `mangatrack-rapport-${r.id}.md`)) }),
-      data.mail
-        ? Button({ label: "E-mail", icon: "mail", size: "small", onClick: (e) => mailReports(e.currentTarget, data, [r.id]) })
-        : Button({ label: "E-mail", icon: "mail", size: "small", href: mailtoUrl(data.mail_default_to, r) }),
-      Button({ label: "Ticket GitHub", icon: "external", size: "small", href: issueUrl(data.repo, r), attrs: { target: "_blank", rel: "noopener noreferrer" } }),
-      Button({ label: r.status === "traite" ? "Rouvrir" : "Marquer traité", variant: "ghost", size: "small",
-        onClick: (e) => guard(e.currentTarget, async () => { await send(`/api/reports/${r.id}`, "PATCH", { status: r.status === "traite" ? "ouvert" : "traite" }); redraw(); }) }),
-      Button({ label: `Supprimer le rapport ${r.id}`, icon: "trash", variant: "ghost", size: "small", iconOnly: true,
-        onClick: async (e) => {
-          if (!await confirmDialog({ title: "Supprimer ce rapport ?", text: `« ${r.title} » sera effacé.`, confirmLabel: "Supprimer", danger: true })) return;
-          await guard(e.currentTarget, () => send(`/api/reports/${r.id}`, "DELETE"));
-          redraw();
-        } })));
-  return card(`Mes rapports (${open.length} ouvert${open.length > 1 ? "s" : ""} sur ${items.length})`,
-    data.mail ? "L'e-mail part par le serveur (SMTP configuré), rapport joint en fichier." : "E-mail : ouvre votre messagerie avec le rapport (texte raccourci si trop long ; joignez le fichier téléchargé). Ticket GitHub : nécessite un compte GitHub.",
-    tools, h("ul", { class: "list" }, items.map(row)));
-}
-
-async function renderReports(redraw) {
-  const data = await get("/api/reports");
-  return [ReportForm(redraw), ReportList(data, redraw)];
-}
-
-// ------------------------------------------------------------------ Application et mises à jour
-const MOBILE_DOC = "https://github.com/Damsensei/MangaTrack/blob/main/docs/MOBILE.md";
-
-function updateCard(state, redraw) {
-  const latest = state.latest;
-  const intro = `Version installée : ${state.current}. MangaTrack consulte les versions publiées sur GitHub (${state.repo}) ; rien n'est téléchargé ni installé automatiquement.`;
-  const check = Button({ label: "Vérifier maintenant", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => {
-    const r = await send("/api/system/update/check", "POST", {});
-    toast(r.update_available ? `Nouvelle version disponible : ${r.latest.version}.` : r.error ? `Vérification impossible : ${r.error}.` : "MangaTrack est à jour.", { tone: r.update_available ? "success" : "info" });
-    redraw();
-  }) });
-  const toggle = Switch({ label: "Vérifier automatiquement (une fois par jour)", checked: state.enabled, onChange: async (on) => {
-    await send("/api/connectors/github", "PUT", { enabled: on }).catch((e) => toast(e.message, { tone: "error" }));
-    redraw();
-  } });
-  let status;
-  if (!state.enabled) status = h("p", { class: "small muted", text: "Vérification désactivée : activez-la pour être prévenu des nouvelles versions." });
-  else if (state.update_available) {
-    status = h("div", { class: "stack-s" },
-      Notice({ tone: "ok", text: `Nouvelle version disponible : ${latest.name || latest.version}${latest.published_at ? `, publiée ${relativeDate(latest.published_at)}` : ""}.` }),
-      latest.notes ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
-      h("p", { class: "small", text: "Pour l'installer : mettez à jour le déploiement (docker compose pull puis up -d, ou la tâche Semaphore), puis rechargez cette page." }),
-      h("div", { class: "btn-row" }, latest.url ? Button({ label: "Voir sur GitHub", icon: "external", href: latest.url, attrs: { target: "_blank", rel: "noopener noreferrer" } }) : null));
-  } else {
-    status = h("div", { class: "row" },
-      Tag(latest ? "À jour" : "Aucune version publiée", { tone: latest ? "read" : "unreleased", icon: latest ? "check" : "info" }),
-      h("span", { class: "small muted", text: [state.checked_at ? `Vérifié ${relativeDate(state.checked_at)}` : null, state.error ? `dernière erreur : ${state.error}` : null].filter(Boolean).join(" · ") }));
-  }
-  return card("Mises à jour", intro, toggle, status, h("div", { class: "btn-row" }, state.enabled ? check : null,
-    Button({ label: "Toutes les versions", icon: "external", variant: "ghost", href: state.releases_url, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
-}
-
-function relativeDate(value) {
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "" : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
-}
-
-function installCard() {
-  const prompt = offline.getInstallPrompt();
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  return card("Sur votre téléphone, dès maintenant", "Ouvrez MangaTrack dans le navigateur du téléphone puis installez-le : icône sur l'écran d'accueil, plein écran, et la dernière copie de votre collection reste consultable sans réseau (les coches de lecture et de possession faites hors ligne sont envoyées au retour du réseau).",
-    offline.isInstalled() ? Tag("Installée sur cet appareil", { tone: "read", icon: "check" })
-      : prompt ? h("div", {}, Button({ label: "Installer l'application", icon: "download", variant: "primary", onClick: async () => { prompt.prompt(); await prompt.userChoice.catch(() => {}); } }))
-        : h("ul", { class: "small install-steps" },
-          h("li", { class: ios ? "is-current" : "" }, h("strong", { text: "iPhone / iPad (Safari) : " }), "bouton Partager, puis « Sur l'écran d'accueil »."),
-          h("li", { class: ios ? "" : "is-current" }, h("strong", { text: "Android (Chrome) : " }), "menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil »."),
-          h("li", {}, h("strong", { text: "Adresse à ouvrir : " }), h("code", { text: location.origin }))));
-}
-
-function roadmapCard() {
-  const steps = [
-    { title: "Application web installable (PWA)", status: "Disponible", tone: "read", text: "Le site actuel, installé sur l'écran d'accueil. Nécessite votre serveur MangaTrack ; consultation hors ligne de la dernière copie." },
-    { title: "Mode autonome sur le téléphone", status: "En préparation", tone: "loan", text: "MangaTrack fonctionnera sur le téléphone seul, sans serveur : collection, lecture, achats et budget enregistrés sur l'appareil." },
-    { title: "Synchronisation téléphone ⇄ serveur", status: "En préparation", tone: "loan", text: "Si vous avez les deux, chacun envoie ses changements à l'autre automatiquement. Un même tome modifié des deux côtés est présenté comme un écart à arbitrer, comme avec MangaCollec." },
-    { title: "Applications Android et iPhone", status: "À venir", tone: "unreleased", text: "Applications natives (Play Store, App Store) reposant sur la même interface et la même synchronisation, avec scan des codes-barres et notifications de sorties." },
-  ];
-  return card("Application mobile", "Ce qui existe déjà et ce qui arrive. Rien à faire de votre côté : ces étapes seront proposées ici quand elles seront prêtes.",
-    h("ol", { class: "roadmap" }, steps.map((s) => h("li", { class: "roadmap-step" },
-      h("div", { class: "row roadmap-head" }, h("strong", { text: s.title }), Tag(s.status, { tone: s.tone })),
-      h("p", { class: "small muted", text: s.text })))),
-    h("div", {}, Button({ label: "Le projet en détail", icon: "external", variant: "ghost", href: MOBILE_DOC, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
-}
-
-async function renderApplication(redraw) {
-  const state = await get("/api/system/update").catch(() => null);
-  return [state ? updateCard(state, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }), installCard(), roadmapCard()];
-}
-
 // ------------------------------------------------------------------ Avancé
 async function renderAdvanced(redraw) {
   const expert = isExpert();
@@ -857,44 +653,8 @@ async function renderAdvanced(redraw) {
     Switch({ label: "Afficher les options avancées", checked: expert, onChange: (on) => { setExpert(on); redraw(); } }));
   if (!expert) return [toggle];
 
-  const [status, schema, connectors, outbox, enrich] = await Promise.all([
-    store.loadStatus({ force: true }), get("/api/system/schema").catch(() => null), get("/api/connectors").catch(() => []),
-    get("/api/outbox").catch(() => []), get("/api/enrich").catch(() => ({})),
-  ]);
-  const version = document.querySelector('meta[name="app-version"]')?.content || "?";
-  const sync = status.sync || {};
-  const totals = store.data()?.stats?.totals || {};
-  const system = card("Système", null,
-    h("dl", { class: "kv" },
-      h("dt", { text: "Version" }), h("dd", { class: "num", text: version }),
-      h("dt", { text: "Schéma de base" }), h("dd", { text: schema ? `v${schema.version}${schema.version === schema.latest ? " (à jour)" : ` — dernière v${schema.latest}`}` : "—" }),
-      h("dt", { text: "Données" }), h("dd", { text: `${plural(totals.series || 0, "série")} · ${plural(totals.volumes || 0, "tome")} possédés · ${plural(totals.local_changes || 0, "saisie locale", "saisies locales")}` }),
-      h("dt", { text: "Synchronisation" }), h("dd", { text: sync.running ? `En cours : ${sync.step || ""} ${sync.done}/${sync.total}` : sync.finished_at ? `Terminée le ${dateTime(sync.finished_at)}${sync.error ? ` — erreur : ${sync.error}` : ""}` : "Aucune" }),
-      h("dt", { text: "Copie hors ligne" }), h("dd", { text: store.isOffline() ? `Utilisée (du ${dateTime(store.snapshotAt())})` : "Disponible sur cet appareil" })),
-    schema?.inventory ? h("details", { class: "disclosure" }, h("summary", { text: "Inventaire des tables" }),
-      h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, h("th", { text: "Table" }), h("th", { class: "num", text: "Lignes" }))),
-        h("tbody", {}, Object.entries(schema.inventory).map(([k, n]) => h("tr", {}, h("td", {}, h("code", { text: k })), h("td", { class: "num", text: num(n) }))))))) : null);
-
-  const log = status.log || [];
-  const journal = card("Journal", "Dix dernières synchronisations et tâches.",
-    log.length ? h("div", { class: "table-wrap" }, h("table", { class: "table" },
-      h("thead", {}, h("tr", {}, ["Date", "Type", "Résultat", "Détail"].map((t) => h("th", { text: t })))),
-      h("tbody", {}, log.map((l) => h("tr", {},
-        h("td", { class: "nowrap", text: dateTime(l.started_at) }), h("td", { text: l.mode || "" }),
-        h("td", {}, Tag(l.status || "?", { tone: l.status === "ok" ? "read" : l.status === "erreur" ? "missing" : "loan", icon: l.status === "ok" ? "check" : "alert" })),
-        h("td", { text: l.detail || "" }))))))
-      : EmptyState({ icon: "terminal", title: "Journal vide", text: "Aucune tâche n'a encore été exécutée." }));
-
-  const details = card("Connecteurs : détail", "Conditions d'utilisation et santé de chaque connecteur.",
-    h("div", { class: "table-wrap" }, h("table", { class: "table" },
-      h("thead", {}, h("tr", {}, ["Connecteur", "État", "Dernier succès", "Dernière erreur"].map((t) => h("th", { text: t })))),
-      h("tbody", {}, connectors.map((c) => h("tr", {},
-        h("td", {}, h("strong", { text: c.name }), h("br"), h("small", { class: "muted", text: c.terms })),
-        h("td", {}, c.enabled ? Tag("Actif", { tone: "read", icon: "check" }) : Tag("Inactif", { tone: "unreleased", icon: "x" })),
-        h("td", { class: "nowrap", text: c.last_ok ? dateTime(c.last_ok) : "jamais" }),
-        h("td", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" })))))),
-    h("div", {}, Button({ label: "Gérer les connecteurs", icon: "plug", href: "#/parametres/connecteurs" })));
-
+  // Système, journal (→ Aide et diagnostic) et détail des connecteurs (→ Connecteurs et clés API) ont déménagé.
+  const [outbox, enrich] = await Promise.all([get("/api/outbox").catch(() => []), get("/api/enrich").catch(() => ({}))]);
   // Report ⇄ : autres outils où reporter ses changements.
   const tools = (store.settings().tools || []).map((t) => ({ ...t }));
   const toolList = h("div", { class: "stack-s" });
@@ -924,7 +684,7 @@ async function renderAdvanced(redraw) {
       Button({ label: "Réafficher les idées écartées", icon: "star", onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/suggestions/restore", "POST", {}); toast(`${plural(r.restored ?? 0, "idée réaffichée", "idées réaffichées")}.`, { tone: "success" }); store.revalidate({ delay: 0 }); }) }),
       Button({ label: "Recharger les données", icon: "sync", onClick: (e) => guard(e.currentTarget, () => store.load({ force: true }), { success: "Données rechargées." }) })));
 
-  return [toggle, system, journal, details, pending, report, maintenance];
+  return [toggle, pending, report, maintenance];
 }
 
 /** Changements à reporter (GET /api/outbox) : liens vers chaque outil, « Fait » par outil ou pour tout l'élément. */

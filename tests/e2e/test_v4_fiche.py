@@ -1,4 +1,4 @@
-"""Fiche série façon BetaSeries (besoins D2, D3, D4, D6, C3) et page #/capture (B4), navigateur réel.
+"""Fiche série façon BetaSeries (besoins D2, D3, D4, D6, C3), navigateur réel.
 
 Serveur isolé (méthodes empruntées à test_e2e.BrowserTests, sans ses tests) : connecteurs coupés, appels
 externes bloqués. Les réponses de /reference, /casting, /concordance et /api/connectors sont simulées
@@ -8,7 +8,6 @@ Captures : tests/e2e/screenshots/apres/fiche/.
 """
 import base64
 import unittest
-import urllib.parse
 
 from tests.e2e import test_e2e as base
 
@@ -29,12 +28,6 @@ SAME = {"available": True, "source": "mangacollec", "identical": True, "differen
 DIFF = {"available": True, "source": "mangacollec", "identical": False, "differences": 2, "fields": [
     {"field": "publisher", "label": "Éditeur", "entity": "edition", "id": "e", "edition": "Simple", "local": "Éditions Fictives", "remote": "Fictives Éd.", "same": False},
     {"field": "isbn", "label": "ISBN", "entity": "volume", "id": "v", "edition": "Simple", "number": 3, "local": "9782505000017", "remote": None, "same": False}]}
-HOSTILE = '<img src=x onerror="document.title=1">'
-
-
-def isbn13(prefix12):
-    total = sum(int(d) * (1 if i % 2 == 0 else 3) for i, d in enumerate(prefix12))
-    return prefix12 + str((10 - total % 10) % 10)
 
 
 @unittest.skipUnless(base.os.getenv("E2E") == "1" and base.sync_playwright, "E2E=1 et Playwright requis")
@@ -204,88 +197,6 @@ class FicheBrowserTests(unittest.TestCase):
             page.get_by_role("menuitem", name="Détection automatique").click()
             page.get_by_text("retour à la détection automatique").wait_for()
             self.assertNotEqual(context.request.get(f"/api/series/{sid}/sheet").json()["series"]["demographic_source"], "correction")
-        finally:
-            self.finish(context, external, errors)
-
-    # ------------------------------------------------------------------ capture de prix
-    def test_capture_hostile_params_save_and_refusal(self):
-        for width, scheme in ((390, "light"), (768, "dark"), (1440, "light")):
-            isbn = isbn13(f"97825050{width:04d}")  # un ISBN par passage : reconnaissance sans ambiguïté
-            with self.subTest(width=width, scheme=scheme):
-                context, page, external, errors = self.open(width, 900)
-                page.emulate_media(color_scheme=scheme)
-                page.set_default_timeout(8000)
-                dialogs = []
-                page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
-                try:
-                    made = self.make(context, f"Capture Test {width}", isbn=isbn)
-                    prices = lambda: context.request.get(f"/api/volumes/{made['v3']}/shops").json()["prices"]  # noqa: E731
-                    before = len(prices())
-                    query = urllib.parse.urlencode({"url": "https://www.bdfugue.com/capture-test", "title": HOSTILE,
-                                                    "text": "<b>gras</b> & <script>x()</script>", "price": "6.99", "isbn": isbn})
-                    page.goto(f"/capture?{query}")  # vrai point d'entrée : 303 vers /#/capture
-                    page.wait_for_url("**/#/capture?**")
-                    self.settle(page)
-                    received = page.locator(".capture-received")
-                    received.get_by_text(HOSTILE).wait_for()
-                    self.assertEqual(page.locator("#view img[src=x]").count(), 0, "paramètre jamais interprété en HTML")
-                    self.assertEqual(page.locator("#view b, #view script").count(), 0)
-                    self.assertEqual(dialogs, [])
-                    self.assertNotEqual(page.title(), "1")
-                    page.locator(".capture-volume").get_by_text(f"Capture Test {width} — tome 3").wait_for()
-                    self.assertEqual(len(prices()), before, "aucune écriture sans clic")
-                    self.assertEqual(page.get_by_label("Prix (€)").input_value(), "6.99")
-                    self.assert_clean_view(page, f"capture-{width}")
-                    page.screenshot(path=str(SHOTS / f"capture-{width}-{scheme}.png"), full_page=True)
-                    # Refus 422 : domaine hors boutiques configurées.
-                    page.get_by_label("Adresse de la page produit").fill("https://boutique.invalid/produit")
-                    page.get_by_role("button", name="Enregistrer le prix").click()
-                    page.locator(".capture-error").get_by_text("Refusé : Adresse hors des boutiques configurées").wait_for()
-                    self.assertEqual(len(prices()), before)
-                    # Enregistrement.
-                    page.get_by_label("Adresse de la page produit").fill("https://www.bdfugue.com/capture-test")
-                    page.get_by_label("Prix (€)").fill("7.49")
-                    page.get_by_role("button", name="Enregistrer le prix").click()
-                    page.get_by_text("Prix enregistré : 7,49").wait_for()
-                    saved = [p for p in prices() if p["shop"] == "bdfugue"]
-                    self.assertEqual([(p["price"], p["source"]) for p in saved], [(7.49, "capture")])
-                    self.assertTrue(page.get_by_role("button", name="Enregistrer le prix").is_disabled())
-                    # Favori.
-                    page.get_by_text("Installer le favori").click()
-                    link = page.locator(".bookmarklet-link")
-                    link.wait_for()
-                    self.assertTrue(link.get_attribute("href").startswith("javascript:"))
-                    link.click()
-                    page.get_by_text("Glissez ce bouton").wait_for()
-                    self.assert_clean_view(page, f"capture-fin-{width}")
-                    if width == 390:
-                        page.screenshot(path=str(SHOTS / "capture-390-enregistre.png"), full_page=True)
-                finally:
-                    # Le refus 422 volontaire est journalisé par le navigateur (« Failed to load resource … 422 »).
-                    self.finish(context, external, errors, allow=("status of 422",))
-                self.assertEqual(dialogs, [])
-
-    def test_capture_without_isbn_uses_selector(self):
-        context, page, external, errors = self.open(390, 844)
-        page.set_default_timeout(8000)
-        try:
-            made = self.make(context, "Selecteur Test")
-            page.goto("/#/capture?" + urllib.parse.urlencode({"url": "https://www.bdfugue.com/sans-isbn", "price": "5.00", "title": "Sans ISBN"}))
-            page.reload()
-            self.settle(page)
-            page.get_by_text("Aucun ISBN reconnu").wait_for()
-            page.get_by_role("button", name="Enregistrer le prix").click()
-            page.locator(".capture-error").get_by_text("Choisissez le tome concerné.").wait_for()
-            page.get_by_label("Série").select_option(made["series_id"])
-            page.get_by_label("Tome", exact=True).select_option(made["v3"])
-            page.get_by_role("button", name="Enregistrer le prix").click()
-            page.get_by_text("Prix enregistré : 5,00").wait_for()
-            self.assert_clean_view(page, "capture-selecteur")
-            # Favori aussi proposé dans Paramètres › Budget, prix et boutiques.
-            page.goto("/#/parametres/prix")
-            self.settle(page)
-            self.assertTrue(page.locator(".bookmarklet-link").get_attribute("href").startswith("javascript:"))
-            self.assert_clean_view(page, "parametres-favori")
         finally:
             self.finish(context, external, errors)
 

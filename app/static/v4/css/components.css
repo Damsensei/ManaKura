@@ -418,6 +418,8 @@ details.disclosure[open] > summary::before { rotate: 45deg; }
 @media (max-width: 599px) { .tool-row { flex-wrap: wrap; } .tool-name, .tool-url { flex-basis: calc(100% - 40px); } }
 .import-summary { list-style: disc; padding-left: var(--sp-5); font-size: var(--fs-s); }
 .connector-row { align-items: flex-start; padding: var(--sp-3) 0; }
+.connector-details { margin-top: var(--sp-1); }
+.connector-details .kv { margin-top: var(--sp-2); }
 
 /* Recherche universelle, fiche série (Infos) et fiche découverte */
 .h3 { font-size: var(--fs-l); font-weight: var(--fw-semi); }

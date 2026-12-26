@@ -60,7 +60,7 @@ export function errorMessage(body, status) {
   if (status === 409) return "Conflit : l'élément a changé entre-temps, rechargez.";
   if (status === 413) return "Fichier trop volumineux.";
   if (status === 429) return "Trop de demandes : réessayez dans un instant.";
-  if (status >= 500) return "Le serveur a rencontré une erreur. Réessayez ; si cela persiste, consultez le journal (Paramètres › Avancé).";
+  if (status >= 500) return "Le serveur a rencontré une erreur. Réessayez ; si cela persiste, téléchargez le diagnostic (Paramètres › Aide et diagnostic).";
   return `Erreur ${status}`;
 }
 

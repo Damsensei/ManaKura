@@ -464,7 +464,7 @@ def fetch_googlebooks(isbn, opener=None, timeout=TIMEOUT):
             data = json.loads(response.read(2_000_000))
     except urllib.error.HTTPError as error:
         status = "refuse" if error.code in (401, 403, 429) else "erreur"
-        detail = "Quota Google Books atteint (429) : réessayer plus tard ou configurer GOOGLE_BOOKS_API_KEY." \
+        detail = "Quota Google Books atteint (429) : réessayer plus tard ou saisir une clé (Paramètres › Connecteurs et clés API)." \
             if error.code == 429 else f"Google Books HTTP {error.code}."
         return {"status": status, "card": None, "detail": detail}
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):

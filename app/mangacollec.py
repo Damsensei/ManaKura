@@ -15,6 +15,11 @@ from . import config
 _STORE = re.compile(r"DATA_STORE\s*:\s*")
 
 
+def _public_path(path):
+    """Chemin cité dans un message d'erreur, sans le pseudo (journal, rapports, diagnostic)."""
+    return re.sub(r"^/user/[^/]+", "/user/[pseudo]", path)
+
+
 class SourceError(Exception):
     pass
 
@@ -85,9 +90,9 @@ class Client:
             with self.opener(request, timeout=30) as response:
                 html = response.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as error:
-            raise SourceError(f"{path} : HTTP {error.code}") from error
+            raise SourceError(f"{_public_path(path)} : HTTP {error.code}") from error
         except (urllib.error.URLError, TimeoutError) as error:
-            raise SourceError(f"{path} : {error}") from error
+            raise SourceError(f"{_public_path(path)} : {error}") from error
         finally:
             self._last = time.monotonic()
             self.requests += 1

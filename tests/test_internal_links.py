@@ -27,7 +27,11 @@ def targets(text, section):
 
 class InternalLinkTests(unittest.TestCase):
     def test_settings_links_target_existing_sections(self):
-        sections = ids("pages/parametres.js", "const SECTIONS")
+        # Rubriques listées, rubriques joignables sans figurer dans la liste et anciennes adresses (alias).
+        sections = ids("pages/parametres.js", "const SECTIONS") | ids("pages/parametres.js", "const HIDDEN")
+        text = (PAGES / "pages/parametres.js").read_text(encoding="utf-8")
+        aliases = re.search(r"const ALIASES = \{(.*?)\};", text).group(1)
+        sections |= set(re.findall(r"([a-z-]+):", aliases))
         for path, text in sources().items():
             missing = targets(text, "parametres") - sections
             self.assertFalse(missing, f"{path.name} : rubriques inexistantes {sorted(missing)}")

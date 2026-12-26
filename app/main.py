@@ -17,10 +17,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from fastapi.exceptions import RequestValidationError
 
-from . import (api_sources, api_v4, auth, catalog, config, connectors, db, exports, features, ics_feed, ledger, notify, reading, reports,
+from . import (api_sources, api_v4, auth, catalog, config, connectors, db, diagnostics, exports, features, ics_feed, ledger, notify, reading, reports,
                pricing, runtime, scheduler, shops, standalone, sync, timeutil)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+diagnostics.install()  # derniers messages en mémoire, pour le diagnostic téléchargeable (expurgé)
 STATIC = Path(__file__).parent / "static"
 PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "icon.svg", "manifest.webmanifest",
                  "icon-192.png", "icon-512.png", "icon-maskable-512.png"}
@@ -78,8 +79,8 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(features.router)  # fonctions collectionneur v2 (app/features.py)
 app.include_router(standalone.router)  # v3 : corrections, connecteurs, exemplaires, commandes, budget
 app.include_router(api_v4.router)  # 4.0 : registre, achat direct, fiche série, listes, préférences
-app.include_router(api_sources.router)  # 4.1 : notes, casting, liens, capture
-app.include_router(reports.router)  # rapports de bug et idées (Paramètres › Signaler un problème)
+app.include_router(api_sources.router)  # 4.1 : notes, casting, liens, écarts
+app.include_router(reports.router)  # rapports de bug et idées (Paramètres › Aide et diagnostic)
 
 
 @app.exception_handler(RequestValidationError)
@@ -302,7 +303,9 @@ def status():
     return {"sync": sync.state, "log": log, "user": runtime.mangacollec_user(),
             "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": config.MAIL_DEFAULT_TO,
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
-                        "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": bool(config.DISCORD_WEBHOOK_URL)}}
+                        "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": runtime.locked("discord_webhook")},
+            # Clés et jetons saisissables : état seulement (configuré, imposé par le déploiement), jamais la valeur.
+            "secrets": runtime.secrets_status()}
 
 
 class PasswordInput(BaseModel):
@@ -326,9 +329,13 @@ def account_password(values: PasswordInput):
 
 
 class IntegrationsInput(BaseModel):
+    """Pseudo MangaCollec et secrets saisissables (runtime.SECRETS). Chaîne vide = retirer.
+    Un secret imposé par le déploiement n'est jamais remplacé ; un champ inconnu est ignoré."""
     mangacollec_user: Optional[str] = Field(default=None, min_length=1, max_length=60, pattern=r"^[\w.-]+$")
     discord_webhook: Optional[str] = Field(default=None, max_length=300,
                                            pattern=r"^(https://(discord|discordapp)\.com/api/webhooks/\S+)?$")
+    google_books_api_key: Optional[str] = Field(default=None, max_length=120, pattern=r"^[\w-]*$")
+    github_token: Optional[str] = Field(default=None, max_length=255, pattern=r"^((github_pat|ghp)_[A-Za-z0-9_]+)?$")
 
 
 @app.put("/api/account/integrations", dependencies=[Auth])
@@ -336,9 +343,11 @@ def account_integrations(values: IntegrationsInput):
     with db.session() as connection:
         if values.mangacollec_user is not None and not config.MANGACOLLEC_USER:
             db.set_meta(connection, "mangacollec_user", values.mangacollec_user)
-        if values.discord_webhook is not None and not config.DISCORD_WEBHOOK_URL:
-            db.set_meta(connection, "discord_webhook", values.discord_webhook)
-    return {"status": "ok"}
+        for key in runtime.EDITABLE:
+            value = getattr(values, key, None)
+            if value is not None and not runtime.locked(key):
+                db.set_meta(connection, key, value.strip())
+    return {"status": "ok", "secrets": runtime.secrets_status()}
 
 
 class SyncInput(BaseModel):

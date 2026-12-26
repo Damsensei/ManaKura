@@ -56,14 +56,13 @@ export const TREE = [
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
   { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", children: [
-    { label: "Ma collection et données", path: "/parametres/donnees", also: ["/parametres"] },
-    { label: "Budget, prix et boutiques", path: "/parametres/prix" },
+    { label: "Collection et données", path: "/parametres/donnees", also: ["/parametres"] },
+    { label: "Prix et boutiques", path: "/parametres/prix" },
+    { label: "Connecteurs et clés API", path: "/parametres/connecteurs" },
     { label: "Notifications", path: "/parametres/notifications" },
-    { label: "Connecteurs", path: "/parametres/connecteurs" },
-    { label: "Application et mises à jour", path: "/parametres/application" },
-    { label: "Signaler un problème", path: "/parametres/rapport" },
     { label: "Apparence", path: "/parametres/apparence" },
     { label: "Compte", path: "/parametres/compte" },
+    { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport", "/parametres/application"] },
     { label: "Avancé", path: "/parametres/avance" },
   ] },
 ];

@@ -245,19 +245,6 @@ def _fetch(url, browser_ua=False, opener=None, timeout=20):
     return "ok", page, final
 
 
-# ---- domaine d'une boutique (rattachement d'une page capturée) -------------------
-def shop_domain(shop):
-    """Domaine d'une boutique : champ « domain », sinon hôte de l'URL (site: d'une URL Google)."""
-    if shop.get("domain"):
-        return shop["domain"]
-    parsed = urllib.parse.urlparse(shop["url"])
-    if "google." in parsed.netloc:
-        found = re.search(r"site:([\w.-]+)", urllib.parse.unquote_plus(parsed.query))
-        if found:
-            return found.group(1)
-    return parsed.netloc.removeprefix("www.")
-
-
 def _tome_pattern(number):
     # « tome 5 », « T05 », « t.5 », « vol. 5 », « Tome 05 » — sans prendre « 15 » pour « 5 ».
     return re.compile(rf"(?:\b(?:tome|t|vol(?:ume)?)\.?\s*0*{number}\b)", re.I)
