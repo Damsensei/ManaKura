@@ -2,14 +2,14 @@
 import logging
 import threading
 
-from . import timeutil
+from . import db, timeutil
 
 log = logging.getLogger("mangatrack.jobs")
 
 
 def _spawn(target, name):
     """Lancement du fil (remplacé dans les tests par un appel direct)."""
-    threading.Thread(target=target, name=name, daemon=True).start()
+    db.spawn(target, name)
 
 
 class Job:

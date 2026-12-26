@@ -362,7 +362,7 @@ def _pass(link, answer=None):
 def _snapshot_due():
     """Une copie par jour au plus, avant d'écrire ce qui vient du serveur."""
     today = timeutil.now().strftime("%Y%m%d")
-    return not any(config.DB_PATH.parent.glob(f"backups/pre-synchro-{today}-*.db"))
+    return not any(db.path().parent.glob(f"backups/pre-synchro-{today}-*.db"))
 
 
 def _exchange_covers(link):
@@ -437,7 +437,7 @@ def trigger():
     waiting = _again.is_set()
     _again.set()
     if not waiting and not state["running"]:
-        threading.Thread(target=_worker, name="synchro", daemon=True).start()
+        db.spawn(_worker, "synchro")
 
 
 def tick():

@@ -17,6 +17,9 @@ import { date, dateTime, num, plural, toNumber } from "../core/format.js";
 import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
 import { renderSync } from "./parametres-synchro.js";
+import { renderCollections } from "./parametres-collections.js";
+import { renderTransfer } from "./parametres-transfert.js";
+import { renderVault } from "./parametres-sauvegardes.js";
 import { isApp } from "../core/android.js";
 import { diffState } from "../core/nav.js";
 
@@ -24,6 +27,9 @@ export { isExpert };
 
 const SECTIONS = [
   { id: "donnees", label: "Collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
+  { id: "collections", label: "Collections et comptes", hint: "Plusieurs collections, profils, partage", icon: "books", render: renderCollections },
+  { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
+  { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
   { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur MangaTrack, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "connecteurs", label: "Services connectés", hint: "Sites, clés et webhook, au même endroit", icon: "plug", render: renderConnectors },

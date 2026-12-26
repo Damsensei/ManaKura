@@ -1,9 +1,11 @@
 """Stockage SQLite : copie locale du catalogue MangaCollec et données propres à l'addon."""
 import json
+import re
 import secrets
 import sqlite3
 import threading
 from contextlib import contextmanager
+from contextvars import ContextVar, copy_context
 from pathlib import Path
 
 from . import config, migrations
@@ -173,7 +175,46 @@ DEFAULT_SETTINGS = {
     ],
 }
 
-_lock = threading.RLock()
+LOCK = threading.RLock()
+
+# Une collection = un fichier SQLite. La collection par défaut est la base historique (config.DB_PATH) ; les
+# autres sont dans DATA_DIR/collections/<id>/. Tout le code lit et écrit la collection du contexte courant.
+DEFAULT = "principale"
+COLLECTION = ContextVar("collection", default=DEFAULT)
+_ID = re.compile(r"[0-9a-f]{16}")
+
+
+def path(collection=None):
+    collection = collection or COLLECTION.get()
+    if collection == DEFAULT:
+        return Path(config.DB_PATH)
+    if not _ID.fullmatch(collection):  # jamais de chemin construit depuis une saisie
+        raise ValueError("Collection inconnue.")
+    return Path(config.DATA_DIR) / "collections" / collection / "mangatrack.db"
+
+
+def directory():
+    """Dossier de la collection courante (couvertures, instantanés)."""
+    return Path(config.DATA_DIR) if COLLECTION.get() == DEFAULT else path().parent
+
+
+@contextmanager
+def use(collection):
+    """Travaille sur une autre collection le temps du bloc."""
+    path(collection)
+    token = COLLECTION.set(collection)
+    try:
+        yield
+    finally:
+        COLLECTION.reset(token)
+
+
+def spawn(target, name=None, **kwargs):
+    """Fil d'arrière-plan qui garde la collection de l'appelant (un fil nu reviendrait à celle par défaut)."""
+    context = copy_context()
+    thread = threading.Thread(target=lambda: context.run(target, **kwargs), name=name, daemon=True)
+    thread.start()
+    return thread
 
 
 def adopt_legacy_db(path):
@@ -192,55 +233,65 @@ def adopt_legacy_db(path):
 
 
 def connect():
-    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    adopt_legacy_db(config.DB_PATH)
-    connection = sqlite3.connect(config.DB_PATH, timeout=30, check_same_thread=False)
+    target = path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if COLLECTION.get() == DEFAULT:
+        adopt_legacy_db(target)
+    connection = sqlite3.connect(target, timeout=30, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA foreign_keys=ON")
     return connection
 
 
-_connection = None
-_generation = 0  # change à chaque nouvelle connexion : la version des données reste unique
+_connections = {}   # collection -> connexion partagée
+_generations = {}   # change à chaque nouvelle connexion : la version des données reste unique
 
 
 def data_version(connection):
-    """Version des données pour les ETag : nombre de lignes modifiées par la connexion
+    """Version des données pour les ETag : collection, et nombre de lignes modifiées par sa connexion
     partagée (unique écrivain de l'application) depuis son ouverture."""
-    return f"{_generation}.{connection.total_changes}"
+    return f"{_generations.get(COLLECTION.get(), 0)}.{connection.total_changes}"
 
 
 @contextmanager
 def session():
-    """Connexion unique partagée, protégée par un verrou (application mono-utilisateur)."""
-    global _connection, _generation
-    with _lock:
-        if _connection is None:
-            _generation = secrets.randbits(32)
+    """Connexion partagée de la collection courante, protégée par un verrou commun."""
+    with LOCK:
+        collection = COLLECTION.get()
+        if collection not in _connections:
             connection = connect()
             try:
                 migrations.refuse_newer(connection)
                 connection.executescript(SCHEMA)
-                migrations.apply(connection, config.DB_PATH)
+                migrations.apply(connection, path())
             except Exception:
                 connection.close()  # pas de connexion à moitié migrée : nouvel essai au prochain accès
                 raise
-            _connection = connection
+            _connections[collection], _generations[collection] = connection, secrets.randbits(32)
+        connection = _connections[collection]
         try:
-            yield _connection
-            _connection.commit()
+            yield connection
+            connection.commit()
         except Exception:
-            _connection.rollback()
+            connection.rollback()
             raise
 
 
+def close(collection):
+    """Ferme la connexion d'une collection (avant de remplacer son fichier)."""
+    with LOCK:
+        connection = _connections.pop(collection, None)
+        if connection is not None:
+            connection.close()
+
+
 def reset_for_tests():
-    global _connection
-    with _lock:
-        if _connection is not None:
-            _connection.close()
-        _connection = None
+    from . import registry
+    with LOCK:
+        for collection in list(_connections):
+            close(collection)
+        registry.close()
 
 
 # Boutiques fermées : retirées aussi des listes déjà enregistrées (les anciens relevés restent en base).

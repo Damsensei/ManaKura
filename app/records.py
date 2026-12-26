@@ -167,7 +167,7 @@ def index():
         # Écritures de l'application, puis celles d'un autre programme (intervention directe sur la base).
         version = (db.data_version(connection), connection.execute("PRAGMA data_version").fetchone()[0])
     if _cache["version"] != version:
-        with contextlib.closing(sqlite3.connect(config.DB_PATH, timeout=30)) as reader:
+        with contextlib.closing(sqlite3.connect(db.path(), timeout=30)) as reader:
             reader.row_factory = sqlite3.Row
             _cache.update(version=version, index=build(reader))
     return _cache["index"]

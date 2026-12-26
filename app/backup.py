@@ -50,7 +50,7 @@ def snapshot(reason="pre-restore", keep=SNAPSHOTS_KEEP):
     """Instantané de la base courante dans DATA_DIR/backups (retour arrière d'une restauration).
 
     Intégral : il reste à côté de la base elle-même, qui contient les mêmes secrets."""
-    directory = Path(config.DB_PATH).parent / "backups"
+    directory = db.path().parent / "backups"
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{reason}-{timeutil.now().strftime('%Y%m%d-%H%M%S-%f')}.db"
     with db.session() as connection:
@@ -127,7 +127,7 @@ def run_scheduled():
 
     Sans secrets (décision D3, 26/12/2026) : le dossier est souvent un NAS ou un cloud."""
     directory = os.getenv("BACKUP_DIR")
-    for folder in filter(None, (directory, Path(config.DB_PATH).parent / "backups")):
+    for folder in filter(None, (directory, db.path().parent / "backups")):
         try:
             dbcopy.purge_pre_migration(folder)
         except OSError:

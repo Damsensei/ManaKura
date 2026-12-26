@@ -8,7 +8,6 @@ import difflib
 import json
 import logging
 import re
-import threading
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
@@ -288,7 +287,7 @@ def enrich_collection(limit=None):
 def run_async(limit=None):
     if state["running"]:
         return False
-    threading.Thread(target=enrich_collection, kwargs={"limit": limit}, daemon=True).start()
+    db.spawn(enrich_collection, "enrichissement", limit=limit)
     return True
 
 

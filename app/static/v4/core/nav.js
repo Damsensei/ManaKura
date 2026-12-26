@@ -30,6 +30,8 @@ export const TREE = [
     { label: "Lecture", path: "/collection/lecture" },
     { label: "Prêts", path: "/collection/prets" },
     { label: "Doublons", path: "/collection/doublons" },
+    { label: "À vendre", path: "/collection/ventes" },
+    { label: "Créateurs suivis", path: "/collection/createurs" },
     { label: "Idées", path: "/collection/idees" },
   ] },
   { id: "achats", label: "Achats", icon: "cart", path: "/achats", children: [
@@ -55,6 +57,9 @@ export const TREE = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
   { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", children: [
     { label: "Collection et données", path: "/parametres/donnees", also: ["/parametres"] },
+    { label: "Collections et comptes", path: "/parametres/collections" },
+    { label: "Importer / Exporter", path: "/parametres/transfert" },
+    { label: "Sauvegardes", path: "/parametres/sauvegardes" },
     { label: "Synchronisation", path: "/parametres/synchro" },
     { label: "Prix et boutiques", path: "/parametres/prix" },
     { label: "Services connectés", path: "/parametres/connecteurs" },

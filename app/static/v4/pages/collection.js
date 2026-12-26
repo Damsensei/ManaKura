@@ -2,12 +2,16 @@ import { PageHead, Tabs, h } from "../core/ui.js";
 import { renderLibrary } from "./collection-library.js";
 import { useCss } from "./collection-shared.js";
 import { renderDuplicates, renderIdeas, renderLoans, renderReading } from "./collection-tabs.js";
+import { renderSales } from "./collection-ventes.js";
+import { renderCreators } from "./collection-createurs.js";
 
 const tabs = [
   ["series", "Mes séries", renderLibrary],
   ["lecture", "Lecture", renderReading],
   ["prets", "Prêts", renderLoans],
   ["doublons", "Doublons", renderDuplicates],
+  ["ventes", "À vendre", renderSales],
+  ["createurs", "Créateurs suivis", renderCreators],
   ["idees", "Idées", renderIdeas],
 ];
 

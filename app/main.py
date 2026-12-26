@@ -13,8 +13,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import (api_calendar, api_exports, api_prices, api_settings, api_sources, api_todos, api_v4, auth, catalog, config,
-               db, devices, diagnostics, exports, features, link, mobile, notify, reports, runtime, scheduler, schemas, shops, standalone,
+from . import (api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, db, devices, diagnostics, exports, features, link, mobile, notify, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil)
 from .schemas import BaseModel, Field
 
@@ -77,7 +77,8 @@ app.include_router(standalone.router)  # v3 : corrections, connecteurs, exemplai
 app.include_router(api_v4.router)  # 4.0 : registre, achat direct, fiche série, listes, préférences
 app.include_router(api_sources.router)  # 4.1 : notes, casting, liens, écarts
 app.include_router(reports.router)  # rapports de bug et idées (Paramètres › Aide et diagnostic)
-for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports, devices, link):
+for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports, devices, link, api_collections, api_sales,
+                api_transfer, api_creators, api_vault, api_releases):
     app.include_router(_module.router)
 
 

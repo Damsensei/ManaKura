@@ -12,7 +12,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from app import auth, backup, config, covers, db, devices, ledger, library, link, main, migrations, purchases, records
+from app import auth, backup, config, covers, db, devices, ledger, library, link, main, migrations, purchases, records, registry
 
 H = {"X-Requested-With": "fetch"}
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 40
@@ -24,19 +24,20 @@ class World:
     def __init__(self, root, phone):
         self.values = {"DATA_DIR": root, "DB_PATH": root / "t.db", "PHONE": phone, "SESSION_SECRET": "k" * 40,
                        "COOKIE_SECURE": False, "ADMIN_HASH": "", "MANGACOLLEC_USER": ""}
-        self.connection, self.generation, self.depth = None, 0, 0
+        self.connections, self.generations, self.registry, self.depth = {}, {}, (None, None), 0
 
     def __enter__(self):
         self.depth += 1
-        self.saved = {k: getattr(config, k) for k in self.values}, db._connection, db._generation
+        self.saved = {k: getattr(config, k) for k in self.values}, db._connections, db._generations, (registry._connection, registry._opened)
         for key, value in self.values.items():
             setattr(config, key, value)
-        db._connection, db._generation = self.connection, self.generation
+        db._connections, db._generations = self.connections, self.generations
+        registry._connection, registry._opened = self.registry
         return self
 
     def __exit__(self, *_):
-        self.connection, self.generation = db._connection, db._generation
-        values, db._connection, db._generation = self.saved
+        self.registry = registry._connection, registry._opened
+        values, db._connections, db._generations, (registry._connection, registry._opened) = self.saved
         for key, value in values.items():
             setattr(config, key, value)
 

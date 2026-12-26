@@ -29,7 +29,7 @@ class TooLarge(ValueError):
 
 
 def directory():
-    return Path(config.DATA_DIR) / "covers"
+    return db.directory() / "covers"
 
 
 def sniff(data):

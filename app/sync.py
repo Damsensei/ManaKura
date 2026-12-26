@@ -262,5 +262,5 @@ def _followed(connection, volume_ids):
 def run_async(mode, notifier=None, on_editions=None):
     if state["running"]:
         return False
-    threading.Thread(target=run, kwargs={"mode": mode, "notifier": notifier, "on_editions": on_editions}, daemon=True).start()
+    db.spawn(run, "synchro-source", mode=mode, notifier=notifier, on_editions=on_editions)
     return True
