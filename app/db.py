@@ -4,6 +4,7 @@ import re
 import secrets
 import sqlite3
 import threading
+from collections.abc import MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 from pathlib import Path
@@ -181,6 +182,8 @@ LOCK = threading.RLock()
 # autres sont dans DATA_DIR/collections/<id>/. Tout le code lit et écrit la collection du contexte courant.
 DEFAULT = "principale"
 COLLECTION = ContextVar("collection", default=DEFAULT)
+# Lecteur d'une collection partagée, ou collection archivée (app/access.py) : la base refuse elle-même toute écriture.
+READ_ONLY = ContextVar("read_only", default=False)
 _ID = re.compile(r"[0-9a-f]{16}")
 
 
@@ -215,6 +218,34 @@ def spawn(target, name=None, **kwargs):
     thread = threading.Thread(target=lambda: context.run(target, **kwargs), name=name, daemon=True)
     thread.start()
     return thread
+
+
+class PerCollection(MutableMapping):
+    """État gardé en mémoire (tâche en cours, cache) : un dictionnaire par collection, celui du contexte courant."""
+
+    def __init__(self, **initial):
+        self._initial, self._all = initial, {}
+
+    def _own(self):
+        return self._all.setdefault(COLLECTION.get(), dict(self._initial))
+
+    def __getitem__(self, key):
+        return self._own()[key]
+
+    def __setitem__(self, key, value):
+        self._own()[key] = value
+
+    def __delitem__(self, key):
+        del self._own()[key]
+
+    def __iter__(self):
+        return iter(self._own())
+
+    def __len__(self):
+        return len(self._own())
+
+    def copy(self):
+        return dict(self._own())
 
 
 def adopt_legacy_db(path):
@@ -270,12 +301,18 @@ def session():
                 raise
             _connections[collection], _generations[collection] = connection, secrets.randbits(32)
         connection = _connections[collection]
+        locked = READ_ONLY.get() and not connection.execute("PRAGMA query_only").fetchone()[0]
+        if locked:
+            connection.execute("PRAGMA query_only=1")
         try:
             yield connection
             connection.commit()
         except Exception:
             connection.rollback()
             raise
+        finally:
+            if locked:
+                connection.execute("PRAGMA query_only=0")
 
 
 def close(collection):

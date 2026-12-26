@@ -2,7 +2,10 @@
 
 Sessions révocables : le cookie porte la version de session (`meta.session_version`) en
 vigueur à son émission. La déconnexion et le changement de mot de passe incrémentent cette
-version : tout cookie antérieur, même rejoué avant son expiration, est refusé (401)."""
+version : tout cookie antérieur, même rejoué avant son expiration, est refusé (401).
+
+Le compte historique garde ses identifiants et ses cookies : ils vivent dans la collection par défaut (`_home`).
+Les autres comptes sont dans `comptes.db` (app/registry.py) ; leur cookie porte en plus leur identifiant."""
 import base64
 import hashlib
 import hmac
@@ -11,10 +14,11 @@ import re
 import secrets
 import time
 from collections import defaultdict, deque
+from contextlib import contextmanager
 
 from fastapi import HTTPException, Request
 
-from . import config, db, dbcopy, timeutil
+from . import config, db, dbcopy, registry, timeutil
 
 COOKIE = "mca_session"
 PHONE_USER = "telephone"  # session de l'application Android, sans mot de passe (app/phone.py)
@@ -24,6 +28,13 @@ TOKEN_PATHS = re.compile(r"/api/(data|todos|stats|wishlist|ledger|valuation|budg
 MAX_FAILURES = 5
 WINDOW_SECONDS = 15 * 60
 _failures = defaultdict(deque)
+
+
+@contextmanager
+def _home():
+    """Base du compte historique, quelle que soit la collection de la requête."""
+    with db.use(db.DEFAULT), db.session() as connection:
+        yield connection
 
 
 def hash_password(password):
@@ -38,7 +49,7 @@ def credentials():
         return PHONE_USER, "", "telephone"  # hachage vide : aucune connexion par mot de passe possible
     if config.ADMIN_HASH:
         return config.ADMIN_USER, config.ADMIN_HASH, "secret"
-    with db.session() as connection:
+    with _home() as connection:
         row = connection.execute("SELECT username, hash FROM account WHERE id=1").fetchone()
     return (row["username"], row["hash"], "assistant") if row else None
 
@@ -49,26 +60,30 @@ def setup_needed():
 
 def create_account(username, password):
     """Crée le compte unique ; False si un compte existe déjà (premier arrivé seulement)."""
-    with db.session() as connection:
+    with _home() as connection:
         cursor = connection.execute("INSERT OR IGNORE INTO account VALUES(1, ?, ?, ?)",
                                     (username, hash_password(password), timeutil.now_iso()))
         return cursor.rowcount == 1
 
 
 def change_password(password):
-    with db.session() as connection:
+    with _home() as connection:
         connection.execute("UPDATE account SET hash=? WHERE id=1", (hash_password(password),))
     revoke_sessions()
 
 
 def session_version():
-    with db.session() as connection:
+    with _home() as connection:
         return int(db.get_meta(connection, "session_version", "0") or 0)
 
 
-def revoke_sessions():
-    """Invalide tous les cookies émis jusqu'ici (déconnexion partout)."""
-    with db.session() as connection:
+def revoke_sessions(user_id=registry.OWNER):
+    """Invalide tous les cookies émis jusqu'ici pour ce compte (déconnexion partout)."""
+    if user_id != registry.OWNER:
+        with registry.session() as connection:
+            connection.execute("UPDATE users SET session_version=session_version+1 WHERE id=?", (user_id,))
+        return registry.user(user_id)["session_version"]
+    with _home() as connection:
         current = int(db.get_meta(connection, "session_version", "0") or 0)
         db.set_meta(connection, "session_version", str(current + 1))
     return current + 1
@@ -80,13 +95,13 @@ def ensure_session_secret():
     Base restaurée depuis une copie sans secrets : la version de session repart de l'heure courante.
     Sans cela, avec une clé montée par le déploiement (donc inchangée), un cookie révoqué avant la
     restauration redeviendrait valide."""
-    with db.session() as connection:
+    with _home() as connection:
         if db.get_meta(connection, dbcopy.RESTORED_MARK):
             db.set_meta(connection, "session_version", str(int(time.time())))
             connection.execute("DELETE FROM meta WHERE key=?", (dbcopy.RESTORED_MARK,))
     if config.SESSION_SECRET:
         return
-    with db.session() as connection:
+    with _home() as connection:
         value = db.get_meta(connection, "session_secret")
         if not value:
             value = secrets.token_urlsafe(48)
@@ -102,14 +117,17 @@ def verify_password(username, password, stored=None):
         expected_user, stored = found[0], found[1]
     else:
         expected_user = config.ADMIN_USER
+    # Comparaison complète des deux champs pour un temps constant.
+    return hmac.compare_digest(username.encode(), expected_user.encode()) & _matches(password, stored)
+
+
+def _matches(password, stored):
     try:
         salt_text, digest_text = stored.split(":")
         salt, expected = base64.b64decode(salt_text), base64.b64decode(digest_text)
     except ValueError:
         return False
-    digest = hashlib.scrypt(password.encode(), salt=salt, n=16384, r=8, p=1)
-    # Comparaison complète des deux champs pour un temps constant.
-    return hmac.compare_digest(username.encode(), expected_user.encode()) & hmac.compare_digest(digest, expected)
+    return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=salt, n=16384, r=8, p=1), expected)
 
 
 def _sign(data):
@@ -124,13 +142,30 @@ def _unb64(text):
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def issue(username):
-    payload = json.dumps({"u": username, "exp": int(time.time()) + config.SESSION_HOURS * 3600,
-                          "v": session_version()}).encode()
+_NO_ACCOUNT = hash_password(secrets.token_hex(16))
+
+
+def login(username, password):
+    """Cookie de session, ou None. Compte historique d'abord, puis comptes ajoutés ; un nom inconnu coûte autant
+    de calcul qu'un mauvais mot de passe."""
+    if verify_password(username, password):
+        return issue(username)
+    row = registry.user_named(username)
+    known = bool(row and row["kind"] == "compte" and row["hash"] and not row["disabled_at"])
+    good = _matches(password, row["hash"] if known else _NO_ACCOUNT)
+    return issue(row["username"], row) if known and good else None
+
+
+def issue(username, account=None):
+    """`account` : ligne d'un compte ajouté ; absent, compte historique (forme du cookie inchangée)."""
+    values = {"u": username, "exp": int(time.time()) + config.SESSION_HOURS * 3600}
+    values.update({"id": account["id"], "v": account["session_version"]} if account else {"v": session_version()})
+    payload = json.dumps(values).encode()
     return _b64(payload) + "." + _b64(_sign(payload))
 
 
-def read(token):
+def identify(token):
+    """Personne connectée : {id, username, role, kind}, ou None."""
     if not token or "." not in token or not config.SESSION_SECRET:
         return None
     try:
@@ -141,12 +176,37 @@ def read(token):
         data = json.loads(payload)
     except (ValueError, json.JSONDecodeError):
         return None
+    if data.get("exp", 0) < time.time():
+        return None
+    if data.get("id"):
+        row = registry.user(data["id"])
+        if not row or row["kind"] != "compte" or row["disabled_at"] or data.get("v") != row["session_version"]:
+            return None
+        return public_user(row)
     found = credentials()
-    if data.get("exp", 0) < time.time() or not found or data.get("u") != found[0]:
+    if not found or data.get("u") != found[0]:
         return None
     if data.get("v", 0) != session_version():  # session révoquée (déconnexion, mot de passe changé)
         return None
-    return data["u"]
+    if config.PHONE:  # profil ouvert sur ce téléphone : un choix d'affichage, pas une authentification
+        row = registry.user(registry.get_meta("profile") or registry.OWNER)
+        return public_user(row if row and not row["disabled_at"] else registry.user(registry.OWNER))
+    return public_user(registry.user(registry.OWNER))
+
+
+def public_user(row):
+    """Le nom du compte historique est celui de ses identifiants, sauf sur un téléphone (profil renommable)."""
+    name = row["username"]
+    if row["id"] == registry.OWNER:
+        found = None if config.PHONE else credentials()
+        name = found[0] if found else "Moi" if name == registry.OWNER else name
+    return {"id": row["id"], "username": name, "role": row["role"], "kind": row["kind"]}
+
+
+def read(token):
+    """Nom porté par un cookie valide, sinon None."""
+    found = identify(token)
+    return (PHONE_USER if config.PHONE else found["username"]) if found else None
 
 
 def _token_record():
@@ -176,17 +236,38 @@ def token_created():
     return _token_record().get("created_at")
 
 
-def token_valid(token):
-    expected = _token_record().get("hash")
-    return bool(expected) and hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), expected)
+def token_collection(token):
+    """Collection ouverte par ce jeton d'API (un jeton = une collection), ou None."""
+    digest = hashlib.sha256(token.encode()).hexdigest()
+
+    def accept(connection):
+        try:
+            expected = json.loads(db.get_meta(connection, "api_token") or "{}").get("hash")
+        except json.JSONDecodeError:
+            return False
+        return bool(expected) and hmac.compare_digest(digest, expected)
+    return registry.find(accept)
+
+
+def current_user(request: Request):
+    """{id, username, role, kind} de la session, ou None (sans session, ou jeton d'API)."""
+    if not hasattr(request.state, "user"):
+        request.state.user = identify(request.cookies.get(COOKIE))
+    return request.state.user
+
+
+def collection_role(user_id, collection_id):
+    """« proprietaire », « contributeur », « lecteur », ou None : aucun droit."""
+    return registry.role_of(user_id, collection_id)
 
 
 def require_user(request: Request):
-    """Dépendance FastAPI : refuse (401) toute requête sans session valide ni jeton d'API valide."""
-    user = read(request.cookies.get(COOKIE))
+    """Dépendance FastAPI : refuse (401) toute requête sans session valide ni jeton d'API valide. Les droits sur la
+    collection sont vérifiés avant, pour toutes les routes, par app/access.py."""
+    user = (current_user(request) or {}).get("username")
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     if not user and scheme.lower() == "bearer":
-        if not token_valid(token.strip()):
+        if not token_collection(token.strip()):
             raise HTTPException(status_code=401, detail="Jeton d'API inconnu ou révoqué.")
         if request.method != "GET" or not TOKEN_PATHS.fullmatch(request.scope["path"]):
             raise HTTPException(status_code=403, detail="Ce jeton d'API ne donne pas accès à cette adresse (lecture seule).")

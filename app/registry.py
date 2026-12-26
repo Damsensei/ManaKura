@@ -3,6 +3,7 @@
 Une collection = un fichier SQLite (app/db.py). La base historique `mangatrack.db` reste à sa place : c'est
 la collection par défaut, rattachée au propriétaire existant. Ici, seulement ce qui appartient à une
 personne ou relie personnes et collections ; aucune donnée de collection."""
+import secrets
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -109,3 +110,98 @@ def active_collections():
     """Identifiants des collections non archivées (tâches périodiques)."""
     with session() as connection:
         return [r["id"] for r in connection.execute("SELECT id FROM collections WHERE archived_at IS NULL ORDER BY position, created_at")]
+
+
+# ---- comptes et droits ---------------------------------------------------------------------------
+ROLES = {"lecteur": 1, "contributeur": 2, "proprietaire": 3}
+MAX_COLLECTIONS = 50  # par personne : chaque collection est un fichier
+
+
+def get_meta(key):
+    with session() as connection:
+        row = connection.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def set_meta(key, value):
+    with session() as connection:
+        connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (key, value))
+
+
+def user(user_id):
+    with session() as connection:
+        row = connection.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def user_named(username):
+    with session() as connection:
+        row = connection.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+    return dict(row) if row else None
+
+
+def update_user(user_id, **values):
+    """Colonnes fixées par le code appelant, jamais par une saisie."""
+    with session() as connection:
+        connection.execute(f"UPDATE users SET {', '.join(f'{k}=?' for k in values)} WHERE id=?", [*values.values(), user_id])  # noqa: S608
+
+
+def collection(collection_id):
+    with session() as connection:
+        row = connection.execute("SELECT * FROM collections WHERE id=?", (collection_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def visible(user_id):
+    """Collections ouvertes à cette personne, avec son rôle : les siennes d'abord."""
+    with session() as connection:
+        return [dict(r) for r in connection.execute(
+            """SELECT c.*, CASE WHEN c.owner_id=? THEN 'proprietaire' ELSE m.role END AS role
+               FROM collections c LEFT JOIN members m ON m.collection_id=c.id AND m.user_id=?
+               WHERE c.owner_id=? OR m.user_id IS NOT NULL ORDER BY c.owner_id<>?, c.position, c.created_at, c.id""", (user_id,) * 4)]
+
+
+def role_of(user_id, collection_id):
+    return next((c["role"] for c in visible(user_id) if c["id"] == collection_id), None)
+
+
+def current_collection(user_row):
+    """Collection utilisée quand la requête n'en nomme pas : la dernière choisie si elle est encore ouverte à cette
+    personne, sinon sa première non archivée."""
+    found = visible(user_row["id"])
+    chosen = [c for c in found if c["id"] == user_row["active_collection"]]
+    return next(iter(chosen or [c for c in found if not c["archived_at"]] or found), None)
+
+
+def create_collection(owner_id, name):
+    collection_id = secrets.token_hex(8)
+    with db.use(collection_id), db.session():
+        pass  # le fichier existe avant d'être proposé
+    with session() as connection:
+        connection.execute("INSERT INTO collections(id, name, owner_id, created_at) VALUES(?,?,?,?)",
+                           (collection_id, name, owner_id, timeutil.now_iso()))
+    return collection_id
+
+
+def create_user(username, hash_=None, kind="compte", role="membre", color=None):
+    """Compte et sa première collection, vide : personne ne reçoit celle d'un autre."""
+    user_id = secrets.token_hex(8)
+    with session() as connection:
+        connection.execute("INSERT INTO users(id, username, hash, kind, role, color, created_at) VALUES(?,?,?,?,?,?,?)",
+                           (user_id, username, hash_, kind, role, color, timeutil.now_iso()))
+    create_collection(user_id, "Ma collection")
+    return user_id
+
+
+def find(accept, archived=False):
+    """Première collection où `accept(connexion)` est vrai, sinon None : jeton d'API, téléphone associé, adresse secrète.
+    Un compte désactivé ferme aussi ces accès."""
+    with session() as connection:
+        ids = [r[0] for r in connection.execute(
+            """SELECT c.id FROM collections c JOIN users u ON u.id=c.owner_id
+               WHERE u.disabled_at IS NULL AND (? OR c.archived_at IS NULL) ORDER BY c.position, c.created_at""", (archived,))]
+    for collection_id in ids:
+        with db.use(collection_id), db.session() as connection:
+            if accept(connection):
+                return collection_id
+    return None
