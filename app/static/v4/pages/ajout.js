@@ -88,7 +88,7 @@ export function render(root, params, ctx) {
     await guard(button, async () => {
       const connectors = await get("/api/connectors");
       if (!connectors.some((connector) => connector.id === "anilist" && connector.enabled)) {
-        toast("Activez AniList dans Paramètres › Connecteurs pour rechercher en ligne.");
+        toast("Activez AniList dans Paramètres › Services connectés pour rechercher en ligne.");
         return;
       }
       const { result } = await get(`/api/catalog/anilist?q=${encodeURIComponent(query)}`);

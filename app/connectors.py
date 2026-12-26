@@ -43,7 +43,7 @@ CONNECTORS = {
     "openlibrary": {"name": "Open Library", "capabilities": ["isbn"],
                     "terms": "API publique d'Open Library.", "configured": lambda: False},
     "googlebooks": {"name": "Google Books", "capabilities": ["isbn"],
-                    "terms": "API publique Google Books ; clé facultative (Paramètres › Connecteurs et clés API) pour un quota propre.",
+                    "terms": "API publique Google Books ; clé facultative pour un quota propre.",
                     "configured": lambda: bool(runtime.google_books_key())},
     "shops": {"name": "Boutiques (aperçus de prix)", "capabilities": ["prix", "disponibilite"],
               "terms": "Pages publiques ; aucun contournement anti-robot ; liens seuls sinon.", "configured": lambda: False},
@@ -56,7 +56,7 @@ CONNECTORS = {
                      "recherche par ISBN, robots.txt respecté, 3 à 5 s entre deux requêtes, cache 6 mois. "
                      "Source de base : toujours active.",
             "configured": lambda: True, "always_on": True},
-    "github": {"name": "GitHub (mises à jour)", "capabilities": ["mises_a_jour"],
+    "github": {"name": "GitHub (mises à jour, signalements)", "capabilities": ["mises_a_jour"],
                "terms": "API publique des versions du dépôt, sans compte ; au plus une vérification par jour, "
                         "ou à la demande. Rien n'est installé automatiquement.", "configured": lambda: False},
 }
@@ -88,7 +88,7 @@ def is_enabled(connector_id, connection=None):
 def guard(connector_id):
     if not is_enabled(connector_id):
         name = CONNECTORS.get(connector_id, {}).get("name", connector_id)
-        raise ConnectorDisabled(f"Connecteur « {name} » désactivé (Réglages → Sources et connecteurs).")
+        raise ConnectorDisabled(f"Connecteur « {name} » désactivé (Paramètres › Services connectés).")
 
 
 def set_enabled(connector_id, enabled):

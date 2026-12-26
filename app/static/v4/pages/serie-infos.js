@@ -77,7 +77,7 @@ export function SeriesInfo(seriesId, { title = "" } = {}) {
       parts.push(Notice({ tone: "warn", text: a || info.synopsis?.text
         ? "Connecteurs AniList / Wikipédia désactivés : le descriptif déjà en cache reste affiché, mais il n'est pas actualisé."
         : "Aucun descriptif en cache et les connecteurs AniList / Wikipédia sont désactivés." },
-      h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Activer un connecteur (Paramètres › Connecteurs)" }))));
+      h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Activer un connecteur (Paramètres › Services connectés)" }))));
     } else if (errors.length) {
       parts.push(Notice({ tone: "warn", text: `Certaines sources n'ont pas répondu : ${errors.join(" · ")}` }));
     }

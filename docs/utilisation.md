@@ -235,9 +235,14 @@ Fiche série → **Gérer la série** :
 - Séries créées dans l'addon : **＋ Nouveau tome** (ISBN, date, possédé) et **Supprimer la série**.
 - Fiche d'un tome → « ✓ Je l'ai / Je ne l'ai plus », « ＋ Suivre » sur une édition.
 
-### Sources et connecteurs (Réglages, en tête)
+### Services connectés
 
-- **MangaCollec** : actif ou désactivé ; **Adopter en local** copie suivis et possessions
+**Paramètres › Services connectés** réunit tout ce qui relie MangaTrack à l'extérieur, trié par catégorie :
+séries et informations, livres et prix, alertes et envois. Chaque service porte son interrupteur et, dans
+son volet, ce qu'il lui faut : pseudo MangaCollec, clé Google Books, jeton GitHub, webhook Discord.
+
+- **MangaCollec** : son pseudo s'affiche sur sa ligne et se change dans « Profil et détails » ; actif ou
+  désactivé ; **Adopter en local** copie suivis et possessions
   dans la collection locale → vous pouvez ensuite désactiver MangaCollec sans rien perdre
   (son catalogue public reste utilisé pour les nouveaux tomes des séries suivies).
   Désactiver sans adopter retire ses tomes de la collection (réversible).
@@ -284,11 +289,12 @@ la propagation reste donc assistée, en un clic par outil.
 - **Sur votre téléphone** : installation de l'application web ; lien vers le projet mobile.
 - **Informations techniques** (repliées) : système, inventaire des tables, journal des tâches.
 
-### Clés API
+### Clés, jeton et webhook
 
-**Paramètres › Connecteurs et clés API › Clés API** : la clé Google Books (facultative, quota propre)
-et le jeton GitHub (facultatif, pour « Créer le ticket ») se saisissent ici. Une clé n'est jamais
-réaffichée (seulement « Configurée »), jamais incluse dans les exports, la base téléchargée ou le
+Dans **Paramètres › Services connectés**, la clé Google Books (facultative, quota propre), le jeton
+GitHub (facultatif, pour « Créer le ticket ») et le webhook Discord se saisissent dans le volet de leur
+service ; les alertes à envoyer se choisissent dans Notifications. Une clé n'est jamais
+réaffichée (seulement « Clé enregistrée »), jamais incluse dans les exports, la base téléchargée ou le
 diagnostic. Une clé fournie par le déploiement (fichier secret ou variable d'environnement) est
 marquée « Défini par le déploiement » et ne se modifie pas ici. Jeton GitHub : créer un jeton
 « fine-grained » limité au dépôt MangaTrack, avec la seule permission **Issues : lecture et

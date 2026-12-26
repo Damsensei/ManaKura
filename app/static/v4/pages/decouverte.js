@@ -23,7 +23,7 @@ export function render(root, params, ctx) {
     if (!connectors.anilist) {
       host.replaceChildren(PageHead({ title: fallback, back: { href: "#/collection/idees", label: "Idées" } }),
         Notice({ tone: "warn", text: "La fiche découverte vient d'AniList, désactivé sur cette installation." },
-          h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Activer AniList (Paramètres › Connecteurs)" }))),
+          h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Activer AniList (Paramètres › Services connectés)" }))),
         Button({ label: `Créer « ${fallback} » à la main`, icon: "plus", href: href("/ajout", { q: fallback, creer: 1 }) }));
       return;
     }

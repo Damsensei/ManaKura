@@ -229,7 +229,7 @@ def create_issue(report_id, opener=None):
     par rapport (adresse gardée, migration v16). Le jeton n'est jamais renvoyé ni journalisé."""
     token = runtime.github_token()
     if not token:
-        raise PermissionError("Aucun jeton GitHub : en saisir un dans Paramètres › Connecteurs et clés API.")
+        raise PermissionError("Aucun jeton GitHub : en saisir un dans Paramètres › Services connectés.")
     repo = config.UPDATE_REPO
     if not _REPO.match(repo):
         raise ValueError("Dépôt GitHub mal configuré (UPDATE_REPO).")

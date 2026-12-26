@@ -6,6 +6,12 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Paramètres › « Services connectés »** (ex-« Connecteurs et clés API ») : une seule liste, triée par catégorie.
+  - La clé Google Books, le jeton GitHub, le webhook Discord et le pseudo MangaCollec se règlent dans la ligne de
+    leur service ; les cartes « Clés API » et « MangaCollec » disparaissent.
+  - MangaCollec n'a plus qu'un interrupteur (il y en avait deux), avec confirmation si des tomes en dépendent.
+  - Notifications ne garde que le choix des alertes.
+
 - **Un seul onglet « Plan »** (audit 2026-12, lot 10), à la place de « Plan d'achat » et « Calendrier » :
   - En haut, les sorties à venir mois par mois face au budget, ou sur un calendrier ; précommande en un geste.
   - En dessous, les tomes à acheter ce mois-ci, **séries suivies sans tome possédé comprises**.

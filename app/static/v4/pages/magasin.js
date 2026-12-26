@@ -259,7 +259,7 @@ export async function render(root, params, ctx) {
     const actions = h("div", { class: "btn-row" },
       Button({ label: "Identifier en ligne", icon: "search", onClick: (e) => guard(e.currentTarget, async () => {
         const { result } = await get(`/api/isbn/${isbn}/identify`);
-        if (!result) { toast("Introuvable (ou sources en ligne désactivées dans Paramètres › Connecteurs)."); return; }
+        if (!result) { toast("Introuvable (ou sources en ligne désactivées dans Paramètres › Services connectés)."); return; }
         actions.before(h("p", {}, h("b", { text: result.title }), h("small", { class: "muted", text: ` · ${result.publisher || "éditeur inconnu"} · source ${result.source}` })));
         actions.replaceChildren(Button({ label: `Ajouter « ${result.series_guess} »`, icon: "plus", variant: "primary", href: href("/ajout", { q: result.series_guess }) }));
       }) }),

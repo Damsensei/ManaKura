@@ -1,7 +1,7 @@
 # Connecteurs
 
 Registre fixe : `app/connectors.py` (aucun plugin tiers, aucune exécution de code externe).
-Interface : Réglages → **Connecteurs externes** (activation, capacités, conditions, dernier
+Interface : Paramètres › **Services connectés**, par catégorie (activation, capacités, conditions, dernier
 succès, dernière erreur). API : `GET /api/connectors`, `PUT /api/connectors/{id}` `{"enabled": bool}`.
 
 ## Activation
@@ -30,7 +30,7 @@ Manga-Sanctuary (CGU : reproduction interdite), Bédéthèque, Manga-News : lien
 construits depuis le titre ou l'ISBN (`GET /api/series/{id}/external-links`), aucune page lue.
 Jikan (MyAnimeList non officiel) : **exclu** (contraire à la licence MAL).
 La capture de prix par favori et partage PWA a été retirée (2026-12). Clé Google Books : saisissable
-dans Paramètres › Connecteurs et clés API (ou secret de déploiement, prioritaire).
+dans Paramètres › Services connectés (ou secret de déploiement, prioritaire).
 
 ## Garanties vérifiées par les tests
 - Installation neuve : tous inactifs ; démarrage, création manuelle, données, budget, plan,

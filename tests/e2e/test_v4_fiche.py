@@ -122,7 +122,7 @@ class FicheBrowserTests(unittest.TestCase):
             # Connecteurs coupés (état réel) : auteurs locaux + invitation à activer AniList.
             self.go(page, f"/#/serie/{sid}/casting")
             self.settle(page)
-            page.get_by_text("Activez AniList dans Paramètres › Connecteurs pour voir les personnages").wait_for()
+            page.get_by_text("Activez AniList dans Paramètres › Services connectés pour voir les personnages").wait_for()
             self.assert_clean_view(page, "casting-coupe")
             page.screenshot(path=str(SHOTS / "casting-390-coupe.png"), full_page=True)
             # AniList simulé : équipe et personnages avec image.

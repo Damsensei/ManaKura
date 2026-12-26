@@ -1,5 +1,5 @@
 /* Paramètres — chaque réglage existe à un seul endroit (R-12 ; audit 2026-12, lot 4).
-   Rubriques : Collection et données · Prix et boutiques · Connecteurs et clés API · Notifications ·
+   Rubriques : Collection et données · Prix et boutiques · Services connectés · Notifications ·
    Apparence · Compte · Aide et diagnostic (parametres-aide.js) · Avancé (interrupteur : report ⇄, maintenance).
    « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les
    anciennes adresses #/parametres/rapport et #/parametres/application mènent à « Aide et diagnostic ».
@@ -24,7 +24,7 @@ export { isExpert };
 const SECTIONS = [
   { id: "donnees", label: "Collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
   { id: "prix", label: "Prix et boutiques", hint: "Estimation des prix, boutiques", icon: "euro", render: renderPrices },
-  { id: "connecteurs", label: "Connecteurs et clés API", hint: "Sites et services externes, clés", icon: "plug", render: renderConnectors },
+  { id: "connecteurs", label: "Services connectés", hint: "Sites, clés et webhook, au même endroit", icon: "plug", render: renderConnectors },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail", icon: "bell", render: renderNotifications },
   { id: "apparence", label: "Apparence", hint: "Thème, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "compte", label: "Compte", hint: "Mot de passe, déconnexion", icon: "user", render: renderAccount },
@@ -311,18 +311,9 @@ async function saveShops(shops, button, redraw) {
 async function renderNotifications(redraw) {
   const status = await store.loadStatus({ force: true });
   const st = store.settings();
-  const acc = status.account || {};
   const discord = card("Discord", "Rappels de sortie, nouveaux tomes et nouvelles éditions, prix cibles atteints et récapitulatif du budget, dans un salon Discord.",
-    h("div", { class: "row" }, status.discord ? Tag("Webhook configuré", { tone: "read", icon: "check" }) : Tag("Webhook absent", { tone: "unreleased", icon: "info" }),
-      acc.discord_locked ? Tag("Défini par le déploiement", { icon: "shield" }) : null),
-    acc.discord_locked ? null : form(async (data, button) => {
-      const value = String(data.get("discord") || "").trim();
-      if (!value) { toast("Collez l'adresse du webhook.", { tone: "error" }); return; }
-      const ok = await guard(button, () => send("/api/account/integrations", "PUT", { discord_webhook: value }), { success: "Webhook enregistré." });
-      if (ok) { await store.loadStatus({ force: true }); redraw(); }
-    }, Field({ label: "Adresse du webhook", control: input({ name: "discord", type: "url", autocomplete: "off", placeholder: status.discord ? "Configuré — collez une nouvelle adresse pour le remplacer" : "https://discord.com/api/webhooks/…" }), help: "Discord › Paramètres du salon › Intégrations › Webhooks." }),
-    h("div", { class: "form-actions" }, submit(status.discord ? "Remplacer" : "Enregistrer"),
-      status.discord ? Button({ label: "Retirer le webhook", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/account/integrations", "PUT", { discord_webhook: "" }); await store.loadStatus({ force: true }); redraw(); }, { success: "Webhook retiré." }) }) : null)),
+    status.discord ? h("div", { class: "row" }, Tag("Discord relié", { tone: "read", icon: "check" }), h("a", { class: "small", href: "#/parametres/connecteurs", text: "Changer le webhook" }))
+      : Notice({ text: "Aucun salon relié : les alertes ne partent pas." }, h("p", {}, h("a", { href: "#/parametres/connecteurs", text: "Coller l'adresse du webhook (Services connectés › Discord)" }))),
     h("hr"),
     form((data, button) => saveSettings({
       notify_enabled: data.get("enabled") === "on", notify_new_volumes: data.get("newvol") === "on",
@@ -352,93 +343,115 @@ async function renderNotifications(redraw) {
   return [discord, mail];
 }
 
-// ------------------------------------------------------------------ Connecteurs
-async function renderConnectors(redraw) {
-  const [list, sources, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), store.loadStatus({ force: true }).catch(() => ({}))]);
-  const intro = Notice({ text: "Votre collection, vos achats et votre budget fonctionnent sans eux, même sans Internet. Un connecteur désactivé ne fait aucune requête. Les sources de base (prix éditeur de la BnF) restent toujours actives." });
-  const rows = h("ul", { class: "list" }, list.map((c) => {
-    const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
-      ? Tag("Erreur récente", { tone: "missing", icon: "alert", title: c.last_error })
-      : c.last_ok ? Tag("Fonctionne", { tone: "read", icon: "check", title: `Dernier succès : ${dateTime(c.last_ok)}` }) : null;
-    return h("li", { class: "list-row connector-row" },
-      h("span", { class: "list-row-main" },
-        h("span", { class: "row" }, h("strong", { text: c.name }), c.enabled ? health : null),
-        h("small", { text: c.capabilities.map((x) => x.label).join(" · ") }),
-        connectorDetails(c)),
-      c.always_on ? Tag("Source de base", { tone: "read", icon: "check", title: "Toujours active" }) : Switch({ label: c.enabled ? "Actif" : "Inactif", checked: c.enabled, onChange: (checked, e) => guard(null, async () => {
-        e.target.disabled = true;
-        try { await send(`/api/connectors/${encodeURIComponent(c.id)}`, "PUT", { enabled: checked }); } finally { e.target.disabled = false; }
-        toast(`${c.name} ${checked ? "activé" : "désactivé"}.`, { tone: "success" });
-        redraw();
-      }) }));
-  }));
-  const parts = [intro, card("Sources de données", null, rows), keysCard(status, redraw), apiTokenCard(status, redraw)];
-
-  const mc = sources.mangacollec || {};
-  const counts = sources.counts || {};
-  if (mc.enabled || counts.mangacollec_possessions) {
-    parts.push(card("MangaCollec", "Importer et synchroniser un profil public MangaCollec.",
-      h("div", { class: "row" }, mc.enabled ? Tag("Source active", { tone: "read", icon: "check" }) : Tag("Source désactivée", { tone: "unreleased", icon: "info" }),
-        h("span", { class: "muted small", text: `${mc.user ? `Profil ${mc.user}` : "Aucun profil"} · ${plural(counts.mangacollec_possessions || 0, "tome")} · synchronisé ${date(mc.last_sync)}` })),
-      status.account?.user_locked ? null : form(async (data, button) => {
-        const ok = await guard(button, () => send("/api/account/integrations", "PUT", { mangacollec_user: String(data.get("mc") || "").trim() }), { success: "Profil enregistré." });
-        if (ok) redraw();
-      }, h("div", { class: "row" }, h("div", { class: "grow" }, Field({ label: "Pseudo MangaCollec", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }) })), h("div", { class: "self-end" }, submit()))),
-      h("div", { class: "btn-row" },
-        Button({ label: "Adopter en local", icon: "download", variant: "primary", title: "Copie suivis et possessions dans votre collection : vous pourrez ensuite désactiver MangaCollec sans rien perdre.",
-          onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/sources/mangacollec/adopt", "POST", {}); toast(`Adopté : ${r.summary}.`, { tone: "success" }); await store.load({ force: true }); redraw(); }) }),
-        mc.enabled ? Button({ label: "Synchroniser…", icon: "sync", attrs: { "aria-haspopup": "menu" }, onClick: (e) => syncMenu(e.currentTarget) }) : null,
-        mc.enabled ? Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }) : null,
-        Button({ label: mc.enabled ? "Désactiver la source" : "Réactiver la source", variant: mc.enabled ? "danger" : "secondary", onClick: async (e) => {
-          if (mc.enabled && !await confirmDialog({ title: "Désactiver MangaCollec ?", text: "Sans « Adopter en local » au préalable, ses tomes disparaissent de la collection (réversible en réactivant).", confirmLabel: "Désactiver", danger: true })) return;
-          await guard(e.currentTarget, async () => { await send("/api/sources/mangacollec", "PUT", { enabled: !mc.enabled }); await store.load({ force: true }); redraw(); });
-        } }))));
-  }
-  return parts;
-}
-
-/** Détail repliable d'un connecteur : conditions d'utilisation et santé (ex-carte « Avancé › Connecteurs : détail »). */
-function connectorDetails(c) {
-  return h("details", { class: "disclosure connector-details" }, h("summary", { text: "Détails" }),
-    h("dl", { class: "kv small" },
-      h("dt", { text: "Conditions" }), h("dd", { text: c.terms || "—" }),
-      h("dt", { text: "Dernier succès" }), h("dd", { text: c.last_ok ? dateTime(c.last_ok) : "jamais" }),
-      h("dt", { text: "Dernière erreur" }), h("dd", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" })));
-}
-
-/** Clés API saisissables (runtime.SECRETS) : jamais réaffichées, seulement « configurée » ou non.
- *  Une clé imposée par le déploiement (variable d'environnement ou fichier) n'est pas modifiable ici. */
-const KEYS = [
-  { id: "google_books_api_key", label: "Clé Google Books", placeholder: "AIza…", pattern: "[\\w\\-]+",
-    help: "Facultative : sans clé, Google Books limite vite le nombre de recherches. Console Google Cloud › API et services › Identifiants (API Books activée)." },
-  { id: "github_token", label: "Jeton GitHub (signalements)", placeholder: "github_pat_…", pattern: "(github_pat|ghp)_[A-Za-z0-9_]+",
-    help: "Facultatif : permet à « Aide et diagnostic » de créer directement un ticket. Jeton « fine-grained » limité au dépôt MangaTrack, permission Issues : lecture et écriture, rien d'autre." },
+// ------------------------------------------------------------------ Services connectés
+/* Une seule liste : chaque service porte son interrupteur, sa clé (ou son pseudo, son webhook) et ses
+   détails. Aucune carte séparée pour les clés : on règle un service là où on l'active. */
+const SERVICE_GROUPS = [
+  { title: "Séries et informations", ids: ["mangacollec", "anilist", "mangaupdates", "wikipedia"] },
+  { title: "Livres et prix", ids: ["bnf", "googlebooks", "openlibrary", "shops"] },
+  { title: "Alertes, envois et application", ids: ["discord", "smtp", "github"] },
 ];
 
-function keysCard(status, redraw) {
-  const secrets = status.secrets || {};
-  const save = async (key, value, button, message) => {
-    const ok = await guard(button, () => send("/api/account/integrations", "PUT", { [key]: value }), { success: message });
+/** Valeur secrète d'un service (runtime.SECRETS) : jamais réaffichée, seulement « enregistrée » ou non.
+ *  Une valeur imposée par le déploiement (variable d'environnement ou fichier) n'est pas modifiable ici. */
+const KEYS = {
+  googlebooks: { id: "google_books_api_key", name: "Clé", label: "Clé Google Books", placeholder: "AIza…", pattern: "[\\w\\-]+",
+    help: "Facultative : sans clé, Google Books limite vite le nombre de recherches. Console Google Cloud › API et services › Identifiants (API Books activée)." },
+  github: { id: "github_token", name: "Jeton", label: "Jeton GitHub (signalements)", placeholder: "github_pat_…", pattern: "(github_pat|ghp)_[A-Za-z0-9_]+",
+    help: "Facultatif : permet à « Aide et diagnostic » de créer directement un ticket, même si la vérification des mises à jour est inactive. Jeton « fine-grained » limité au dépôt MangaTrack, permission Issues : lecture et écriture, rien d'autre." },
+  discord: { id: "discord_webhook", name: "Webhook", label: "Adresse du webhook", type: "url", required: true, placeholder: "https://discord.com/api/webhooks/…",
+    help: "Discord › Paramètres du salon › Intégrations › Webhooks. Les alertes à envoyer se choisissent dans Notifications." },
+};
+
+async function renderConnectors(redraw) {
+  const [list, sources, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), store.loadStatus({ force: true }).catch(() => ({}))]);
+  const groups = SERVICE_GROUPS.map((g) => ({ title: g.title, items: list.filter((c) => g.ids.includes(c.id)) }));
+  const known = new Set(SERVICE_GROUPS.flatMap((g) => g.ids));
+  groups.at(-1).items.push(...list.filter((c) => !known.has(c.id)));
+  return [
+    Notice({ text: "Tout est facultatif : votre collection, vos achats et votre budget fonctionnent sans ces services. Un service inactif ne fait aucune requête. Les clés restent sur votre serveur et ne sont jamais réaffichées." }),
+    h("section", { class: "card stack" }, groups.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3", text: g.title }),
+      h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { sources, status, redraw })))))),
+    apiTokenCard(status, redraw)];
+}
+
+function serviceRow(c, { sources, status, redraw }) {
+  const key = KEYS[c.id];
+  const secret = key ? status.secrets?.[key.id] || {} : null;
+  const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
+    ? Tag("Erreur récente", { tone: "missing", icon: "alert", title: c.last_error })
+    : c.last_ok ? Tag("Fonctionne", { tone: "read", icon: "check", title: `Dernier succès : ${dateTime(c.last_ok)}` }) : null;
+  const own = c.id === "mangacollec" ? mangacollecPane(c, sources, status, redraw) : key ? secretPane(key, secret, redraw)
+    : c.id === "shops" ? h("p", { class: "small" }, h("a", { href: "#/parametres/prix", text: "Choisir les boutiques (Prix et boutiques)" }))
+      : c.id === "smtp" && !c.configured ? h("p", { class: "small", text: "Le serveur d'envoi se règle par les variables de déploiement (voir docs/configuration.md)." }) : null;
+  const summary = key ? `${key.name} et détails` : c.id === "mangacollec" ? "Profil et détails" : "Détails";
+  return h("li", { class: "list-row connector-row", dataset: { connector: c.id } },
+    h("div", { class: "list-row-main" },
+      h("span", { class: "row" }, h("strong", { text: c.name }), c.enabled ? health : null,
+        secret?.set ? Tag(`${key.name} enregistré${key.name === "Clé" ? "e" : ""}`, { tone: "read", icon: "check" }) : key?.required && c.enabled ? Tag(`${key.name} à saisir`, { tone: "loan", icon: "alert" }) : null,
+        c.id === "mangacollec" && sources.mangacollec?.user ? Tag(sources.mangacollec.user, { icon: "user", title: "Pseudo MangaCollec" }) : null,
+        c.id === "mangacollec" && c.enabled && !sources.mangacollec?.user ? Tag("Pseudo à saisir", { tone: "loan", icon: "alert" }) : null),
+      h("small", { text: c.capabilities.map((x) => x.label).join(" · ") }),
+      h("details", { class: "disclosure connector-details" }, h("summary", { "aria-label": `${c.name} : ${summary}`, text: summary }),
+        h("div", { class: "stack-s" }, own,
+          h("dl", { class: "kv small" },
+            h("dt", { text: "Conditions" }), h("dd", { text: c.terms || "—" }),
+            h("dt", { text: "Dernier succès" }), h("dd", { text: c.last_ok ? dateTime(c.last_ok) : "jamais" }),
+            h("dt", { text: "Dernière erreur" }), h("dd", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" }))))),
+    c.always_on ? Tag("Source de base", { tone: "read", icon: "check", title: "Toujours active" })
+      : Switch({ label: c.enabled ? "Actif" : "Inactif", checked: c.enabled, onChange: (checked, e) => toggleService(c, checked, e.target, sources, redraw) }));
+}
+
+async function toggleService(c, checked, box, sources, redraw) {
+  const mc = c.id === "mangacollec";
+  // Couper MangaCollec retire de la collection les tomes qui n'ont pas été adoptés : confirmation.
+  if (mc && !checked && sources.counts?.mangacollec_possessions && !await confirmDialog({ title: "Désactiver MangaCollec ?",
+    text: "Sans « Adopter en local » au préalable, ses tomes disparaissent de la collection (réversible en réactivant).", confirmLabel: "Désactiver", danger: true })) {
+    box.checked = true;
+    return;
+  }
+  box.disabled = true;
+  await guard(null, async () => {
+    try { await send(`/api/connectors/${encodeURIComponent(c.id)}`, "PUT", { enabled: checked }); } catch (error) { box.checked = !checked; throw error; } finally { box.disabled = false; }
+    toast(`${c.name} ${checked ? "activé" : "désactivé"}.`, { tone: "success" });
+    if (mc) await store.load({ force: true });
+    redraw();
+  });
+}
+
+/** Saisie de la clé, du jeton ou du webhook d'un service. */
+function secretPane(key, secret, redraw) {
+  if (secret.locked) return h("div", {}, Tag(`${key.label} : défini par le déploiement`, { icon: "shield" }));
+  const save = async (value, button, message) => {
+    const ok = await guard(button, () => send("/api/account/integrations", "PUT", { [key.id]: value }), { success: message });
     if (ok) { await store.loadStatus({ force: true }); redraw(); }
   };
-  const block = (k) => {
-    const st = secrets[k.id] || {};
-    const state = h("div", { class: "row" },
-      st.set ? Tag("Configurée", { tone: "read", icon: "check" }) : Tag("Absente", { tone: "unreleased", icon: "info" }),
-      st.locked ? Tag("Défini par le déploiement", { icon: "shield" }) : null);
-    if (st.locked) return h("div", { class: "stack-s" }, h("h4", { text: k.label }), state);
-    const field = input({ name: k.id, type: "password", autocomplete: "off", spellcheck: "false", pattern: k.pattern, maxlength: "255",
-      placeholder: st.set ? "Configurée — saisissez une nouvelle valeur pour la remplacer" : k.placeholder });
-    return form((data, button) => {
-      const value = String(data.get(k.id) || "").trim();
-      if (!value) { toast("Saisissez la clé.", { tone: "error" }); return; }
-      save(k.id, value, button, `${k.label} enregistrée.`);
-    }, h("h4", { text: k.label }), state, Field({ label: st.set ? "Nouvelle valeur" : "Valeur", control: field, help: k.help }),
-    h("div", { class: "form-actions" }, submit(st.set ? "Remplacer" : "Enregistrer"),
-      st.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save(k.id, "", e.currentTarget, `${k.label} retirée.`) }) : null));
-  };
-  return card("Clés API", "Saisies ici, gardées sur votre serveur, jamais réaffichées ni incluses dans les exports, sauvegardes personnelles ou diagnostics.",
-    ...KEYS.flatMap((k, i) => (i ? [h("hr"), block(k)] : [block(k)])));
+  return form((data, button) => {
+    const value = String(data.get(key.id) || "").trim();
+    if (!value) { toast("Saisissez une valeur.", { tone: "error" }); return; }
+    save(value, button, `${key.label} : enregistré.`);
+  }, Field({ label: key.label, help: key.help, control: input({ name: key.id, type: key.type || "password", autocomplete: "off", spellcheck: "false", pattern: key.pattern, maxlength: "300",
+    placeholder: secret.set ? "Déjà enregistré — nouvelle valeur pour remplacer" : key.placeholder }) }),
+  h("div", { class: "form-actions" }, submit(secret.set ? "Remplacer" : "Enregistrer"),
+    secret.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save("", e.currentTarget, `${key.label} : retiré.`) }) : null));
+}
+
+/** Profil MangaCollec : pseudo, synchronisation, adoption en local. */
+function mangacollecPane(c, sources, status, redraw) {
+  const mc = sources.mangacollec || {};
+  const count = sources.counts?.mangacollec_possessions || 0;
+  return h("div", { class: "stack-s" },
+    mc.user ? h("p", { class: "muted small", text: `Profil ${mc.user} · ${plural(count, "tome")} · synchronisé ${date(mc.last_sync)}` }) : null,
+    status.account?.user_locked ? Tag("Pseudo défini par le déploiement", { icon: "shield" }) : form(async (data, button) => {
+      const ok = await guard(button, () => send("/api/account/integrations", "PUT", { mangacollec_user: String(data.get("mc") || "").trim() }), { success: "Profil enregistré." });
+      if (ok) redraw();
+    }, Field({ label: "Pseudo MangaCollec (profil public)", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }) }),
+    h("div", { class: "form-actions" }, submit())),
+    h("div", { class: "btn-row" },
+      count ? Button({ label: "Adopter en local", icon: "download", title: "Copie suivis et possessions dans votre collection : vous pourrez ensuite désactiver MangaCollec sans rien perdre.",
+        onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/sources/mangacollec/adopt", "POST", {}); toast(`Adopté : ${r.summary}.`, { tone: "success" }); await store.load({ force: true }); redraw(); }) }) : null,
+      c.enabled && mc.user ? Button({ label: "Synchroniser…", icon: "sync", attrs: { "aria-haspopup": "menu" }, onClick: (e) => syncMenu(e.currentTarget) }) : null,
+      c.enabled && mc.user ? Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }) : null));
 }
 
 /** Jeton d'API personnel (lecture seule) : affiché une seule fois, à la création (app/auth.py). */
@@ -458,7 +471,7 @@ function apiTokenCard(status, redraw) {
         try { await navigator.clipboard.writeText(res.token); toast("Jeton copié.", { tone: "success" }); } catch { field.focus(); toast("Copie impossible : sélectionnez le jeton et copiez-le."); }
       } }), Button({ label: "Terminé", variant: "ghost", onClick: redraw })));
   };
-  return card("Jeton d'API personnel", "Pour lire vos données depuis un autre outil (Home Assistant, script). Lecture seule : collection, liste d'achats, envies, budget, lectures, statistiques. Jamais les exports, sauvegardes ou réglages du compte.",
+  return card("Accès depuis un autre outil", "Jeton d'API personnel, pour lire vos données depuis un autre outil (Home Assistant, script). Lecture seule : collection, liste d'achats, envies, budget, lectures, statistiques. Jamais les exports, sauvegardes ou réglages du compte.",
     h("div", { class: "row" }, created ? Tag(`Créé le ${date(created)}`, { tone: "read", icon: "check" }) : Tag("Aucun jeton", { tone: "unreleased", icon: "info" })),
     h("p", { class: "field-help" }, "À envoyer dans l'en-tête ", h("code", { text: "Authorization: Bearer <jeton>" }), ", par exemple vers ", h("code", { text: "/api/stats" }), "."),
     shown,
@@ -532,7 +545,7 @@ async function renderDiffs(redraw) {
   const parts = [Notice({ text: "MangaTrack compare votre collection à la dernière lecture de chaque site synchronisé. Rien n'est écrit sur les sites : les changements à reporter sont listés avec un lien, puis la synchronisation suivante vérifie qu'ils sont faits." })];
   for (const source of data.sources) {
     if (!source.available) {
-      parts.push(card(source.name, source.reason, h("div", {}, Button({ label: "Gérer les connecteurs", icon: "plug", href: "#/parametres/connecteurs" }))));
+      parts.push(card(source.name, source.reason, h("div", {}, Button({ label: "Gérer les services", icon: "plug", href: "#/parametres/connecteurs" }))));
       continue;
     }
     const synced = source.last_sync ? `Dernière lecture ${dateTime(source.last_sync)}.` : "Jamais lu.";
@@ -671,7 +684,7 @@ async function renderAdvanced(redraw) {
     Switch({ label: "Afficher les options avancées", checked: expert, onChange: (on) => { setExpert(on); redraw(); } }));
   if (!expert) return [toggle];
 
-  // Système, journal (→ Aide et diagnostic) et détail des connecteurs (→ Connecteurs et clés API) ont déménagé.
+  // Système, journal (→ Aide et diagnostic) et détail des connecteurs (→ Services connectés) ont déménagé.
   const [outbox, enrich] = await Promise.all([get("/api/outbox").catch(() => []), get("/api/enrich").catch(() => ({}))]);
   // Report ⇄ : autres outils où reporter ses changements.
   const tools = (store.settings().tools || []).map((t) => ({ ...t }));

@@ -3,7 +3,7 @@ sinon la valeur saisie dans l'assistant de première installation ou les Paramè
 
 `SECRETS` est la **table déclarative unique des secrets** (audit 2026-12, lot 4) : elle est lue
 par `backup` (copies sans secrets), par `/api/status` (état « configuré / imposé
-par le déploiement », jamais la valeur) et par la saisie de Paramètres › Connecteurs et clés API.
+par le déploiement », jamais la valeur) et par la saisie de Paramètres › Services connectés.
 Tout nouveau secret s'ajoute ici, et nulle part ailleurs."""
 from . import config, db
 

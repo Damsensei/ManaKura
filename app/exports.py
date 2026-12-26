@@ -65,7 +65,7 @@ def send_mail(recipients, subject, body, filename, content, sender=None, mimetyp
     if not mail_enabled():
         raise RuntimeError("SMTP non configuré (SMTP_HOST, SMTP_FROM).")
     if not connectors.is_enabled("smtp"):
-        raise RuntimeError("Connecteur e-mail désactivé (Réglages → Sources et connecteurs).")
+        raise RuntimeError("Connecteur e-mail désactivé (Paramètres › Services connectés).")
     message = EmailMessage()
     message["From"] = config.SMTP_FROM
     message["To"] = ", ".join(recipients)

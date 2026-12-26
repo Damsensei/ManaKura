@@ -54,8 +54,8 @@ export function Casting(seriesId) {
         ? h("ul", { class: "person-grid person-grid--authors" }, authors.map((a) => PersonCard(a, { role: a.role || "Auteur" })))
         : h("p", { class: "muted", text: "Aucun auteur renseigné pour cette série." })));
     if (!on.anilist) {
-      parts.push(Notice({ text: "Activez AniList dans Paramètres › Connecteurs pour voir les personnages." },
-        h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Ouvrir Paramètres › Connecteurs" }))));
+      parts.push(Notice({ text: "Activez AniList dans Paramètres › Services connectés pour voir les personnages." },
+        h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Ouvrir Paramètres › Services connectés" }))));
     } else {
       if ((cast.errors || []).length) parts.push(Notice({ tone: "warn", text: `AniList n'a pas répondu : ${cast.errors.join(" · ")}` }));
       const staff = cast.staff || [];

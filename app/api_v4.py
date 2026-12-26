@@ -335,7 +335,7 @@ def volume_prices_compare(volume_id: str):
 def _require_price_source():
     if not (connectors.is_enabled("shops") or connectors.is_enabled("googlebooks")):
         raise HTTPException(status_code=409, detail="Connecteurs « Boutiques » et « Google Books » désactivés "
-                                                    "(Paramètres → Connecteurs et clés API).")
+                                                    "(Paramètres → Services connectés).")
 
 
 class PriceRefreshInput(BaseModel):

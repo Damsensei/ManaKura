@@ -146,6 +146,41 @@ class Lot9Tests(unittest.TestCase):
         for width in (390, 1440):
             self.visit(width, shown)
 
+    def test_services_hold_their_own_keys(self):
+        """Clé, webhook et pseudo se règlent dans la ligne du service ; valeurs jamais réaffichées."""
+        def services(context, page, width):
+            api = context.request
+            page.goto("/#/parametres/connecteurs")
+            self.settle(page)
+            self.assertEqual(page.locator(".connector-row").count(), len(api.get("/api/connectors").json()))
+            for title in ("Séries et informations", "Livres et prix", "Alertes, envois et application"):
+                page.get_by_role("heading", name=title).wait_for()
+            for service, label, value, tag in (
+                    ("googlebooks", "Clé Google Books", "AIzaFictive123", "Clé enregistrée"),
+                    ("github", "Jeton GitHub (signalements)", "github_pat_fictif123", "Jeton enregistré"),
+                    ("discord", "Adresse du webhook", "https://discord.com/api/webhooks/1/fictif", "Webhook enregistré"),
+                    ("mangacollec", "Pseudo MangaCollec (profil public)", "lecteur-test", "lecteur-test")):
+                row = page.locator(f'[data-connector="{service}"]')
+                row.locator("summary").click()
+                row.get_by_label(label).fill(value)
+                row.get_by_role("button", name="Enregistrer").click()
+                row.locator(".tag", has_text=tag).wait_for()
+                if service != "mangacollec":
+                    self.assertNotIn(value, page.content())
+            page.locator('[data-connector="mangacollec"] summary').click()
+            page.locator('[data-connector="googlebooks"] summary').click()
+            self.assert_clean_view(page, f"services-{width}")
+            page.screenshot(path=str(SHOTS / f"services-{width}.png"), full_page=True)
+            page.goto("/#/parametres/notifications")
+            page.get_by_text("Discord relié").wait_for()
+            page.screenshot(path=str(SHOTS / f"notifications-{width}.png"), full_page=True)
+            # Remise à l'état initial pour la largeur suivante et les autres tests.
+            self.assertTrue(api.put("/api/account/integrations", headers=H, data={
+                "google_books_api_key": "", "github_token": "", "discord_webhook": ""}).ok)
+            self.assertTrue(api.put("/api/connectors/mangacollec", headers=H, data={"enabled": False}).ok)
+        for width in (390, 1440):
+            self.visit(width, services)
+
     def test_api_token_is_shown_once_then_revoked(self):
         def token(context, page, width):
             page.goto("/#/parametres/connecteurs")

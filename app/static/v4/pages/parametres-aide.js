@@ -133,7 +133,7 @@ function ReportList(data, redraw) {
   const hint = data.github
     ? "« Créer le ticket » publie le rapport sur GitHub avec votre jeton, une seule fois par rapport."
     : h("span", {}, "Ticket GitHub : ouvre un ticket prérempli (compte GitHub requis). Pour le créer directement, ajoutez un jeton dans ",
-      h("a", { href: href("/parametres", "connecteurs"), text: "Connecteurs et clés API" }), ".");
+      h("a", { href: href("/parametres", "connecteurs"), text: "Services connectés" }), ".");
   return h("section", { class: "card stack" },
     h("div", { class: "stack-s" }, h("h3", { text: `Mes rapports (${open.length} ouvert${open.length > 1 ? "s" : ""} sur ${items.length})` }),
       h("p", { class: "muted small" }, hint)),

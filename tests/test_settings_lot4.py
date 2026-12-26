@@ -104,7 +104,7 @@ class GitHubIssueTests(Base):
         self.assertFalse(self.client.get("/api/reports").json()["github"])
         r = self.client.post(f"/api/reports/{rid}/github", headers=H)
         self.assertEqual(r.status_code, 409)
-        self.assertIn("Connecteurs et clés API", r.json()["detail"])
+        self.assertIn("Services connectés", r.json()["detail"])
 
     def test_issue_created_once_with_redacted_body(self):
         rid = self.report()

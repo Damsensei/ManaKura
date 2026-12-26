@@ -96,7 +96,7 @@ Environ 13 jours pour les lots 0 à 8 (AUDIT-08).
 | D4 | Brave Search, devenu payant : le garder (sans cache) ou le retirer | le retirer ; le lien « Chercher via Google » reste |
 | D5 | Tarif BnF et barème dans les Paramètres : retirer ou replier | retirer ; la source de chaque prix reste affichée sur le tome |
 | D6 | Statistiques en 6 sections | non pour l'instant |
-| D7 | Webhook Discord : Notifications ou rubrique des clés | Notifications (c'est là qu'il sert) |
+| D7 | Webhook Discord : Notifications ou rubrique des clés | Rubrique des services (« Services connectés », demande du 26/12/2026) |
 | D8 | Système et Journal : visibles (repliés) ou seulement dans le ZIP | repliés dans Aide et diagnostic |
 | D9 | Comparer les prix : CGU FNAC / AbeBooks / Vinted à lire, essai depuis le serveur | **décidé (26/12)** : les trois sont gardées |
 | D10 | User-Agent des relevés : celui du navigateur (décision du 26/12) ou celui de l'application ; délai 2 s ou 3 s | **décidé (26/12)** : navigateur + « MangaTrack/version » ; 3 à 5 s au hasard |

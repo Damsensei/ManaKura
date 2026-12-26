@@ -48,7 +48,7 @@ Propriétaire UID `10001` (utilisateur du conteneur), mode `600`. Chaque `*_FILE
 hors Docker ; le fichier est prioritaire.
 
 Webhook Discord, clé Google Books et jeton GitHub peuvent aussi être saisis dans l'interface
-(Paramètres › Notifications, Paramètres › Connecteurs et clés API) : gardés dans la base, jamais
+(Paramètres › Notifications, Paramètres › Services connectés) : gardés dans la base, jamais
 réaffichés. Une valeur fournie par le déploiement prime et verrouille la saisie. Liste unique des
 secrets : `app/runtime.py` (`SECRETS`) ; tous sont retirés de la base téléchargée.
 

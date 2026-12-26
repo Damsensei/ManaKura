@@ -56,7 +56,7 @@ export const TREE = [
   { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", children: [
     { label: "Collection et données", path: "/parametres/donnees", also: ["/parametres"] },
     { label: "Prix et boutiques", path: "/parametres/prix" },
-    { label: "Connecteurs et clés API", path: "/parametres/connecteurs" },
+    { label: "Services connectés", path: "/parametres/connecteurs" },
     { label: "Notifications", path: "/parametres/notifications" },
     { label: "Apparence", path: "/parametres/apparence" },
     { label: "Compte", path: "/parametres/compte" },
