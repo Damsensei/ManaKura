@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HTTPS seulement. Les autorités ajoutées par l'utilisateur sont acceptées (certificat maison d'un autre proxy). -->
-<network-security-config xmlns:tools="http://schemas.android.com/tools">
-    <base-config cleartextTrafficPermitted="false">
-        <trust-anchors>
-            <certificates src="system" />
-            <certificates src="user" tools:ignore="AcceptsUserCertificates" />
-        </trust-anchors>
-    </base-config>
+<!-- La WebView n'ouvre que le moteur embarqué (même appareil, donc sans chiffrement) et des images https.
+     Les échanges avec un serveur MangaTrack passent par le moteur Python, qui impose https (app/link.py). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain></domain-config>
 </network-security-config>

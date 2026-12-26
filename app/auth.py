@@ -17,6 +17,7 @@ from fastapi import HTTPException, Request
 from . import config, db, dbcopy, timeutil
 
 COOKIE = "mca_session"
+PHONE_USER = "telephone"  # session de l'application Android, sans mot de passe (app/phone.py)
 # Jeton d'API personnel : lecture seule, et seulement ces adresses. Liste fermée : une nouvelle route
 # n'est jamais ouverte par oubli (exports, sauvegardes, diagnostic, adresses secrètes et appels réseau exclus).
 TOKEN_PATHS = re.compile(r"/api/(data|todos|stats|wishlist|ledger|valuation|budget/overview|reading|isbn/[^/]+|volumes/[^/]+/prices)")
@@ -33,6 +34,8 @@ def hash_password(password):
 
 def credentials():
     """(utilisateur, hachage, source) : secret monté prioritaire, sinon compte de l'assistant, sinon None."""
+    if config.PHONE:
+        return PHONE_USER, "", "telephone"  # hachage vide : aucune connexion par mot de passe possible
     if config.ADMIN_HASH:
         return config.ADMIN_USER, config.ADMIN_HASH, "secret"
     with db.session() as connection:
@@ -185,7 +188,7 @@ def require_user(request: Request):
     if not user and scheme.lower() == "bearer":
         if not token_valid(token.strip()):
             raise HTTPException(status_code=401, detail="Jeton d'API inconnu ou révoqué.")
-        if request.method != "GET" or not TOKEN_PATHS.fullmatch(request.url.path):
+        if request.method != "GET" or not TOKEN_PATHS.fullmatch(request.scope["path"]):
             raise HTTPException(status_code=403, detail="Ce jeton d'API ne donne pas accès à cette adresse (lecture seule).")
         return "jeton-api"
     if not user:

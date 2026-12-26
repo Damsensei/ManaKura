@@ -62,6 +62,7 @@ def prices_payload(volume_id):
                             "url": "https://books.google.fr/books?id=simule", "checked_at": NOW, "cached": True, "detail": None},
             "bareme": {"category": "poche", "label": "Manga poche", "price": 7.5, "date": "2026-11-29", "estimated": True},
             "job": {"running": False, "started_at": None, "error": None},
+            "refresh": {"due": False, "possible": True, "next_at": None, "hours": 72, "shops": ["bdfugue", "abebooks", "cultura"]},
             "connectors": {"shops": True, "googlebooks": True}}
 
 
@@ -237,6 +238,20 @@ class PrixBrowserTests(unittest.TestCase):
             many = block.locator(".value-shop[data-shop=abebooks]").inner_text()
             for expected in ("à partir de", "53 offres", "de port", "Librairie simulée"):
                 self.assertIn(expected, many)
+            # Prix de moins de 72 h : rien à relire, le bouton est éteint et la date du prochain relevé est dite.
+            kept = {**prices_payload(owned["id"]), "refresh": {"due": False, "possible": False, "next_at": "2026-12-02T14:05:00+01:00", "hours": 72, "shops": []}}
+            page.unroute(PRICES)
+            page.route(PRICES, lambda r: r.fulfill(json=kept))
+            page.keyboard.press("Escape")
+            page.locator(":is(.sheet, .tome-inline) .tome-value").get_by_role("button", name="Détail des prix").click()
+            block.get_by_text("Prix gardés 72 h : prochain relevé possible le").wait_for()
+            self.assertTrue(block.get_by_role("button", name="Actualiser les prix").is_disabled())
+            block.screenshot(path=str(SHOTS / "test-tome-cache.png"))
+            page.unroute(PRICES)
+            page.route(PRICES, lambda r: r.fulfill(json=prices_payload(owned["id"])))
+            page.keyboard.press("Escape")
+            page.locator(":is(.sheet, .tome-inline) .tome-value").get_by_role("button", name="Détail des prix").click()
+            block.locator(".value-google").wait_for()
             # Comparer : tâche lancée, puis lignes affichées au fur et à mesure.
             state = {"polls": 0, "posted": 0}
 

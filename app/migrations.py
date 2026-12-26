@@ -358,8 +358,47 @@ def _v19(connection):
     connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('shops_v19', '1')")
 
 
+def _v20(connection):
+    """Cache des prix : date et résultat du dernier essai quand il a échoué et que l'ancien prix est gardé
+    (`prices.tried_at`, `tried_status`), pour ne pas relire la boutique à chaque fois. Colonnes facultatives,
+    aucune donnée modifiée. Retour arrière : sauvegarde pre-migration-v19."""
+    _add(connection, "prices", "tried_at", "TEXT")
+    _add(connection, "prices", "tried_status", "TEXT")
+
+
+# Tables numérotées automatiquement : le même numéro désigne autre chose sur un autre appareil.
+UID_TABLES = ("todos", "loans", "copies", "budgets", "lists", "ledger", "outbox")
+
+
+def _v21(connection):
+    """Synchronisation avec l'application Android : `uid` stable sur les lignes numérotées (posé par un
+    déclencheur, le code existant n'a rien à fournir), téléphones associés (`devices`, côté serveur), dernier
+    état commun et écarts à arbitrer (`sync_base`, `sync_conflicts`, côté téléphone). Ajouts seulement.
+    Retour arrière : sauvegarde pre-migration-v20."""
+    for table in UID_TABLES:
+        _add(connection, table, "uid", "TEXT")
+        connection.execute(f"UPDATE {table} SET uid=lower(hex(randomblob(16))) WHERE uid IS NULL")  # noqa: S608
+        connection.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {table}_uid ON {table}(uid)")
+        connection.execute(f"""CREATE TRIGGER IF NOT EXISTS {table}_uid_new AFTER INSERT ON {table} WHEN NEW.uid IS NULL
+            BEGIN UPDATE {table} SET uid=lower(hex(randomblob(16))) WHERE rowid=NEW.rowid; END""")  # noqa: S608
+    _script(connection, """
+    CREATE TABLE IF NOT EXISTS devices (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+        last_seen TEXT, version TEXT, snapshot_day TEXT
+    );
+    CREATE TABLE IF NOT EXISTS sync_base (
+        tbl TEXT NOT NULL, key TEXT NOT NULL, hash TEXT NOT NULL, content TEXT, PRIMARY KEY (tbl, key)
+    ) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS sync_conflicts (
+        tbl TEXT NOT NULL, key TEXT NOT NULL, fields TEXT NOT NULL, mine TEXT, theirs TEXT, merged TEXT,
+        found_at TEXT NOT NULL, PRIMARY KEY (tbl, key)
+    );
+    """)
+
+
 MIGRATIONS = [(1, _v1), (2, _v2), (3, _v3), (4, _v4), (5, _v5), (6, _v6), (7, _v7), (8, _v8), (9, _v9), (10, _v10),
-              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17), (18, _v18), (19, _v19)]
+              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17), (18, _v18), (19, _v19), (20, _v20),
+              (21, _v21)]
 LATEST = MIGRATIONS[-1][0]
 
 

@@ -2,13 +2,16 @@
 import logging
 import threading
 
-from . import backup, bnf, config, db, enrich, notify, price_watch, runtime, sync, timeutil
+from . import backup, bnf, config, db, enrich, link, notify, price_watch, runtime, sync, timeutil
 
 log = logging.getLogger("mangatrack.scheduler")
 _stop = threading.Event()
 
 
 def tick():
+    if link.linked():  # téléphone synchronisé : le serveur fait déjà les relevés et les alertes
+        link.tick()
+        return
     if not runtime.mangacollec_user():
         with db.session() as connection:
             if not sync.has_local_collection(connection):

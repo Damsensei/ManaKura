@@ -10,9 +10,9 @@ from email.message import EmailMessage
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
-from pydantic import BaseModel, Field, field_validator
 
 from . import connectors, runtime
+from .schemas import BaseModel, Field, field_validator
 
 HEADER_FILL = PatternFill("solid", fgColor="2B2D42")
 HEADER_FONT = Font(bold=True, color="FFFFFF")

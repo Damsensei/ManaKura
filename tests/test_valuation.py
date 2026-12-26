@@ -236,7 +236,7 @@ class ShopScanTests(ValuationBase):
         again = pricing.shop_prices(self.volume(), shop_list, refresh=False, opener=web, polite=self.polite)
         self.assertEqual(len(web.calls), count)  # cache en base : aucune nouvelle requête
         self.assertTrue(all(r["cached"] for r in again))
-        with db.session() as connection:   # au-delà d'une heure, un nouveau relevé est permis
+        with db.session() as connection:   # au-delà de 72 h, un nouveau relevé est permis
             connection.execute("UPDATE prices SET fetched_at='2026-01-01T00:00:00+00:00'")
         broken = FakeWeb(errors={"a.example": 429, "b.example": 403})
         pricing.shop_prices(self.volume(), shop_list, refresh=True, opener=broken, polite=pricing.Polite(delay=0))

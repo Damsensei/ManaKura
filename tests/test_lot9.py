@@ -207,7 +207,7 @@ class NewEditions(Lot9):
             connection.execute("UPDATE meta SET value='17' WHERE key='schema_version'")
             connection.commit()
             before = migrations.inventory(connection)
-            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], [18, 19])
+            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], list(range(18, migrations.LATEST + 1)))
             self.assertEqual({k: v for k, v in migrations.inventory(connection).items() if k != "new_editions"}, before)
             migrations._v18(connection)
         self.assertTrue(list((config.DATA_DIR / "backups").glob("pre-migration-v17-*.db")))

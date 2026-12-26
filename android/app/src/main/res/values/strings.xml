@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">MangaTrack</string>
-    <string name="change_server">Changer de serveur</string>
-    <string name="connect_intro">Saisissez l\'adresse de votre serveur MangaTrack, la même que sur l\'ordinateur.</string>
-    <string name="address">Adresse du serveur</string>
-    <string name="address_hint" translatable="false">192.168.1.10:10020</string>
-    <string name="connect">Se connecter</string>
+    <string name="starting">Ouverture de votre collection…</string>
     <string name="retry">Réessayer</string>
-    <string name="unreachable">Serveur injoignable</string>
+    <string name="failed">Démarrage impossible</string>
 </resources>

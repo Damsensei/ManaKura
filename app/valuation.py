@@ -238,7 +238,7 @@ def volume_prices(volume_id):
             "volume_id": volume_id, "isbn": target["isbn"], "owned": volume_id in cat.possessions,
             "valuation": value,
             "shops": rows, "best": pricing.best_offers(connection, {volume_id}).get(volume_id, {}),
-            "job": job,
+            "job": job, "refresh": pricing.refresh_state(target, shop_list, book),
             "googlebooks": book,
             "bareme": {"category": key, "label": CATEGORIES[key], "price": prices.reference[key],
                        "date": prices.reference_date, "estimated": True},

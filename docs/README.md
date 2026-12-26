@@ -8,7 +8,7 @@ Retour à la [page d'accueil du projet](../README.md).
 | --- | --- |
 | [Utilisation](utilisation.md) | Chaque écran, la recherche, le mode magasin, le budget, les sauvegardes |
 | [Sources et limites](sources-et-limites.md) | D'où viennent les données, ce que MangaTrack fait et ne fait pas sur les sites |
-| [Sur téléphone](MOBILE.md) | Installer l'application, ce qui est en préparation (mode autonome, synchronisation, applications) |
+| [Sur téléphone](MOBILE.md) | Installer l'application Android, la synchroniser avec un serveur, iPhone |
 | [Comparatif](comparatif.md) | MangaTrack face aux autres gestionnaires de collection |
 
 ## Je l'installe

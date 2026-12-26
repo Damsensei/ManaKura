@@ -5,9 +5,9 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator
 
 from . import auth, config, connectors, db, exports, pricing, runtime
+from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -126,6 +126,10 @@ def account_integrations(values: IntegrationsInput):
             value = getattr(values, key, None)
             if value is not None and not runtime.locked(key):
                 db.set_meta(connection, key, value.strip())
+        if values.ebay_client_id is not None or values.ebay_client_secret is not None:
+            # Nouvelle clé : les refus notés avec l'ancienne ne bloquent plus la lecture (aucun prix n'est effacé).
+            connection.execute("DELETE FROM prices WHERE shop='ebay' AND price IS NULL")
+            connection.execute("UPDATE prices SET tried_at=NULL, tried_status=NULL WHERE shop='ebay'")
     return {"status": "ok", "secrets": runtime.secrets_status()}
 
 

@@ -180,3 +180,9 @@ Demande : résumés en français, sauf choix « EN » dans les réglages. Fichie
 - Rapports de bug : migration v14 `bug_reports`, `app/reports.py`, `core/diagnostics.js`, Paramètres › Signaler un problème.
 - Preuves : 308 tests OK (62 ignorés), dont `tests/test_reports.py` (5) et `RetiredShopTests` ; `check_css_classes` 0 ; Playwright 1440/2560 px (pleine largeur, barre collante, détail de tome sous la grille, changement de tome, fermeture), 390 px (volet du bas), rapport enregistré puis téléchargé (.md), liens GitHub et mailto préremplis, 0 erreur console ; favori testé sur des pages simulées (Amazon : 6,95 € → 6.95, ISBN et ASIN).
 - Non testé : favori sur les vraies pages Amazon/FNAC dans un navigateur connecté ; envoi SMTP réel ; ticket GitHub réel.
+
+## Application Android autonome et synchronisation (Claude, 26/12, non commité)
+
+- **À savoir avant de modifier `app/`** : ce code tourne aussi sur Android, avec Pydantic 1. Importer `BaseModel`, `Field`, `field_validator` de `app/schemas.py`. Pas de dépendance compilée sans la vérifier pour Android. Toute nouvelle version demande un nouvel APK (`android/README.md`).
+- Une table ou une colonne personnelle ajoutée doit être déclarée dans `records.TABLES` pour circuler.
+- État, preuves et points non testés : `PROGRESS.md`, dernière section.

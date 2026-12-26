@@ -36,7 +36,7 @@ BDGest' Online et Himiko n'ont pas pu être confirmées et sont signalées comme
 | Univers complet (databooks, hors-séries) | — | ✅ exclusif : ★ collection complète |
 | Comparateur de prix multi-boutiques | — | ✅ aperçu + repli moteur + historique des prix |
 | Budget mensuel et plan d'achat | — | ✅ exclusif |
-| Hors ligne / sans compte | MangaCollector | 🟡 mode local (sans profil MangaCollec) ; appli mobile hors ligne : à venir |
+| Hors ligne / sans compte | MangaCollector | ✅ application Android complète sans serveur ni compte, synchronisation facultative ; iPhone : à venir |
 | Sauvegarde où l'on veut | — | ✅ export/restauration + sauvegarde nocturne (NAS, dossier synchronisé) |
 | Social, quiz, collaboratif | Himiko | ✗ hors périmètre (choix) |
 

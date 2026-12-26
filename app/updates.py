@@ -68,6 +68,11 @@ def _fetch_latest(opener=None):
             "notes": "", "published_at": None}
 
 
+def latest_release(opener=None):
+    """Dernière version publiée, à la demande explicite de l'utilisateur (mise à jour de l'application Android)."""
+    return _fetch_latest(opener)
+
+
 def _stored(connection):
     try:
         return json.loads(db.get_meta(connection, META_KEY, "") or "null")

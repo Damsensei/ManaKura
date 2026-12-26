@@ -353,7 +353,7 @@ class ImportBoundsTests(Base):
         self.assertEqual(self.client.post("/api/todos/bulk", headers=H, json={"items": items}).json()["added"], 600)
         too_many = self.client.post("/api/todos/bulk", headers=H, json={"items": [{"label": "x"}] * 5001})
         self.assertEqual(too_many.status_code, 422)
-        self.assertIn("5001 éléments, 5000 au maximum", too_many.json()["detail"])
+        self.assertIn("5000 au maximum", too_many.json()["detail"])
         self.assertEqual(too_many.json()["errors"][0]["type"], "too_long")
 
 

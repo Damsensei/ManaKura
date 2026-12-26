@@ -2,102 +2,85 @@
 
 | Étape | Statut | Ce que ça apporte |
 | --- | --- | --- |
-| 1. Application web installable (PWA) | ✅ Disponible | Le site sur l'écran d'accueil (iPhone, Android). |
-| 2. Application Android (APK) | ✅ Disponible, bêta | La même interface, une seule adresse à saisir, scan des codes-barres, copie hors ligne même avec le certificat privé de Docker. **Nécessite votre serveur.** |
-| 3. Mode autonome sur le téléphone | 🛠 En préparation | MangaTrack sans serveur. |
-| 4. Synchronisation téléphone ⇄ serveur | 🛠 En préparation | Chacun envoie ses changements à l'autre ; les conflits deviennent des écarts à arbitrer. |
-| 5. Stores et application iPhone | 🔜 À venir | Demande des comptes développeur. |
+| Application Android (APK) | ✅ Bêta | MangaTrack complet sur le téléphone, **sans serveur ni compte**. |
+| Synchronisation avec un serveur | ✅ Bêta, facultative | Même collection sur le téléphone et sur votre serveur, même après des modifications hors ligne. |
+| Site sur l'écran d'accueil (iPhone, Android) | ✅ Disponible | Nécessite votre serveur. |
+| Stores et application iPhone | 🔜 À venir | Demande des comptes développeur. |
 
 ## Installer l'application Android
 
-Android 10 ou plus récent.
+Android 10 ou plus récent, processeur 64 bits (arm64), environ 25 Mo.
 
 1. Téléchargez `MangaTrack.apk`, au choix :
-   - depuis votre serveur : page de connexion ouverte sur le téléphone, ou **Paramètres › Aide et diagnostic › Sur votre téléphone** ;
-   - depuis GitHub : [dernière version](https://github.com/Damsensei/MangaTrack/releases/latest).
+   - depuis GitHub : [dernière version](https://github.com/Damsensei/MangaTrack/releases/latest) ;
+   - depuis votre serveur : page de connexion ouverte sur le téléphone, ou **Paramètres › Synchronisation**.
 2. Ouvrez le fichier et autorisez l'installation si Android le demande.
-3. Saisissez l'adresse de votre serveur, par exemple `192.168.1.162:10020`, puis connectez-vous comme d'habitude.
 
-C'est le seul réglage. Sur le téléphone, le bouton « Ouvrir avec cette adresse » la remplit pour vous.
-Le téléphone doit joindre le serveur (même Wi-Fi ou VPN). C'est le même fichier signé aux deux endroits.
+C'est prêt : ajoutez une série, scannez un tome ou importez un fichier. La collection est enregistrée sur le téléphone.
+C'est le même fichier signé aux deux endroits.
+
+**Sans serveur, pensez aux sauvegardes** : désinstaller l'application efface la collection. Paramètres › Collection et données ›
+Exporter enregistre un fichier dans Téléchargements.
+
+## Synchroniser avec votre serveur (facultatif)
+
+Le serveur et l'application doivent être en 0.11 ou plus récent, et le téléphone doit joindre le serveur (même Wi-Fi ou VPN).
+
+1. Sur le serveur : **Paramètres › Synchronisation › Associer un téléphone**. Un code s'affiche, valable 10 minutes.
+2. Dans l'application : **Paramètres › Synchronisation**, saisissez l'adresse du serveur (par exemple `192.168.1.162:10020`) et le code.
+
+Si vous ouvrez le serveur dans le navigateur du téléphone, « Ouvrir l'application de ce téléphone » remplit les deux champs.
+
+Ensuite tout est automatique quand l'application est ouverte : à l'ouverture, dans la minute après une modification sur le
+téléphone, et toutes les cinq minutes pour ce qui vient du serveur. Hors ligne, les modifications attendent.
+
+- **Même information modifiée des deux côtés** : rien n'est écrasé, l'écart attend votre choix dans Paramètres › Synchronisation.
+  Deux informations différentes d'un même tome sont réunies sans rien demander.
+- **Beaucoup d'éléments disparus d'un côté** (plus de 20 et plus de 10 %, par exemple après une restauration) : la synchronisation
+  s'arrête et demande s'il faut les garder ou les supprimer.
+- **Ce qui reste propre à chaque appareil** : mot de passe, clés des services, thème, organisation de l'accueil.
+- **Avant le premier échange** : une série créée à la main des deux côtés reste en double ; supprimez l'une des deux.
+- **Téléphone perdu** : Paramètres › Synchronisation › Révoquer, sur le serveur. **Dissocier**, sur le téléphone, garde les deux collections.
 
 ### « Certificat privé »
 
-L'installation Docker crée sa propre autorité de certification, inconnue d'Android. À la première connexion,
-l'application affiche son empreinte ; acceptez depuis votre réseau. Pour la comparer, sur le serveur :
+L'installation Docker crée sa propre autorité de certification, inconnue d'Android. À l'association, l'application affiche son
+empreinte ; acceptez depuis votre réseau. Pour la comparer, sur le serveur :
 
 ```sh
 docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./mangatrack-root.crt
 openssl x509 -in mangatrack-root.crt -noout -fingerprint -sha256
 ```
 
-Ensuite, seul un certificat signé par cette autorité est accepté. « Identité du serveur changée » apparaît si le volume
-`caddy_data` a été recréé : reconnectez-vous depuis votre réseau. Avec un certificat public, rien n'est demandé.
+Ensuite, seul un certificat signé par cette autorité est accepté. S'il change (volume `caddy_data` recréé), dissociez puis
+associez de nouveau. Avec un certificat public, rien n'est demandé.
 
-### Hors ligne, mises à jour, changement de serveur
+## Mises à jour
 
-- **Hors ligne** : dernière copie consultable ; coches de lecture et de possession envoyées au retour du réseau.
-- **Interface** : elle vient du serveur, donc se met à jour avec lui. L'application elle-même change rarement ; elle propose alors
-  la version fournie par votre serveur, et Android demande confirmation.
-- **Changer de serveur** : Paramètres › Aide et diagnostic, ou appui long sur l'icône.
+**Paramètres › Aide et diagnostic › Chercher une mise à jour** : l'application interroge votre serveur s'il est associé, sinon
+GitHub, vérifie le fichier, puis Android demande confirmation. La collection est conservée.
 
-| Message | Que faire |
-| --- | --- |
-| « ce n'est pas un MangaTrack 0.10 ou plus récent » | mettre le serveur à jour |
-| « Le certificat de ce serveur n'est pas reconnu » | mettre à jour, puis `docker compose restart proxy` ; autre proxy : installer son autorité dans Android |
-| « Le certificat ne correspond pas à cette adresse » | utiliser l'adresse de `SITE_ADDRESS` |
+Le serveur et le téléphone n'échangent que s'ils ont la même version de données. Sinon un message dit lequel mettre à jour ;
+rien n'est perdu entre-temps.
 
-## Installer sur iPhone (application web)
+**Venir de la 0.10.0** (qui affichait seulement le serveur) : installez la nouvelle version par-dessus, puis associez le téléphone.
+L'adresse est déjà remplie, il ne manque que le code.
 
-Ouvrez l'adresse de MangaTrack dans Safari, puis Partager › « Sur l'écran d'accueil ».
+## Limites
 
-## Principes retenus pour la suite
+- Alertes et relevés de prix ne tournent que lorsque l'application est ouverte. Avec un serveur associé, c'est lui qui s'en charge.
+- Pas de liste cadeaux ni d'agenda en ligne depuis le téléphone : il faut un serveur pour les publier.
+- La base est dans l'espace privé de l'application, protégé par Android ; elle n'a pas de chiffrement supplémentaire.
 
-Ces choix guident le développement ; ils ne sont pas encore implémentés.
+## Installer sur iPhone (site)
 
-### Une seule interface
+Ouvrez l'adresse de votre serveur dans Safari, puis Partager › « Sur l'écran d'accueil ». La dernière copie reste consultable hors
+ligne ; les coches de lecture et de possession partent au retour du réseau.
 
-L'interface actuelle (`app/static/v4`, JavaScript sans build) est déjà pensée mobile d'abord et
-installable. L'application Android la réutilise telle quelle dans une coque native
-(voir [android/README.md](../android/README.md)) ; le mode autonome fera de même.
+## Fonctionnement
 
-### Mode autonome : la logique métier sur l'appareil
-
-Aujourd'hui, les calculs (collection effective, manquants, budget, plan d'achat) sont faits par le
-serveur Python (`app/catalog.py`, `app/purchases.py`…). Pour fonctionner sans serveur, le
-téléphone doit :
-
-- stocker toute la base sur l'appareil (IndexedDB, ou SQLite dans l'application native) ;
-- exécuter la même logique. Pistes étudiées : porter les modules de calcul en JavaScript, ou
-  exécuter le code Python existant dans le navigateur (WebAssembly). Le choix sera fait sur un
-  prototype, en mesurant le temps de démarrage sur un téléphone d'entrée de gamme.
-
-Les connecteurs (MangaCollec, AniList, boutiques) restent soumis aux mêmes règles qu'aujourd'hui :
-désactivés par défaut, pages et API publiques uniquement, aucun contournement anti-robot.
-
-### Synchronisation : journal de changements
-
-- Chaque appareil (serveur, téléphone) tient un **journal de changements** horodaté
-  (élément, champ, valeur, appareil). Le serveur fournit déjà la base : la version des données
-  (`ETag` de `/api/data`) et la file d'écritures hors ligne (`core/offline.js`).
-- À la reconnexion, chaque côté envoie les changements que l'autre n'a pas vus.
-- **Conflit** (même élément modifié des deux côtés depuis la dernière synchronisation) : aucune
-  fusion silencieuse. L'écart est présenté comme dans « Écarts entre sources » (garder le téléphone,
-  garder le serveur, ignorer).
-- Appairage : un code ou QR code affiché par le serveur, valable quelques minutes ; jeton propre
-  à l'appareil, révocable depuis le serveur.
-
-### Mises à jour
-
-- Serveur : **Paramètres › Application et mises à jour** consulte les versions publiées sur
-  GitHub (connecteur « GitHub (mises à jour) », désactivé par défaut, au plus une vérification par
-  jour). Rien n'est installé automatiquement : la mise à jour reste celle du déploiement.
-- PWA : le service worker récupère la nouvelle version de l'interface au chargement suivant.
-- Applications des stores : mises à jour par le store ; l'application vérifie que la version du
-  serveur appairé est compatible avant de synchroniser.
-
-## Questions ouvertes
-
-- Hébergement des applications des stores (comptes développeur Apple et Google).
-- Taille maximale de collection à garantir en mode autonome (objectif : 10 000 tomes).
-- Chiffrement de la copie locale sur l'appareil.
+- L'application contient le même code Python que le serveur ([android/README.md](../android/README.md)) et la même interface. Il n'y a
+  donc qu'une logique et qu'une interface à maintenir.
+- Le téléphone retient le dernier état commun. À chaque échange il compare trois versions (téléphone, serveur, dernier état commun),
+  ce qui ne dépend d'aucune horloge. C'est toujours lui qui appelle le serveur.
+- Mesures avec 10 000 tomes, sur émulateur (pas un téléphone d'entrée de gamme) : premier échange 7 s, échange sans changement 0,6 s.

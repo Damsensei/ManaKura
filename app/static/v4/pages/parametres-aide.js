@@ -1,14 +1,13 @@
 /* Paramètres › Aide et diagnostic (audit 2026-12, lot 4) : signaler un problème (ticket GitHub
    direct avec un jeton, sinon lien prérempli), diagnostic technique téléchargeable (.zip, liste
-   blanche, aperçu avant téléchargement), mises à jour, installation sur le téléphone, et les
+   blanche, aperçu avant téléchargement), mises à jour, et les
    informations techniques (système, journal) repliées.
    Routes : GET|POST /api/reports, POST /api/reports/{id}/github, POST /api/diagnostics/preview,
    POST /api/diagnostics.zip, GET /api/system/update, GET /api/system/schema, GET /api/status. */
 
 import * as store from "../core/store.js";
-import * as offline from "../core/offline.js";
 import { download, get, send } from "../core/api.js";
-import { appInfo, changeServer, isApp, updateApp } from "../core/android.js";
+import { installUpdate, isApp } from "../core/android.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, EmptyState, Field, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
@@ -157,8 +156,7 @@ function DiagnosticCard() {
   return card("Diagnostic technique", "Un fichier .zip à partager pour analyser un problème : version, schéma, nombre de lignes par table, santé des connecteurs, dernières tâches, navigateur et derniers messages de l'application. Ni données de collection, ni pseudo, ni e-mail, ni clé : tout texte libre est expurgé. « Voir le contenu » montre exactement ce qui est dans le fichier.", box);
 }
 
-// ------------------------------------------------------------------ mises à jour, téléphone
-const MOBILE_DOC = "https://github.com/Damsensei/MangaTrack/blob/main/docs/MOBILE.md";
+// ------------------------------------------------------------------ mises à jour
 
 function relativeDate(value) {
   const d = new Date(value);
@@ -194,34 +192,20 @@ function updateCard(state, redraw) {
     Button({ label: "Toutes les versions", icon: "external", variant: "ghost", href: state.releases_url, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
 }
 
-/** Dans l'application Android : version, mise à jour depuis ce serveur, changement de serveur. */
-function androidAppCard(app, apk) {
-  const newer = apk && apk.code > app.code;
-  return card("Application Android", `Version ${app.version}, connectée à ${location.origin}. L'interface vient de votre serveur : elle se met à jour avec lui.`,
-    newer ? Notice({ tone: "ok", text: `Version ${apk.version} disponible sur votre serveur.` }) : null,
-    h("div", { class: "btn-row" },
-      newer ? Button({ label: "Mettre à jour l'application", icon: "download", variant: "primary", onClick: (e) => guard(e.currentTarget, updateApp) }) : null,
-      Button({ label: "Changer de serveur", icon: "settings", onClick: () => changeServer() })));
-}
-
-/** Installation sur le téléphone ; la feuille de route mobile est réduite à un lien (R18). */
-function installCard(apk) {
-  const prompt = offline.getInstallPrompt();
-  const android = /android/i.test(navigator.userAgent);
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const steps = h("ul", { class: "small install-steps" },
-    apk ? h("li", { class: ios ? "" : "is-current" }, h("strong", { text: "Android : " }), `téléchargez l'application (version ${apk.version}, ${num(Math.max(1, Math.round(apk.size / 1024)))} Ko), ouvrez le fichier, puis saisissez l'adresse ci-dessous. C'est le seul réglage.`) : null,
-    h("li", { class: ios ? "is-current" : "" }, h("strong", { text: "iPhone / iPad (Safari) : " }), "bouton Partager, puis « Sur l'écran d'accueil »."),
-    h("li", {}, h("strong", { text: "Adresse à saisir : " }), h("code", { text: location.origin })));
-  return card("Sur votre téléphone", "La même interface en plein écran ; la dernière copie de votre collection reste consultable sans réseau.",
-    offline.isInstalled() ? Tag("Installée sur cet appareil", { tone: "read", icon: "check" }) : null,
-    steps,
-    h("div", { class: "btn-row" },
-      apk ? Button({ label: "Télécharger pour Android", icon: "download", variant: "primary", href: apk.url, attrs: { download: "MangaTrack.apk" } }) : null,
-      apk && android ? Button({ label: "Ouvrir avec cette adresse", icon: "external", href: `mangatrack://connexion?url=${encodeURIComponent(location.origin)}` }) : null,
-      prompt ? Button({ label: "Installer la version web", icon: "download", variant: "ghost", onClick: async () => { prompt.prompt(); await prompt.userChoice.catch(() => {}); } }) : null),
-    h("p", { class: "muted small" }, "Certificat, mises à jour, hors ligne : ",
-      h("a", { href: MOBILE_DOC, target: "_blank", rel: "noopener noreferrer", text: "guide du téléphone" }), "."));
+/** Dans l'application Android : version et mise à jour (serveur associé, sinon GitHub). */
+function androidAppCard() {
+  const status = h("div", { "aria-live": "polite" });
+  const install = (e) => guard(e.currentTarget, async () => { await send("/api/liaison/maj", "POST", {}); await installUpdate(); });
+  const check = (e) => guard(e.currentTarget, async () => {
+    const { found } = await get("/api/liaison/maj");
+    status.replaceChildren(found
+      ? Notice({ tone: "ok", text: `Version ${found.version.replace(/^v/, "")} disponible ${found.source === "serveur" ? "sur votre serveur" : "sur GitHub"}. Votre collection est conservée.` },
+        h("div", { class: "btn-row" }, Button({ label: "Télécharger et installer", icon: "download", variant: "primary", onClick: install })))
+      : Tag("À jour", { tone: "read", icon: "check" }));
+  });
+  const version = document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || "?";
+  return card("Application Android", `Version ${version}. La recherche interroge votre serveur s'il est associé, sinon GitHub.`,
+    status, h("div", { class: "btn-row" }, Button({ label: "Chercher une mise à jour", icon: "refresh", onClick: check })));
 }
 
 // ------------------------------------------------------------------ informations techniques (repliées)
@@ -237,7 +221,7 @@ async function technicalCard() {
       h("dt", { text: "Schéma de base" }), h("dd", { text: schema ? `v${schema.version}${schema.version === schema.latest ? " (à jour)" : ` — dernière v${schema.latest}`}` : "—" }),
       h("dt", { text: "Données" }), h("dd", { text: `${plural(totals.series || 0, "série")} · ${plural(totals.volumes || 0, "tome")} possédés · ${plural(totals.local_changes || 0, "saisie locale", "saisies locales")}` }),
       h("dt", { text: "Synchronisation" }), h("dd", { text: sync.running ? `En cours : ${sync.step || ""} ${sync.done}/${sync.total}` : sync.finished_at ? `Terminée le ${dateTime(sync.finished_at)}${sync.error ? ` — erreur : ${sync.error}` : ""}` : "Aucune" }),
-      h("dt", { text: "Copie hors ligne" }), h("dd", { text: store.isOffline() ? `Utilisée (du ${dateTime(store.snapshotAt())})` : "Disponible sur cet appareil" })),
+      isApp ? null : h("dt", { text: "Copie hors ligne" }), isApp ? null : h("dd", { text: store.isOffline() ? `Utilisée (du ${dateTime(store.snapshotAt())})` : "Disponible sur cet appareil" })),
     schema?.inventory ? h("details", { class: "disclosure" }, h("summary", { text: "Inventaire des tables" }),
       h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", {}, h("tr", {}, h("th", { text: "Table" }), h("th", { class: "num", text: "Lignes" }))),
         h("tbody", {}, Object.entries(schema.inventory).map(([k, n]) => h("tr", {}, h("td", {}, h("code", { text: k })), h("td", { class: "num", text: num(n) }))))))) : null);
@@ -253,13 +237,12 @@ async function technicalCard() {
 }
 
 export async function renderHelp(redraw) {
-  const [reports, update, mobile, app, technical] = await Promise.all([
-    get("/api/reports"), get("/api/system/update").catch(() => null),
-    get("/api/mobile").catch(() => null), isApp ? appInfo() : null, technicalCard(),
+  const [reports, update, technical] = await Promise.all([
+    get("/api/reports"), isApp ? null : get("/api/system/update").catch(() => null), technicalCard(),
   ]);
   return [
     ReportForm(reports, redraw), ReportList(reports, redraw), DiagnosticCard(),
-    update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
-    app ? androidAppCard(app, mobile?.apk) : installCard(mobile?.apk), technical,
+    isApp ? androidAppCard() : update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
+    technical,
   ];
 }

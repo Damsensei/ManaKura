@@ -3,9 +3,9 @@ commandes et réception, budget et plan d'achat. Logique métier dans les module
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
 
 from . import auth, bnf, connectors, db, enrich, library, migrations, overrides, purchases, reading, stats, updates
+from .schemas import BaseModel, Field
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]

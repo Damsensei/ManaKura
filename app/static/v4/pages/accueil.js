@@ -11,6 +11,7 @@ import { Button, ErrorState, Notice, PageHead, Skeleton, h, icon, toast } from "
 import { GROUPS, WIDGETS, today } from "./accueil-widgets.js";
 import { addDays, num, plural, relative } from "../core/format.js";
 import { href } from "../core/router.js";
+import { isApp } from "../core/android.js";
 import { StatTile } from "../charts.js";
 import { getPref, setPref } from "./accueil-prefs.js";
 
@@ -70,6 +71,7 @@ function FirstRun() {
     { n: 2, title: "Ou scannez vos tomes", text: "Le code-barres au dos d'un tome suffit ; en librairie, le mode magasin vous dit si vous l'avez déjà.", action: Button({ label: "Scanner un code-barres", icon: "scan", href: "#/magasin?scan=1" }) },
     { n: 3, title: "Vous avez déjà une liste ?", text: "Importez un fichier CSV, Excel ou une liste d'ISBN.", action: Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/donnees" }) },
     { n: 4, title: "Facultatif : votre budget du mois", text: "MangaTrack vous dira ce qu'il vous reste à dépenser et quoi acheter en priorité.", action: Button({ label: "Définir mon budget", icon: "euro", href: "#/achats/budget" }) },
+    ...(isApp ? [{ n: 5, title: "Vous avez un serveur MangaTrack ?", text: "Associez ce téléphone pour retrouver votre collection et garder les deux à jour. Sinon, tout fonctionne ici.", action: Button({ label: "Synchroniser", icon: "sync", href: "#/parametres/synchro" }) }] : []),
   ];
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },
     h("div", { class: "first-run-intro" }, icon("shelf", "empty-art"),

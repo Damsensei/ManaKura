@@ -92,9 +92,9 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 
 | Prio | Élément | Critère d'acceptation | Motif du report |
 | --- | --- | --- | --- |
-| P1 | Mode autonome sur téléphone (sans serveur) | collection, lecture, achats utilisables sans serveur sur un téléphone d'entrée de gamme | choix technique (portage JS ou Python en WebAssembly) à faire sur prototype |
-| P1 | Synchronisation téléphone ⇄ serveur | journal de changements, appairage par code, conflits présentés comme des écarts | dépend du mode autonome |
-| ✅ | Application Android (APK du serveur et de GitHub) | une adresse à saisir, scan, hors ligne, mise à jour | livré le 26/12, à valider sur un vrai téléphone |
+| ✅ | Mode autonome sur téléphone (sans serveur) | collection, lecture, achats utilisables sans serveur | livré en 0.11.0 (code Python embarqué) ; à valider sur un vrai téléphone, entrée de gamme comprise |
+| ✅ | Synchronisation téléphone ⇄ serveur, facultative | association par code, conflits présentés comme des écarts | livré en 0.11.0 ; reste : réunir deux séries créées à la main des deux côtés (P2) |
+| ✅ | Application Android (APK du serveur et de GitHub) | scan, exports, mise à jour depuis le serveur ou GitHub | livré le 26/12, à valider sur un vrai téléphone |
 | P2 | Stores, application iPhone, notifications Android | publiées sur les stores ; alerte de sortie sur le téléphone | comptes développeur à ouvrir |
 | ✅ | Publier des versions (releases) GitHub numérotées | `GET /api/system/update` trouve la version courante | automatique sur `main` ; première exécution au prochain push |
 | P2 | Pastille « mise à jour disponible » dans la navigation | visible sans ouvrir Paramètres | le message au démarrage suffit pour l'instant |

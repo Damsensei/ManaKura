@@ -20,7 +20,7 @@ import com.google.zxing.common.HybridBinarizer
 import org.json.JSONObject
 import java.io.IOException
 
-/** Côté Android de `app/static/v4/core/android.js` ; injecté seulement dans les pages du serveur choisi. */
+/** Côté Android de `app/static/v4/core/android.js` ; injecté seulement dans les pages du moteur embarqué. */
 class Bridge(private val activity: MainActivity) : WebViewCompat.WebMessageListener {
     private var awaitingBytes: JSONObject? = null
 
@@ -55,8 +55,10 @@ class Bridge(private val activity: MainActivity) : WebViewCompat.WebMessageListe
         when (request.getString("t")) {
             "info" -> reply("value", JSONObject().put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE))
             "theme" -> { activity.setDark(request.getBoolean("dark")); reply("value", true) }
-            "server" -> { activity.changeServer(); reply("value", true) }
-            "update" -> background { activity.installUpdate(); true }
+            "link" -> reply("value", activity.takeLink()?.let {
+                JSONObject().put("url", it.getQueryParameter("url").orEmpty()).put("code", it.getQueryParameter("code").orEmpty())
+            })
+            "install" -> background { activity.installUpdate(); true }
             "scan" -> background { decode(bytes, request.getInt("width"), request.getInt("height")) }
             "save" -> background { save(request.getString("name"), request.getString("mime"), bytes); true }
             else -> reply("error", "Application à mettre à jour.")

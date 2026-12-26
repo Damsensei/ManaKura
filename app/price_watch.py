@@ -26,7 +26,8 @@ def candidates(connection, cat):
     wanted = pricing.used_targets(connection, cat)
     priorities = {r["ref_id"]: r["priority"] or 2 for r in connection.execute(
         "SELECT ref_id, priority FROM todos WHERE kind='volume' AND status='a_acheter'")}
-    last = {r[0]: r[1] for r in connection.execute("SELECT volume_id, MAX(fetched_at) FROM prices GROUP BY volume_id")}
+    last = {r[0]: r[1] for r in connection.execute(
+        "SELECT volume_id, MAX(MAX(fetched_at, COALESCE(tried_at, ''))) FROM prices GROUP BY volume_id")}
     rows = []
     for volume_id in dict.fromkeys([*wanted, *priorities]):
         volume = cat.volumes.get(volume_id)

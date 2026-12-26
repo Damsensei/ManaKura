@@ -4,9 +4,9 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
 
 from . import auth, catalog, db, exports, notify, timeutil
+from .schemas import BaseModel, Field
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]

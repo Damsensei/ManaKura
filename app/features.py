@@ -11,9 +11,9 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, Field
 
 from . import auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
+from .schemas import BaseModel, Field
 
 router = APIRouter()
 

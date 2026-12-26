@@ -55,6 +55,7 @@ export const TREE = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
   { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", children: [
     { label: "Collection et données", path: "/parametres/donnees", also: ["/parametres"] },
+    { label: "Synchronisation", path: "/parametres/synchro" },
     { label: "Prix et boutiques", path: "/parametres/prix" },
     { label: "Services connectés", path: "/parametres/connecteurs" },
     { label: "Notifications", path: "/parametres/notifications" },

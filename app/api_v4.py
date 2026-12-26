@@ -8,10 +8,10 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, field_validator
 
 from . import (auth, catalog as catalog_module, connectors, covers, db, ledger, price_watch, pricing, purchases, sheet, timeutil,
                valuation, wishlist)
+from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -321,7 +321,8 @@ def volume_prices(volume_id: str):
 
 @router.post("/api/volumes/{volume_id}/prices", dependencies=Auth, status_code=202)
 def volume_prices_compare(volume_id: str):
-    """« Comparer les prix » : relit les boutiques cochées (neuf et occasion) et Google Books pour ce tome."""
+    """« Comparer les prix » : lit les boutiques cochées (neuf et occasion) et Google Books pour ce tome,
+    sauf celles lues depuis moins de `price_cache_days`."""
     _require_price_source()
     with db.session() as connection:
         if not connection.execute("SELECT 1 FROM volumes WHERE id=?", (volume_id,)).fetchone():
@@ -341,7 +342,7 @@ def _require_price_source():
 class PriceRefreshInput(BaseModel):
     volume_ids: Optional[list[str]] = Field(default=None, min_length=1, max_length=pricing.MAX_REFRESH)
     series_id: Optional[str] = Field(default=None, max_length=80)
-    force: bool = False  # ignorer le cache (relevés de moins de 7 jours)
+    force: bool = False  # retenter aussi les boutiques en erreur ; un prix récent n'est jamais relu
 
 
 @router.post("/api/prices/refresh", dependencies=Auth, status_code=202)
@@ -382,7 +383,7 @@ def shops_search(q: str = Query(default="", max_length=200),
                  shop_ids: Optional[str] = Query(default=None, alias="shops", max_length=400),
                  refresh: int = Query(default=0, ge=0, le=1)):
     """Mode magasin et comparateur : recherche directe dans les boutiques configurées (aussi hors
-    collection). refresh=1 : ignore le cache de 6 h (robots.txt et délai par domaine inchangés)."""
+    collection). refresh=1 : ignore le cache (robots.txt et délai par domaine inchangés)."""
     wanted = {s.strip() for s in shop_ids.split(",") if s.strip()} if shop_ids else None
     return _guard(pricing.search, q, isbn, wanted, refresh=bool(refresh))
 

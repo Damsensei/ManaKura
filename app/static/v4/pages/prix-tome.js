@@ -59,7 +59,8 @@ export function compareDialog(v, { title = `${v.series} — tome ${v.number ?? "
 }
 
 /** Comparaison complète d'un tome : une ligne par boutique et par état, achat direct, Google Books, barème.
- *  Affiche les relevés enregistrés ; s'il n'y en a aucun, le relevé part tout de suite (l'ouverture est la demande). */
+ *  Affiche les relevés enregistrés ; une boutique jamais lue ou lue depuis plus longtemps que la durée
+ *  de cache (72 h) est relue à l'ouverture, les autres jamais (`refresh` : ce que le serveur relirait). */
 export function PriceBlock(v) {
   usePrixCss();
   const host = h("section", { class: "stack-s tome-value", "aria-label": "Prix par boutique", dataset: { testid: "prix-comparer" } }, Skeleton({ kind: "lines", count: 3 }));
@@ -85,8 +86,10 @@ export function PriceBlock(v) {
   const draw = (data) => {
     const on = data.connectors || {};
     const running = Boolean(data.job?.running);
+    const plan = data.refresh || {};
+    const off = !(on.shops || on.googlebooks);
     const button = Button({ label: running ? "Comparaison en cours…" : "Actualiser les prix", icon: "refresh", size: "small",
-      attrs: { disabled: running || !(on.shops || on.googlebooks), title: on.shops || on.googlebooks ? null : "Connecteurs « Boutiques » et « Google Books » désactivés" },
+      attrs: { disabled: running || off || !plan.possible, title: off ? "Connecteurs « Boutiques » et « Google Books » désactivés" : null },
       onClick: (event) => guard(event.currentTarget, compare) });
     // Une ligne par boutique configurée et par état trouvé (la meilleure offre) ; boutique non relevée = simple lien.
     // Connecteur coupé : un seul message, les lignes restent des liens.
@@ -97,12 +100,13 @@ export function PriceBlock(v) {
       return found.length ? found.map((row) => ({ link, row })) : [{ link, row: null }];
     });
     lines.push(...rows.filter((r) => !links.some((l) => l.id === r.shop)).map((row) => ({ link: null, row })));
-    const pending = (row) => running && (!row.checked_at || row.checked_at < data.job.started_at);
+    const pending = (row) => running && (plan.shops || []).includes(row.shop) && (row.tried_at || row.checked_at || "") < data.job.started_at;
     const buy = links.filter((l) => l.buy_url);
     host.replaceChildren(...[
       BestPrices(data.best),
       buy.length ? h("div", { class: "btn-row" }, buy.map((l) => external(l.buy_url, "btn btn--primary btn--small", icon("cart"), `Acheter sur ${l.name}`, icon("external", "ico-s")))) : null,
       h("div", { class: "row-between" }, h("h4", { class: "value-sub", text: "Boutiques" }), button),
+      !off && !running && !plan.possible && plan.next_at ? h("p", { class: "muted xs", dataset: { testid: "prix-cache" }, text: `Prix gardés ${plan.hours} h : prochain relevé possible le ${dateTime(plan.next_at)}.` }) : null,
       on.shops ? null : h("p", { class: "muted xs", text: "Relevé en boutique coupé (connecteur « Boutiques » désactivé) : liens seulement." }),
       on.shops || on.googlebooks ? null : h("p", { class: "muted xs" }, h("a", { href: href("/parametres", "connecteurs"), text: "Activer le connecteur Boutiques ou Google Books" })),
       lines.length
@@ -115,7 +119,7 @@ export function PriceBlock(v) {
   };
   get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }).catch(() => ({ links: [] }))
     .then((found) => { info = found; return follow(); })
-    .then((data) => (data.connectors?.shops && !(data.shops || []).some((r) => r.checked_at) ? compare() : null))
+    .then((data) => (data.refresh?.due && !data.job?.running ? compare() : null))
     .catch((error) => host.replaceChildren(Notice({ tone: "warn", text: `Prix indisponibles : ${error.message}` })));
   return host;
 }

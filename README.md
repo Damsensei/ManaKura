@@ -79,11 +79,11 @@ installé à votre place).
 ## Sur téléphone
 
 **Android** : téléchargez [MangaTrack.apk](https://github.com/Damsensei/MangaTrack/releases/latest) ou prenez-le sur votre serveur
-(page de connexion, ou Paramètres › Aide et diagnostic), puis saisissez l'adresse du serveur : c'est le seul réglage.
-**iPhone** : Safari, puis « Sur l'écran d'accueil ». Dans les deux cas, la dernière copie de votre collection reste consultable sans réseau.
+(page de connexion, ou Paramètres › Synchronisation). L'application est complète **sans serveur** ; si vous en avez un, associez-la
+avec un code pour garder la même collection des deux côtés, même après des modifications hors ligne.
+**iPhone** : ouvrez votre serveur dans Safari, puis « Sur l'écran d'accueil ».
 
-**En préparation** : un mode autonome (le téléphone sans serveur) et la synchronisation téléphone ⇄ serveur.
-Guide et feuille de route : [docs/MOBILE.md](docs/MOBILE.md).
+Guide : [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Respect des sites
 

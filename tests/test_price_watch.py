@@ -77,8 +77,10 @@ class BestOffers(PriceBase):
         self.assertEqual((best["neuf"]["price"], best["neuf"]["shop"]), (7.0, "bdfugue"))
         self.assertEqual((best["occasion"]["price"], best["occasion"]["name"]), (2.5, "FNAC"))
 
-    def test_old_unavailable_or_failed_readings_are_not_offers(self):
-        for case in ({"days": 31}, {"stock": 0}, {"status": "refuse"}, {"shop": "retiree"}):
+    def test_unavailable_or_failed_readings_are_not_offers_but_age_never_hides_a_price(self):
+        self.price(2, days=400)
+        self.assertEqual(self.best()["occasion"]["price"], 2)
+        for case in ({"stock": 0}, {"status": "refuse"}, {"shop": "retiree"}):
             with self.subTest(case):
                 self.price(2, **case)
                 self.assertEqual(self.best(), {})
@@ -166,9 +168,9 @@ class Watch(PriceBase):
         self.client.put(f"/api/wishlist/series/{series_id}/target", headers=H, json={"target_price": 3})
         self.assertEqual(self.candidates()[-1], "v-n1")
         self.assertEqual(set(self.candidates()), {"v-n1", *volumes})
-        self.price(5, days=5)
+        self.price(5, days=2)
         self.assertNotIn("v-n1", self.candidates())
-        self.settings(price_cache_days=4)
+        self.settings(price_cache_days=1)
         self.assertIn("v-n1", self.candidates())
 
     def test_pass_is_bounded_and_a_refusing_shop_is_left_alone(self):
@@ -214,6 +216,100 @@ class Watch(PriceBase):
     def test_settings_are_bounded(self):
         for values in ({"price_watch_hours": 5}, {"price_watch_count": 31}, {"price_cache_days": 0}):
             self.assertEqual(self.client.put("/api/settings", headers=H, json=values).status_code, 422)
+
+
+class Cache(PriceBase):
+    """Un prix de moins de 72 h n'est relu par personne ; plus ancien, il reste affiché et peut être relu."""
+    OFFER = {"condition": "occasion", "price": 2.0, "url": "https://s.example/1", "in_stock": 1, "offers": 1}
+
+    def age(self, hours):
+        at = (timeutil.now() - timedelta(hours=hours)).isoformat()
+        with db.session() as connection:
+            connection.execute("UPDATE prices SET fetched_at=?, tried_at=CASE WHEN tried_at IS NULL THEN NULL ELSE ? END", (at, at))
+
+    def compare(self, answer=None):
+        """« Comparer les prix » avec des boutiques simulées : (boutiques lues, réponse de GET …/prices)."""
+        calls = []
+
+        def read(link, volume, get):
+            calls.append(link["id"])
+            return answer(link["id"]) if answer else ([dict(self.OFFER)], None)
+        with mock.patch.object(pricing, "_read_shop", side_effect=read), mock.patch.object(jobs, "_spawn", lambda target, name: target()):
+            self.assertEqual(self.client.post("/api/volumes/v-n1/prices", headers=H).status_code, 202)
+        return sorted(calls), self.state()
+
+    def state(self):
+        return self.client.get("/api/volumes/v-n1/prices").json()
+
+    def test_nothing_is_read_again_before_72_hours(self):
+        self.assertTrue(self.state()["refresh"]["due"])
+        first, state = self.compare()
+        self.assertGreater(len(first), 2)
+        self.assertEqual((state["refresh"]["due"], state["refresh"]["possible"], state["refresh"]["hours"], state["refresh"]["shops"]), (False, False, 72, []))
+        self.assertTrue(state["refresh"]["next_at"])
+        self.age(71)
+        self.assertEqual(self.compare()[0], [])
+        self.age(73)
+        self.assertEqual(self.state()["best"]["occasion"]["price"], 2.0)   # périmé mais toujours affiché
+        self.assertTrue(self.state()["refresh"]["due"])
+        self.assertEqual(self.compare()[0], first)
+
+    def test_a_refusal_keeps_the_price_and_is_not_repeated(self):
+        self.compare()
+        self.age(80)
+        refused = lambda shop: ([], {"status": "refuse", "detail": "403"})  # noqa: E731
+        first, state = self.compare(refused)
+        self.assertTrue(first)
+        self.assertEqual(state["best"]["occasion"]["price"], 2.0)
+        self.assertFalse(state["refresh"]["possible"])
+        self.assertEqual(self.compare(refused)[0], [])
+        with db.session() as connection:
+            self.assertGreater(connection.execute("SELECT COUNT(*) FROM prices WHERE tried_status='refuse' AND status='ok'").fetchone()[0], 0)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM prices WHERE status='ok' AND price=2").fetchone()[0], len(first))   # aucun prix perdu
+
+    def test_an_error_can_be_retried_by_hand_only(self):
+        _, state = self.compare(lambda shop: ([], {"status": "erreur", "detail": "panne"}))
+        self.assertEqual((state["refresh"]["due"], state["refresh"]["possible"]), (False, True))
+        self.assertTrue(self.compare()[0])
+
+    def test_a_new_ebay_key_forgets_the_old_refusal(self):
+        self.price(None, "ebay", status="refuse")
+        self.price(4, "vinted")
+        self.keys()
+        with db.session() as connection:
+            self.assertEqual([r[0] for r in connection.execute("SELECT shop FROM prices WHERE volume_id='v-n1'")], ["vinted"])
+
+    def test_store_search_is_kept_72_hours_then_used_when_the_shop_fails(self):
+        def answer(status):
+            return mock.patch.object(pricing, "_search_one", side_effect=lambda shop, url, *a: {
+                "shop": shop["id"], "name": shop["name"], "condition": "neuf", "url_recherche": url, "status": status, "detail": None,
+                "results": [{"title": "x", "price": 7.2}] if status == "ok" else [], "checked_at": timeutil.now_iso(), "cached": False})
+        with answer("ok"):
+            pricing.search("Naruto 1")
+        with answer("erreur") as read:
+            pricing.search("Naruto 1")
+            read.assert_not_called()
+            with db.session() as connection:
+                connection.execute("UPDATE shop_cache SET fetched_at=?", ((timeutil.now() - timedelta(hours=73)).isoformat(),))
+            rows = pricing.search("Naruto 1")["results"]
+            read.assert_called()
+        self.assertTrue(rows and all(r["cached"] and r["results"][0]["price"] == 7.2 for r in rows))
+
+
+class Migration20(PriceBase):
+    def test_columns_are_added_and_prices_kept(self):
+        self.price(4)
+        with db.session() as connection:
+            for column in ("tried_at", "tried_status"):
+                connection.execute(f"ALTER TABLE prices DROP COLUMN {column}")
+            connection.execute("UPDATE meta SET value='19' WHERE key='schema_version'")
+            connection.commit()
+            before = migrations.inventory(connection)
+            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], list(range(20, migrations.LATEST + 1)))
+            self.assertEqual(migrations.inventory(connection), before)
+            migrations._v20(connection)
+            self.assertEqual(connection.execute("SELECT price FROM prices WHERE volume_id='v-n1'").fetchone()[0], 4)
+            self.assertEqual({r[1] for r in connection.execute("PRAGMA table_info(prices)")} & {"tried_at", "tried_status"}, {"tried_at", "tried_status"})
 
 
 class Ebay(PriceBase):

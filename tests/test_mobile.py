@@ -1,7 +1,8 @@
 """Application Android : fiche publique, téléchargement de l'APK et cohérence du fichier livré."""
 import hashlib
 import json
-import re
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -17,20 +18,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class MobileApiTests(Base):
-    def test_info_is_public_and_lists_offline_files(self):
+    def test_info_is_public_and_says_it_can_sync(self):
         response = TestClient(main.app).get("/api/mobile")
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual((body["app"], body["version"]), ("MangaTrack", config.APP_VERSION))
-        self.assertEqual(body["shell"]["version"], main.ASSET_VERSION)
-        self.assertIn("/assets/v4/core/android.js", body["shell"]["urls"])
-        for url in body["shell"]["urls"]:
-            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertIs(body["sync"], True)
 
-    def test_page_version_is_readable_by_the_app(self):
-        """Même motif que Shell.kt : sans lui, aucune copie hors ligne."""
-        found = re.search(r'name="app-version" content="[^"]*· ([0-9a-f]{10})"', self.client.get("/").text)
-        self.assertEqual(found.group(1), main.ASSET_VERSION)
+    def test_every_offline_file_of_the_service_worker_is_served(self):
+        for url in main.shell_urls():
+            self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_apk_download_without_session(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(mobile, "DIRECTORY", Path(folder)):
@@ -55,7 +52,41 @@ class DeliveredApkTests(unittest.TestCase):
         gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn(f"versionCode = {sheet['code']}\n", gradle.replace("\r\n", "\n"))
         self.assertIn(f'versionName = "{sheet["version"]}"', gradle)
-        self.assertIn("AndroidManifest.xml", zipfile.ZipFile(path).namelist())
+        self.assertEqual(sheet["version"], config.APP_VERSION)  # même code des deux côtés : même version
+        names = zipfile.ZipFile(path).namelist()
+        self.assertIn("AndroidManifest.xml", names)
+        self.assertTrue([n for n in names if n.startswith("lib/arm64-v8a/libpython")], "moteur absent de l'APK")
+
+
+class PhoneEngineTests(unittest.TestCase):
+    def test_no_access_rule_reads_the_rebuilt_url(self):
+        """`request.url` dépend de l'en-tête Host dans la version de Starlette embarquée (CVE-2026-48710)."""
+        for path in (ROOT / "app").glob("*.py"):
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"\brequest\.(url|base_url|form)\b(?!open)", path.name)
+
+    def test_engine_starts_answers_its_owner_only_and_keeps_its_port(self):
+        """Vrai démarrage du moteur embarqué (app/phone.py), dans un processus à part."""
+        script = """
+import json, sys, urllib.error, urllib.request
+from app import phone
+state = json.loads(phone.start(sys.argv[1]))
+def get(path, cookie=None):
+    request = urllib.request.Request(state["origin"] + path, headers={"Cookie": cookie} if cookie else {})
+    try:
+        return urllib.request.urlopen(request, timeout=10).status
+    except urllib.error.HTTPError as error:
+        return error.code
+print(json.dumps([state["origin"], get("/"), get("/", state["cookie"]), get("/api/data", state["cookie"])]))
+phone.stop()
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            seen = []
+            for _ in range(2):
+                done = subprocess.run([sys.executable, "-c", script, folder], cwd=ROOT, capture_output=True, text=True, timeout=60)
+                self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+                seen.append(json.loads(done.stdout))
+            self.assertEqual(seen[0][1:], [403, 200, 200])
+            self.assertEqual(seen[0], seen[1])  # même adresse au second lancement
 
 
 if __name__ == "__main__":

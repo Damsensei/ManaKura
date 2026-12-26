@@ -8,9 +8,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
 
 from . import auth, db, references, sources_diff
+from .schemas import BaseModel, Field
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]

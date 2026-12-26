@@ -47,7 +47,7 @@ async function ensureDb() {
 
 /** Ouvre la base du compte connecté (appelé dès que /api/status est connu). */
 export async function setUser(user) {
-  if (!("indexedDB" in window)) return;
+  if (isApp || !("indexedDB" in window)) return;
   if (ctx.db && ctx.user === user) return;
   ctx.db?.close();
   ctx.user = user;
@@ -205,10 +205,10 @@ export const isInstalled = () => isApp || window.matchMedia?.("(display-mode: st
 /** Démarrage : service worker, gestionnaire réseau, rejeu au retour. `notify` = toast. */
 export function init({ notify } = {}) {
   if (notify) ctx.notify = notify;
+  if (isApp) return; // application Android : les données et leur moteur sont sur le téléphone
   setNetworkHandler(handleNetworkError);
   setOnlineListener(backOnline);
   window.addEventListener("online", onBrowserOnline);
-  // Application Android : elle garde elle-même la copie hors ligne (Shell.kt).
-  if (!isApp && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   ensureDb().then(banner).catch(() => {});
 }

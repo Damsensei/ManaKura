@@ -17,10 +17,10 @@ import sys
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
 from . import auth, config, connectors, db, diagnostics, exports, migrations, net, runtime, timeutil
+from .schemas import BaseModel, Field
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]

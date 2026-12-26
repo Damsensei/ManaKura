@@ -71,6 +71,29 @@ def _current(connection, volume_id):
     return fixed[0] if fixed is not None else row[0]
 
 
+def referenced(connection):
+    """Noms des fichiers utilisés par les tomes et les corrections."""
+    found = connection.execute("""SELECT image_url FROM volumes WHERE image_url LIKE '/api/covers/%'
+        UNION SELECT value FROM overrides WHERE field='image_url' AND value LIKE '/api/covers/%'""")
+    return {r[0][len(PREFIX):] for r in found if NAME.match(r[0][len(PREFIX):])}
+
+
+def _write(name, data):
+    folder = directory()
+    folder.mkdir(parents=True, exist_ok=True)
+    temporary = folder / f".{name}.part"
+    temporary.write_bytes(data)
+    temporary.replace(folder / name)
+    return folder / name
+
+
+def receive(name, data):
+    """Fichier venu d'un autre MangaTrack (app/link.py), sous son nom d'origine ; mêmes contrôles qu'un envoi."""
+    if not NAME.match(name) or len(data) > MAX_BYTES or sniff(data) != name.rsplit(".", 1)[1]:
+        raise UnsupportedImage("Image refusée.")
+    _write(name, data)
+
+
 def store(volume_id, data, declared_type=None):
     """Enregistre l'image comme couverture du tome. → {volume_id, image, size, media_type}."""
     if len(data) > MAX_BYTES:
@@ -85,17 +108,13 @@ def store(volume_id, data, declared_type=None):
         raise UnsupportedImage("Le type annoncé ne correspond pas au contenu du fichier.")
     with db.session() as connection:
         previous = _current(connection, volume_id)
-    folder = directory()
-    folder.mkdir(parents=True, exist_ok=True)
     name = f"{secrets.token_hex(16)}.{kind}"
-    temporary = folder / f".{name}.part"
-    temporary.write_bytes(data)
-    temporary.replace(folder / name)
+    written = _write(name, data)
     value = PREFIX + name
     try:
         overrides.write("volume", volume_id, "image_url", value)
     except Exception:
-        (folder / name).unlink(missing_ok=True)
+        written.unlink(missing_ok=True)
         raise
     if previous != value:
         discard(previous)

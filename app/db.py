@@ -127,7 +127,7 @@ DEFAULT_SETTINGS = {
     "price_watch_enabled": True,
     "price_watch_hours": 24,      # intervalle entre deux passages
     "price_watch_count": 10,      # tomes relus par passage
-    "price_cache_days": 7,        # un relevé plus récent est réutilisé tel quel
+    "price_cache_days": 3,        # 72 h : un prix plus récent n'est relu par aucun relevé ; plus ancien, il reste affiché
     "upcoming_days": 90,
     # Barème national de la « valeur estimée » (app/valuation.py) : prix public éditeur
     # moyen d'un tome neuf par catégorie, en euros. ESTIMATION (ordres de grandeur des prix

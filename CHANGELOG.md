@@ -4,6 +4,15 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.11.0 — application Android autonome et synchronisation (bêta)
+
+- **Application Android complète sans serveur** : la collection est enregistrée sur le téléphone. Elle remplace celle de la 0.10.0, qui ne
+  faisait qu'afficher un serveur. APK sur GitHub et sur votre serveur (25 Mo). Guide : `docs/MOBILE.md`.
+- **Synchronisation facultative avec votre serveur** : Paramètres › Synchronisation, une adresse et un code. Automatique, y compris après
+  des modifications hors ligne ; une même information modifiée des deux côtés attend votre choix, une disparition massive aussi.
+- Mise à jour de l'application depuis votre serveur, sinon depuis GitHub. Migration v21.
+- **À faire une fois** : mettre le serveur en 0.11, puis associer les téléphones qui avaient la 0.10.0 (l'adresse est déjà remplie).
+
 ## 0.10.0 — application Android (bêta)
 
 - **Application Android** : même interface, une seule adresse à saisir. APK fourni par le serveur (page de connexion, Paramètres ›
@@ -17,10 +26,12 @@
 
 - **Prix simplifiés** : la fiche d'un tome et le bloc « Où l'acheter » d'une série montrent seulement la boutique la moins chère, en neuf et en occasion. La
   comparaison complète s'ouvre au moment d'acheter, depuis Ma liste, Envies ou la fiche.
+- **Prix gardés en base 72 h** (réglable) : aucun relevé ne relit un prix plus récent, « Comparer » compris (c'était
+  1 h). Plus ancien, il reste affiché avec sa date. Un refus n'est plus retenté à chaque ouverture. Migration v20.
 - **Alerte occasion** (remplace « Prix cible ») : un seuil par tome à acheter ou par série en envie. Seule l'occasion
   alerte ; les seuils déjà saisis sont gardés.
 - **Surveillance des prix** : relecture régulière et limitée des tomes à acheter et des envies avec alerte (24 h,
-  10 tomes, prix gardé 7 jours, le tout réglable). Active par défaut si le service « Boutiques » l'est.
+  10 tomes, le tout réglable). Active par défaut si le service « Boutiques » l'est.
 - **eBay** : occasions par l'API officielle, avec une clé gratuite à saisir dans Services connectés. Migration v19.
 - **Serveur d'envoi des e-mails réglable dans l'interface** (Services connectés › E-mail) avec bouton « Tester » et
   erreurs en clair ; SSL (port 465) accepté. Un serveur fourni par le déploiement reste prioritaire.

@@ -1,6 +1,9 @@
 import java.util.Properties
 
-plugins { id("com.android.application") }
+plugins {
+    id("com.android.application")
+    id("com.chaquo.python")
+}
 
 // Clé de signature hors du dépôt (voir android/README.md). Sans elle, seul le build debug est possible.
 val signingFile = file(System.getenv("MANGATRACK_SIGNING") ?: "${System.getProperty("user.home")}/.mangatrack/signing.properties")
@@ -15,8 +18,10 @@ android {
         minSdk = 29
         targetSdk = 36
         // À augmenter ensemble à chaque APK publié : Android refuse un code égal ou inférieur.
-        versionCode = 1000
-        versionName = "0.10.0"
+        versionCode = 1100
+        versionName = "0.11.0"
+        // Téléphones actuels. -Pabi=x86_64 pour un émulateur de PC (développement seulement).
+        ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a").split(",") }
     }
     signingConfigs {
         if (signingFile.isFile) create("release") {
@@ -39,6 +44,28 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { buildConfig = true }
+}
+
+// Le moteur est le code Python du serveur (../app), sans l'APK qu'il distribue lui-même.
+val engine = tasks.register<Sync>("engine") {
+    from(rootDir.resolve("../app")) {
+        into("app")
+        exclude("apk/**", "**/__pycache__/**")
+    }
+    into(layout.buildDirectory.dir("engine"))
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }.configureEach { dependsOn(engine) }
+
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        // Python 3.13 de la machine de compilation : MANGATRACK_PYTHON, sinon « py -3.13 » ou « python3.13 ».
+        System.getenv("MANGATRACK_PYTHON")?.let { buildPython(it) }
+        pip {
+            install("-r", rootDir.resolve("requirements.txt").path)
+        }
+    }
+    sourceSets.getByName("main") { srcDir(layout.buildDirectory.dir("engine").get().asFile) }
 }
 
 dependencies {

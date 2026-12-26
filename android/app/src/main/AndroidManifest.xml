@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- allowBackup=false : la session et la copie de la collection ne partent pas dans la sauvegarde Google. -->
+    <!-- allowBackup=false : la collection et l'accès au serveur ne partent pas dans la sauvegarde Google. -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction"
@@ -27,20 +27,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-        </activity>
-
-        <activity
-            android:name=".ConnectActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize">
-            <!-- mangatrack://connexion?url=https://… : préremplit l'adresse, ne connecte jamais seul. -->
+            <!-- mangatrack://synchro?url=https://…&code=… : préremplit la synchronisation, ne connecte jamais seul. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mangatrack" android:host="connexion" />
+                <data android:scheme="mangatrack" android:host="synchro" />
             </intent-filter>
         </activity>
 

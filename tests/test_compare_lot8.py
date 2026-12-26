@@ -148,7 +148,7 @@ class Compare(ValuationBase):
         self.assertNotIn("www.amazon.fr", web.hosts())
         self.assertEqual((data["valuation"]["price"], data["valuation"]["offers"]), (7.3, 4))
         self.assertFalse(data["job"]["running"])
-        # Deuxième clic dans l'heure : aucune requête.
+        # Deuxième clic avant 72 h : aucune requête.
         again = Pages(pages=WEB)
         self.run_compare(again)
         self.assertEqual(again.calls, [])
@@ -162,7 +162,7 @@ class Compare(ValuationBase):
     def test_refusal_keeps_the_price_and_says_so_but_a_sold_listing_disappears(self):
         self.enable("shops")
         self.run_compare(Pages(pages=WEB))
-        old = (timeutil.now() - timedelta(days=2)).isoformat()
+        old = (timeutil.now() - timedelta(days=4)).isoformat()
         with db.session() as connection:
             connection.execute("UPDATE prices SET fetched_at=?", (old,))
             connection.execute("INSERT OR REPLACE INTO prices(volume_id, shop, condition, price, status, fetched_at) "

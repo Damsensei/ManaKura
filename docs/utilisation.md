@@ -25,8 +25,8 @@ moins chère en neuf et en occasion (« à partir de »), et la valeur retenue. 
 (« Détail des prix » pour un tome possédé) ouvre la liste complète des boutiques.
 
 En haut : recherche globale (raccourci `/`) et Paramètres ⚙. Le bouton ＋ ajoute une série, scanne
-un tome ou importe un fichier. Sur téléphone, « Sur l'écran d'accueil » (iPhone) ou « Installer
-l'application » (Android) installe MangaTrack en plein écran (voir [MOBILE.md](MOBILE.md)).
+un tome ou importe un fichier. Sur téléphone : application Android complète, avec ou sans serveur, ou « Sur l'écran d'accueil »
+sur iPhone (voir [MOBILE.md](MOBILE.md)).
 
 ## Structure des pages
 
@@ -290,7 +290,7 @@ la propagation reste donc assistée, en un clic par outil.
 - **Mises à jour** : vérification des versions publiées sur GitHub (à activer ; une fois par jour au
   plus, ou « Vérifier maintenant ») ; la mise à jour se fait sur le serveur
   ([installation](installation.md#mise-à-jour)).
-- **Sur votre téléphone** : téléchargement de l'application Android, installation sur iPhone. Dans l'application : version, mise à jour, changement de serveur.
+- **Application Android** (dans l'application seulement) : version et recherche de mise à jour. Installation et synchronisation : Paramètres › Synchronisation ([guide](MOBILE.md)).
 - **Informations techniques** (repliées) : système, inventaire des tables, journal des tâches.
 
 ### Clés, jeton et webhook
@@ -390,15 +390,17 @@ calendrier et de la liste cadeaux. Étapes : [DATA-MODEL.md](DATA-MODEL.md).
   manquants et à paraître (avec leur ISBN), vos séries et les idées. Les raccourcis
   « À acheter » lancent directement la recherche des prochains tomes.
 - **Comparer les prix** s'ouvre au moment d'acheter : Achats › Ma liste et Achats › Envies (bouton « Comparer » ;
-  pour une série, le tome se choisit dans la fenêtre), ou fiche d'un tome. Sans prix déjà relevé, la lecture part
-  tout de suite ; sinon, « Actualiser les prix ». Chaque boutique affiche sa meilleure offre dès qu'elle a
+  pour une série, le tome se choisit dans la fenêtre), ou fiche d'un tome. À l'ouverture,
+  MangaTrack lit seulement les boutiques jamais lues ou lues depuis plus de 72 h ; il réutilise les autres prix. Chaque boutique affiche sa meilleure offre dès qu'elle a
   répondu : prix exact s'il n'y en a qu'une, « à partir de » s'il y en a plusieurs, avec le port quand il est connu.
 - Chaque boutique à recherche directe affiche ses résultats (titre, prix) lus dans le respect
   de son robots.txt ; une boutique qui refuse, ou sans recherche directe, donne le lien direct
   (« Autres boutiques »). « Chercher via Google » ouvre la requête `site:` dans votre navigateur.
 - Les résultats d'un autre tome (lots, numéro différent) sont grisés « autre tome ? ».
   « Moins cher trouvé » ne retient que les résultats conformes.
-- **Actualiser** ignore le cache de 6 h.
+- **Prix gardés** : tout prix trouvé reste enregistré et affiché avec sa date. Avant 72 h, il n'est jamais relu ;
+  au-delà, il peut l'être. Si la boutique ne répond plus, l'ancien prix reste. La durée se règle dans Paramètres ›
+  Prix et boutiques › « Garder un prix ».
 
 Détails, constats par site et limites : [sources-et-limites](sources-et-limites.md).
 
@@ -485,7 +487,7 @@ tant que vous n'en possédez aucun). Quand une occasion est à ce prix ou moins,
 annonce assez basse alerte de nouveau. Le neuf n'alerte pas : son prix est fixé par l'éditeur.
 
 **Surveillance des prix** (Paramètres › Prix et boutiques) : MangaTrack relit seul quelques prix, par défaut
-10 tomes toutes les 24 heures, sans relire un prix de moins de 7 jours. Ces trois valeurs se règlent, et la
+10 tomes toutes les 24 heures, sans relire un prix de moins de 72 heures. Ces trois valeurs se règlent, et la
 surveillance se coupe. Elle ne concerne que les tomes à acheter et les envies avec une alerte, jamais toute la
 collection. Une annonce basse peut donc partir avant d'être vue : le relevé n'est pas en temps réel.
 

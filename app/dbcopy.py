@@ -27,6 +27,8 @@ def strip_secrets(path):
         if "meta" in tables:
             connection.execute(f"DELETE FROM meta WHERE key IN ({','.join('?' * len(runtime.SECRET_KEYS))})", runtime.SECRET_KEYS)  # noqa: S608
             connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?, '1')", (RESTORED_MARK,))
+        if "devices" in tables:
+            connection.execute("DELETE FROM devices")
         if "account" in tables:
             connection.execute("DELETE FROM account")
         connection.commit()

@@ -46,7 +46,7 @@ def sqlite_bytes(include_secrets=True):
         return target.read_bytes()
 
 
-def snapshot(reason="pre-restore"):
+def snapshot(reason="pre-restore", keep=SNAPSHOTS_KEEP):
     """Instantané de la base courante dans DATA_DIR/backups (retour arrière d'une restauration).
 
     Intégral : il reste à côté de la base elle-même, qui contient les mêmes secrets."""
@@ -56,7 +56,7 @@ def snapshot(reason="pre-restore"):
     with db.session() as connection:
         connection.commit()
         dbcopy.copy(connection, target)
-    for old in sorted(directory.glob(f"{reason}-*.db"))[:-SNAPSHOTS_KEEP]:
+    for old in sorted(directory.glob(f"{reason}-*.db"))[:-keep]:
         old.unlink(missing_ok=True)
     return target
 

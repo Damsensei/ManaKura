@@ -103,12 +103,13 @@ n'est jamais réessayé autrement.
 ### Relevé de prix
 
 - **« Comparer les prix »** (fiche d'un tome) : boutiques cochées, neuf et occasion, 30 s au plus ; une
-  boutique lue il y a moins d'une heure n'est pas relue.
+  boutique lue il y a moins de 72 h n'est pas relue (durée réglable, `price_cache_days`), même si elle a refusé ;
+  une boutique en erreur se retente à la main, ou seule le lendemain.
 - **« Relever les prix de la série »** : boutiques neuves cochées seulement, 50 tomes au plus.
-- **Surveillance des prix** : seul relevé planifié, réglable et désactivable (24 h, 10 tomes, prix gardé 7 jours).
+- **Surveillance des prix** : seul relevé planifié, réglable et désactivable (24 h, 10 tomes, prix gardé 72 h).
   Tomes à acheter et envies avec alerte occasion seulement. Une boutique qui refuse n'est plus sollicitée jusqu'au
   passage suivant ; si toutes refusent, le passage s'arrête.
-- « À partir de » ne retient que les offres disponibles relevées depuis 30 jours au plus.
+- « À partir de » prend l'offre disponible la moins chère en base, quel que soit son âge ; la date est affichée.
 - Un échec n'efface pas un prix déjà relevé : il reste daté, avec la raison du dernier échec.
 - Seul un prix neuf vendu par la boutique elle-même sert à estimer la valeur de la collection.
 

@@ -12,11 +12,11 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel, Field
 
 from . import (api_calendar, api_exports, api_prices, api_settings, api_sources, api_todos, api_v4, auth, catalog, config,
-               db, diagnostics, exports, features, mobile, notify, reports, runtime, scheduler, shops, standalone,
+               db, devices, diagnostics, exports, features, link, mobile, notify, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil)
+from .schemas import BaseModel, Field
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 diagnostics.install()  # derniers messages en mémoire, pour le diagnostic téléchargeable (expurgé)
@@ -76,7 +76,7 @@ app.include_router(standalone.router)  # v3 : corrections, connecteurs, exemplai
 app.include_router(api_v4.router)  # 4.0 : registre, achat direct, fiche série, listes, préférences
 app.include_router(api_sources.router)  # 4.1 : notes, casting, liens, écarts
 app.include_router(reports.router)  # rapports de bug et idées (Paramètres › Aide et diagnostic)
-for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports):
+for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports, devices, link):
     app.include_router(_module.router)
 
 
@@ -84,20 +84,23 @@ for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports):
 async def readable_validation(_request: Request, error: RequestValidationError):
     """Erreurs de saisie lisibles (jamais le message brut de Pydantic à l'écran) ; le détail
     structuré reste disponible dans `errors` pour les scripts."""
-    return JSONResponse({"detail": api_v4.readable_errors(error.errors()), "errors": api_v4.jsonable_errors(error.errors())},
+    found = schemas.errors(error.errors())
+    return JSONResponse({"detail": api_v4.readable_errors(found), "errors": api_v4.jsonable_errors(found)},
                         status_code=422)
 
 
 @app.middleware("http")
 async def security(request: Request, call_next):
+    if config.PHONE and not auth.read(request.cookies.get(auth.COOKIE)):
+        return JSONResponse({"detail": "Réservé à l'application MangaTrack de ce téléphone."}, status_code=403)
     # Les cookies sont SameSite=Strict ; l'en-tête exigé bloque en plus les formulaires cross-site.
-    if (request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD")
+    if (request.scope["path"].startswith("/api/") and request.method not in ("GET", "HEAD")
             and request.headers.get("x-requested-with") != "fetch"):
         return JSONResponse({"detail": "En-tête X-Requested-With manquant."}, status_code=403)
     # Relevés de prix lancés par l'utilisateur : MangaTrack agit comme son navigateur (User-Agent et
     # langue seulement, jamais les cookies) — voir app/shops.py.
     token = shops.VISITOR.set(shops.visitor_headers(request.headers.get("user-agent"), request.headers.get("accept-language"))
-                              if request.url.path.startswith("/api/") else None)
+                              if request.scope["path"].startswith("/api/") else None)
     try:
         response = await call_next(request)
     finally:
@@ -108,7 +111,7 @@ async def security(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Frame-Options"] = "DENY"
-    if request.url.path.startswith("/api/") and "cache-control" not in response.headers:
+    if request.scope["path"].startswith("/api/") and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "no-store"  # sauf réponse revalidable explicite (ETag de /api/data)
     return response
 
@@ -239,10 +242,9 @@ def shell_urls():
 # ---- application Android ------------------------------------------------------------
 @app.get("/api/mobile")
 def mobile_info():
-    """Public (l'application le lit avant la connexion) : reconnaît un serveur MangaTrack, annonce
-    l'APK fourni et la liste des fichiers à garder hors ligne. Aucune donnée personnelle."""
-    return {"app": "MangaTrack", "version": APP_VERSION, "apk": mobile.apk_info(),
-            "shell": {"version": ASSET_VERSION, "urls": shell_urls()}}
+    """Public (l'application le lit avant l'association) : reconnaît un serveur MangaTrack capable de
+    synchroniser et annonce l'APK fourni. Aucune donnée personnelle."""
+    return {"app": "MangaTrack", "version": APP_VERSION, "sync": True, "apk": mobile.apk_info()}
 
 
 @app.get(mobile.APK_URL)

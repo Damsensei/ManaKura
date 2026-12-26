@@ -16,20 +16,23 @@ import {
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
 import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
+import { renderSync } from "./parametres-synchro.js";
+import { isApp } from "../core/android.js";
 import { diffState } from "../core/nav.js";
 
 export { isExpert };
 
 const SECTIONS = [
   { id: "donnees", label: "Collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
+  { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur MangaTrack, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "connecteurs", label: "Services connectés", hint: "Sites, clés et webhook, au même endroit", icon: "plug", render: renderConnectors },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail", icon: "bell", render: renderNotifications },
   { id: "apparence", label: "Apparence", hint: "Thème, langue des résumés", icon: "palette", render: renderAppearance },
-  { id: "compte", label: "Compte", hint: "Mot de passe, déconnexion", icon: "user", render: renderAccount },
+  { id: "compte", label: "Compte", hint: "Mot de passe, déconnexion", icon: "user", render: renderAccount, web: true },
   { id: "aide", label: "Aide et diagnostic", hint: "Signaler un problème, diagnostic, mises à jour", icon: "alert", render: renderHelp },
   { id: "avance", label: "Avancé", hint: "Report vers d'autres outils, maintenance", icon: "terminal", render: renderAdvanced },
-];
+].filter((s) => !(isApp && s.web)); // pas de compte dans l'application Android
 // Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
 // anciennes rubriques fusionnées dans « Aide et diagnostic ».
 const HIDDEN = [
@@ -276,7 +279,7 @@ async function watchCard(redraw) {
       h("div", { class: "form-grid" },
         Field({ label: "Toutes les (heures)", control: whole("hours", st.price_watch_hours, 6, 720), help: "24 = une fois par jour." }),
         Field({ label: "Tomes par passage", control: whole("count", st.price_watch_count, 1, 30), help: "30 au plus." }),
-        Field({ label: "Garder un prix (jours)", control: whole("cache", st.price_cache_days, 1, 60), help: "Un prix plus récent n'est pas relu." })),
+        Field({ label: "Garder un prix (jours)", control: whole("cache", st.price_cache_days, 1, 60), help: "3 = 72 heures. Plus récent, un prix n'est jamais relu ; plus ancien, il reste affiché avec sa date." })),
       h("div", { class: "form-actions" }, submit(),
         Button({ label: "Lancer maintenant", icon: "refresh", attrs: { disabled: watch.running || !watch.available || !watch.waiting }, onClick: (e) => guard(e.currentTarget, async () => { await send("/api/prices/watch", "POST", {}, { noQueue: true }); await follow(); }) }))),
     state);

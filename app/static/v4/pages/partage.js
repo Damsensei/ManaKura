@@ -7,6 +7,7 @@ import * as store from "../core/store.js";
 import { download, get, send } from "../core/api.js";
 import { Button, Check, Field, Notice, guard, h, input, select, textarea, toast } from "../core/ui.js";
 import { num } from "../core/format.js";
+import { isApp } from "../core/android.js";
 
 /** Adresse en lecture seule + « Copier » (presse-papiers ; à défaut, sélection pour Ctrl+C). */
 function addressField(url, label) {
@@ -54,7 +55,8 @@ export function GiftShare() {
       Field({ label: "Titre de la liste", control: title }),
       h("div", { class: "btn-row" }, file("Télécharger en PDF", "pdf", "primary"), file("Télécharger en CSV", "csv")),
       mail,
-      h("details", { class: "disclosure", open: Boolean(gift.token) }, h("summary", { text: "Page web privée" }), web));
+      // Une page web ou un agenda demandent un serveur joignable depuis l'extérieur.
+      isApp ? "" : h("details", { class: "disclosure", open: Boolean(gift.token) }, h("summary", { text: "Page web privée" }), web));
     drawWeb(gift);
   };
   const drawWeb = (gift) => {
@@ -102,6 +104,7 @@ function giftMail(status) {
 
 /** Abonnement agenda (.ics) aux sorties des séries suivies. */
 export function CalendarShare() {
+  if (isApp) return h("p", { class: "muted small", text: "L'abonnement agenda se crée depuis votre serveur MangaTrack : un téléphone ne peut pas publier d'adresse." });
   const host = h("div", { class: "stack-s share-calendar" });
   const draw = (token) => {
     const url = token ? `${location.origin}/calendar/${token}.ics` : null;

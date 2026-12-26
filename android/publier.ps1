@@ -6,6 +6,10 @@
 $ErrorActionPreference = "Stop"
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = "$HOME\dev\jdk17" }
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk" }
+if (-not $env:MANGATRACK_PYTHON -and (Get-Command uv -ErrorAction SilentlyContinue)) {
+    $found = uv python find 3.13 2>$null  # sinon Chaquopy cherche « py -3.13 »
+    if ($found) { $env:MANGATRACK_PYTHON = $found }
+}
 
 Push-Location $PSScriptRoot
 try {

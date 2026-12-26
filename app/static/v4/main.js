@@ -1,7 +1,7 @@
 /* MangaTrack 4.0 — démarrage : hors ligne, coquille (navigation, recherche globale, menu ＋),
    chargement des données puis routeur. Les pages vivent dans ./pages/<nom>.js. */
 
-import { followTheme } from "./core/android.js";
+import { followTheme, isApp } from "./core/android.js";
 import { get } from "./core/api.js";
 import * as offline from "./core/offline.js";
 import { watchErrors } from "./core/diagnostics.js";
@@ -295,6 +295,27 @@ async function watchSync() {
   }, 3000);
 }
 window.addEventListener("mt4:sync", watchSync);
+
+// ------------------------------------------------------------------ application Android : échange avec le serveur
+// Le moteur échange seul ; ici, on affiche ce qui est arrivé et on signale les écarts à trancher.
+if (isApp) {
+  let revision = null;
+  let told = 0;
+  const follow = async () => {
+    const link = document.visibilityState === "visible" ? await get("/api/liaison").catch(() => null) : null;
+    if (!link?.linked) return;
+    if (revision !== null && link.revision !== revision) store.revalidate({ delay: 0 });
+    revision = link.revision;
+    const waiting = link.blocked ? -1 : link.conflicts;
+    if (waiting && waiting !== told && !location.hash.startsWith("#/parametres/synchro")) {
+      toast(link.blocked ? "Synchronisation en pause : une confirmation est nécessaire." : `Synchronisation : ${link.conflicts} écart(s) à trancher.`,
+        { action: { label: "Voir", onClick: () => navigate("/parametres/synchro") } });
+    }
+    told = waiting;
+  };
+  follow();
+  setInterval(follow, 15000);
+}
 
 // ------------------------------------------------------------------ mode ordinateur : barre latérale complète
 // Rubriques et sous-écrans (core/nav.js), visible seulement en mode ordinateur (CSS). Les fiches

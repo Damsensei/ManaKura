@@ -202,3 +202,11 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Tests : `tests/test_mobile.py` (4), `test_first_session_keeps_a_copy_without_reloading` (E2E), suites unitaire et navigateur.
 - Non testé : vrai téléphone (caméra réelle, autres marques), image Docker, workflow GitHub, playbook Ansible, Android 10 à 14, renouvellement du certificat pendant l'utilisation.
 - Suite : validation sur téléphone par l'utilisateur, puis 1.0.0.
+
+## Application Android autonome 0.11.0 — 26 décembre 2026 (Claude)
+
+- `app/phone.py`, `link.py`, `devices.py`, `records.py`, `schemas.py`, migration v21, rubrique Paramètres › Synchronisation, `android/` (Chaquopy). La coque de la 0.10.0 (`Server.kt`, `Shell.kt`, `ConnectActivity.kt`) est supprimée.
+- Preuves, APK **release** signé sur émulateur Android 15 et Caddy du projet : démarrage sans serveur, association par lien et empreinte, échange à l'ouverture, écart tranché, hors ligne puis envoi différé, révocation, 5 268 disparitions bloquées puis renvoyées, export, flux caméra, thème sombre, mise à jour par-dessus depuis le serveur et depuis la 0.10.0 publiée. L'APK livré (arm64) a tourné par traduction sur l'émulateur.
+- Tests : `tests/test_link.py` (deux bases, vraies routes, convergence aléatoire), `tests/test_mobile.py` (démarrage réel du moteur), E2E `test_v4_synchro`. Suite unitaire sous Pydantic 2 et Pydantic 1.
+- Non testé : vrai téléphone (lenteur d'un modèle d'entrée de gamme, caméra réelle), recherche de mise à jour sur GitHub en réel, image Docker, workflow GitHub, playbook Ansible, Android 10 à 14.
+- Suite : validation sur téléphone par l'utilisateur, puis 1.0.0.

@@ -23,10 +23,19 @@ jobs:
         run: python -m pip install --quiet -r requirements.txt httpx
       - name: Tests hors ligne
         run: python -m unittest discover -s tests -t . -v
+      # Les mêmes modules tournent dans l'application Android, avec Pydantic 1.
+      - name: Tests avec les dépendances de l'application Android
+        run: |
+          python -m venv telephone
+          telephone/bin/python -m pip install --quiet -r android/requirements.txt httpx
+          telephone/bin/python -m unittest discover -s tests -t .
       - name: Dépendances vulnérables (pip-audit)
         run: |
           python -m pip install --quiet pip-audit
           pip-audit -r requirements.txt --progress-spinner off
+          # Starlette 0.50 (la dernière compatible avec Pydantic 1) : failles sans effet ici, voir docs/SECURITY.md.
+          pip-audit -r android/requirements.txt --progress-spinner off --ignore-vuln PYSEC-2026-161 --ignore-vuln PYSEC-2026-248 \
+            --ignore-vuln PYSEC-2026-249 --ignore-vuln PYSEC-2026-2280 --ignore-vuln PYSEC-2026-2281
 
   image:
     runs-on: ubuntu-24.04
@@ -56,6 +65,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/setup-python@v5  # même version que celle embarquée dans l'APK
+        with:
+          python-version: "3.13"
       # Les sources se compilent ; l'APK livré est signé sur le poste (android/publier.ps1), la clé n'est pas ici.
       - name: Compilation et analyse
         working-directory: android
@@ -82,7 +94,7 @@ jobs:
           version=$(python3 -c "from app import config; print(config.APP_VERSION)")
           if gh release view "v$version" >/dev/null 2>&1; then echo "v$version déjà publiée."; exit 0; fi
           (cd app/apk && sha256sum MangaTrack.apk) > MangaTrack.apk.sha256
-          printf '%s\n' "Application Android : téléchargez **MangaTrack.apk**, ouvrez-le sur le téléphone, puis saisissez l'adresse de votre serveur (0.10 ou plus récent)." \
+          printf '%s\n' "Application Android : téléchargez **MangaTrack.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un (0.11 ou plus récent), associez-le dans Paramètres › Synchronisation." \
             "" "Guide : https://github.com/$GITHUB_REPOSITORY/blob/main/docs/MOBILE.md" \
             "Changements : https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md" > notes.md
           gh release create "v$version" --target "$GITHUB_SHA" --title "MangaTrack $version (bêta)" --notes-file notes.md \

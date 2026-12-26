@@ -1,5 +1,5 @@
 /* Pont avec l'application Android (android/, classe Bridge). `window.MangaTrackApp` est injecté par
-   l'application, seulement pour l'adresse du serveur choisi ; absent dans un navigateur.
+   l'application, seulement pour son moteur embarqué ; absent dans un navigateur.
    Protocole : un message JSON { t, id, … }, suivi d'un ArrayBuffer si `bytes` vaut true ;
    réponse JSON { id, value } ou { id, error }. */
 
@@ -28,10 +28,10 @@ function call(t, values = {}, buffer = null) {
 
 /** { version, code } de l'application installée. */
 export const appInfo = () => call("info");
-/** Écran natif « Adresse du serveur ». */
-export const changeServer = () => call("server");
-/** Télécharge l'APK du serveur puis ouvre l'installateur Android. */
-export const updateApp = () => call("update");
+/** { url, code } d'un lien mangatrack://synchro, remis une seule fois ; null sinon. */
+export const pendingLink = () => call("link");
+/** Ouvre l'installateur Android sur l'APK déjà téléchargé par le moteur (POST /api/liaison/maj). */
+export const installUpdate = () => call("install");
 /** Enregistre un fichier dans Téléchargements (une WebView ne sait pas télécharger un blob). */
 export const saveFile = async (name, blob) => call("save", { name, mime: blob.type }, await blob.arrayBuffer());
 

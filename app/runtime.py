@@ -24,6 +24,8 @@ SECRETS = {
     "gift_token": {"env": None, "label": "Adresse secrète de la liste cadeaux", "editable": False},
     # Empreinte SHA-256 et date de création (JSON) ; le jeton lui-même n'est gardé nulle part (app/auth.py).
     "api_token": {"env": None, "label": "Jeton d'API personnel", "editable": False},
+    # Application Android : adresse, jeton et certificat du serveur associé (JSON, app/link.py).
+    "server_link": {"env": None, "label": "Serveur associé", "editable": False},
     "brave_api_key": {"env": None, "label": "Clé Brave Search (retirée)", "editable": False, "retired": True},
 }
 SECRET_KEYS = tuple(SECRETS)

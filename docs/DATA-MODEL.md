@@ -1,4 +1,4 @@
-# Modèle de données (schéma v19)
+# Modèle de données (schéma v21)
 
 SQLite, fichier `DATA_DIR/mangatrack.db`. Version courante : `meta.schema_version`
 (voir `app/migrations.py`). Montants en euros décimaux (centimes arrondis).
@@ -205,3 +205,19 @@ d'un tome reste `todos.target_price`. eBay est ajoutée une seule fois à une li
 Réglages `price_watch_enabled|hours|count`, `price_cache_days` ; état du dernier passage dans `meta` (`price_watch_started`,
 `price_watch_last`). Rien n'est supprimé. Retour arrière : restaurer `pre-migration-v18-*.db` avec la version précédente.
 `meta.api_token` : empreinte SHA-256 et date de création du jeton d'API, retirées des copies sans secrets.
+
+## v20 — cache des prix
+
+`prices.tried_at`, `prices.tried_status` : dernier essai raté quand l'ancien prix est gardé (null après une lecture réussie).
+L'ancienneté d'une boutique se juge sur ce dernier essai : un refus n'est pas répété avant `price_cache_days` (3 jours).
+Rien n'est supprimé ; retour arrière : `pre-migration-v19-*.db` avec la version précédente.
+
+## v21 — synchronisation avec l'application Android
+
+- `uid` (unique, posé par un déclencheur) sur les tables à numéro automatique : les numéros diffèrent entre deux appareils, pas l'`uid`.
+- `devices` (serveur) : téléphones associés, empreinte du jeton, dernier passage. Vidée des copies sans secrets.
+- `sync_base` (téléphone) : dernier état commun. `sync_conflicts` (téléphone) : écarts à trancher.
+
+Ce qui circule et la règle de chaque table sont dans `app/records.py` (`TABLES`) : **une table ajoutée au schéma ne circule que si elle
+y est déclarée**. Un serveur et un téléphone de schémas différents refusent d'échanger. Rien n'est supprimé ; retour arrière :
+`pre-migration-v20-*.db` avec la version précédente.

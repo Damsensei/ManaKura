@@ -30,7 +30,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed, wait
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from . import catalog as catalog_module, config, connectors, db, ebay, jobs, net, notify, runtime, shops, timeutil
 from .net import public_url, shop_url_problem  # noqa: F401 - shop_url_problem : saisie des boutiques
@@ -42,16 +42,13 @@ SEARCH_TIMEOUT = 4        # secondes par requête en mode magasin
 SEARCH_BUDGET = 15        # secondes au total pour une recherche magasin (robots.txt, délai, page)
 DOMAIN_DELAY = (3.0, 5.0) # secondes entre deux requêtes vers un même domaine, tirées au hasard (D10)
 COMPARE_BUDGET = 30       # secondes au total pour comparer les prix d'un tome
-FORCE_AFTER = timedelta(hours=1)  # « Comparer » ne relit pas une boutique lue il y a moins d'une heure
 NET_SLOTS = threading.BoundedSemaphore(4)  # requêtes simultanées, toutes boutiques et BnF confondues
 ROBOTS_TTL = 24 * 3600
 ROBOTS_ERROR_TTL = 600
 MAX_REDIRECTS = 3         # redirections suivies pour une page (chacune revérifiée)
-BEST_MAX_DAYS = 30        # « à partir de » : au-delà, une offre n'est plus présentée
-PRICE_TTL_DAYS = 7        # relevé boutique (ok, introuvable, refus) réutilisé tel quel
+ALERT_MAX_DAYS = 7        # alerte occasion : au-delà, l'annonce n'est plus un motif d'alerte
 ERROR_TTL_DAYS = 1        # erreur réseau : nouvel essai le lendemain
 BOOK_TTL_DAYS = 30
-SEARCH_CACHE_HOURS = 6
 SEARCH_RESULTS = 5
 MAX_REFRESH = 50
 GOOGLEBOOKS_URL = "https://www.googleapis.com/books/v1/volumes"
@@ -354,21 +351,43 @@ def _cached_shop_rows(connection, volume_id):
     return rows
 
 
-def _fresh(rows, now, force=False, days=PRICE_TTL_DAYS):
-    """Boutique déjà lue récemment (dernière lecture, tous états confondus)."""
-    last = max((r for r in rows or [] if r["fetched_at"]), key=lambda r: r["fetched_at"], default=None)
-    if not last:
+def _last_try(rows):
+    """(date, statut) du dernier essai d'une boutique, réussi ou non, tous états confondus."""
+    return max((((r["tried_at"], r["tried_status"]) if r["tried_at"] else (r["fetched_at"], r["status"]))
+                for r in rows or [] if r["fetched_at"]), default=(None, None))
+
+
+def _fresh(rows, now, days, force=False):
+    """Boutique à ne pas relire : dernier essai de moins de `days` jours. Une erreur réseau se retente le
+    lendemain, ou tout de suite si l'utilisateur le demande (`force`)."""
+    at, status = _last_try(rows)
+    if not at:
         return False
-    failed = normalize_status(last["status"]) == "erreur"
-    if force:
-        return not failed and last["fetched_at"] >= (now - FORCE_AFTER).isoformat()
-    return last["fetched_at"] >= (now - timedelta(days=ERROR_TTL_DAYS if failed else days)).isoformat()
+    if normalize_status(status) == "erreur":
+        return not force and at >= (now - timedelta(days=ERROR_TTL_DAYS)).isoformat()
+    return at >= (now - timedelta(days=days)).isoformat()
+
+
+def refresh_state(volume, shop_list, book):
+    """Ce qu'un relevé relirait : {due, possible, next_at, hours, shops[]}. `due` : prix absents ou périmés (relevé
+    lancé à l'ouverture) ; `possible` : y compris une boutique en erreur ; `next_at` : première péremption."""
+    now = timeutil.now()
+    with db.session() as connection:
+        cached = _cached_shop_rows(connection, volume["id"])
+        days = db.get_setting(connection, "price_cache_days")
+    links = shops.links(volume, scanned_shops(shop_list)) if connectors.is_enabled("shops") else []
+    due = [link["id"] for link in links if not _fresh(cached.get(link["id"]), now, days)]
+    retry = [link["id"] for link in links if not _fresh(cached.get(link["id"]), now, days, force=True)]
+    book_due = bool(volume["isbn"]) and connectors.is_enabled("googlebooks") and not _book_fresh(book.get("status"), book.get("checked_at"))
+    tries = [_last_try(cached.get(link["id"]))[0] for link in links if link["id"] not in retry]
+    next_at = (datetime.fromisoformat(min(tries)) + timedelta(days=days)).isoformat() if tries else None
+    return {"due": bool(due), "possible": bool(retry) or book_due, "next_at": next_at, "hours": days * 24, "shops": retry}
 
 
 def _row_view(link, row):
     return _item(link, condition=row["condition"], status=normalize_status(row["status"]), price=row["price"],
                  url=row["url"] or link["url"], in_stock=row["in_stock"], checked_at=row["fetched_at"], cached=True,
-                 **{k: row[k] for k in OFFER_FIELDS})
+                 tried_at=row["tried_at"], **{k: row[k] for k in OFFER_FIELDS})
 
 
 def _store_shop(connection, volume_id, item):
@@ -379,9 +398,9 @@ def _store_shop(connection, volume_id, item):
                                   (volume_id, item["shop"], condition)).fetchone()
     gone = item["status"] == "introuvable" and condition == "occasion"
     if item["status"] != "ok" and previous is not None and previous["status"] == "ok" and not gone:
-        connection.execute("UPDATE prices SET detail=? WHERE volume_id=? AND shop=? AND condition=?",
+        connection.execute("UPDATE prices SET detail=?, tried_at=?, tried_status=? WHERE volume_id=? AND shop=? AND condition=?",
                            (f"Dernier essai le {item['checked_at'][:10]} : {item.get('detail') or 'aucun résultat.'}",
-                            volume_id, item["shop"], condition))
+                            item["checked_at"], item["status"], volume_id, item["shop"], condition))
         return
     connection.execute("INSERT OR REPLACE INTO prices(volume_id, shop, condition, price, in_stock, url, status, "
                        "fetched_at, source, shipping, total, seller, offers, marketplace, detail) "
@@ -411,7 +430,7 @@ def shop_prices(volume, shop_list, refresh=False, opener=None, polite=None, used
     """Relevés par boutique d'un tome : cache en base, réseau seulement si connecteur actif.
 
     `refresh` : None = jamais de réseau ; False = réseau pour les relevés absents ou périmés ;
-    True = réseau, sauf boutique lue il y a moins d'une heure. Chaque boutique est enregistrée dès
+    True = pareil, et les boutiques en erreur sont retentées tout de suite. Chaque boutique est enregistrée dès
     qu'elle a répondu (affichage progressif) ; au-delà de `budget` secondes, elle est en erreur."""
     links = shops.links(volume, scanned_shops(shop_list, used))
     now = timeutil.now()
@@ -422,7 +441,7 @@ def shop_prices(volume, shop_list, refresh=False, opener=None, polite=None, used
     results, todo = [], []
     for link in links:
         rows = cached.get(link["id"]) or []
-        if refresh is None or not enabled or _fresh(rows, now, force=refresh, days=days):
+        if refresh is None or not enabled or _fresh(rows, now, days, force=refresh):
             main = link.get("condition") or "neuf"
             rows = [r for r in rows if r["condition"] == main or r["status"] == "ok"]
             results.extend(_row_view(link, r) for r in rows)
@@ -504,6 +523,11 @@ def fetch_googlebooks(isbn, opener=None, timeout=TIMEOUT):
     return {"status": status, "card": card, "detail": None}
 
 
+def _book_fresh(status, at):
+    days = BOOK_TTL_DAYS if status in ("ok", "introuvable") else ERROR_TTL_DAYS
+    return bool(at) and at >= (timeutil.now() - timedelta(days=days)).isoformat()
+
+
 def googlebooks(isbn, refresh=False, opener=None):
     """Fiche Google Books d'un ISBN depuis le cache (`book_info`), rafraîchie si demandé.
 
@@ -512,10 +536,8 @@ def googlebooks(isbn, refresh=False, opener=None):
         return {"status": "introuvable", "detail": "Tome sans ISBN.", "checked_at": None, "cached": False}
     with db.session() as connection:
         row = connection.execute("SELECT * FROM book_info WHERE isbn=?", (isbn,)).fetchone()
-    limit = (timeutil.now() - timedelta(days=BOOK_TTL_DAYS if row and row["status"] in ("ok", "introuvable")
-                                        else ERROR_TTL_DAYS)).isoformat()
     enabled = connectors.is_enabled("googlebooks")
-    if refresh is None or not enabled or (refresh is False and row and row["fetched_at"] >= limit):
+    if refresh is None or not enabled or (refresh is False and row and _book_fresh(row["status"], row["fetched_at"])):
         if row:
             return {**(json.loads(row["payload"]) if row["payload"] else {}), "status": row["status"],
                     "checked_at": row["fetched_at"], "cached": True}
@@ -548,7 +570,8 @@ def _volume(cat, volume_id):
 
 
 def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=None, used=False):
-    """Relève boutiques et Google Books pour ≤ 50 tomes (cache réutilisé sauf `force`).
+    """Relève boutiques et Google Books pour ≤ 50 tomes (cache réutilisé : jamais une boutique lue depuis moins de
+    `price_cache_days` ; `force` retente seulement celles en erreur).
 
     Le prix éditeur BnF n'en fait pas partie : source de base, il est relevé seul chaque jour
     par le planificateur (bnf.start). `used` : lit aussi les boutiques d'occasion (un seul tome)."""
@@ -560,7 +583,7 @@ def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=
     summary = {"total": len(targets), "ok": 0, "errors": 0}
     for volume in targets:
         rows = shop_prices(volume, shop_list, refresh=bool(force), opener=opener, polite=polite, used=used)
-        book = googlebooks(volume["isbn"], refresh=bool(force), opener=opener)
+        book = googlebooks(volume["isbn"], opener=opener)
         if any(r["status"] == "ok" for r in rows) or book.get("status") == "ok":
             summary["ok"] += 1
         if rows and all(r["status"] in ("erreur", "refuse") for r in rows) and book.get("status") in ("erreur", "refuse"):
@@ -595,14 +618,13 @@ def used_targets(connection, cat=None):
 
 
 def best_offers(connection, volume_ids=None):
-    """« À partir de » : {volume_id: {neuf: offre, occasion: offre}}, la moins chère de chaque état parmi les derniers
-    relevés de moins de 30 jours. Prix comparé : total avec les frais quand le site les annonce. Aucun réseau."""
+    """« À partir de » : {volume_id: {neuf: offre, occasion: offre}}, la moins chère de chaque état parmi les prix
+    gardés en base, quel que soit leur âge (la date est affichée). Prix comparé : total avec les frais quand le site les annonce. Aucun réseau."""
     names = {shop["id"]: shop["name"] for shop in db.get_setting(connection, "shops")}
-    since = (timeutil.now() - timedelta(days=BEST_MAX_DAYS)).isoformat()
     found = {}
     for row in connection.execute(
             """SELECT volume_id, shop, condition, COALESCE(total, price) AS amount, url, offers, fetched_at FROM prices
-               WHERE status='ok' AND price > 0 AND COALESCE(in_stock, 1) <> 0 AND fetched_at >= ? ORDER BY amount""", (since,)):
+               WHERE status='ok' AND price > 0 AND COALESCE(in_stock, 1) <> 0 ORDER BY amount"""):
         if row["shop"] in names and (volume_ids is None or row["volume_id"] in volume_ids):
             found.setdefault(row["volume_id"], {}).setdefault(row["condition"], {
                 "price": row["amount"], "shop": row["shop"], "name": names[row["shop"]], "url": row["url"],
@@ -616,7 +638,7 @@ def target_hits(connection, volume_ids=None):
     targets = used_targets(connection)
     if volume_ids is not None:
         targets = {k: v for k, v in targets.items() if k in set(volume_ids)}
-    since = (timeutil.now() - timedelta(days=PRICE_TTL_DAYS)).isoformat()
+    since = (timeutil.now() - timedelta(days=ALERT_MAX_DAYS)).isoformat()
     hits = {}
     for volume_id, offers in (best_offers(connection, targets) if targets else {}).items():
         offer = offers.get("occasion")
@@ -701,18 +723,19 @@ def _search_one(shop, url, isbn, opener, polite):
 def search(q="", isbn=None, wanted=None, opener=None, polite=None, budget=SEARCH_BUDGET, refresh=False):
     """Recherche directe (mode magasin, comparateur), aussi pour un titre hors collection.
 
-    Requêtes en parallèle bornée, ≤ `budget` secondes au total ; cache 6 h par URL (`shop_cache`),
-    ignoré si `refresh` (le délai par domaine et robots.txt s'appliquent toujours)."""
+    Requêtes en parallèle bornée, ≤ `budget` secondes au total ; cache par URL (`shop_cache`) pendant
+    `price_cache_days`, puis gardé en secours si la boutique ne répond plus ; ignoré si `refresh` (le délai par domaine et robots.txt s'appliquent toujours)."""
     isbn = re.sub(r"[^0-9Xx]", "", isbn or "") or None
     terms = isbn or (q or "").strip()
     if not terms:
         raise ValueError("Saisir un titre ou un ISBN.")
     with db.session() as connection:
         shop_list = search_shops(db.get_setting(connection, "shops"), wanted)
+        days = db.get_setting(connection, "price_cache_days")
     targets = [(shop, _search_url(shop["search_url"], terms)) for shop in shop_list]
     enabled = connectors.is_enabled("shops")
-    limit = (timeutil.now() - timedelta(hours=SEARCH_CACHE_HOURS)).isoformat()
-    results, todo = {}, []
+    limit = (timeutil.now() - timedelta(days=days)).isoformat()
+    results, todo, old = {}, [], {}
     with db.session() as connection:
         for shop, url in targets:
             if not enabled:
@@ -720,9 +743,10 @@ def search(q="", isbn=None, wanted=None, opener=None, polite=None, budget=SEARCH
                                        "url_recherche": url, "results": [], "status": "desactive", "checked_at": None,
                                        "detail": "Connecteur « Boutiques » désactivé : lien seulement.", "cached": False}
                 continue
-            row = connection.execute("SELECT payload FROM shop_cache WHERE url=? AND fetched_at>=?",
-                                     ("magasin:" + url, limit)).fetchone()
-            if row and not refresh:
+            row = connection.execute("SELECT payload, fetched_at FROM shop_cache WHERE url=?", ("magasin:" + url,)).fetchone()
+            if row:
+                old[shop["id"]] = json.loads(row["payload"])
+            if row and row["fetched_at"] >= limit and not refresh:
                 results[shop["id"]] = {**json.loads(row["payload"]), "cached": True}
             else:
                 todo.append((shop, url))
@@ -739,8 +763,11 @@ def search(q="", isbn=None, wanted=None, opener=None, polite=None, budget=SEARCH
                 item = {"shop": shop["id"], "name": shop["name"], "condition": shop.get("condition"), "url_recherche": url,
                         "results": [], "status": "erreur", "checked_at": timeutil.now_iso(), "cached": False,
                         "detail": "Délai dépassé." if future not in done else "Erreur de lecture de la page."}
-            results[shop["id"]] = item
             fresh.append(item)
+            kept = old.get(shop["id"])
+            if kept and item["status"] not in ("ok", "introuvable"):   # la boutique ne répond plus : anciens résultats, datés
+                item = {**kept, "cached": True, "detail": f"Dernier essai sans résultat : {item['detail'] or item['status']}"}
+            results[shop["id"]] = item
         with db.session() as connection:
             for item in fresh:
                 if item["status"] in ("ok", "introuvable"):

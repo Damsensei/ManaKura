@@ -1,0 +1,16 @@
+# Moteur embarqué : versions exactes, toutes en Python pur. Pydantic reste en 1.x (le cœur compilé de
+# Pydantic 2 n'existe pas pour Android) et FastAPI en 0.125, dernière version qui l'accepte (app/schemas.py).
+annotated-doc==0.0.7
+anyio==4.16.0
+certifi==2026.11.20
+click==8.5.1
+et_xmlfile==2.0.0
+fastapi==0.125.0
+h11==0.16.0
+idna==3.22
+openpyxl==3.1.5
+pydantic==1.10.26
+starlette==0.50.0
+typing_extensions==4.16.0
+tzdata==2026.6
+uvicorn==0.58.0
