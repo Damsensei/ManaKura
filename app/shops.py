@@ -11,7 +11,7 @@ direct reste proposé. Formats lus :
 En-têtes envoyés (décision D10, 26/12/2026) : quand l'utilisateur lance lui-même un relevé ou un
 aperçu, le User-Agent et la langue de son navigateur (ordinateur ou téléphone ; `VISITOR`, posé par
 le middleware de main.py), **suivis de « MangaTrack/version »** : le site sait toujours qui lit la
-page. Jamais ses cookies ni aucune donnée de session. Sans visiteur (tâches planifiées),
+page (exception : la FNAC, lue sous le seul nom de MangaTrack, `pricing.OWN_NAME`). Jamais ses cookies ni aucune donnée de session. Sans visiteur (tâches planifiées),
 l'application s'annonce avec son propre User-Agent, ou un User-Agent de navigateur générique, lui
 aussi signé, si l'option « browser_ua » de la boutique est cochée. robots.txt est toujours lu et
 appliqué avec l'identité « MangaTrack », et un refus (403, défi anti-robot) n'est jamais réessayé

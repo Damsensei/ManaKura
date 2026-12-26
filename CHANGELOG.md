@@ -11,6 +11,7 @@
 - **Liste cadeaux en PDF ou CSV**, à télécharger ou à envoyer par e-mail ; la page web privée devient facultative.
 - **Acheter en ligne** (Achats › Ma liste) : toute la liste dans le panier Amazon en un lien, page par page pour les
   autres boutiques, puis « J'ai commandé ».
+- Corrigé : la FNAC refusait les relevés de prix ; MangaTrack s'y annonce désormais sous son seul nom.
 - Corrigé : le mode magasin affichait « null » dans le panier vide tant que le budget n'était pas chargé.
 - **« Confirmer la réception »** pour une commande entière ou un colis partiel : les tomes entrent dans la collection.
 

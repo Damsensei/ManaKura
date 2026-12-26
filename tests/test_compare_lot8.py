@@ -53,6 +53,24 @@ class Reading(ValuationBase):
         self.assertIn("/a18286291/", by["neuf"]["url"])
         self.assertEqual(len([u for u, _, _ in web.calls if not u.endswith("robots.txt")]), 2)
 
+    def test_fnac_is_read_under_mangatrack_own_name(self):
+        """La FNAC refuse « navigateur + MangaTrack » : MangaTrack s'y annonce seul, les autres gardent le navigateur."""
+        phone = "Mozilla/5.0 (Linux; Android 15) Chrome/143.0 Mobile"
+        for shop, isbn, own in (("fnac", FNAC_ISBN, True), ("abebooks", ABE_ISBN, False)):
+            token = shops.VISITOR.set(shops.visitor_headers(phone))
+            sent = []
+            fetch = shops._fetch
+            try:
+                with mock.patch.object(shops, "_fetch", side_effect=lambda *a, **k: (sent.append(shops.request_headers(a[1])["User-Agent"]), fetch(*a, **k))[1]):
+                    self.scan(shop, {"isbn": isbn, "series": "Boruto", "number": 1})
+                self.assertEqual(shops.VISITOR.get()["User-Agent"], phone)  # rétabli pour la suite
+            finally:
+                shops.VISITOR.reset(token)
+            self.assertTrue(sent)
+            for agent in sent:
+                self.assertIn("MangaTrack", agent)
+                self.assertEqual("Mozilla" in agent, not own, shop)
+
     def test_fnac_other_book_is_never_kept(self):
         items, _ = self.scan("fnac", {"isbn": "9782505000001", "series": "Boruto", "number": 18})
         self.assertEqual([(i["status"], i["price"]) for i in items], [("introuvable", None)])

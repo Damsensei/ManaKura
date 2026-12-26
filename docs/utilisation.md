@@ -401,7 +401,7 @@ calendrier et de la liste cadeaux. Étapes : [DATA-MODEL.md](DATA-MODEL.md).
 Détails, constats par site et limites : [sources-et-limites](sources-et-limites.md).
 
 Quand vous lancez un relevé ou un aperçu, MangaTrack se présente aux boutiques avec **votre navigateur**
-(son identité et sa langue, jamais vos cookies). Un site qui refuse quand même reste un lien : ouvrez-le,
+(son identité et sa langue, jamais vos cookies) ; à la FNAC, seulement sous le nom de MangaTrack. Un site qui refuse quand même reste un lien : ouvrez-le,
 puis, si besoin, saisissez le prix de l'édition sur la fiche série (Prix unitaire).
 
 ### Prix par défaut : tarif éditeur par catégorie (BnF)

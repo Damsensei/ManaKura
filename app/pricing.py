@@ -320,16 +320,26 @@ def _item(link, **values):
             **dict.fromkeys(OFFER_FIELDS), **values}
 
 
+# Boutiques lues sous le seul nom de MangaTrack : la FNAC refuse un robot qui se dit aussi navigateur et
+# accepte celui qui s'annonce (essais du 26/12/2026). Un refus reste un refus : jamais de second essai.
+OWN_NAME = {"fnac"}
+
+
 def scan_shop(link, volume, opener=None, polite=None, timeout=TIMEOUT):
     """Relevés d'une boutique pour un tome (un par état trouvé, sinon un seul sans prix) ; ne lève jamais d'exception."""
+    own_name = link.get("preview") in OWN_NAME
+    token = shops.VISITOR.set(None if own_name else shops.VISITOR.get())
     try:
-        found, refusal = _read_shop(link, volume, lambda url: polite_get(url, link.get("browser_ua"), opener, polite, timeout))
+        browser_ua = bool(link.get("browser_ua")) and not own_name
+        found, refusal = _read_shop(link, volume, lambda url: polite_get(url, browser_ua, opener, polite, timeout))
         if refusal:
             return [_item(link, status=refusal["status"], detail=refusal["detail"])]
         return [_item(link, status="ok", **offer) for offer in found] or [_item(link, status="introuvable")]
     except Exception as error:  # noqa: BLE001 - un relevé ne doit jamais casser la tâche
         log.warning("Relevé %s en échec : %s", link.get("id"), error)
         return [_item(link, detail="Erreur de lecture de la page.")]
+    finally:
+        shops.VISITOR.reset(token)
 
 
 def _cached_shop_rows(connection, volume_id):
