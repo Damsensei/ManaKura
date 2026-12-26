@@ -7,6 +7,23 @@ from tests.e2e import test_e2e as base
 
 
 class OfflineBrowserTests(base.BrowserTests):
+    def test_first_session_keeps_a_copy_without_reloading(self):
+        """Première connexion sur l'appareil : la copie existe sans recharger la page (application Android)."""
+        context = self.browser.new_context(base_url=self.base, viewport={"width": 390, "height": 844})
+        page = context.new_page()
+        page.set_default_timeout(15000)
+        try:
+            page.goto("/login")
+            page.fill("input[name=username]", "admin")
+            page.fill("input[name=password]", base.PASSWORD)
+            page.click("button[type=submit]")
+            page.locator("#view [data-widget]").first.wait_for()
+            page.wait_for_function("""async () => {
+                const { loadSnapshot } = await import('/assets/v4/core/offline.js');
+                return Boolean((await loadSnapshot())?.data?.volumes?.length); }""", polling=200)
+        finally:
+            context.close()
+
     def test_never_visited_page_offline_then_auto_retry_online(self):
         context = self.browser.new_context(base_url=self.base, viewport={"width": 390, "height": 844})
         page = context.new_page()

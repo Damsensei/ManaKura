@@ -4,6 +4,8 @@
    - Erreurs lisibles en français (jamais un message Pydantic brut).
    - Serveur injoignable : délégué au gestionnaire hors ligne (core/offline.js) s'il est branché. */
 
+import { isApp, saveFile } from "./android.js";
+
 export class ApiError extends Error {
   constructor(message, { status = 0, detail = null, network = false } = {}) {
     super(message);
@@ -120,7 +122,9 @@ export async function download(path, fallbackName = "export", options = {}) {
   const response = await request(path, options);
   const disposition = response.headers.get("Content-Disposition") || "";
   const name = disposition.match(/filename="?([^";]+)"?/)?.[1] || fallbackName;
-  const url = URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  if (isApp) { await saveFile(name, blob); return name; }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

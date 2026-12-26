@@ -2,6 +2,8 @@
    Les dernières erreurs JavaScript de l'onglet sont gardées en sessionStorage (10 au plus, texte
    court) ; rien n'est envoyé tant que l'utilisateur n'enregistre pas un rapport. */
 
+import { isApp } from "./android.js";
+
 const KEY = "mt4:erreurs-js";
 const MAX = 10;
 
@@ -34,6 +36,7 @@ export function clientContext() {
     page: location.hash.split("?")[0] || "#/",
     language: navigator.language,
     standalone: String(window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true),
+    android_app: String(isApp),
     online: String(navigator.onLine),
     errors: recentErrors(),
   };

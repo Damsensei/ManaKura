@@ -41,3 +41,12 @@
 - Les couvertures sont chargées par le navigateur depuis le CDN de la source (`img-src https:`) :
   requête externe côté navigateur pour les séries MangaCollec (aucune pour les séries locales sans couverture). Backlog B-07.
 - La file hors ligne conserve le corps des requêtes en attente dans IndexedDB jusqu'à l'envoi ou la déconnexion.
+
+## Application Android
+
+- HTTPS obligatoire. Autorité privée : lue sur `/ca.crt` (certificat public seulement) par une connexion non vérifiée qui ne transporte
+  aucune donnée, utilisée après confirmation de l'empreinte. Risque accepté : une première connexion faite sur un réseau hostile sans comparer l'empreinte.
+- Le pont JavaScript n'existe que pour l'adresse choisie ; tout autre site s'ouvre dans le navigateur.
+- Session et copie hors ligne exclues de la sauvegarde Google ; effacées au changement de serveur.
+- Routes publiques ajoutées : `/api/mobile` (version, noms de fichiers) et `/telecharger/MangaTrack.apk`.
+- Clé de signature hors du dépôt ; la CI refuse un APK signé par une autre clé.

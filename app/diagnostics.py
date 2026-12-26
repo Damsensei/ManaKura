@@ -128,7 +128,7 @@ def _client(raw, redact):
     """Contexte du navigateur : clés connues seulement, valeurs courtes et expurgées."""
     if not isinstance(raw, dict):
         return {}
-    keys = ("user_agent", "viewport", "mode", "page", "language", "standalone", "online")
+    keys = ("user_agent", "viewport", "mode", "page", "language", "standalone", "android_app", "online")
     out = {k: redact(str(raw[k])[:300], ips=k != "user_agent") for k in keys if raw.get(k) is not None}
     if isinstance(raw.get("errors"), list):
         out["errors"] = [redact(str(e)[:400]) for e in raw["errors"][:10]]

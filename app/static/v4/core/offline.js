@@ -5,6 +5,7 @@
      serveur devient un conflit visible, jamais une perte silencieuse.
    - Déconnexion : bases, file, cache et service worker purgés (purge()). */
 
+import { isApp } from "./android.js";
 import { ApiError, request, setNetworkHandler, setOnlineListener } from "./api.js";
 
 const USER_KEY = "manga-offline-user";
@@ -199,7 +200,7 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); inst
 window.addEventListener("appinstalled", () => { installPrompt = null; });
 /** Invite d'installation du navigateur si disponible (Chrome/Edge/Android), sinon null. */
 export const getInstallPrompt = () => installPrompt;
-export const isInstalled = () => window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+export const isInstalled = () => isApp || window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
 
 /** Démarrage : service worker, gestionnaire réseau, rejeu au retour. `notify` = toast. */
 export function init({ notify } = {}) {
@@ -207,6 +208,7 @@ export function init({ notify } = {}) {
   setNetworkHandler(handleNetworkError);
   setOnlineListener(backOnline);
   window.addEventListener("online", onBrowserOnline);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  // Application Android : elle garde elle-même la copie hors ligne (Shell.kt).
+  if (!isApp && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   ensureDb().then(banner).catch(() => {});
 }

@@ -1,38 +1,65 @@
 # MangaTrack sur téléphone
 
-> **Statut : en préparation.** Seule l'étape 1 est disponible aujourd'hui. Les étapes suivantes
-> sont décrites ici pour cadrer le travail ; elles apparaîtront dans
-> **Paramètres › Application et mises à jour** quand elles seront prêtes.
-
-## Feuille de route
-
 | Étape | Statut | Ce que ça apporte |
 | --- | --- | --- |
-| 1. Application web installable (PWA) | ✅ Disponible | Le site, installé sur l'écran d'accueil : plein écran, icône, consultation hors ligne de la dernière copie, coches de lecture et de possession mises en file hors ligne puis envoyées au retour du réseau. **Nécessite votre serveur MangaTrack.** |
-| 2. Mode autonome sur le téléphone | 🛠 En préparation | MangaTrack fonctionne sur le téléphone seul, sans serveur : collection, lecture, achats, budget enregistrés sur l'appareil. |
-| 3. Synchronisation téléphone ⇄ serveur | 🛠 En préparation | Si vous avez les deux, chacun envoie ses changements à l'autre. Un même élément modifié des deux côtés devient un écart à arbitrer. |
-| 4. Applications Android et iPhone | 🔜 À venir | Applications des stores, même interface, scan natif des codes-barres, notifications de sorties. |
+| 1. Application web installable (PWA) | ✅ Disponible | Le site sur l'écran d'accueil (iPhone, Android). |
+| 2. Application Android (APK) | ✅ Disponible, bêta | La même interface, une seule adresse à saisir, scan des codes-barres, copie hors ligne même avec le certificat privé de Docker. **Nécessite votre serveur.** |
+| 3. Mode autonome sur le téléphone | 🛠 En préparation | MangaTrack sans serveur. |
+| 4. Synchronisation téléphone ⇄ serveur | 🛠 En préparation | Chacun envoie ses changements à l'autre ; les conflits deviennent des écarts à arbitrer. |
+| 5. Stores et application iPhone | 🔜 À venir | Demande des comptes développeur. |
 
-## Installer dès aujourd'hui (étape 1)
+## Installer l'application Android
 
-1. Sur le téléphone, ouvrez l'adresse de votre MangaTrack (la même que sur l'ordinateur) et connectez-vous.
-2. **iPhone / iPad (Safari)** : bouton Partager › « Sur l'écran d'accueil ».
-   **Android (Chrome)** : menu ⋮ › « Installer l'application ».
-3. L'icône MangaTrack apparaît avec vos autres applications.
+Android 10 ou plus récent.
 
-Le téléphone doit pouvoir joindre le serveur (même réseau Wi-Fi, ou VPN / accès distant que vous
-avez mis en place). Sans réseau, la dernière copie reste consultable.
+1. Téléchargez `MangaTrack.apk`, au choix :
+   - depuis votre serveur : page de connexion ouverte sur le téléphone, ou **Paramètres › Aide et diagnostic › Sur votre téléphone** ;
+   - depuis GitHub : [dernière version](https://github.com/Damsensei/MangaTrack/releases/latest).
+2. Ouvrez le fichier et autorisez l'installation si Android le demande.
+3. Saisissez l'adresse de votre serveur, par exemple `192.168.1.162:10020`, puis connectez-vous comme d'habitude.
 
-## Principes retenus pour les étapes 2 à 4
+C'est le seul réglage. Sur le téléphone, le bouton « Ouvrir avec cette adresse » la remplit pour vous.
+Le téléphone doit joindre le serveur (même Wi-Fi ou VPN). C'est le même fichier signé aux deux endroits.
+
+### « Certificat privé »
+
+L'installation Docker crée sa propre autorité de certification, inconnue d'Android. À la première connexion,
+l'application affiche son empreinte ; acceptez depuis votre réseau. Pour la comparer, sur le serveur :
+
+```sh
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./mangatrack-root.crt
+openssl x509 -in mangatrack-root.crt -noout -fingerprint -sha256
+```
+
+Ensuite, seul un certificat signé par cette autorité est accepté. « Identité du serveur changée » apparaît si le volume
+`caddy_data` a été recréé : reconnectez-vous depuis votre réseau. Avec un certificat public, rien n'est demandé.
+
+### Hors ligne, mises à jour, changement de serveur
+
+- **Hors ligne** : dernière copie consultable ; coches de lecture et de possession envoyées au retour du réseau.
+- **Interface** : elle vient du serveur, donc se met à jour avec lui. L'application elle-même change rarement ; elle propose alors
+  la version fournie par votre serveur, et Android demande confirmation.
+- **Changer de serveur** : Paramètres › Aide et diagnostic, ou appui long sur l'icône.
+
+| Message | Que faire |
+| --- | --- |
+| « ce n'est pas un MangaTrack 0.10 ou plus récent » | mettre le serveur à jour |
+| « Le certificat de ce serveur n'est pas reconnu » | mettre à jour, puis `docker compose restart proxy` ; autre proxy : installer son autorité dans Android |
+| « Le certificat ne correspond pas à cette adresse » | utiliser l'adresse de `SITE_ADDRESS` |
+
+## Installer sur iPhone (application web)
+
+Ouvrez l'adresse de MangaTrack dans Safari, puis Partager › « Sur l'écran d'accueil ».
+
+## Principes retenus pour la suite
 
 Ces choix guident le développement ; ils ne sont pas encore implémentés.
 
 ### Une seule interface
 
 L'interface actuelle (`app/static/v4`, JavaScript sans build) est déjà pensée mobile d'abord et
-installable. Les étapes 2 à 4 la réutilisent telle quelle plutôt que d'écrire une deuxième
-application. Les applications des stores (étape 4) l'embarqueront dans une coque native
-(type Capacitor) qui ajoute caméra, notifications et stockage durable.
+installable. L'application Android la réutilise telle quelle dans une coque native
+(voir [android/README.md](../android/README.md)) ; le mode autonome fera de même.
 
 ### Mode autonome : la logique métier sur l'appareil
 

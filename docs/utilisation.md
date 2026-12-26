@@ -290,7 +290,7 @@ la propagation reste donc assistée, en un clic par outil.
 - **Mises à jour** : vérification des versions publiées sur GitHub (à activer ; une fois par jour au
   plus, ou « Vérifier maintenant ») ; la mise à jour se fait sur le serveur
   ([installation](installation.md#mise-à-jour)).
-- **Sur votre téléphone** : installation de l'application web ; lien vers le projet mobile.
+- **Sur votre téléphone** : téléchargement de l'application Android, installation sur iPhone. Dans l'application : version, mise à jour, changement de serveur.
 - **Informations techniques** (repliées) : système, inventaire des tables, journal des tâches.
 
 ### Clés, jeton et webhook

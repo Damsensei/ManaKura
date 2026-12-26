@@ -194,3 +194,11 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : `tests/test_lot10.py` (11) et `tests/e2e/test_v4_lot10.py` (3 parcours), suites unitaire et navigateur complètes.
 - Non testé : vraie collection (titres d'éditions réels de MangaCollec, dont Berserk t.41 et t.43) ; envoi Discord réel ; image Docker.
 - Le plan d'audit 2026-12 (lots 0 à 10) est terminé. Prochaine action : validation par l'utilisateur, puis commit.
+
+## Application Android 0.10.0 — 26 décembre 2026 (Claude)
+
+- `android/` (coque Kotlin), `app/mobile.py`, `core/android.js`, `/ca.crt` dans le Caddyfile, publication GitHub automatique (`.github/workflows/tests.yml`), redémarrage du proxy dans DMS-PROD (`check.yml`).
+- Preuves, émulateur Android 15 et Caddy 2.11.9 avec le Caddyfile du projet : première connexion, session gardée, hors ligne, scan d'un code dessiné (droit et couché), flux caméra, enregistrement d'un export, lien externe, mise à jour 1000 → 1001, serveur à l'identité changée (aucune requête transmise).
+- Tests : `tests/test_mobile.py` (4), `test_first_session_keeps_a_copy_without_reloading` (E2E), suites unitaire et navigateur.
+- Non testé : vrai téléphone (caméra réelle, autres marques), image Docker, workflow GitHub, playbook Ansible, Android 10 à 14, renouvellement du certificat pendant l'utilisation.
+- Suite : validation sur téléphone par l'utilisateur, puis 1.0.0.

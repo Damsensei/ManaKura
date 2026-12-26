@@ -56,7 +56,7 @@ def _client(raw):
     """Contexte envoyé par le navigateur : clés connues, valeurs courtes (texte brut)."""
     if not isinstance(raw, dict):
         return {}
-    out = {k: _clip(raw.get(k), 300) for k in ("user_agent", "viewport", "mode", "page", "language", "standalone", "online") if raw.get(k) is not None}
+    out = {k: _clip(raw.get(k), 300) for k in ("user_agent", "viewport", "mode", "page", "language", "standalone", "android_app", "online") if raw.get(k) is not None}
     errors = raw.get("errors")
     if isinstance(errors, list):
         out["errors"] = [_clip(e, 400) for e in errors[:10]]

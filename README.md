@@ -68,7 +68,7 @@ Détails (certificat HTTPS, notifications Discord ou e-mail, sauvegardes, Ansibl
 ### Mettre à jour
 
 ```sh
-git pull && docker compose up -d --build
+git pull && docker compose up -d --build && docker compose restart proxy
 ```
 
 Les données sont conservées et le schéma est migré automatiquement (sauvegarde faite juste avant).
@@ -78,13 +78,12 @@ installé à votre place).
 
 ## Sur téléphone
 
-Dès aujourd'hui : ouvrez MangaTrack dans le navigateur du téléphone, puis « Sur l'écran d'accueil »
-(iPhone) ou « Installer l'application » (Android). La dernière copie de votre collection reste
-consultable sans réseau.
+**Android** : téléchargez [MangaTrack.apk](https://github.com/Damsensei/MangaTrack/releases/latest) ou prenez-le sur votre serveur
+(page de connexion, ou Paramètres › Aide et diagnostic), puis saisissez l'adresse du serveur : c'est le seul réglage.
+**iPhone** : Safari, puis « Sur l'écran d'accueil ». Dans les deux cas, la dernière copie de votre collection reste consultable sans réseau.
 
-**En préparation** : un mode autonome (le téléphone sans serveur), la synchronisation automatique
-téléphone ⇄ serveur, puis des applications Android et iPhone. Feuille de route et principes :
-[docs/MOBILE.md](docs/MOBILE.md).
+**En préparation** : un mode autonome (le téléphone sans serveur) et la synchronisation téléphone ⇄ serveur.
+Guide et feuille de route : [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Respect des sites
 

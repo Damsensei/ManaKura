@@ -1,6 +1,7 @@
 /* MangaTrack 4.0 — démarrage : hors ligne, coquille (navigation, recherche globale, menu ＋),
    chargement des données puis routeur. Les pages vivent dans ./pages/<nom>.js. */
 
+import { followTheme } from "./core/android.js";
 import { get } from "./core/api.js";
 import * as offline from "./core/offline.js";
 import { watchErrors } from "./core/diagnostics.js";
@@ -14,6 +15,7 @@ import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js
 
 watchErrors(); // erreurs JS récentes, jointes aux rapports de bug si l'utilisateur le souhaite
 offline.init({ notify: (message) => toast(message) });
+followTheme();
 
 // ------------------------------------------------------------------ navigation : élément actif
 const navItems = [...document.querySelectorAll("[data-nav]")];

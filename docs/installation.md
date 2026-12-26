@@ -134,7 +134,8 @@ racine sur les postes et téléphones :
 docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./mangatrack-root.crt
 ```
 
-Ne jamais exporter la clé privée de cette CA.
+Le certificat public est aussi servi sur `https://<adresse>:10020/ca.crt` ; l'application Android le lit et fait confirmer
+son empreinte (voir [MOBILE.md](MOBILE.md)). Ne jamais exporter la clé privée de cette CA.
 
 ### Changer le mot de passe
 
@@ -181,7 +182,7 @@ Sans serveur d'envoi, téléchargez le fichier (Excel, PDF ou CSV) et joignez-le
 ## Mise à jour
 
 ```sh
-docker compose build && docker compose up -d
+docker compose build && docker compose up -d && docker compose restart proxy
 ```
 
 (ou relancer la tâche Semaphore en mode *Mettre à jour*). Les données sont conservées : les

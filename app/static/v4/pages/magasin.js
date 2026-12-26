@@ -12,6 +12,7 @@
 
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
+import { barcodeDetector } from "../core/android.js";
 import { href } from "../core/router.js";
 import { asIsbn, globalSearch } from "../core/search.js";
 import {
@@ -105,7 +106,8 @@ export async function render(root, params, ctx) {
   let monthOverview = null; // « disponible ce mois », affiché même panier vide
 
   const field = input({ name: "q", type: "search", maxlength: 200, placeholder: "ISBN ou titre (ex. Boruto tome 4)", autocomplete: "off", enterkeyhint: "search", "aria-label": "ISBN ou titre", value: params.query?.isbn || params.query?.q || "" });
-  const canScan = "BarcodeDetector" in window && Boolean(navigator.mediaDevices?.getUserMedia);
+  const detector = barcodeDetector();
+  const canScan = Boolean(detector);
   const form = h("form", { class: "shop-search", role: "search" },
     icon("search", "shop-search-ico"), field,
     Button({ label: "Chercher", type: "submit", variant: "primary" }),
@@ -378,10 +380,9 @@ export async function render(root, params, ctx) {
     const video = h("video", { class: "scan-video", playsinline: true, muted: true, autoplay: true });
     const modal = Modal({ title: "Scanner un code-barres", content: [video, result], onClose: () => { stopped = true; stream?.getTracks().forEach((t) => t.stop()); } });
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } });
       video.srcObject = stream;
       await video.play();
-      const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a"] });
       const tick = async () => {
         if (stopped) return;
         try {

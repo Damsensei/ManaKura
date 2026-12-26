@@ -4,6 +4,15 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.10.0 — application Android (bêta)
+
+- **Application Android** : même interface, une seule adresse à saisir. APK fourni par le serveur (page de connexion, Paramètres ›
+  Aide et diagnostic) et par la page des versions GitHub. Guide : `docs/MOBILE.md`.
+- Scan des codes-barres dans l'application, même livre tenu couché ; exports enregistrés dans Téléchargements.
+- Certificat privé de l'installation Docker accepté après confirmation de son empreinte ; alerte s'il change.
+- **À faire une fois** après la mise à jour manuelle : `docker compose restart proxy` (automatique avec Semaphore).
+- Corrigé : à la première connexion sur un appareil, la copie hors ligne n'était enregistrée qu'après un rechargement.
+
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
 - **Prix simplifiés** : la fiche d'un tome et le bloc « Où l'acheter » d'une série montrent seulement la boutique la moins chère, en neuf et en occasion. La

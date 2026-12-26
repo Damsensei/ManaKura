@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from pydantic import BaseModel, Field
 
 from . import (api_calendar, api_exports, api_prices, api_settings, api_sources, api_todos, api_v4, auth, catalog, config,
-               db, diagnostics, exports, features, notify, reports, runtime, scheduler, shops, standalone,
+               db, diagnostics, exports, features, mobile, notify, reports, runtime, scheduler, shops, standalone,
                sync, timeutil)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -226,6 +226,35 @@ def index(request: Request):
     return page("index.html")
 
 
+def shell_urls():
+    """Page, ressources et modules v4 : tout ce qu'il faut garder pour ouvrir l'interface hors ligne."""
+    urls = ["/"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
+    for path in sorted(V4_STATIC.rglob("*")) if V4_STATIC.is_dir() else []:
+        relative = path.relative_to(V4_STATIC).as_posix()
+        if path.is_file() and (V4_PUBLIC.fullmatch(relative) or V4_PRIVATE.fullmatch(relative)):
+            urls.append(f"/assets/v4/{relative}")
+    return list(dict.fromkeys(urls))
+
+
+# ---- application Android ------------------------------------------------------------
+@app.get("/api/mobile")
+def mobile_info():
+    """Public (l'application le lit avant la connexion) : reconnaît un serveur MangaTrack, annonce
+    l'APK fourni et la liste des fichiers à garder hors ligne. Aucune donnée personnelle."""
+    return {"app": "MangaTrack", "version": APP_VERSION, "apk": mobile.apk_info(),
+            "shell": {"version": ASSET_VERSION, "urls": shell_urls()}}
+
+
+@app.get(mobile.APK_URL)
+def mobile_apk():
+    """Public : le même fichier est publié sur GitHub et ne contient ni adresse ni secret."""
+    path = mobile.apk_path()
+    if not path:
+        raise HTTPException(status_code=404, detail="Application Android absente de cette image.")
+    return FileResponse(path, media_type="application/vnd.android.package-archive", filename=mobile.APK_NAME,
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/sw.js")
 def service_worker():
     """Service worker à la racine (portée « / ») ; ne contient aucune donnée.
@@ -233,13 +262,8 @@ def service_worker():
     On y injecte la version des fichiers (nom du cache) et la liste à pré-cacher : la page,
     ses ressources, et tous les modules et feuilles v4 servis par /assets/v4 (mêmes motifs) ;
     sans cela, une page jamais ouverte en ligne échouait hors ligne (validation 4.0)."""
-    urls = ["/"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
-    for path in sorted(V4_STATIC.rglob("*")) if V4_STATIC.is_dir() else []:
-        relative = path.relative_to(V4_STATIC).as_posix()
-        if path.is_file() and (V4_PUBLIC.fullmatch(relative) or V4_PRIVATE.fullmatch(relative)):
-            urls.append(f"/assets/v4/{relative}")
     body = ((STATIC / "sw.js").read_text(encoding="utf-8").replace("__ASSET_VERSION__", ASSET_VERSION)
-            .replace("/*__PRECACHE__*/[]", json.dumps(list(dict.fromkeys(urls)))))
+            .replace("/*__PRECACHE__*/[]", json.dumps(shell_urls())))
     return Response(body, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 

@@ -6,5 +6,15 @@
 https://{$SITE_ADDRESS}:8443 {
     tls internal
     encode zstd gzip
-    reverse_proxy app:8000
+    # Certificat public de la CA locale (jamais sa clé) : l'application Android le lit à la première
+    # connexion, fait confirmer son empreinte, puis n'accepte plus que lui.
+    handle /ca.crt {
+        root * /data/caddy/pki/authorities/local
+        rewrite * /root.crt
+        header Content-Type application/x-x509-ca-cert
+        file_server
+    }
+    handle {
+        reverse_proxy app:8000
+    }
 }

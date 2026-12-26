@@ -94,8 +94,9 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | --- | --- | --- | --- |
 | P1 | Mode autonome sur téléphone (sans serveur) | collection, lecture, achats utilisables sans serveur sur un téléphone d'entrée de gamme | choix technique (portage JS ou Python en WebAssembly) à faire sur prototype |
 | P1 | Synchronisation téléphone ⇄ serveur | journal de changements, appairage par code, conflits présentés comme des écarts | dépend du mode autonome |
-| P2 | Applications Android et iPhone (coque native) | publiées sur les stores, scan natif, notifications | comptes développeur à ouvrir |
-| P2 | Publier des versions (releases) GitHub numérotées | `GET /api/system/update` trouve la version courante | aucune release ni étiquette publiée à ce jour |
+| ✅ | Application Android (APK du serveur et de GitHub) | une adresse à saisir, scan, hors ligne, mise à jour | livré le 26/12, à valider sur un vrai téléphone |
+| P2 | Stores, application iPhone, notifications Android | publiées sur les stores ; alerte de sortie sur le téléphone | comptes développeur à ouvrir |
+| ✅ | Publier des versions (releases) GitHub numérotées | `GET /api/system/update` trouve la version courante | automatique sur `main` ; première exécution au prochain push |
 | P2 | Pastille « mise à jour disponible » dans la navigation | visible sans ouvrir Paramètres | le message au démarrage suffit pour l'instant |
 
 ## Retours du 26 décembre 2026 (suite)

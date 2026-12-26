@@ -8,6 +8,7 @@
 import * as store from "../core/store.js";
 import * as offline from "../core/offline.js";
 import { download, get, send } from "../core/api.js";
+import { appInfo, changeServer, isApp, updateApp } from "../core/android.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, EmptyState, Field, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
@@ -193,19 +194,34 @@ function updateCard(state, redraw) {
     Button({ label: "Toutes les versions", icon: "external", variant: "ghost", href: state.releases_url, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
 }
 
+/** Dans l'application Android : version, mise à jour depuis ce serveur, changement de serveur. */
+function androidAppCard(app, apk) {
+  const newer = apk && apk.code > app.code;
+  return card("Application Android", `Version ${app.version}, connectée à ${location.origin}. L'interface vient de votre serveur : elle se met à jour avec lui.`,
+    newer ? Notice({ tone: "ok", text: `Version ${apk.version} disponible sur votre serveur.` }) : null,
+    h("div", { class: "btn-row" },
+      newer ? Button({ label: "Mettre à jour l'application", icon: "download", variant: "primary", onClick: (e) => guard(e.currentTarget, updateApp) }) : null,
+      Button({ label: "Changer de serveur", icon: "settings", onClick: () => changeServer() })));
+}
+
 /** Installation sur le téléphone ; la feuille de route mobile est réduite à un lien (R18). */
-function installCard() {
+function installCard(apk) {
   const prompt = offline.getInstallPrompt();
+  const android = /android/i.test(navigator.userAgent);
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  return card("Sur votre téléphone", "Ouvrez MangaTrack dans le navigateur du téléphone puis installez-le : icône sur l'écran d'accueil, plein écran, et la dernière copie de votre collection reste consultable sans réseau.",
-    offline.isInstalled() ? Tag("Installée sur cet appareil", { tone: "read", icon: "check" })
-      : prompt ? h("div", {}, Button({ label: "Installer l'application", icon: "download", variant: "primary", onClick: async () => { prompt.prompt(); await prompt.userChoice.catch(() => {}); } }))
-        : h("ul", { class: "small install-steps" },
-          h("li", { class: ios ? "is-current" : "" }, h("strong", { text: "iPhone / iPad (Safari) : " }), "bouton Partager, puis « Sur l'écran d'accueil »."),
-          h("li", { class: ios ? "" : "is-current" }, h("strong", { text: "Android (Chrome) : " }), "menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil »."),
-          h("li", {}, h("strong", { text: "Adresse à ouvrir : " }), h("code", { text: location.origin }))),
-    h("p", { class: "muted small" }, "Application mobile autonome : en préparation — ",
-      h("a", { href: MOBILE_DOC, target: "_blank", rel: "noopener noreferrer", text: "en savoir plus" }), "."));
+  const steps = h("ul", { class: "small install-steps" },
+    apk ? h("li", { class: ios ? "" : "is-current" }, h("strong", { text: "Android : " }), `téléchargez l'application (version ${apk.version}, ${num(Math.max(1, Math.round(apk.size / 1024)))} Ko), ouvrez le fichier, puis saisissez l'adresse ci-dessous. C'est le seul réglage.`) : null,
+    h("li", { class: ios ? "is-current" : "" }, h("strong", { text: "iPhone / iPad (Safari) : " }), "bouton Partager, puis « Sur l'écran d'accueil »."),
+    h("li", {}, h("strong", { text: "Adresse à saisir : " }), h("code", { text: location.origin })));
+  return card("Sur votre téléphone", "La même interface en plein écran ; la dernière copie de votre collection reste consultable sans réseau.",
+    offline.isInstalled() ? Tag("Installée sur cet appareil", { tone: "read", icon: "check" }) : null,
+    steps,
+    h("div", { class: "btn-row" },
+      apk ? Button({ label: "Télécharger pour Android", icon: "download", variant: "primary", href: apk.url, attrs: { download: "MangaTrack.apk" } }) : null,
+      apk && android ? Button({ label: "Ouvrir avec cette adresse", icon: "external", href: `mangatrack://connexion?url=${encodeURIComponent(location.origin)}` }) : null,
+      prompt ? Button({ label: "Installer la version web", icon: "download", variant: "ghost", onClick: async () => { prompt.prompt(); await prompt.userChoice.catch(() => {}); } }) : null),
+    h("p", { class: "muted small" }, "Certificat, mises à jour, hors ligne : ",
+      h("a", { href: MOBILE_DOC, target: "_blank", rel: "noopener noreferrer", text: "guide du téléphone" }), "."));
 }
 
 // ------------------------------------------------------------------ informations techniques (repliées)
@@ -237,12 +253,13 @@ async function technicalCard() {
 }
 
 export async function renderHelp(redraw) {
-  const [reports, update, technical] = await Promise.all([
-    get("/api/reports"), get("/api/system/update").catch(() => null), technicalCard(),
+  const [reports, update, mobile, app, technical] = await Promise.all([
+    get("/api/reports"), get("/api/system/update").catch(() => null),
+    get("/api/mobile").catch(() => null), isApp ? appInfo() : null, technicalCard(),
   ]);
   return [
     ReportForm(reports, redraw), ReportList(reports, redraw), DiagnosticCard(),
     update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
-    installCard(), technical,
+    app ? androidAppCard(app, mobile?.apk) : installCard(mobile?.apk), technical,
   ];
 }

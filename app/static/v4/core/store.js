@@ -190,7 +190,10 @@ export async function loadStatus({ force = false } = {}) {
   if (state.status && !force) return state.status;
   state.status = await get("/api/status");
   const user = state.status?.account?.username;
-  if (user) offline.setUser(user);
+  // Première session sur l'appareil : la collection est arrivée avant le nom du compte, donc sans copie.
+  if (user) offline.setUser(user).then(() => {
+    if (state.data && !state.offline) offline.saveSnapshot({ data: state.data, todos: state.todos });
+  }).catch(() => {});
   emit("status");
   return state.status;
 }
