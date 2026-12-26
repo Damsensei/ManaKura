@@ -203,7 +203,7 @@ async function renderData(redraw) {
       h("p", { class: "muted xs" }, "Les articles se marquent « cadeau » dans ", h("a", { href: "#/achats", text: "Achats › Ma liste" }), ".")),
     h("hr"),
     h("div", { class: "stack-s" }, h("h4", { text: "Agenda des sorties" }), CalendarShare(),
-      h("p", { class: "muted xs" }, "Aussi dans ", h("a", { href: "#/achats/calendrier", text: "Achats › Calendrier" }), ".")));
+      h("p", { class: "muted xs" }, "Aussi dans ", h("a", { href: "#/achats/plan", text: "Achats › Plan" }), ".")));
 
   const summary = Notice({ text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence ; les sites externes ne sont que des sources facultatives.` });
   return [summary, importCard, exportCard, backupCard, shareCard];
@@ -312,7 +312,7 @@ async function renderNotifications(redraw) {
   const status = await store.loadStatus({ force: true });
   const st = store.settings();
   const acc = status.account || {};
-  const discord = card("Discord", "Rappels de sortie, nouveaux tomes annoncés et récapitulatif du budget, dans un salon Discord.",
+  const discord = card("Discord", "Rappels de sortie, nouveaux tomes et nouvelles éditions, prix cibles atteints et récapitulatif du budget, dans un salon Discord.",
     h("div", { class: "row" }, status.discord ? Tag("Webhook configuré", { tone: "read", icon: "check" }) : Tag("Webhook absent", { tone: "unreleased", icon: "info" }),
       acc.discord_locked ? Tag("Défini par le déploiement", { icon: "shield" }) : null),
     acc.discord_locked ? null : form(async (data, button) => {
@@ -326,12 +326,15 @@ async function renderNotifications(redraw) {
     h("hr"),
     form((data, button) => saveSettings({
       notify_enabled: data.get("enabled") === "on", notify_new_volumes: data.get("newvol") === "on",
+      notify_new_editions: data.get("newed") === "on", notify_target_price: data.get("target") === "on",
       notify_days_before: String(data.get("days") || "").split(/[,;\s]+/).filter(Boolean).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 60),
       upcoming_days: Number(data.get("upcoming")) || 90,
     }, button, "Notifications enregistrées."),
     h("div", { class: "stack-s" },
-      Switch({ name: "enabled", label: "Alertes de sortie", checked: Boolean(st.notify_enabled) }),
-      Switch({ name: "newvol", label: "Nouveaux tomes annoncés", checked: Boolean(st.notify_new_volumes) })),
+      Switch({ name: "enabled", label: "Envoyer les alertes", checked: Boolean(st.notify_enabled) }),
+      Switch({ name: "newvol", label: "Nouveaux tomes annoncés", checked: Boolean(st.notify_new_volumes) }),
+      Switch({ name: "newed", label: "Nouvelle édition d'une série possédée", checked: Boolean(st.notify_new_editions) }),
+      Switch({ name: "target", label: "Prix cible atteint", checked: Boolean(st.notify_target_price) })),
     h("div", { class: "form-grid" },
       Field({ label: "Rappels (jours avant la sortie)", control: input({ name: "days", value: (st.notify_days_before || []).join(", "), placeholder: "7, 0" }), help: "0 = le jour même. Séparés par des virgules." }),
       Field({ label: "Horizon des sorties à venir (jours)", control: input({ name: "upcoming", type: "number", min: "1", max: "730", value: st.upcoming_days ?? 90 }) })),
@@ -369,7 +372,7 @@ async function renderConnectors(redraw) {
         redraw();
       }) }));
   }));
-  const parts = [intro, card("Sources de données", null, rows), keysCard(status, redraw)];
+  const parts = [intro, card("Sources de données", null, rows), keysCard(status, redraw), apiTokenCard(status, redraw)];
 
   const mc = sources.mangacollec || {};
   const counts = sources.counts || {};
@@ -436,6 +439,35 @@ function keysCard(status, redraw) {
   };
   return card("Clés API", "Saisies ici, gardées sur votre serveur, jamais réaffichées ni incluses dans les exports, sauvegardes personnelles ou diagnostics.",
     ...KEYS.flatMap((k, i) => (i ? [h("hr"), block(k)] : [block(k)])));
+}
+
+/** Jeton d'API personnel (lecture seule) : affiché une seule fois, à la création (app/auth.py). */
+function apiTokenCard(status, redraw) {
+  const created = status.account?.api_token_created;
+  const shown = h("div", { class: "stack-s", "aria-live": "polite" });
+  const create = async (button) => {
+    if (created && !await confirmDialog({ title: "Remplacer le jeton ?", text: "L'ancien jeton cesse aussitôt de fonctionner.", confirmLabel: "Remplacer" })) return;
+    const res = await guard(button, () => send("/api/account/api-token", "POST", {}, { noQueue: true }));
+    if (!res) return;
+    await store.loadStatus({ force: true });
+    const field = input({ name: "api-token", readonly: true, value: res.token, on: { focus: (e) => e.target.select() } });
+    shown.replaceChildren(
+      Notice({ tone: "warn", text: "Copiez ce jeton maintenant : il ne sera plus jamais affiché." }),
+      Field({ label: "Votre jeton", control: field }),
+      h("div", { class: "form-actions" }, Button({ label: "Copier", icon: "copy", onClick: async () => {
+        try { await navigator.clipboard.writeText(res.token); toast("Jeton copié.", { tone: "success" }); } catch { field.focus(); toast("Copie impossible : sélectionnez le jeton et copiez-le."); }
+      } }), Button({ label: "Terminé", variant: "ghost", onClick: redraw })));
+  };
+  return card("Jeton d'API personnel", "Pour lire vos données depuis un autre outil (Home Assistant, script). Lecture seule : collection, liste d'achats, envies, budget, lectures, statistiques. Jamais les exports, sauvegardes ou réglages du compte.",
+    h("div", { class: "row" }, created ? Tag(`Créé le ${date(created)}`, { tone: "read", icon: "check" }) : Tag("Aucun jeton", { tone: "unreleased", icon: "info" })),
+    h("p", { class: "field-help" }, "À envoyer dans l'en-tête ", h("code", { text: "Authorization: Bearer <jeton>" }), ", par exemple vers ", h("code", { text: "/api/stats" }), "."),
+    shown,
+    h("div", { class: "form-actions" }, Button({ label: created ? "Remplacer le jeton" : "Créer un jeton", icon: "plus", onClick: (e) => create(e.currentTarget) }),
+      created ? Button({ label: "Révoquer", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => {
+        await send("/api/account/api-token", "DELETE", undefined, { noQueue: true });
+        await store.loadStatus({ force: true });
+        redraw();
+      }, { success: "Jeton révoqué." }) }) : null));
 }
 
 // ------------------------------------------------------------------ Écarts entre sources

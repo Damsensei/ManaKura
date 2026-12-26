@@ -12,6 +12,7 @@ import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { Button, Check, Field, Notice, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
 import { eur, ranges } from "../core/format.js";
+import { undoToast } from "../core/undo.js";
 import { moneyInput, readMoney, sourceLabel } from "./achats-common.js";
 
 const enc = encodeURIComponent;
@@ -106,7 +107,7 @@ export function EditionTools(edition, ctx) {
   const range = async (button, owned) => guard(button, async () => {
     const result = await send(`/api/editions/${eid}/owned-range`, "POST", { numbers: readRange(numbers), owned }, { noQueue: true });
     const unknown = (result.missing_numbers || []).length ? ` (inconnus : ${result.missing_numbers.join(", ")})` : "";
-    toast(`${result.changed} tome(s) ${owned ? "marqué(s) possédé(s)" : "retiré(s) de la collection"}${unknown}.`, { tone: "success" });
+    undoToast(`${result.changed} tome(s) ${owned ? "marqué(s) possédé(s)" : "retiré(s) de la collection"}${unknown}.`, [result], ctx.reload);
     await ctx.reload();
   });
   const rangeForm = form("Plage de tomes", [

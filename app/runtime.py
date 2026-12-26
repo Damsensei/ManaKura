@@ -17,6 +17,8 @@ SECRETS = {
     "session_version": {"env": None, "label": "Version de session", "editable": False},
     "calendar_token": {"env": None, "label": "Adresse secrète du calendrier", "editable": False},
     "gift_token": {"env": None, "label": "Adresse secrète de la liste cadeaux", "editable": False},
+    # Empreinte SHA-256 et date de création (JSON) ; le jeton lui-même n'est gardé nulle part (app/auth.py).
+    "api_token": {"env": None, "label": "Jeton d'API personnel", "editable": False},
     "brave_api_key": {"env": None, "label": "Clé Brave Search (retirée)", "editable": False, "retired": True},
 }
 SECRET_KEYS = tuple(SECRETS)

@@ -109,7 +109,7 @@ export function render(body, params) {
           h("span", { class: "stat-value budget-small-value", dataset: { testid: "budget-completer-cout" }, text: missing ? eur(cost) : "Rien à compléter" }),
           missing ? h("span", { class: "muted small", text: `${plural(missing, "tome manquant", "tomes manquants")} (prix publics ou estimés)` }) : null),
         h("div", { class: "btn-row" },
-          missing ? Button({ label: "Voir le plan d'achat", icon: "star", size: "small", href: "#/achats/plan" }) : null)),
+          missing ? Button({ label: "Voir le plan", icon: "calendar", size: "small", href: "#/achats/plan" }) : null)),
       missing ? h("p", { class: "small", text: months
         ? `Au budget de ${eur(monthly)} par mois, il faut environ ${plural(months, "mois", "mois")}${months >= 12 ? ` (${num(Math.round(months / 1.2) / 10)} ans)` : ""}, hors nouvelles sorties.`
         : "Définissez un budget mensuel pour savoir en combien de mois vous pouvez tout compléter." }) : null);

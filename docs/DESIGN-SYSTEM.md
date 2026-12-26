@@ -144,7 +144,7 @@ Recherche globale : titres, auteurs, éditeurs, **ISBN** (tome ouvert directemen
 si absent), syntaxe avancée (`core/search.js`). Raccourci `/`. Le menu ＋ propose : Ajouter une
 série · Scanner · Mode magasin · Importer. Contenu centré, largeur max 1 680 px ; en mode ordinateur, toute la largeur.
 
-## 6. Les 7 états de tome
+## 6. Les 8 états de tome
 
 Forme = possession · icône = lecture/prêt · couleur en renfort. Composant `VolumeTile`, légende
 unique `Legend` (mêmes formes miniatures), libellé complet en `title` et `aria-label`.
@@ -157,6 +157,7 @@ unique `Legend` (mêmes formes miniatures), libellé complet en `title` et `aria
 | `commande` | contour **plein** 2 px `--st-ordered` | `--st-ordered-soft` | colis | « Commandé » |
 | `precommande` | contour **pointillé** 2 px `--st-ordered` | `--st-ordered-soft` | horloge | « Précommandé · date » |
 | `non-paru` (date connue ou non) | contour fin `--border-strong` | **hachures** 45° | calendrier | « Non paru · date / date inconnue » |
+| `autre-edition` (même tome possédé dans une autre édition) | contour fin `--st-owned` | transparent | double feuille | « Déjà possédé en « Collector » » |
 | prêté (cumulable) | celui de l'état de possession | — | pastille `--st-loan` + flèche sortante | « … · prêté à X » |
 
 **Mode Lecture** (`data-mode="lecture"`) : seul `lu` reste en aplat vert ; possédé non lu =

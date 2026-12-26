@@ -1,5 +1,5 @@
 /* Achats (lot L5) — #/achats/<onglet> : Liste (en premier) · Envies (want list par priorité, séries suivies
-   sans tome possédé comprises : vue « Séries suivies », achats-envies.js) · Budget · Plan d'achat · Calendrier.
+   sans tome possédé comprises : vue « Séries suivies », achats-envies.js) · Budget · Plan (sorties à venir et tomes à acheter).
    Liste : cartes groupées par statut (À acheter · Commandé · Précommandé · Reçu), statut changé
    uniquement par des actions explicites (machine à états du serveur : order/receive/cancel/refund),
    jamais par une liste déroulante. Le comparateur de prix est replié dans le panneau d'un article. */
@@ -23,14 +23,12 @@ const TABS = [
   { id: "liste", label: "Ma liste", icon: "list" },
   { id: "envies", label: "Envies", icon: "star" },
   { id: "budget", label: "Budget", icon: "euro" },
-  { id: "plan", label: "Plan d'achat", icon: "cart" },
-  { id: "calendrier", label: "Calendrier", icon: "calendar" },
+  { id: "plan", label: "Plan", icon: "calendar" },
 ];
 const LOADERS = {
   envies: () => import("./achats-envies.js"),
   budget: () => import("./achats-budget.js"),
   plan: () => import("./achats-plan.js"),
-  calendrier: () => import("./achats-calendrier.js"),
 };
 
 export async function render(root, params, ctx) {
@@ -38,6 +36,8 @@ export async function render(root, params, ctx) {
   // Ancienne rubrique « À compléter » : c'est un filtre de la bibliothèque (manquants).
   if (params.tab === "a-completer") { ctx.navigate(href("/collection", { q: "etat:manquant" }), { replace: true }); return undefined; }
   // Ancien onglet « Suivies » : vue de la rubrique Envies (favoris, liens externes).
+  // Ancien onglet « Calendrier » : fusionné dans « Plan » (favoris du navigateur, liens déjà partagés).
+  if (params.tab === "calendrier") { ctx.navigate("#/achats/plan", { replace: true }); return undefined; }
   const tab = TABS.some((t) => t.id === params.tab) ? params.tab : "liste";
   const current = TABS.find((t) => t.id === tab);
   ctx.setTitle(`${current.label} · Achats`);
@@ -178,10 +178,11 @@ function renderList(body, params, ctx) {
     const s = v ? store.seriesOfVolume(v) : null;
     const lines = [];
     const cat = catalogPrice(v);
+    const hit = t.target_hit;
     if (t.status === "a_acheter") {
       lines.push(t.price != null ? `Prix prévu ${eur(t.price)}` : "Prix non saisi");
       if (cat) lines.push(cat.text);
-      if (t.target_price != null) lines.push(`Prix cible ${eur(t.target_price)}`);
+      if (t.target_price != null) lines.push(`Prix cible ${eur(t.target_price)}${hit ? ` · ${eur(hit.price)} chez ${hit.name} (${hit.condition}), relevé le ${date(hit.checked_at)}` : ""}`);
     } else if (t.status === "commande" || t.status === "precommande") {
       lines.push(`${t.status === "precommande" ? "Précommandé" : "Commandé"} le ${dateOr(t.ordered_at)} · ${eur(t.price)}${t.shipping ? ` + port ${eur(t.shipping)}` : ""} (engagé, non payé)`);
       if (t.status === "precommande") lines.push(`Sortie ${dateOr(t.expected_at || v?.release_date)}`);
@@ -210,6 +211,7 @@ function renderList(body, params, ctx) {
         h("button", { class: "todo-title", type: "button", on: { click: () => openPanel(t) } }, t.label),
         h("div", { class: "todo-tags" },
           v ? PriceTag(v) : null,
+          hit ? Tag("Prix cible atteint", { tone: "read", icon: "check" }) : null,
           t.priority === 1 ? Tag("Priorité haute", { tone: "loan", icon: "star" }) : t.priority === 3 ? Tag("Priorité basse", { tone: "unreleased" }) : null,
           t.gift ? Tag("Cadeau", { tone: "gold", icon: "share" }) : null,
           v && v.release_date && t.status === "a_acheter" ? Tag(v.release_date > new Date().toISOString().slice(0, 10) ? `Sort le ${date(v.release_date, { year: false })}` : `Paru le ${date(v.release_date)}`, { tone: v.release_date > new Date().toISOString().slice(0, 10) ? "unreleased" : "owned", icon: "calendar" }) : null),

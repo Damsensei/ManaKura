@@ -4,7 +4,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import auth, db, ledger, timeutil
+from . import auth, db, ledger, pricing, timeutil
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -54,8 +54,11 @@ def _insert_todo(connection, item):
 
 @router.get("/api/todos", dependencies=Auth)
 def list_todos():
+    """`target_hit` : offre relevée qui atteint le prix cible (null sinon)."""
     with db.session() as connection:
-        return [dict(r) for r in connection.execute("SELECT * FROM todos ORDER BY status='achete', priority, created_at")]
+        hits = pricing.target_hits(connection)
+        rows = [dict(r) for r in connection.execute("SELECT * FROM todos ORDER BY status='achete', priority, created_at")]
+    return [{**r, "target_hit": hits.get(r["ref_id"]) if r["kind"] == "volume" and r["status"] == "a_acheter" else None} for r in rows]
 
 
 @router.post("/api/todos", dependencies=Auth, status_code=201)

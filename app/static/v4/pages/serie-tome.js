@@ -14,7 +14,8 @@
 import * as store from "../core/store.js";
 import { get, request, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, stateTone, textarea, toast, volumeLabel } from "../core/ui.js";
+import { undoToast } from "../core/undo.js";
+import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
 import { date, dateTime, eur, ranges } from "../core/format.js";
 import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
 import { ExternalLink, StatusTag, offerPrice, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
@@ -57,6 +58,14 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     await refresh(key);
   }, { success });
 
+  /** Possédé / retiré : même action partout, avec « Annuler » dans le message. */
+  const own = (message, run) => (event) => guard(event.currentTarget, async () => {
+    const result = await run();
+    await refresh(null);
+    undoToast(message, [result], () => refresh(null));
+  });
+  const setOwned = (owned) => send(`/api/volumes/${id}/owned`, "PUT", { owned }, { noQueue: true });
+
   // ---------------------------------------------------------------- actions principales
   const primary = h("div", { class: "btn-row tome-primary" });
   const notices = [];
@@ -69,7 +78,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
           const result = await send(`/api/volumes/${id}/read-until`, "POST", { read: true }, { noQueue: true });
           toast(`${result.changed} tome(s) marqué(s) lu(s).`, { tone: "success" });
         }) }) : null,
-      Button({ label: "Retirer de la collection", variant: "ghost", onClick: act(null, () => send(`/api/volumes/${id}/owned`, "PUT", { owned: false }, { noQueue: true })) })]);
+      Button({ label: "Retirer de la collection", variant: "ghost", onClick: own(`Tome ${v.number} retiré de la collection.`, () => setOwned(false)) })]);
     if (st.loaned) {
       notices.push(Notice({ tone: "warn", text: `Prêté à ${v.loaned_to}.` },
         h("div", { class: "btn-row" }, Button({ label: "Rendu", icon: "check", size: "small", onClick: act(null, async () => {
@@ -83,7 +92,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     const ordered = Boolean(todo && todo.status !== "a_acheter");
     append(primary, [
       Button({ label: "Marquer possédé", icon: "check", variant: ordered ? "secondary" : "primary",
-        onClick: act(null, () => send(`/api/volumes/${id}/owned`, "PUT", { owned: true }, { noQueue: true })) }),
+        onClick: own(`Tome ${v.number} marqué possédé.`, () => setOwned(true)) }),
       Button({ label: "Acheter", icon: "euro", onClick: () => buyDialog(v, refresh) }),
       todo ? null : Button({ label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
       todo?.status === "a_acheter" ? Button({ label: todo.target_price != null ? `Prix cible ${eur(todo.target_price)}` : "Prix cible", variant: "ghost",
@@ -99,6 +108,9 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
           onClick: () => targetDialog(todo, { onDone: () => refresh(null) }) }) : null]);
     }
   }
+  if (v.state === "autre_edition") {
+    notices.unshift(Notice({ tone: "ok", text: `${elsewhereText(v)}, même tome dans une autre édition : il n'est ni compté comme manquant, ni proposé à l'achat. Pour l'avoir aussi dans cette édition, ajoutez-le à la liste.` }));
+  }
   if (todo && !st.owned) {
     const status = todo.status === "commande" && !isReleased(v) ? "precommande" : todo.status;
     notices.push(Notice({ tone: "ok", text: `Ce tome est ${TODO_STATUS[status] || "dans votre liste d'achats"}${todo.price != null ? ` (${eur(todo.price)})` : ""}.` },
@@ -108,13 +120,13 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   // Tomes précédents encore manquants (« Marquer ce tome et les précédents »).
   const released = (volume) => volume.state === "manquant" || (volume.release_date && volume.release_date <= store.data()?.today);
   const earlier = st.owned || !isReleased(v) ? [] : store.volumesOf(v.edition_id).filter((volume) => Number.isInteger(volume.number) && volume.number > 0
-    && volume.number < v.number && released(volume) && !["lu", "possede", "commande", "precommande"].includes(store.volumeState(volume).state) && !store.todoFor(volume.id));
+    && volume.number < v.number && released(volume) && !["lu", "possede", "commande", "precommande", "autre-edition"].includes(store.volumeState(volume).state) && !store.todoFor(volume.id));
   const covered = ranges([...earlier.map((volume) => volume.number), v.number]);
   const fill = Number.isInteger(v.number) && earlier.length && covered.length <= 500
     ? h("div", { class: "stack-s" },
       h("p", { text: `Marquer aussi les tomes précédents comme possédés ? ${ranges(earlier.map((volume) => volume.number))}` }),
       h("div", { class: "btn-row" }, Button({ label: "Marquer ce tome et les précédents",
-        onClick: act(null, () => send(`/api/editions/${enc(v.edition_id)}/owned-range`, "POST", { numbers: covered, owned: true }, { noQueue: true })) })))
+        onClick: own(`Tomes ${covered} marqués possédés.`, () => send(`/api/editions/${enc(v.edition_id)}/owned-range`, "POST", { numbers: covered, owned: true }, { noQueue: true })) })))
     : null;
 
   // ---------------------------------------------------------------- rubriques repliables

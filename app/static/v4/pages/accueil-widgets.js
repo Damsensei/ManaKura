@@ -8,7 +8,7 @@
 import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Cover, Notice, Tag, h, toast } from "../core/ui.js";
+import { Button, Cover, Notice, Tag, guard, h, toast } from "../core/ui.js";
 import { addDays, date, eur, num, plural, ranges, relative, today as deviceToday } from "../core/format.js";
 import { Split } from "../charts.js";
 import { CalendarToggle, MonthCalendar, calendarDate, releaseTone } from "../core/calendar.js";
@@ -201,7 +201,7 @@ async function sorties() {
     drawList();
   }
   draw();
-  return { body: [box], count: rows.length, actions: [Button({ label: "Calendrier des sorties", icon: "calendar", href: "#/achats/calendrier" })] };
+  return { body: [box], count: rows.length, actions: [Button({ label: "Toutes les sorties", icon: "calendar", href: "#/achats/plan" })] };
 }
 
 // ------------------------------------------------------------------ Engagé (commandes + précommandes)
@@ -306,6 +306,25 @@ async function pile(src) {
   return { body, actions: [Button({ label: "Choisir ma prochaine lecture", icon: "book-open", href: href("/collection", { q: "lu:non" }) }), Button({ label: "Rythme de lecture", icon: "chart", variant: "ghost", href: "#/stats/lecture" })] };
 }
 
+// ------------------------------------------------------------------ Rééditions
+/** Nouvelle édition d'une série possédée, repérée par la synchronisation (app/new_editions.py). */
+async function reeditions(src, { refresh } = {}) {
+  const rows = store.data()?.new_editions || [];
+  const body = rows.length
+    ? [list(rows.slice(0, 5).map((e) => {
+      const btn = Button({ label: "Vu", icon: "check", size: "small", variant: "ghost", attrs: { "aria-label": `Ne plus afficher ${e.series} · ${e.edition}` },
+        onClick: () => guard(btn, async () => {
+          await send(`/api/new-editions/${encodeURIComponent(e.id)}/dismiss`, "POST", {}, { noQueue: true });
+          await store.load({ force: true });
+          refresh?.();
+        }) });
+      return Row({ cover: e.image, title: e.series, label: e.series,
+        sub: [e.edition, e.publisher, e.release_date ? `tome 1 le ${date(e.release_date)}` : "date inconnue"].filter(Boolean).join(" · "), link: href("/serie", e.series_id), aside: btn });
+    }))]
+    : [h("p", { class: "muted", text: "Aucune nouvelle édition de vos séries pour le moment." })];
+  return { body, count: rows.length };
+}
+
 // ------------------------------------------------------------------ Dernières évolutions
 async function evolutions(src) {
   const since = addDays(today(), -30);
@@ -390,6 +409,7 @@ export const WIDGETS = [
   { id: "presque", group: "completer", title: "Presque complètes", question: "Quelles séries puis-je terminer avec 1 à 3 tomes ?", icon: "star", render: presque },
   { id: "manquants", group: "completer", title: "Manquants", question: "Combien de tomes parus me manquent, et pour quel coût ?", icon: "plus", render: manquants },
   { id: "sorties", group: "completer", title: "Prochaines sorties", question: `Qu'est-ce qui sort dans les ${UPCOMING_DAYS} prochains jours ?`, icon: "calendar", render: sorties },
+  { id: "reeditions", group: "completer", title: "Nouvelles éditions", question: "Une de mes séries reparaît-elle dans une autre édition ?", icon: "books", render: reeditions },
   { id: "priorites", group: "suivi", title: "Priorités et favoris", question: "Où en sont les séries qui comptent le plus pour moi ?", icon: "star", render: priorites },
   { id: "evolutions", group: "suivi", title: "Dernières évolutions", question: "Qu'est-ce qui a changé ces 30 derniers jours ?", icon: "refresh", render: evolutions },
 ];

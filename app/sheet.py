@@ -83,7 +83,7 @@ def build(series_id):
         "removed": cat.is_removed_from_collection(series_id),
         "progress": {"owned": owned, "released": released, "read": read,
                      "missing": sum(e["missing"] for e in collected), "upcoming": sum(e["upcoming"] for e in collected),
-                     "completion": round(100 * owned / released) if released else 0,
+                     "completion": round(100 * owned / (owned + sum(e["missing"] for e in collected))) if owned else 0,
                      "read_rate": round(100 * read / owned) if owned else 0},
         "editions": editions,
         "upcoming": upcoming[:20],

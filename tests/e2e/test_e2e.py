@@ -161,7 +161,7 @@ class BrowserTests(unittest.TestCase):
         edition = next(e for e in payload["editions"] if e["series"] == "Lame d'Encre")
         tome = next(v for v in payload["volumes"] if v["edition_id"] == edition["id"] and v["number"] == 1)
         routes = ("", "collection", "collection/lecture", "collection/prets", "collection/doublons", "collection/idees",
-                  "achats", "achats/envies", "achats/budget", "achats/plan", "achats/calendrier",
+                  "achats", "achats/envies", "achats/budget", "achats/plan",
                   "stats", "stats/collection", "stats/lecture", "stats/finances", "stats/auteurs", "stats/editeurs",
                   "stats/genres", "stats/editions", "stats/temps", "stats/progression",
                   "parametres", "parametres/donnees", "parametres/prix", "parametres/notifications", "parametres/connecteurs",
@@ -194,7 +194,7 @@ class BrowserTests(unittest.TestCase):
         routes = (
             ("", "[data-widget]"), ("collection", ".lib-results a[href^='#/serie']"),
             ("collection/lecture", ".lib-read-list"), ("achats", "h1"),
-            ("achats/budget", "h1"), ("achats/calendrier", "h1"),
+            ("achats/budget", "h1"), ("achats/plan", "h1"),
             ("stats", ".stat-tiles"), ("stats/auteurs", ".stats-body .card"),
             ("stats/editeurs", ".stats-body table"), ("stats/genres", ".stats-body .card"),
             ("parametres", "h1"), ("parametres/donnees", "h1"), ("magasin", "h1"), ("ajout", "h1"),

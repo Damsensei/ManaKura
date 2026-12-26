@@ -1,4 +1,4 @@
-/* Calendrier mensuel réutilisable (Achats › Calendrier, widget d'accueil « Prochaines sorties »).
+/* Calendrier mensuel réutilisable (Achats › Plan, widget d'accueil « Prochaines sorties »).
    Grille lundi → dimanche, mois en français, mois précédent / suivant, aujourd'hui repéré,
    pastilles par jour aux couleurs d'état de tome (docs/DESIGN-SYSTEM.md §6) : la couleur ne fait
    que renforcer, chaque jour porte un aria-label complet (« 12 janvier 2027 : 2 sorties »).

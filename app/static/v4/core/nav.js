@@ -36,8 +36,7 @@ export const TREE = [
     { label: "Ma liste", path: "/achats", also: ["/achats/liste"] },
     { label: "Envies", path: "/achats/envies" },
     { label: "Budget", path: "/achats/budget" },
-    { label: "Plan d'achat", path: "/achats/plan" },
-    { label: "Calendrier", path: "/achats/calendrier" },
+    { label: "Plan", path: "/achats/plan" },
   ] },
   { id: "stats", label: "Statistiques", icon: "chart", path: "/stats", children: [
     { label: "Vue d'ensemble", path: "/stats", also: ["/stats/apercu"] },

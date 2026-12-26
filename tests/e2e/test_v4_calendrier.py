@@ -1,4 +1,4 @@
-"""Calendrier mensuel (core/calendar.js) : Achats › Calendrier et widget d'accueil « Prochaines sorties ».
+"""Calendrier mensuel (core/calendar.js) : Achats › Plan et widget d'accueil « Prochaines sorties ».
 
 Serveur isolé de test_e2e.BrowserTests (connecteurs coupés, appels externes bloqués), sans ses tests.
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_calendrier -v
@@ -46,7 +46,9 @@ class CalendarBrowserTests(unittest.TestCase):
                 context, page, external, errors = self.open(width, 900)
                 page.set_default_timeout(8000)
                 try:
-                    page.goto("/#/achats/calendrier")
+                    page.goto("/#/achats/calendrier")          # ancienne adresse : mène au Plan
+                    page.wait_for_url("**/#/achats/plan")
+                    page.get_by_role("button", name="Calendrier", exact=True).click()
                     self.settle(page)
                     if self.day[:7] != datetime.date.today().isoformat()[:7]:
                         page.get_by_role("button", name="Mois suivant").click()
@@ -59,13 +61,12 @@ class CalendarBrowserTests(unittest.TestCase):
                     page.screenshot(path=str(SHOTS / f"e2e-achats-{width}.png"), full_page=True)
                     page.locator(f'.mcal-day[data-date="{self.day}"]').click()
                     self.assertEqual(page.locator(f'.mcal-day[data-date="{self.day}"]').get_attribute("aria-pressed"), "false")
-                    # Masquer : mémorisé (préférences) après rechargement, puis réaffiché.
-                    page.get_by_role("button", name="Masquer le calendrier").click()
-                    page.locator(".mcal").wait_for(state="detached")
-                    page.wait_for_timeout(500)
+                    # Affichage choisi : retenu après rechargement, puis retour à la liste par mois.
                     page.reload()
-                    page.get_by_role("button", name="Afficher le calendrier").click()
-                    page.locator(".mcal").wait_for()
+                    page.locator("[data-testid=plan-sorties] .mcal").wait_for()
+                    page.get_by_role("button", name="Par mois", exact=True).click()
+                    page.locator(".mcal").wait_for(state="detached")
+                    page.locator("[data-testid=previsionnel] .plan-month").first.wait_for()
                     # Accueil : mini-calendrier du widget « Prochaines sorties ».
                     page.goto("/#/")
                     page.locator("[data-widget=sorties] .mcal").wait_for()

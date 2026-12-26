@@ -509,6 +509,7 @@ def _candidates(cat, editions, volumes, todos, month, strategy):
     handled = {t["ref_id"] for t in todos if t["kind"] == "volume" and t["status"] in ("commande", "precommande", "achete")}
     targets = {t["ref_id"]: t["target_price"] for t in todos if t["kind"] == "volume" and t["target_price"] is not None}
     followed = {e for e, f in cat.follows.items() if f}
+    # Un tome déjà possédé dans une autre édition (état « autre_edition ») n'entre pas dans le vivier.
     pool = [v for v in volumes if v["edition_id"] in followed and v["id"] not in handled
             and (v["state"] == "manquant" or (v["state"] == "a_paraitre" and (v["release_date"] or "")[:7] == month))]
     rows = []
@@ -520,21 +521,55 @@ def _candidates(cat, editions, volumes, todos, month, strategy):
             reason, rank = "Sortie du mois", 0
         elif edition.get("status") == "arret":
             reason, rank = "Risque d'épuisement (arrêt de commercialisation)", 1
+        elif not edition.get("owned"):
+            # Séries suivies sans tome possédé : proposées après celles déjà commencées.
+            started = cat.owned_by_series.get(edition.get("series_id"))
+            reason, rank = "Autre édition à commencer" if started else "Série suivie à commencer", 4
         elif edition.get("missing", 99) <= 3:
-            reason, rank = f"Presque complète ({edition.get('missing')} manquant(s))", 2
+            count = edition.get("missing")
+            reason, rank = f"Presque complète ({count} tome{'s' if count > 1 else ''} manquant{'s' if count > 1 else ''})", 2
         else:
             reason, rank = "Rattrapage", 3
         if strategy == "sorties":
             key = (rank != 0, v["release_date"] or "9999", v["series"], v["number"] or 0)
         elif strategy == "completer":
-            key = (edition.get("missing", 99), v["series"], v["number"] or 0)
+            key = (not edition.get("owned"), edition.get("missing", 99), v["series"], v["number"] or 0)
         elif strategy == "economies":
             key = (not (target is not None and v["price_new"] <= target), v["price_new"], v["series"], v["number"] or 0)
         else:
             key = (rank, edition.get("missing", 99), v["series"], v["number"] or 0)
-        rows.append({"volume": v, "reason": reason, "key": key, "known_price": known_price, "target": target})
+        rows.append({"volume": v, "series_id": edition.get("series_id"), "reason": reason, "key": key, "known_price": known_price, "target": target})
     rows.sort(key=lambda r: r["key"])
     return rows
+
+
+DISCOVER_LABEL = "Découverte : premiers tomes de séries aimées par les lecteurs de vos séries"
+
+
+def _discover(connection, cat, todos):
+    """Vivier « Découverte » : premier tome paru des séries recommandées par les lecteurs de vos séries
+    (AniList, données déjà analysées : aucune requête). Retour : (candidats, idées sans tome connu)."""
+    from . import enrich  # import local : seule la découverte en a besoin
+    listed = {t["ref_id"] for t in todos if t["ref_id"]}
+    rows, ideas = [], []
+    for rank, reco in enumerate(enrich.community_recommendations(connection, cat)):
+        series_id = reco["series_id"]
+        because = ", ".join(reco["because"][:2])
+        if series_id and (series_id in cat.collection_series or cat.is_removed_from_collection(series_id)
+                          or series_id in listed or ("suggestion", series_id) in cat.dismissed):
+            continue
+        editions = sorted(cat.editions_by_series.get(series_id, []), key=lambda e: -(e["follow_count"] or 0))
+        first = next((v for e in editions for v in cat.volumes_by_edition.get(e["id"], [])
+                      if v["number"] == 1 and not v["not_sold"] and v["release_date"] and v["release_date"] <= cat.today), None)
+        if not first:
+            ideas.append({"title": reco["title"], "because": because})
+            continue
+        if {v["id"] for e in editions for v in cat.volumes_by_edition.get(e["id"], [])} & listed:
+            continue
+        view = cat.volume_view(first, cat.edition_view(first["edition_id"]))
+        rows.append({"volume": view, "series_id": series_id, "reason": f"Aimée par les lecteurs de {because}", "key": rank, "target": None,
+                     "known_price": not view["price_source"].startswith("prix moyen")})
+    return rows, ideas[:12]
 
 
 def _fill(rows, available, limit=60):
@@ -555,29 +590,31 @@ def _fill(rows, available, limit=60):
             skipped.append({"id": v["id"], "label": f"{v['series']} t.{v['number']}", "why": "dépasse le budget disponible"})
             continue
         left -= v["price_new"]
-        plan.append({"id": v["id"], "series": v["series"], "edition": v["edition"], "number": v["number"],
+        plan.append({"id": v["id"], "series_id": row.get("series_id"), "series": v["series"], "edition": v["edition"], "number": v["number"],
                      "image": v["image"], "release_date": v["release_date"], "price": v["price_new"],
                      "price_source": v["price_source"], "price_known": row["known_price"],
                      "why": row["reason"] + ("" if row["known_price"] else " · prix estimé (moyenne), à vérifier")})
     return plan, _money(available - left), _money(left), skipped[:30]
 
 
-def plan(budget=None, strategy="equilibre", include_shipping=True, cart=None):
+def plan(budget=None, strategy="equilibre", include_shipping=True, cart=None, discover=False):
     if strategy not in STRATEGIES:
         raise ValueError("Stratégie inconnue.")
     month = timeutil.today()[:7]
     with db.session() as connection:
         context = Context(connection)
+        found, ideas = _discover(connection, context.cat, context.todos) if discover else ([], [])
     summary = overview(month, context)
     available = summary["available"] if budget is None else _money(budget)
     cat, editions, volumes, todos = context.cat, context.editions, context.volumes, context.todos
     shipping = _money(cat.settings.get("shipping_per_order") or 0) if include_shipping else 0.0
     usable = max(0.0, available - shipping)
     results = {}
-    for name in STRATEGIES:
-        rows = _candidates(cat, editions, volumes, todos, month, name)
+    # Découverte : un seul plan, dans l'ordre des recommandations (les stratégies n'y ont pas de sens).
+    for name in ([strategy] if discover else STRATEGIES):
+        rows = found if discover else _candidates(cat, editions, volumes, todos, month, name)
         items, total, left, skipped = _fill(rows, usable)
-        results[name] = {"label": STRATEGIES[name], "items": items, "total": total, "left": left, "count": len(items),
+        results[name] = {"label": DISCOVER_LABEL if discover else STRATEGIES[name], "items": items, "total": total, "left": left, "count": len(items),
                          "estimated_prices": sum(1 for i in items if not i["price_known"]), "skipped": skipped}
     chosen = results[strategy]
     cart_report = None
@@ -600,4 +637,8 @@ def plan(budget=None, strategy="equilibre", include_shipping=True, cart=None):
     return {"month": month, "available": available, "shipping": shipping, "strict": summary["strict"],
             "strategy": strategy, "plan": chosen, "alternatives": {k: {kk: v[kk] for kk in ("label", "total", "count", "left")}
                                                                     for k, v in results.items() if k != strategy},
+            "discover": {"ideas": ideas, "found": len(found)} if discover else None,
+            # Sorties à venir mois par mois face au budget mensuel (haut de l'onglet Plan).
+            "forecast": {"budget": summary["budget_base"], "configured": summary["budget_configured"], "months": summary["forecast"],
+                         "undated": summary["unknown_prices"]["undated_releases"]},
             "cart": cart_report}

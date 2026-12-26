@@ -144,18 +144,22 @@ export function Gauge({ owned = 0, read = 0, total = 0, legend = true, compact =
       h("span", { class: "gauge-key gauge-key--read" }, compact ? "lu " : null, h("b", { text: num(read) }), compact ? null : " lus")) : null);
 }
 
-// ------------------------------------------------------------------ tomes : 7 états
-const STATE_ICON = { manquant: "plus", commande: "package", precommande: "clock", "non-paru": "calendar" };
+// ------------------------------------------------------------------ tomes : 8 états
+const STATE_ICON = { manquant: "plus", commande: "package", precommande: "clock", "non-paru": "calendar", "autre-edition": "copy" };
 
-const STATE_TONE = { lu: ["read", "check"], possede: ["owned", "books"], manquant: ["missing", "plus"], commande: ["ordered", "package"], precommande: ["ordered", "clock"], "non-paru": ["unreleased", "calendar"] };
+const STATE_TONE = { lu: ["read", "check"], possede: ["owned", "books"], manquant: ["missing", "plus"], commande: ["ordered", "package"], precommande: ["ordered", "clock"], "non-paru": ["unreleased", "calendar"], "autre-edition": ["owned", "copy"] };
 /** [ton, icône] du Tag d'un état de tome (design system §6), commun à la fiche et à la bibliothèque. */
 export const stateTone = (state) => STATE_TONE[state] || STATE_TONE["non-paru"];
+
+/** « Déjà possédé : édition Collector » (Catalog.elsewhere_label). */
+export const elsewhereText = (v) => `Déjà possédé en « ${v.owned_elsewhere || "autre édition"} »`;
 
 /** Libellé complet d'un tome (info-bulle et aria-label). */
 export function volumeLabel(v, st = volumeState(v)) {
   const parts = [`Tome ${v.number ?? "?"}`];
   if (st.state === "non-paru") parts.push(v.release_date ? `Non paru · ${fmtDate(v.release_date)}` : "Non paru · date inconnue");
   else if (st.state === "precommande" && v.release_date) parts.push(`Précommandé · ${fmtDate(v.release_date)}`);
+  else if (st.state === "autre-edition") parts.push(elsewhereText(v));
   else parts.push(STATE_LABELS[st.state]);
   if (st.loaned) parts.push(`prêté à ${v.loaned_to}`);
   return parts.join(" · ");
@@ -186,7 +190,7 @@ export function VolumeTile(v, { mode = "collection", size = "m", href, onClick, 
 }
 
 const LEGEND_ITEMS = {
-  collection: [["possede", "Possédé · à lire"], ["lu", "Lu"], ["manquant", "Manquant"], ["commande", "Commandé"], ["precommande", "Précommandé"], ["non-paru", "Non paru"], ["pret", "Prêté"]],
+  collection: [["possede", "Possédé · à lire"], ["lu", "Lu"], ["manquant", "Manquant"], ["commande", "Commandé"], ["precommande", "Précommandé"], ["non-paru", "Non paru"], ["autre-edition", "En autre édition"], ["pret", "Prêté"]],
   lecture: [["lu", "Lu"], ["possede", "Possédé · à lire"], ["hors", "Pas dans la collection"], ["pret", "Prêté"]],
 };
 
@@ -273,10 +277,17 @@ export function Skeleton({ kind = "cards", count = 8 } = {}) {
 }
 
 // ------------------------------------------------------------------ toasts
+/** Messages dans la fenêtre modale ouverte (tout ce qui est hors d'elle est masqué et inerte), sinon dans la page. */
+function toastHost(leaving = null) {
+  const host = document.getElementById("toasts") || h("div", { id: "toasts", class: "toasts", "aria-live": "polite" });
+  const target = [...document.querySelectorAll("dialog[open]")].filter((d) => d !== leaving).pop() || document.body;
+  if (host.parentNode !== target) target.append(host);
+  return host;
+}
+
 /** toast(message, { tone: "info"|"success"|"error", action: { label, onClick }, duration }) */
 export function toast(message, { tone = "info", action, duration } = {}) {
-  let host = document.getElementById("toasts");
-  if (!host) { host = h("div", { id: "toasts", class: "toasts", "aria-live": "polite" }); document.body.append(host); }
+  const host = toastHost();
   const ico = tone === "error" ? "alert" : tone === "success" ? "check" : "info";
   const el = h("div", { class: ["toast", `toast--${tone}`], role: tone === "error" ? "alert" : "status" }, icon(ico), h("span", { class: "toast-msg", text: message }));
   const close = () => el.remove();
@@ -306,6 +317,7 @@ function overlay(kind, { title, content, actions = [], onClose, label } = {}) {
   function close(value) {
     if (closed) return;
     closed = true;
+    toastHost(dialog);
     if (dialog.open) dialog.close();
     dialog.remove();
     onClose?.(value);
@@ -315,6 +327,7 @@ function overlay(kind, { title, content, actions = [], onClose, label } = {}) {
   dialog.addEventListener("click", (e) => { if (e.target === dialog) close("dehors"); }); // clic sur le fond
   document.body.append(dialog);
   dialog.showModal();
+  toastHost();
   const api = { el: dialog, body, foot, close, closed: closedPromise };
   return api;
 }

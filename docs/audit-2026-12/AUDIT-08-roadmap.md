@@ -77,14 +77,15 @@ Aucun P0 n'a été trouvé.
 - **Affichage du prix** : « à partir de X € » là où un prix résume plusieurs offres ; dans la vérification, le prix exact affiché par le site s'il n'y a qu'une offre, « à partir de » s'il y en a plusieurs.
 - **Dépend** des lots 2 et 3 ; capturer une page de chaque source pour les tests (aucune conservée par le POC).
 
-## Lot 9 — Petites évolutions (P3/P4)
+## Lot 9 — Petites évolutions (P3/P4) — **fait le 26/12/2026** (migration v18)
+- Écart avec le plan : coffrets non signalés (B6), leur contenu n'est pas lu sur MangaCollec ; Statistiques non découpées (D6).
 - B2 alerte prix cible (après lot 8), B3 mode inventaire, B4 Annuler, B6 rééditions, B7 jeton d'API personnel ; option Statistiques à 6 sections (décision D6).
 
-## Lot 10 — Plan d'acquisition (demande utilisateur du 26/12/2026, **après la fin des lots 0 à 9**)
+## Lot 10 — Plan d'acquisition — ✅ fait le 26/12/2026 (demande utilisateur)
 - **Fusionner Plan d'achat et Calendrier** en un seul plan d'acquisition :
   - les **nouvelles parutions** (sorties à venir des séries suivies) alimentent le **plan futur** (mois par mois, face au budget) ;
   - en dehors des sorties, le plan **propose des acquisitions** : tomes parus que je n'ai pas (manquants des séries suivies).
   - le plan intègre aussi les **séries suivies** sans tome possédé (aujourd'hui Envies › Séries suivies) : un seul endroit pour « quoi acheter ». **Objectif : simplifier l'application** pour les utilisateurs.
 - **Option « Découverte »** : un plan d'acquisition construit à partir de ce que d'autres lecteurs ont aimé (recommandations AniList déjà utilisées par Collection › Idées et Découverte).
 - **Ne pas proposer un tome déjà possédé dans une autre édition** (B-41), sauf s'il est dans les envies.
-- À cadrer avant réalisation : écran unique (onglets Achats 5 → 4), sort de l'abonnement agenda (.ics) et des précommandes, réutilisation de `/api/plan` et des prévisions du budget.
+- Cadré et réalisé (voir DECISIONS et CHANGELOG) : écran unique (onglets Achats 5 → 4), sort de l'abonnement agenda (.ics) et des précommandes, réutilisation de `/api/plan` et des prévisions du budget.

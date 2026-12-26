@@ -8,6 +8,7 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href, navigate } from "../core/router.js";
+import { undoToast } from "../core/undo.js";
 import { Button, Field, Modal, Notice, guard, h, input, toast } from "../core/ui.js";
 
 const RANGE = /^\s*\d+(\s*-\s*\d+)?(\s*[,;]\s*\d+(\s*-\s*\d+)?)*\s*$/;
@@ -126,7 +127,7 @@ export function ownedDialog(editionId, title) {
         const result = await send(`/api/editions/${encodeURIComponent(editionId)}/owned-range`, "POST", { numbers, owned: true }, { noQueue: true });
         await store.load({ force: true });
         m.close(true);
-        toast(`${result.changed} tome(s) marqué(s) possédé(s).`, { tone: "success" });
+        undoToast(`${result.changed} tome(s) marqué(s) possédé(s).`, [result]);
       }),
     }],
   });

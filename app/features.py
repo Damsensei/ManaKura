@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from . import auth, backup, catalog, db, enrich, ledger, library, mangacollec, runtime, shops, sync, timeutil
+from . import auth, backup, catalog, db, enrich, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
 
 router = APIRouter()
 
@@ -193,6 +193,7 @@ class OwnedInput(BaseModel):
 @router.put("/api/volumes/{volume_id}/owned", dependencies=Auth)
 def set_owned(volume_id: str, values: OwnedInput):
     with db.session() as connection:
+        undo = library.owned_undo(connection, [volume_id])
         if values.owned is None:
             connection.execute("DELETE FROM local_possessions WHERE volume_id=?", (volume_id,))
         else:
@@ -202,6 +203,31 @@ def set_owned(volume_id: str, values: OwnedInput):
                                  (volume_id,)).fetchone()
     if row and values.owned is not None:
         library.record("possede" if values.owned else "plus_possede", row["series_id"], f"t.{row['number']}")
+    return {"status": "ok", "undo": undo}
+
+
+class OwnedBefore(BaseModel):
+    volume_id: str = Field(min_length=1, max_length=80)
+    owned: Optional[bool] = None  # null = aucune saisie locale avant l'action
+    at: Optional[str] = Field(default=None, max_length=40, pattern=r"^\d{4}-\d{2}-\d{2}")
+
+
+class UndoInput(BaseModel):
+    items: list[OwnedBefore] = Field(min_length=1, max_length=2000)
+    unfollow: Optional[str] = Field(default=None, max_length=80)
+
+
+@router.post("/api/owned/undo", dependencies=Auth)
+def undo_owned(values: UndoInput):
+    """« Annuler » : reçoit tel quel le champ `undo` renvoyé par l'action."""
+    return {"restored": library.undo_owned([i.model_dump() for i in values.items], values.unfollow)}
+
+
+@router.post("/api/new-editions/{edition_id}/dismiss", dependencies=Auth)
+def dismiss_new_edition(edition_id: str):
+    with db.session() as connection:
+        if not new_editions.dismiss(connection, edition_id):
+            raise HTTPException(status_code=404, detail="Annonce inconnue.")
     return {"status": "ok"}
 
 

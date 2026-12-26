@@ -89,7 +89,7 @@ export function statesStack(o, { title } = {}) {
     { label: "Lus", value: read, color: "read", href: href("/collection", { q: "lu:oui" }) },
     { label: "Possédés à lire", value: Math.max(0, owned - read), color: "owned", href: href("/collection", { q: "lu:non" }) },
     { label: "Manquants (parus)", value: Number(o.missing) || 0, color: "missing", pattern: "hatch", href: href("/collection", { q: "etat:manquant" }) },
-    { label: "À paraître", value: Number(o.upcoming) || 0, color: "unreleased", pattern: "dots", href: "#/achats/calendrier" },
+    { label: "À paraître", value: Number(o.upcoming) || 0, color: "unreleased", pattern: "dots", href: "#/achats/plan" },
   ], emptyText: "Aucun tome suivi pour ces filtres." });
 }
 

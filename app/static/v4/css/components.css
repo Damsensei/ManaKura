@@ -232,9 +232,11 @@ button.vol:hover, a.vol:hover { filter: brightness(.96); }
   border-width: 1px; border-color: var(--border-strong); color: var(--muted);
   background: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--border-strong) 40%, transparent) 5px 6px);
 }
+/* Déjà possédé dans une autre édition : contour gris de possession, fond vide + double feuille (rien à acheter) */
+.vol[data-state="autre-edition"] { border-width: 1px; border-color: var(--st-owned); color: var(--st-owned); }
 /* Mode Lecture : seul « lu » reste vert ; possédé non lu = contour neutre ; hors collection estompé */
 .vol[data-mode="lecture"][data-state="possede"] { background: var(--surface); border-color: var(--st-owned); }
-.vol[data-mode="lecture"]:is([data-state="manquant"], [data-state="commande"], [data-state="precommande"], [data-state="non-paru"]) {
+.vol[data-mode="lecture"]:is([data-state="manquant"], [data-state="autre-edition"], [data-state="commande"], [data-state="precommande"], [data-state="non-paru"]) {
   opacity: .5; color: var(--st-unreleased); border-color: var(--st-unreleased); background: transparent;
 }
 .vol--s { --tile: 24px; height: 24px; min-width: 24px; width: 24px; font-size: 0; border-radius: 4px; }

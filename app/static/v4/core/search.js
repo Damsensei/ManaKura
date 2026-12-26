@@ -42,7 +42,7 @@ export const HELP = [
 ];
 
 const READING = { lu: "lue oui", en_cours: "en cours non", non_commence: "pas commencee non" };
-const VOLUME_STATE = { possede: "possede", manquant: "manquant", a_paraitre: "a paraitre non paru", date_inconnue: "date inconnue non paru", non_suivi: "non suivi" };
+const VOLUME_STATE = { possede: "possede", manquant: "manquant", a_paraitre: "a paraitre non paru", date_inconnue: "date inconnue non paru", non_suivi: "non suivi", autre_edition: "autre edition" };
 
 /** Minuscules sans accents ni espaces superflus ; « _ » vaut une espace (lecture:en_cours). */
 export function normalize(value) {

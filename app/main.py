@@ -178,7 +178,7 @@ def setup(values: SetupInput, request: Request):
             db.set_meta(connection, "mangacollec_user", values.mangacollec_user)
         if values.discord_webhook:
             db.set_meta(connection, "discord_webhook", values.discord_webhook)
-    sync.run_async("complet", notifier=notify.notify_new_volumes)
+    sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
     response = JSONResponse({"status": "ok"}, status_code=201)
     response.set_cookie(auth.COOKIE, auth.issue(values.username), max_age=config.SESSION_HOURS * 3600,
                         httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
@@ -291,7 +291,9 @@ def status():
     return {"sync": sync.state, "log": log, "user": runtime.mangacollec_user(),
             "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": config.MAIL_DEFAULT_TO,
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
-                        "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": runtime.locked("discord_webhook")},
+                        "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": runtime.locked("discord_webhook"),
+                        # Jeton d'API personnel : date de création seulement (null = aucun jeton).
+                        "api_token_created": auth.token_created()},
             # Clés et jetons saisissables : état seulement (configuré, imposé par le déploiement), jamais la valeur.
             "secrets": runtime.secrets_status()}
 
@@ -302,6 +304,6 @@ class SyncInput(BaseModel):
 
 @app.post("/api/sync", dependencies=[Auth])
 def start_sync(values: SyncInput):
-    if not sync.run_async(values.mode, notifier=notify.notify_new_volumes):
+    if not sync.run_async(values.mode, notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions):
         raise HTTPException(status_code=409, detail="Une synchronisation est déjà en cours.")
     return {"status": "started"}

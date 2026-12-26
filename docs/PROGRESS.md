@@ -179,4 +179,18 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Déprécié supprimé (routes, réglages, adresses 3.x) ; version 0.9.0.
 - Preuves : `tests/test_compare_lot8.py` sur extraits de pages réelles, tests unitaires et navigateur ; essai réel sur 2 tomes depuis le poste : FNAC, AbeBooks et Vinted répondent.
 - Non testé : image Docker ; lecture depuis l'adresse du serveur (la FNAC peut la refuser : la boutique reste alors un lien).
-- Prochaine action : lot 9, puis 10 (B-40, B-41).
+- Suite : lot 9 ci-dessous.
+
+## Audit 2026-12, lot 9 — 26 décembre 2026 (Claude)
+
+- Prix cible (`pricing.target_hits`, `notify.notify_targets`), inventaire (`pages/magasin-inventaire.js`), « Annuler » (`library.undo_owned`, `core/undo.js`), nouvelles éditions (`app/new_editions.py`, migration v18), jeton d'API (`app/auth.py`).
+- Preuves : `tests/test_lot9.py` (16) et `tests/e2e/test_v4_lot9.py` (5 parcours, caméra simulée comprise), suites unitaire et navigateur complètes.
+- Non testé : scan en rafale avec une vraie caméra ; envoi Discord réel ; vraie nouvelle édition sur MangaCollec ; image Docker.
+- Suite : lot 10 ci-dessous.
+
+## Audit 2026-12, lot 10 — 26 décembre 2026 (Claude)
+
+- Onglet Plan unique (`pages/achats-plan.js`, `achats-calendrier.js` supprimé), Découverte (`purchases._discover`), même tome dans une autre édition (`app/same_volume.py`, état `autre_edition`). Aucune migration.
+- Preuves : `tests/test_lot10.py` (11) et `tests/e2e/test_v4_lot10.py` (3 parcours), suites unitaire et navigateur complètes.
+- Non testé : vraie collection (titres d'éditions réels de MangaCollec, dont Berserk t.41 et t.43) ; envoi Discord réel ; image Docker.
+- Le plan d'audit 2026-12 (lots 0 à 10) est terminé. Prochaine action : validation par l'utilisateur, puis commit.

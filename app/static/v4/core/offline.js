@@ -9,7 +9,7 @@ import { ApiError, request, setNetworkHandler, setOnlineListener } from "./api.j
 
 const USER_KEY = "manga-offline-user";
 const QUEUEABLE = [
-  ["PUT", /^\/api\/volumes\/[^/]+\/owned$/], ["PUT", /^\/api\/editions\/[^/]+\/(reading|follow)$/],
+  ["PUT", /^\/api\/volumes\/[^/]+\/owned$/], ["PUT", /^\/api\/editions\/[^/]+\/follow$/],
   ["POST", /^\/api\/volumes\/[^/]+\/(read|read-until)$/],
   ["POST", /^\/api\/todos$/], ["PATCH", /^\/api\/todos\/\d+$/],
 ];

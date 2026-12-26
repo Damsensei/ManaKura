@@ -10,7 +10,7 @@ import logging
 import threading
 from datetime import datetime, timedelta
 
-from . import config, connectors, db, mangacollec, runtime, sources_diff, timeutil
+from . import config, connectors, db, mangacollec, new_editions, runtime, sources_diff, timeutil
 
 log = logging.getLogger("mangatrack.sync")
 
@@ -26,6 +26,7 @@ def _b(value):
 def store_catalog(connection, store, fetched_series=None, fetched_author=None):
     """Insère ou met à jour toutes les entités du store ; retourne les ids des tomes nouveaux."""
     now = timeutil.now_iso()
+    new_editions.remember(connection, new_editions.detect(connection, list(mangacollec.records(store, "editions"))))
     for item in mangacollec.records(store, "types"):
         connection.execute("INSERT OR REPLACE INTO types VALUES(?,?)", (item["id"], item.get("title")))
     for item in mangacollec.records(store, "kinds"):
@@ -143,8 +144,11 @@ def due_authors(connection, force=False):
     return [row["id"] for row in rows if force or not row["fetched_at"] or row["fetched_at"] < limit]
 
 
-def run(mode="complet", client=None, notifier=None):
-    """Exécute une synchronisation ; refuse un second lancement concurrent."""
+def run(mode="complet", client=None, notifier=None, on_editions=None):
+    """Exécute une synchronisation ; refuse un second lancement concurrent.
+
+    `notifier(ids)` : nouveaux tomes suivis ; `on_editions()` : appelé après chaque synchronisation
+    réussie, pour annoncer les rééditions en attente (new_editions)."""
     if not _run_lock.acquire(blocking=False):
         return False
     client = client or mangacollec.Client()
@@ -220,6 +224,8 @@ def run(mode="complet", client=None, notifier=None):
         state["new_volumes"] = len(followed_new)
         if followed_new and notifier:
             notifier(followed_new)
+        if on_editions and not initial:
+            on_editions()
         status = "ok" if not errors else "partiel"
         detail = f"{client.requests} pages lues, {len(followed_new)} nouveaux tomes suivis"
         if reported:
@@ -253,8 +259,8 @@ def _followed(connection, volume_ids):
               AND v.id IN ({marks})""", [timeutil.today()] + list(volume_ids))]
 
 
-def run_async(mode, notifier=None):
+def run_async(mode, notifier=None, on_editions=None):
     if state["running"]:
         return False
-    threading.Thread(target=run, kwargs={"mode": mode, "notifier": notifier}, daemon=True).start()
+    threading.Thread(target=run, kwargs={"mode": mode, "notifier": notifier, "on_editions": on_editions}, daemon=True).start()
     return True

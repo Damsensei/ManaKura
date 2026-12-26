@@ -7,6 +7,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import time
 from collections import defaultdict, deque
@@ -16,6 +17,9 @@ from fastapi import HTTPException, Request
 from . import config, db, dbcopy, timeutil
 
 COOKIE = "mca_session"
+# Jeton d'API personnel : lecture seule, et seulement ces adresses. Liste fermée : une nouvelle route
+# n'est jamais ouverte par oubli (exports, sauvegardes, diagnostic, adresses secrètes et appels réseau exclus).
+TOKEN_PATHS = re.compile(r"/api/(data|todos|stats|wishlist|ledger|valuation|budget/overview|reading|isbn/[^/]+|volumes/[^/]+/prices)")
 MAX_FAILURES = 5
 WINDOW_SECONDS = 15 * 60
 _failures = defaultdict(deque)
@@ -142,9 +146,48 @@ def read(token):
     return data["u"]
 
 
+def _token_record():
+    with db.session() as connection:
+        try:
+            return json.loads(db.get_meta(connection, "api_token") or "{}")
+        except json.JSONDecodeError:
+            return {}
+
+
+def create_token():
+    """Jeton aléatoire (256 bits), renvoyé une seule fois : la base ne garde que son empreinte. Vu sa
+    longueur, une empreinte simple suffit et les essais n'ont pas besoin d'être limités."""
+    token = "mt_" + secrets.token_urlsafe(32)
+    with db.session() as connection:
+        db.set_meta(connection, "api_token", json.dumps({"hash": hashlib.sha256(token.encode()).hexdigest(),
+                                                         "created_at": timeutil.now_iso()}))
+    return token
+
+
+def revoke_token():
+    with db.session() as connection:
+        connection.execute("DELETE FROM meta WHERE key='api_token'")
+
+
+def token_created():
+    return _token_record().get("created_at")
+
+
+def token_valid(token):
+    expected = _token_record().get("hash")
+    return bool(expected) and hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), expected)
+
+
 def require_user(request: Request):
-    """Dépendance FastAPI : refuse (401) toute requête sans session valide."""
+    """Dépendance FastAPI : refuse (401) toute requête sans session valide ni jeton d'API valide."""
     user = read(request.cookies.get(COOKIE))
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if not user and scheme.lower() == "bearer":
+        if not token_valid(token.strip()):
+            raise HTTPException(status_code=401, detail="Jeton d'API inconnu ou révoqué.")
+        if request.method != "GET" or not TOKEN_PATHS.fullmatch(request.url.path):
+            raise HTTPException(status_code=403, detail="Ce jeton d'API ne donne pas accès à cette adresse (lecture seule).")
+        return "jeton-api"
     if not user:
         raise HTTPException(status_code=401, detail="Connexion requise.")
     return user

@@ -71,7 +71,7 @@ export const todoVolume = (t) => (t.kind === "volume" && t.ref_id ? store.volume
 /** Le tome est-il paru ? (précommande sinon) */
 export function isReleased(v) {
   if (!v) return true;
-  if (v.state === "possede" || v.state === "manquant") return true;
+  if (v.state === "possede" || v.state === "manquant" || v.release_known === false) return true; // paru, date réelle inconnue
   return Boolean(v.release_date) && v.release_date <= today();
 }
 

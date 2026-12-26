@@ -19,6 +19,7 @@ v4/
     ui.js            composants (renvoient des éléments DOM)
     calendar.js      calendrier mensuel (MonthCalendar) et bouton Masquer / Afficher (CalendarToggle)
     format.js        euros, dates, pluriels, intervalles
+    undo.js          « Annuler » après possédé / retiré (undoToast)
     offline.js       service worker, instantané IndexedDB, file d'écritures, purge à la déconnexion
   pages/<nom>.js     une page par module
   css/tokens.css     jetons (couleurs clair/sombre, typo, espaces, rayons, ombres)
@@ -40,7 +41,7 @@ les modules par `import` relatif (revalidés à chaque chargement, `Cache-Contro
 | `#/collection`, `#/collection/<onglet>` (`idees`) | collection | `tab` |
 | `#/serie/<id>`, `#/serie/<id>/<onglet>` (`casting`, `univers`, `infos`) | serie (onglets Tomes · Casting · Univers · Infos) | `id`, `tab` |
 | `#/serie/<id>/tome/<vid>` | serie (panneau tome) | `id`, `volumeId` |
-| `#/achats`, `#/achats/<onglet>` (`liste`, `envies`, `budget`, `plan`, `calendrier`, `suivies`) | achats | `tab` |
+| `#/achats`, `#/achats/<onglet>` (`liste`, `envies`, `budget`, `plan`) | achats | `tab` |
 | `#/stats`, `#/stats/<section>` | stats | `section` |
 | `#/parametres`, `#/parametres/<rubrique>` | parametres | `section` |
 | `#/decouverte/<anilist_id>` (`?q=`) | decouverte (fiche découverte en ligne) | `id` |
@@ -86,7 +87,7 @@ export function update(params, ctx) { … return true; }
 `data()`, `todos()`, `status()`, `settings()`, `editions()`, `volumes()` ·
 `edition(id)`, `volume(id)`, `volumesOf(editionId)` (triés), `series(id)`, `seriesList()`,
 `seriesOfVolume(v)`, `byIsbn(isbn)`, `todoFor(volumeId)` ·
-`volumeState(v)` → `{ state: "lu"|"possede"|"manquant"|"commande"|"precommande"|"non-paru", owned, read, loaned }`,
+`volumeState(v)` → `{ state: "lu"|"possede"|"manquant"|"commande"|"precommande"|"non-paru"|"autre-edition", owned, read, loaned }`,
 `STATE_LABELS` · `patchVolume`, `patchEdition`, `patchSettings`, `mutate` ·
 `subscribe(fn, "data"|"todos"|"status")` → désabonnement · `isOffline()`, `snapshotAt()`.
 

@@ -6,6 +6,31 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Un seul onglet « Plan »** (audit 2026-12, lot 10), à la place de « Plan d'achat » et « Calendrier » :
+  - En haut, les sorties à venir mois par mois face au budget, ou sur un calendrier ; précommande en un geste.
+  - En dessous, les tomes à acheter ce mois-ci, **séries suivies sans tome possédé comprises**.
+  - **Découverte** (désactivée par défaut) : premiers tomes de séries aimées par les lecteurs de vos séries.
+  - Conservés : abonnement agenda, envoi Discord, prévisionnel 12 mois, 4 stratégies, frais de port, écartés.
+    Le regroupement « par semaine » est remplacé par le choix d'un jour dans le calendrier.
+  - **Même tome dans une autre édition** : un tome possédé en édition spéciale, collector ou réédition n'est
+    plus compté comme manquant ni proposé, sauf s'il est dans la liste d'achats. Les éditions qui regroupent
+    des tomes (perfect, intégrale, 2-en-1…) gardent leur propre décompte.
+  - Corrigé : un tome paru sans date connue était présenté « À paraître » dans le détail d'une édition non suivie.
+
+- **Petites évolutions** (audit 2026-12, lot 9) :
+  - **Prix cible atteint** : après un relevé que vous lancez, alerte Discord (une par tome et par prix cible)
+    et étiquette dans Ma liste, avec la boutique, l'état et la date. Frais compris quand le site les annonce.
+  - **Inventaire** (mode magasin) : scannez ou tapez les ISBN à la suite, chaque tome est marqué possédé ;
+    compteur et « Annuler » par tome. Un tome commandé n'est pas marqué : sa réception reste à enregistrer.
+  - **« Annuler »** après « Marquer possédé », « Retirer de la collection », une plage de tomes ou une
+    sélection : date d'acquisition, suivi et liste « à reporter » reviennent à l'état d'avant.
+  - **Nouvelles éditions** : la synchronisation signale (accueil et Discord) une nouvelle édition d'une série
+    dont vous possédez des tomes. Écartées : éditions déjà suivies ou anciennes, première lecture d'une série.
+  - **Jeton d'API personnel** (Paramètres › Connecteurs et clés API) : lecture seule, liste fermée
+    d'adresses, révocable ; seule son empreinte est conservée.
+  - Corrigé : sur téléphone, les messages passaient derrière un panneau ouvert (« Annuler » intouchable).
+  - Migration v18.
+
 - **Version 0.9.0 (bêta)** et retrait de tout ce qui était déprécié :
   - Routes supprimées : `POST /api/prices/check` et `PUT /api/editions/{id}/reading` ; `GET
     /api/volumes/{id}/prices` ne prend plus `refresh` (il ne fait plus jamais de réseau).

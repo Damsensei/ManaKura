@@ -29,6 +29,14 @@
 | Proxy | `X-Forwarded-For` cru seulement depuis une adresse privée (`FORWARDED_ALLOW_IPS`, Dockerfile). Port 8000 publié directement : le régler sur l'IP du proxy | ✅ (lot 6) |
 | Redirections des API | `net.ApiRedirect` : autre hôte seulement en https et public, jamais si la requête porte un jeton (urllib le transmettrait) — `test_net_lot7` | ✅ (lot 7) |
 
+## Jeton d'API personnel (2026-12-26)
+
+- 256 bits aléatoires, affiché une fois ; la base ne garde que l'empreinte SHA-256, comparée en temps constant.
+- Lecture seule sur une liste fermée d'adresses : ni exports, ni sauvegardes, ni diagnostic, ni adresses secrètes,
+  ni réglages du compte, ni requête vers l'extérieur. Il ne peut ni se renouveler ni en créer un autre.
+- Un seul jeton à la fois. Se déconnecter ou changer le mot de passe **ne le révoque pas** : bouton « Révoquer ».
+- Retiré des copies sans secrets (`runtime.SECRETS`).
+
 ## Limites connues
 - Les couvertures sont chargées par le navigateur depuis le CDN de la source (`img-src https:`) :
   requête externe côté navigateur pour les séries MangaCollec (aucune pour les séries locales sans couverture). Backlog B-07.

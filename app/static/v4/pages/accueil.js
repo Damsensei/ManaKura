@@ -54,7 +54,7 @@ function KeyFigures() {
     { label: "Tomes possédés", value: num(t.volumes || 0), hint: t.completion != null ? `${t.completion} % des tomes parus` : "", href: href("/collection", { q: "etat:possede" }), color: "owned" },
     { label: "À lire", value: num(toRead), hint: "possédés non lus", href: href("/collection", { q: "lu:non" }) },
     { label: "Manquants", value: num(t.missing || 0), hint: "tomes parus", href: href("/collection", { q: "etat:manquant" }) },
-    { label: "À paraître", value: num(t.upcoming || 0), hint: "tomes annoncés", href: "#/achats/calendrier" },
+    { label: "À paraître", value: num(t.upcoming || 0), hint: "tomes annoncés", href: "#/achats/plan" },
   ];
   return h("section", { class: "home-kpis", "aria-label": "Chiffres clés" }, tiles.map((x) => StatTile(x)));
 }

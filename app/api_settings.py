@@ -50,6 +50,8 @@ class SettingsInput(BaseModel):
     notify_days_before: Optional[list[int]] = Field(default=None, max_length=10)
     content_language: Optional[Literal["fr", "en"]] = None
     notify_new_volumes: Optional[bool] = None
+    notify_new_editions: Optional[bool] = None
+    notify_target_price: Optional[bool] = None
     notify_enabled: Optional[bool] = None
     upcoming_days: Optional[int] = Field(default=None, ge=1, le=730)
     shops: Optional[list[ShopInput]] = Field(default=None, max_length=30)
@@ -117,3 +119,16 @@ def account_integrations(values: IntegrationsInput):
             if value is not None and not runtime.locked(key):
                 db.set_meta(connection, key, value.strip())
     return {"status": "ok", "secrets": runtime.secrets_status()}
+
+
+# ---- jeton d'API personnel (lecture seule) ----------------------------------------------------
+@router.post("/api/account/api-token", dependencies=Auth, status_code=201)
+def create_api_token():
+    """Crée le jeton (remplace le précédent). Seule réponse qui le contient : seule son empreinte est gardée."""
+    return {"token": auth.create_token(), "created_at": auth.token_created()}
+
+
+@router.delete("/api/account/api-token", dependencies=Auth)
+def revoke_api_token():
+    auth.revoke_token()
+    return {"status": "ok"}

@@ -1,4 +1,4 @@
-# Modèle de données (schéma v17)
+# Modèle de données (schéma v18)
 
 SQLite, fichier `DATA_DIR/mangatrack.db`. Version courante : `meta.schema_version`
 (voir `app/migrations.py`). Montants en euros décimaux (centimes arrondis).
@@ -103,6 +103,7 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 15 | `official_prices` (prix éditeur BnF par ISBN). Création de table seulement |
 | 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : sauvegarde `pre-migration-v15-*.db` |
 | 17 | `prices.shipping`, `total`, `seller`, `offers`, `marketplace`, `detail` (meilleure offre par boutique et par état). Colonnes seulement, aucun relevé modifié. Liste de boutiques enregistrée : FNAC et Vinted lues, AbeBooks ajoutée, `auto` vrai pour les boutiques neuves déjà relevées (une seule fois, `meta.shops_v17`) ; retour arrière : sauvegarde `pre-migration-v16-*` |
+| 18 | `new_editions` (nouvelles éditions de séries possédées). Création de table seulement ; retour arrière : sauvegarde `pre-migration-v17-*.db` |
 | 9 | `ledger.booked_on` renseigné pour les lignes sans date (prix saisi sans date d'achat : compté dans Stats mais dans aucun mois du Budget) : date d'achat de la source, sinon sa date de saisie, sinon création de la ligne, sinon jour de la reprise. Seule la date change (mêmes lignes, mêmes montants) |
 
 Procédure : sauvegarde `pre-migration-vN-*.db` dans `BACKUP_DIR` (volume `/backups`, hors du volume
@@ -188,3 +189,12 @@ Donnée publique, recalculable : non incluse dans la sauvegarde personnelle.
 résumées : > 1 = « à partir de »), `marketplace` (1 = vendeur tiers : affiché, jamais retenu comme valeur neuve),
 `detail` (précision, ou échec du dernier essai quand un prix antérieur est gardé). Une annonce d'occasion disparue
 passe en `introuvable`. `price_history` est inchangée.
+
+## v18 — nouvelles éditions
+
+`new_editions(edition_id, series_id, found_at, dismissed)` : une ligne par édition apparue dans le catalogue
+pour une série déjà lue en entier (`series.fetched_at`), écrite par `sync.store_catalog`. Les filtres
+(série possédée, édition non suivie, tome récent) s'appliquent à la lecture (`app/new_editions.py`) : une
+ligne peut donc exister sans être affichée. `notified` reçoit aussi `kind='edition'` (identifiant
+d'édition dans `volume_id`) et `kind='cible-<prix>'` (prix cible atteint).
+`meta.api_token` : empreinte SHA-256 et date de création du jeton d'API, retirées des copies sans secrets.

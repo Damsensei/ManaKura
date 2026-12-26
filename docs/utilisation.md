@@ -13,7 +13,8 @@ synchronisé (MangaCollec) est actif. Le contenu occupe toute la largeur de l'é
 Sur téléphone et tablette, le nombre d'écarts à arbitrer s'affiche en pastille sur la roue des
 Paramètres, et « Écarts entre sources » s'ajoute en tête de la liste des Paramètres.
 
-**Achats** compte cinq onglets : Ma liste · Envies · Budget · Plan d'achat · Calendrier. Les séries
+**Achats** compte quatre onglets : Ma liste · Envies · Budget · Plan. Le **Plan** réunit l'ancien plan
+d'achat et le calendrier des sorties. Les séries
 suivies sans tome possédé sont dans **Envies**, filtre « Séries suivies » (l'ancien onglet « Suivies »
 y mène) : « Ajouter à mes achats » et « J'en possède » y sont proposés.
 
@@ -294,6 +295,13 @@ marquée « Défini par le déploiement » et ne se modifie pas ici. Jeton GitHu
 écriture**. Chaque connecteur a aussi un volet **Détails** (conditions d'utilisation, dernier
 succès, dernière erreur).
 
+### Jeton d'API personnel
+
+Pour lire vos données depuis Home Assistant ou un script : **Créer un jeton**, copiez-le (il n'est affiché
+qu'une fois), puis envoyez-le dans l'en-tête `Authorization: Bearer <jeton>`, par exemple vers `/api/stats`.
+Il ne permet que la lecture. « Révoquer » le coupe aussitôt ; changer de mot de passe ne le révoque pas.
+Adresses ouvertes : [API-V4.md](API-V4.md).
+
 ## Mode magasin
 
 Pour la librairie, une convention ou un salon (menu ＋ › Mode magasin) : savoir en quelques
@@ -309,6 +317,12 @@ marche ? » le rappelle en haut de la page (ouvert jusqu'à ce que vous le refer
 
 « En boutique » montre les prix des sites configurés. Le panier reste sur l'appareil, même sans
 réseau, et il est effacé à la déconnexion.
+
+### Inventaire
+
+Pour enregistrer une étagère déjà achetée : activez **Inventaire**, puis scannez les tomes à la suite (la
+caméra reste ouverte) ou tapez leur ISBN. Chaque tome connu est marqué possédé, sans dépense. Le
+compteur indique les tomes ajoutés, déjà possédés, en commande et inconnus ; « Annuler » défait un ajout.
 
 ## Scanner un tome
 
@@ -392,24 +406,47 @@ prévues (tomes suivis à paraître ce mois, pas encore commandés).
 
 **Pour compléter vos séries** : coût des tomes manquants (prix publics ou estimés) et,
 si un budget mensuel est défini, le nombre de mois qu'il faut pour tout compléter, hors
-nouvelles sorties ; lien vers le plan d'achat.
+nouvelles sorties ; lien vers le Plan.
 
-**Plan d'achat du mois** : remplit le budget disponible (budget − dépensé − commandé),
-par priorité :
+## Plan
+
+**Sorties à venir** (en haut) : les sorties des séries suivies, mois par mois, avec le coût prévu face au
+budget mensuel (rouge si le mois le dépasse). Déplier un mois montre ses tomes et « Précommander ».
+« Calendrier » affiche les mêmes sorties sur un calendrier : cliquer un jour ne garde que ses tomes.
+
+**À acheter ce mois-ci** (dessous) : remplit le budget disponible (budget − payé − commandé) avec les
+sorties du mois et les tomes parus que vous n'avez pas, par priorité :
 
 1. **Sortie du mois** — nouveautés des éditions suivies, pour ne pas décrocher ;
 2. **Risque d'épuisement** — tomes manquants d'éditions en arrêt de commercialisation ;
-3. **Presque complète** — éditions avec le moins de tomes manquants, puis **Rattrapage**.
+3. **Presque complète** — éditions avec le moins de tomes manquants, puis **Rattrapage** ;
+4. **Série suivie à commencer** — séries suivies dont vous n'avez encore aucun tome.
 
-Dans une édition, l'ordre des tomes est respecté (un tome hors budget bloque les suivants).
-« Ajouter le plan à la liste » crée les éléments en priorité haute ; ⌕ compare les prix.
+Dans une édition, l'ordre des tomes est respecté (un tome hors budget bloque les suivants). Décochez ce
+que vous ne voulez pas, puis « Ajouter à ma liste ». « Comparer les stratégies » montre les trois autres
+façons de remplir le budget ; « Écartés » dit pourquoi un tome n'est pas retenu.
 
-**Prévisionnel** : coût des sorties suivies sur 6 mois, comparé au budget (rouge si les
-seules sorties le dépassent). **Dépenses réelles** : 12 derniers mois.
+**Découverte** (désactivée au départ) : le plan propose à la place le premier tome de séries que vous
+n'avez pas, aimées par les lecteurs de vos séries. Les recommandations viennent d'AniList : l'analyse se
+lance depuis Collection › Idées. Une série sans tome connu dans votre catalogue est seulement citée.
+
+**Même tome dans une autre édition** : un tome que vous possédez déjà dans une autre édition (spéciale,
+collector, réédition…) n'est ni compté comme manquant, ni proposé, ni ajouté au coût « pour compléter ».
+Il est marqué « Déjà possédé en « … » ». Pour l'avoir aussi dans cette édition, ajoutez-le à la liste
+d'achats : il est alors proposé comme les autres. Les éditions qui regroupent ou redécoupent les tomes
+(perfect, intégrale, 2-en-1, deluxe…) ne sont pas concernées, car leurs numéros ne correspondent pas.
+
+**Recevoir les sorties** (en bas) : abonnement agenda (.ics) et envoi du planning sur Discord.
+
+## Liste d'achats et prix cible
 
 **Liste d'achats** : statut, priorité, prix, boutique, note, modifiables en ligne. Passer
 un élément à « Acheté » enregistre la date du jour (modifiable) : son prix entre alors
 dans les dépenses du mois. Le 1er de chaque mois, Discord reçoit le récapitulatif budget.
+
+**Prix cible** : fixé sur un tome à acheter, il est comparé aux prix à chaque relevé que vous lancez
+(« Comparer les prix », relevé d'une série). S'il est atteint : étiquette « Prix cible atteint » dans la
+liste et alerte Discord, une seule fois par prix cible. Aucun relevé automatique des boutiques.
 
 ## Pile à lire
 

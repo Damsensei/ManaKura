@@ -293,10 +293,10 @@ def run_async(limit=None):
 
 
 # ---- recommandations de la communauté --------------------------------------------------
-def community_recommendations(connection):
+def community_recommendations(connection, cat=None):
     """« Les fans de X et Y aiment aussi Z » : agrège les recommandations AniList des séries
     de la collection, pondérées par les votes AniList et par votre note personnelle."""
-    cat = catalog_module.Catalog(connection)
+    cat = cat or catalog_module.Catalog(connection)
     ratings = {r["series_id"]: r["rating"] for r in connection.execute("SELECT series_id, rating FROM series_personal")}
     owned_titles = {catalog_module.normalize(cat.series[s]["title"]) for s in cat.collection_series if s in cat.series}
     owned_anilist = set()

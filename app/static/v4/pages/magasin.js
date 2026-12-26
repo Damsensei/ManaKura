@@ -15,11 +15,12 @@ import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { asIsbn, globalSearch } from "../core/search.js";
 import {
-  Button, Cover, EmptyState, Field, Modal, Notice, PageHead, Switch, Tag, VolumeTile, guard, h, icon, input, toast,
+  Button, Cover, EmptyState, Field, Modal, Notice, PageHead, Switch, Tag, VolumeTile, elsewhereText, guard, h, icon, input, toast,
 } from "../core/ui.js";
 import { date, eur, plural, ranges } from "../core/format.js";
 import { PriceTag, ShoppingSearch, catalogPrice, ensureCss, fetchOverview, moneyInput, readMoney, refreshAll, toNumber, today } from "./achats-common.js";
 import { ExternalLink, StatusTag, statusHelp, usePrixCss } from "./prix-common.js";
+import { Inventory } from "./magasin-inventaire.js";
 
 // ------------------------------------------------------------------ panier (IndexedDB)
 const DB_NAME = "manga-offline-panier";
@@ -89,6 +90,7 @@ const VERDICT = {
   commande: { label: "Déjà commandé", sub: "en attente de réception", tone: "ordered", icon: "package" },
   precommande: { label: "Déjà précommandé", sub: "en attente de la sortie", tone: "ordered", icon: "clock" },
   manquant: { label: "Il vous manque", sub: "paru, pas dans votre collection", tone: "missing", icon: "plus" },
+  "autre-edition": { label: "Déjà possédé", sub: "dans une autre édition", tone: "owned", icon: "copy" },
   "non-paru": { label: "Pas encore paru", sub: "", tone: "unreleased", icon: "calendar" },
 };
 
@@ -115,19 +117,38 @@ export async function render(root, params, ctx) {
   // pendant la lecture du verdict ; un toucher descend au panier. Masqué ≥ 1024 px (panier à droite).
   const cartBar = h("button", { class: "shop-cartbar", type: "button", hidden: true, on: { click: () => cartEl.scrollIntoView({ behavior: "smooth", block: "start" }) } });
   function drawBar(text, over = false) {
-    cartBar.hidden = !text;
+    cartBar.hidden = !text || inventory.active();
     cartBar.classList.toggle("is-over", over);
     cartBar.replaceChildren(icon("cart"), h("span", { class: "grow", text: text || "" }), icon("chevron-down"));
   }
 
+  const main = h("div", { class: "shop-main" }, answer, online);
+  const help = HelpCard();
+  // Inventaire : plus de verdict, de boutiques ni de panier, seulement les tomes ajoutés à la suite.
+  const inventory = Inventory({ onToggle: (on) => {
+    main.hidden = on;
+    help.hidden = on;
+    cartEl.hidden = on;
+    if (on) cartBar.hidden = true; else drawCart();
+    field.value = "";
+    field.focus({ preventScroll: true });
+  } });
+
   root.append(h("div", { class: "page magasin" },
     PageHead({ title: "Mode magasin", subtitle: "« Je l'ai déjà ? » et « ça rentre dans mon budget ? »" }),
-    HelpCard(),
+    help,
     form,
     canScan ? null : h("p", { class: "muted xs", text: "Le scan caméra n'est pas pris en charge par ce navigateur : saisissez l'ISBN (13 chiffres sous le code-barres) ou le titre." }),
-    h("div", { class: "shop-main" }, answer, online), cartBar, cartEl));
+    inventory.el, main, cartBar, cartEl));
 
-  form.addEventListener("submit", (e) => { e.preventDefault(); lookup(field.value); });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!inventory.active()) { lookup(field.value); return; }
+    const isbn = asIsbn(field.value.trim());
+    if (!isbn) { toast("Inventaire : saisissez l'ISBN du tome (13 chiffres).", { tone: "error" }); return; }
+    field.value = ""; // prêt pour le suivant (lecteur de codes-barres USB ou saisie)
+    inventory.add(isbn);
+  });
 
   // ---------------------------------------------------------------- recherche
   async function lookup(raw) {
@@ -202,6 +223,7 @@ export async function render(root, params, ctx) {
     const owned = st.owned;
     const sub = st.state === "non-paru" ? (v.release_date ? `sortie le ${date(v.release_date)}` : "date inconnue")
       : st.state === "commande" || st.state === "precommande" ? `${verdict.sub}${todo?.shop ? ` · ${todo.shop}` : ""}${todo?.ordered_at ? ` · le ${date(todo.ordered_at)}` : ""}`
+        : st.state === "autre-edition" ? elsewhereText(v).replace("Déjà possédé ", "")
         : owned && v.acquired_at ? `${verdict.sub} · depuis le ${date(v.acquired_at)}` : verdict.sub;
     answer.replaceChildren(h("div", { class: ["card shop-verdict"], dataset: { tone: verdict.tone, verdict: st.state } },
       h("div", { class: "shop-verdict-head" }, icon(verdict.icon, "ico-l"), h("div", {}, h("p", { class: "shop-verdict-label", text: verdict.label }), h("p", { class: "shop-verdict-sub", text: sub }))),
@@ -350,8 +372,11 @@ export async function render(root, params, ctx) {
   async function scan() {
     let stream;
     let stopped = false;
+    const several = inventory.active(); // inventaire : la caméra reste ouverte entre deux tomes
+    let last = null;
+    const result = h("p", { class: "small", "aria-live": "polite", text: several ? "Présentez les tomes l'un après l'autre." : "Visez le code-barres au dos du tome." });
     const video = h("video", { class: "scan-video", playsinline: true, muted: true, autoplay: true });
-    const modal = Modal({ title: "Scanner un code-barres", content: [video, h("p", { class: "muted small", text: "Visez le code-barres au dos du tome." })], onClose: () => { stopped = true; stream?.getTracks().forEach((t) => t.stop()); } });
+    const modal = Modal({ title: "Scanner un code-barres", content: [video, result], onClose: () => { stopped = true; stream?.getTracks().forEach((t) => t.stop()); } });
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       video.srcObject = stream;
@@ -362,7 +387,14 @@ export async function render(root, params, ctx) {
         try {
           const codes = await detector.detect(video);
           const code = codes.map((c) => asIsbn(c.rawValue)).find(Boolean);
-          if (code) { modal.close("ok"); field.value = code; if (navigator.vibrate) navigator.vibrate(60); lookup(code); return; }
+          if (code && several) {
+            if (code !== last) {
+              last = code;
+              const { ok, text } = await inventory.add(code);
+              if (!ok) last = null; // à représenter
+              result.textContent = `${text} ${inventory.summary()}.`;
+            }
+          } else if (code) { modal.close("ok"); field.value = code; if (navigator.vibrate) navigator.vibrate(60); lookup(code); return; }
         } catch { /* image non prête */ }
         setTimeout(tick, 250);
       };

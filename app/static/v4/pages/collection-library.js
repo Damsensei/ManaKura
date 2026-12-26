@@ -9,6 +9,7 @@ import { download, send } from "../core/api.js";
 import { filter as searchFilter, HELP, unknownFieldsMessage } from "../core/search.js";
 import { getView, resetView, savedScroll, setView } from "../core/state.js";
 import { href } from "../core/router.js";
+import { undoToast } from "../core/undo.js";
 import {
   Button, Check, Chip, Cover, EmptyState, Gauge, Legend, MangaCard, Menu, Modal, Segmented, Sheet, Tag, seriesBadge,
   confirmDialog, guard, h, icon, input, toast, volumeLabel, stateTone,
@@ -59,8 +60,8 @@ const TOME_SORTS = {
 const ratio = (a, b) => (b > 0 ? a / b : 0);
 const nextKey = (s) => { const n = s.nextRelease; return n ? String(n.release_date || n) : "9999"; };
 // Filet d'état du tableau (td.state-cell) : même vocabulaire que les badges de carte (seriesBadge) et les Tags.
-const STATE_TONE = { lu: "read", possede: "owned", manquant: "missing", commande: "ordered", precommande: "ordered", "non-paru": "unreleased" };
-const STATE_ORDER = ["manquant", "commande", "precommande", "possede", "lu", "non-paru"];
+const STATE_TONE = { lu: "read", possede: "owned", manquant: "missing", commande: "ordered", precommande: "ordered", "non-paru": "unreleased", "autre-edition": "owned" };
+const STATE_ORDER = ["manquant", "commande", "precommande", "possede", "lu", "autre-edition", "non-paru"];
 const stateRank = (v) => STATE_ORDER.indexOf(store.volumeState(v).state);
 
 const SERIES_COLUMNS = {
@@ -92,7 +93,7 @@ const TOME_COLUMNS = {
 
 // ------------------------------------------------------------------ facettes
 const OWN_SERIES = [["incomplete", "Incomplètes"], ["uptodate", "À jour"], ["complete", "Complètes"], ["ordered", "Commandes en cours"], ["upcoming", "Sorties à venir"]];
-const OWN_TOMES = [["possede", "Possédés"], ["manquant", "Manquants"], ["commande", "Commandés"], ["precommande", "Précommandés"], ["non-paru", "Non parus"]];
+const OWN_TOMES = [["possede", "Possédés"], ["manquant", "Manquants"], ["commande", "Commandés"], ["precommande", "Précommandés"], ["non-paru", "Non parus"], ["autre-edition", "En autre édition"]];
 const READ_SERIES = [["none", "Pas commencées"], ["progress", "En cours"], ["done", "Tout lu"]];
 const READ_TOMES = [["lu", "Lus"], ["alire", "À lire"]];
 
@@ -486,8 +487,13 @@ export function renderLibrary(container, params, ctx) {
     if (!await confirmDialog({ title: "Marquer comme possédés", text: `${plural(targets.length, "tome")} ${view.unit === "tomes" ? "sélectionné" : "paru manquant"}${targets.length > 1 ? "s" : ""} deviendr${targets.length > 1 ? "ont" : "a"} possédé${targets.length > 1 ? "s" : ""}.`, confirmLabel: "Marquer possédés" })) return;
     const byEdition = groupBy(targets, (v) => v.edition_id);
     await guard(button, async () => {
-      const res = await runPool([...byEdition].map(([eid, vols]) => () => send(`/api/editions/${encodeURIComponent(eid)}/owned-range`, "POST", { numbers: ranges(vols.map((v) => v.number)), owned: true })));
-      report(res, `${plural(targets.length, "tome")} marqué${targets.length > 1 ? "s" : ""} possédé${targets.length > 1 ? "s" : ""}`);
+      const results = [];
+      const res = await runPool([...byEdition].map(([eid, vols]) => async () => {
+        results.push(await send(`/api/editions/${encodeURIComponent(eid)}/owned-range`, "POST", { numbers: ranges(vols.map((v) => v.number)), owned: true }));
+      }));
+      const done = `${plural(targets.length, "tome")} marqué${targets.length > 1 ? "s" : ""} possédé${targets.length > 1 ? "s" : ""}`;
+      if (res.failed) report(res, done);
+      else undoToast(`${done}.`, results);
       store.revalidate({ delay: 0 });
     });
   }
@@ -882,7 +888,7 @@ export function renderLibrary(container, params, ctx) {
 
 function stateTag(st, v) {
   // Libellés courts, tournés vers l'action (« À lire » plutôt que « Possédé »).
-  const labels = { lu: "Lu", possede: "À lire", manquant: "Manquant", commande: "Commandé", precommande: "Précommandé" };
+  const labels = { lu: "Lu", possede: "À lire", manquant: "Manquant", commande: "Commandé", precommande: "Précommandé", "autre-edition": "En autre édition" };
   const label = labels[st.state] || (v.release_date ? `Sort le ${date(v.release_date, { year: false })}` : "Non paru");
   const [tone, ico] = stateTone(st.state);
   return h("span", { class: "lib-tags" }, Tag(label, { tone, icon: ico }), st.loaned ? Tag("Prêté", { tone: "loan", icon: "arrow-out" }) : null);

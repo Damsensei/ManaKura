@@ -5,10 +5,11 @@ import urllib.error
 import urllib.request
 from datetime import date, timedelta
 
-from . import catalog as catalog_module, config, connectors, db, runtime, shops, timeutil
+from . import catalog as catalog_module, config, connectors, db, new_editions, runtime, shops, timeutil
 
 log = logging.getLogger("mangatrack.notify")
 COLOR = 0xE4572E
+EDITION_ALERT_DAYS = 14   # Discord activé tardivement : pas de rafale d'anciennes annonces
 
 
 class NotifyError(Exception):
@@ -93,7 +94,7 @@ def release_items(connection):
     done = {(r["volume_id"], r["kind"]) for r in connection.execute("SELECT volume_id, kind FROM notified")}
     items = []
     for volume in volumes:
-        if volume["state"] == "possede" or not catalog.follows.get(volume["edition_id"]) or not volume["release_date"]:
+        if volume["state"] in ("possede", "autre_edition") or not catalog.follows.get(volume["edition_id"]) or not volume["release_date"]:
             continue
         delta = (date.fromisoformat(volume["release_date"]) - today).days
         # Chaque rappel couvre l'intervalle jusqu'au rappel suivant : un jour sans
@@ -133,6 +134,60 @@ def notify_new_volumes(volume_ids, opener=None):
         except NotifyError:
             log.exception("Alerte nouveaux tomes non envoyée")
             return 0
+
+
+def notify_targets(hits, opener=None):
+    """Prix cible atteint. `hits` : {volume_id: offre} (pricing.target_hits). Une seule alerte par tome
+    et par prix cible : changer le prix cible réarme l'alerte."""
+    with db.session() as connection:
+        if not hits or not enabled(connection) or not db.get_setting(connection, "notify_target_price"):
+            return 0
+        done = {(r["volume_id"], r["kind"]) for r in connection.execute("SELECT volume_id, kind FROM notified")}
+        catalog = catalog_module.Catalog(connection)
+        items = []
+        for volume_id, hit in hits.items():
+            volume, kind = catalog.volumes.get(volume_id), f"cible-{hit['target']:.2f}"
+            if not volume or volume["edition_id"] not in catalog.editions or (volume_id, kind) in done:
+                continue
+            offer = f"[{hit['name']}]({hit['url']})" if hit["url"] else hit["name"]
+            items.append((catalog.volume_view(volume, catalog.edition_view(volume["edition_id"])), kind,
+                          f"🎯 **Prix cible atteint** : {_euro(hit['price'])} ({hit['condition']}) chez {offer}, "
+                          f"pour un prix cible de {_euro(hit['target'])}"))
+        try:
+            return _send(connection, items, opener)
+        except NotifyError:
+            log.exception("Alerte prix cible non envoyée")
+            return 0
+
+
+def _euro(value):
+    return f"{value:.2f} €".replace(".", ",")
+
+
+def notify_new_editions(opener=None):
+    """Rééditions en attente d'annonce : une seule fois chacune."""
+    with db.session() as connection:
+        if not enabled(connection) or not db.get_setting(connection, "notify_new_editions"):
+            return 0
+        done = {r["volume_id"] for r in connection.execute("SELECT volume_id FROM notified WHERE kind='edition'")}
+        since = (timeutil.now() - timedelta(days=EDITION_ALERT_DAYS)).isoformat()
+        items = [e for e in new_editions.visible(catalog_module.Catalog(connection))
+                 if e["id"] not in done and e["found_at"] >= since]
+        try:
+            for start in range(0, len(items), 10):
+                chunk = items[start:start + 10]
+                post({"username": "MangaTrack", "embeds": [{
+                    "title": f'{e["series"]} — {e["edition"]}'[:250], "color": COLOR,
+                    "description": "📖 **Nouvelle édition** d'une série que vous possédez",
+                    "fields": [{"name": "Éditeur", "value": e["publisher"] or "?", "inline": True},
+                               {"name": "Premier tome", "value": _fr_date(e["release_date"]), "inline": True}],
+                    **({"thumbnail": {"url": e["image"]}} if e["image"] else {})} for e in chunk]}, opener)
+                connection.executemany("INSERT OR IGNORE INTO notified VALUES(?,'edition',?)",
+                                       [(e["id"], timeutil.now_iso()) for e in chunk])
+        except NotifyError:
+            log.exception("Alerte réédition non envoyée")
+            return 0
+        return len(items)
 
 
 def send_test(opener=None):

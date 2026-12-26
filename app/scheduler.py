@@ -22,7 +22,7 @@ def tick():
     if never_synced or (now.hour >= config.SYNC_HOUR and last_sync_day != today):
         with db.session() as connection:
             db.set_meta(connection, "scheduled_sync_day", today)
-        sync.run("complet", notifier=notify.notify_new_volumes)
+        sync.run("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
         enrich.enrich_collection(limit=40)  # AniList/Wikipédia, par lots polis
         backup.run_scheduled()
     with db.session() as connection:

@@ -324,6 +324,7 @@ class PlanInput(BaseModel):
     budget: Optional[float] = Field(default=None, ge=0, le=1000000)
     strategy: Literal["equilibre", "sorties", "completer", "economies"] = "equilibre"
     include_shipping: bool = True
+    discover: bool = False   # « Découverte » : plan d'après ce que d'autres lecteurs ont aimé
     cart: list[str] = Field(default_factory=list, max_length=5000)
 
 

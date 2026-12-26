@@ -1,4 +1,4 @@
-/* Achats (liste, budget, plan, calendrier) + Ajout — lot L5. Jetons uniquement (docs/DESIGN-SYSTEM.md). */
+/* Achats (liste, budget, plan) + Ajout — lot L5. Jetons uniquement (docs/DESIGN-SYSTEM.md). */
 
 .achats-body { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
 
@@ -110,6 +110,10 @@ a.todo-title:hover, button.todo-title:hover { color: var(--brand); text-decorati
 .plan-controls { align-items: center; }
 .plan-strategy { margin: 0 0 var(--sp-3); font-weight: var(--fw-semi); }
 .plan-head { display: flex; flex-direction: column; gap: var(--sp-3); }
+@media (max-width: 599px) {
+  .plan-head .budget-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .achats > .tabs .ico { display: none; } /* les quatre rubriques tiennent sans défilement */
+}
 .plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); }
 .plan-item { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface); min-width: 0; }
 .plan-item .thumb { width: 48px; }
@@ -124,27 +128,26 @@ a.plan-title:hover { color: var(--brand); text-decoration: underline; }
 .plan-compare > summary, details.card > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: var(--fw-semi); }
 .plan-compare tr.is-current td { background: var(--brand-soft); }
 
-/* ---- calendrier */
-.cal-group { display: flex; flex-direction: column; gap: var(--sp-3); }
-.cal-group .section-head h2 { text-transform: capitalize; }
+/* ---- plan : sorties à venir, mois par mois ou en calendrier */
+.plan-switches { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
+.plan-months { display: flex; flex-direction: column; gap: var(--sp-2); }
+.plan-month { border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface); min-width: 0; overflow: hidden; }
+.plan-month > .todo-list { padding: 0 var(--sp-3) var(--sp-3); }
+.plan-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--tap); padding: var(--sp-2) var(--sp-3); }
+summary.plan-month-head { cursor: pointer; }
+summary.plan-month-head:focus-visible { outline-offset: -3px; border-radius: var(--r-l); }
+summary.plan-month-head:hover { background: var(--surface-2); }
+.plan-month-main { display: flex; flex-direction: column; min-width: 0; }
+.plan-month-name::first-letter { text-transform: uppercase; }
+.plan-month-name { display: inline-block; }
+.plan-month-names { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-month-cost { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1); flex: 0 0 auto; }
+.plan-month-cost .meter { width: 96px; }
 .forecast-over { color: var(--st-missing); font-size: var(--fs-xs); font-weight: var(--fw-semi); }
-/* Calendrier mensuel (core/calendar.js) : au-dessus de la liste sur téléphone, à côté (collant) dès 1024 px. */
-.cal-toolbar { flex-wrap: wrap; gap: var(--sp-2); }
-.cal-toolbar-actions { flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
-.cal-toolbar .mcal-toggle { align-self: center; }
-.cal-layout { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
-.cal-list { min-width: 0; }
-.card.cal-aside { padding: var(--sp-3); }
-.cal-day-filter {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3); border: 1px solid var(--brand); border-radius: var(--r-l); background: var(--brand-soft);
-}
-.cal-day-filter p { margin: 0; }
-@media (min-width: 1024px) {
-  .cal-layout.has-calendar { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
-  .cal-layout.has-calendar .cal-aside { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h) + var(--sp-3)); }
-  .cal-layout.has-calendar .cal-list { grid-column: 1; grid-row: 1; }
-}
+.plan-calendar { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.plan-day-list { min-width: 0; }
+.plan-day-list p { margin: 0; }
+@media (min-width: 1024px) { .plan-calendar { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); } }
 
 /* ---- ajout */
 .steps { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--sp-2); flex-wrap: wrap; counter-reset: step; font-size: var(--fs-s); color: var(--muted); }

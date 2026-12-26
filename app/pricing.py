@@ -32,7 +32,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed, wait
 from datetime import timedelta
 
-from . import catalog as catalog_module, config, connectors, db, jobs, net, runtime, shops, timeutil
+from . import catalog as catalog_module, config, connectors, db, jobs, net, notify, runtime, shops, timeutil
 from .net import public_url, shop_url_problem  # noqa: F401 - shop_url_problem : saisie des boutiques
 
 log = logging.getLogger("mangatrack.pricing")
@@ -551,7 +551,31 @@ def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=
             summary["errors"] += 1
         if progress:
             progress(summary)
+    with db.session() as connection:
+        hits = target_hits(connection, [v["id"] for v in targets])
+    notify.notify_targets(hits)
     return summary
+
+
+def target_hits(connection, volume_ids=None):
+    """Tomes « à acheter » dont une offre relevée depuis moins de 7 jours atteint le prix cible :
+    {volume_id: {target, price, shop, name, condition, url, checked_at}}. Prix comparé : total avec
+    les frais quand le site les annonce. Aucun appel réseau."""
+    names = {shop["id"]: shop["name"] for shop in db.get_setting(connection, "shops")}
+    since = (timeutil.now() - timedelta(days=PRICE_TTL_DAYS)).isoformat()
+    hits = {}
+    for row in connection.execute(
+            """SELECT t.ref_id, t.target_price, COALESCE(p.total, p.price) AS amount, p.shop, p.condition, p.url, p.fetched_at
+               FROM todos t JOIN prices p ON p.volume_id=t.ref_id
+               WHERE t.kind='volume' AND t.status='a_acheter' AND t.target_price IS NOT NULL AND p.status='ok'
+                 AND p.price > 0 AND COALESCE(p.in_stock, 1) <> 0 AND p.fetched_at >= ?
+                 AND COALESCE(p.total, p.price) <= t.target_price
+               ORDER BY amount""", (since,)):
+        if row["shop"] in names and (volume_ids is None or row["ref_id"] in volume_ids):
+            hits.setdefault(row["ref_id"], {
+                "target": row["target_price"], "price": row["amount"], "shop": row["shop"], "name": names[row["shop"]],
+                "condition": row["condition"], "url": row["url"], "checked_at": row["fetched_at"]})
+    return hits
 
 
 def start_refresh(volume_ids, force=False):

@@ -208,7 +208,7 @@ class MigrationV17(ValuationBase):
             connection.commit()
             count = lambda: {k: v for k, v in migrations.inventory(connection).items() if k != "meta"}  # noqa: E731
             before = count()
-            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], [17])
+            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], list(range(17, migrations.LATEST + 1)))
             self.assertEqual(count(), before)
             self.assertEqual(connection.execute("SELECT price FROM prices WHERE shop='fnac'").fetchone()[0], 7)
             saved = {s["id"]: s for s in json.loads(connection.execute("SELECT value FROM settings WHERE key='shops'").fetchone()[0])}

@@ -66,8 +66,8 @@
 .lib-card-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
 .lib-tome-card .lib-tags { margin-top: auto; }
 /* Voile plutôt qu'opacité : le contour d'état reste net. */
-.lib-tome-card:is([data-state="manquant"], [data-state="commande"], [data-state="precommande"], [data-state="non-paru"]) .cover { position: relative; }
-.lib-tome-card:is([data-state="manquant"], [data-state="commande"], [data-state="precommande"], [data-state="non-paru"]) .cover::after {
+.lib-tome-card:is([data-state="manquant"], [data-state="autre-edition"], [data-state="commande"], [data-state="precommande"], [data-state="non-paru"]) .cover { position: relative; }
+.lib-tome-card:is([data-state="manquant"], [data-state="autre-edition"], [data-state="commande"], [data-state="precommande"], [data-state="non-paru"]) .cover::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 .lib-tome-card[data-state="manquant"] .cover { outline: 2px dashed var(--st-missing); outline-offset: 2px; }

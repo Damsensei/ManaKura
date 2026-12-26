@@ -6,7 +6,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from statistics import median
 
-from . import connectors, db, demographics, ledger, overrides, timeutil
+from . import connectors, db, demographics, ledger, new_editions, overrides, timeutil
 
 # Éditeur pas encore lu (page série non synchronisée) : libellé explicite plutôt que « ? ».
 UNKNOWN_PUBLISHER = "Éditeur inconnu"
@@ -192,6 +192,11 @@ class Catalog:
         self.editions_by_series = defaultdict(list)
         for edition in self.editions.values():
             self.editions_by_series[edition["series_id"]].append(edition)
+        # Tomes déjà possédés dans une autre édition de même découpage (app/same_volume.py), sauf ceux
+        # mis dans la liste d'achats (le tome, ou l'édition par « Idées ») : voulus en plus.
+        from .same_volume import covered  # import local : same_volume dépend de ce module
+        wanted = {r["ref_id"] for r in q("SELECT ref_id FROM todos WHERE ref_id IS NOT NULL AND status<>'achete'")}
+        self.elsewhere = covered(self, wanted)
         self._unit = {}
         self._demographic = {}
         # Tags et genres AniList en cache (démographie) : lus ici, pendant la session (connexion partagée).
@@ -397,10 +402,18 @@ class Catalog:
         return self._related[series_id]
 
     # ---- univers : databooks, hors-séries, dérivés --------------------------------
+    def elsewhere_label(self, volume_id):
+        """Édition dans laquelle ce tome est déjà possédé (« Collector »), None sinon."""
+        other = self.elsewhere.get(volume_id)
+        if not other:
+            return None
+        same = self.volumes[volume_id]["edition_id"] == other["edition_id"]
+        return (same and other["title"]) or self.editions[other["edition_id"]].get("title") or "Édition simple"
+
     def _edition_done(self, edition_id):
         released = [v for v in self.volumes_by_edition.get(edition_id, [])
                     if v["release_date"] and v["release_date"] <= self.today and not v["not_sold"]]
-        return bool(released) and all(v["id"] in self.possessions for v in released)
+        return bool(released) and all(v["id"] in self.possessions or v["id"] in self.elsewhere for v in released)
 
     def series_done(self, series_id):
         """Série possédée en entier dans au moins une de ses éditions."""
@@ -449,8 +462,10 @@ class Catalog:
         volumes = self.volumes_by_edition.get(edition_id, [])
         owned = [v for v in volumes if v["id"] in self.possessions]
         released = [v for v in volumes if v["release_date"] and v["release_date"] <= self.today and not v["not_sold"]]
-        upcoming = [v for v in volumes if v["release_date"] and v["release_date"] > self.today]
-        missing = [v for v in released if v["id"] not in self.possessions]
+        upcoming = [v for v in volumes if v["release_date"] and v["release_date"] > self.today and v["id"] not in self.elsewhere]
+        # Déjà possédé dans une autre édition : ni manquant, ni compté dans le coût « pour compléter ».
+        missing = [v for v in released if v["id"] not in self.possessions and v["id"] not in self.elsewhere]
+        have = sum(1 for v in released if v["id"] in self.possessions)
         value_new = value_used = 0.0
         for v in owned:
             new, used, _ = self.volume_price(v, edition)
@@ -481,8 +496,9 @@ class Catalog:
             "total": total,
             "missing": len(missing),
             "upcoming": len(upcoming),
-            "complete": bool(released) and not missing,
-            "completion": round(100 * len(owned) / len(released)) if released else 0,
+            "owned_elsewhere": sum(1 for v in volumes if v["id"] in self.elsewhere),
+            "complete": bool(have) and not missing,
+            "completion": round(100 * have / (have + len(missing))) if have else 0,
             "unit_price": unit,
             "unit_price_source": unit_source,
             "value_new": round(value_new, 2),
@@ -510,6 +526,8 @@ class Catalog:
         owned = volume["id"] in self.possessions
         if owned:
             state = "possede"
+        elif volume["id"] in self.elsewhere:
+            state = "autre_edition"
         elif volume["release_date"] and volume["release_date"] > self.today:
             state = "a_paraitre"
         elif not volume["release_date"]:
@@ -536,6 +554,7 @@ class Catalog:
             # Couverture choisie pour ce tome (adresse corrigée ou fichier téléversé).
             "image_custom": "image_url" in volume.get("corrected", ()) or (volume["image_url"] or "").startswith("/api/covers/"),
             "state": state,
+            "owned_elsewhere": self.elsewhere_label(volume["id"]),
             "acquired_at": (self.possessions.get(volume["id"]) or "")[:10] or None,
             "price_new": new,
             "price_used": used,
@@ -763,5 +782,6 @@ def payload(connection):
         "editions": sorted(editions.values(), key=lambda e: (normalize(e["series"]), e["edition"])),
         "volumes": volumes,
         "suggestions": catalog.suggestions(),
+        "new_editions": new_editions.visible(catalog),
         "stats": statistics(catalog, editions, volumes),
     }

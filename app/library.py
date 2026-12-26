@@ -217,14 +217,62 @@ def set_owned_range(edition_id, numbers, owned=True):
             raise ValueError("Édition inconnue.")
         rows = connection.execute("SELECT id, number FROM volumes WHERE edition_id=?", (edition_id,)).fetchall()
         found = [r for r in rows if r["number"] in wanted]
+        undo = owned_undo(connection, [r["id"] for r in found])
         for row in found:
             connection.execute("INSERT OR REPLACE INTO local_possessions VALUES(?,?,?)", (row["id"], int(owned), now))
         if owned and found:
-            connection.execute("INSERT OR IGNORE INTO local_follows VALUES(?,1,?)", (edition_id, now))
+            if connection.execute("INSERT OR IGNORE INTO local_follows VALUES(?,1,?)", (edition_id, now)).rowcount:
+                undo["unfollow"] = edition_id
     numbers_found = sorted(r["number"] for r in found)
     if found:
         record("possede" if owned else "plus_possede", edition["series_id"], f"t.{_ranges(numbers_found)}")
-    return {"changed": len(found), "missing_numbers": sorted(wanted - set(numbers_found))[:50]}
+    return {"changed": len(found), "missing_numbers": sorted(wanted - set(numbers_found))[:50], "undo": undo}
+
+
+def owned_undo(connection, volume_ids):
+    """État local avant une action « possédé / retiré », à renvoyer tel quel à `undo_owned`."""
+    before = {r["volume_id"]: r for r in connection.execute("SELECT * FROM local_possessions")}
+    items = [{"volume_id": v, "owned": bool(before[v]["owned"]) if v in before else None,
+              "at": before[v]["updated_at"] if v in before else None} for v in volume_ids]
+    return {"items": items, "unfollow": None}
+
+
+def undo_owned(items, unfollow=None):
+    """Remet l'état d'avant (date d'acquisition comprise) et retire l'action de la liste « à reporter »."""
+    with db.session() as connection:
+        actions = {}
+        for item in items:
+            row = connection.execute(
+                "SELECT l.owned, v.number, v.edition_id, e.series_id FROM local_possessions l JOIN volumes v ON v.id=l.volume_id "
+                "JOIN editions e ON e.id=v.edition_id WHERE l.volume_id=?", (item["volume_id"],)).fetchone()
+            if not row:
+                continue
+            actions.setdefault((row["series_id"], row["edition_id"], row["owned"]), []).append(row["number"])
+            if item["owned"] is None:
+                connection.execute("DELETE FROM local_possessions WHERE volume_id=?", (item["volume_id"],))
+            else:
+                connection.execute("UPDATE local_possessions SET owned=?, updated_at=? WHERE volume_id=?",
+                                   (int(item["owned"]), item["at"] or timeutil.now_iso(), item["volume_id"]))
+        if unfollow:
+            connection.execute("DELETE FROM local_follows WHERE edition_id=? AND following=1", (unfollow,))
+        for (series_id, _, owned), numbers in actions.items():
+            _unrecord(connection, "possede" if owned else "plus_possede", series_id,
+                      f"t.{_ranges([n for n in numbers if n is not None])}")
+    return sum(len(numbers) for numbers in actions.values())
+
+
+def _unrecord(connection, action, series_id, detail):
+    """Retire un changement annulé de la liste « à reporter » (s'il n'a encore été reporté nulle part)."""
+    row = connection.execute("SELECT id, detail FROM outbox WHERE closed=0 AND action=? AND series_id=? AND done='[]'",
+                             (action, series_id)).fetchone()
+    if not row or detail not in (row["detail"] or ""):
+        return
+    # Le détail regroupe des actions successives (« t.1, t.3-5, 7, t.9 ») : une action commence par « t. ».
+    kept = [part for part in re.split(r", (?=t\.)", row["detail"]) if part != detail]
+    if kept:
+        connection.execute("UPDATE outbox SET detail=? WHERE id=?", (", ".join(kept), row["id"]))
+    else:
+        connection.execute("DELETE FROM outbox WHERE id=?", (row["id"],))
 
 
 def add_volume(edition_id, number=None, release_date=None, isbn=None, owned=False):

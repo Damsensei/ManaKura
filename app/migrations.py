@@ -333,8 +333,17 @@ def _v17(connection):
     connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('shops_v17', '1')")
 
 
+def _v18(connection):
+    """Rééditions (audit 2026-12 lot 9, app/new_editions.py) : éditions apparues dans le catalogue pour
+    une série déjà lue. Table ajoutée, aucune donnée existante modifiée. Retour arrière : sauvegarde
+    pre-migration-v17 (une version antérieure refuse cette base)."""
+    connection.execute("""CREATE TABLE IF NOT EXISTS new_editions (
+        edition_id TEXT PRIMARY KEY, series_id TEXT NOT NULL, found_at TEXT NOT NULL,
+        dismissed INTEGER NOT NULL DEFAULT 0)""")
+
+
 MIGRATIONS = [(1, _v1), (2, _v2), (3, _v3), (4, _v4), (5, _v5), (6, _v6), (7, _v7), (8, _v8), (9, _v9), (10, _v10),
-              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17)]
+              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17), (18, _v18)]
 LATEST = MIGRATIONS[-1][0]
 
 

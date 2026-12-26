@@ -120,6 +120,8 @@ DEFAULT_SETTINGS = {
     # Langue des résumés de séries : « fr » (défaut) ou « en ». Jamais de texte d'une autre langue.
     "content_language": "fr",
     "notify_new_volumes": True,
+    "notify_new_editions": True,
+    "notify_target_price": True,
     "notify_enabled": True,
     "upcoming_days": 90,
     # Barème national de la « valeur estimée » (app/valuation.py) : prix public éditeur

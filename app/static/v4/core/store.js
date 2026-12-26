@@ -35,7 +35,8 @@ function emit(topic) {
 
 // ------------------------------------------------------------------ états de tome (convention unique, REFONTE-PLAN §2)
 /**
- * État d'affichage d'un tome : "lu" | "possede" | "manquant" | "commande" | "precommande" | "non-paru",
+ * État d'affichage d'un tome : "lu" | "possede" | "manquant" | "commande" | "precommande" | "non-paru"
+ * | "autre-edition" (déjà possédé dans une autre édition de même découpage : jamais proposé à l'achat),
  * + loaned (prêté, cumulable), read (lu), owned. `order_status` vient du backend s'il existe,
  * sinon d'une ligne de liste d'achats « commandé » qui vise ce tome.
  */
@@ -48,17 +49,18 @@ export function volumeState(v) {
   let order = v.order_status || null;
   if (!order) {
     const todo = state.idx.todosByRef.get(v.id);
-    if (todo?.status === "commande") order = v.state === "manquant" ? "commande" : "precommande";
+    if (todo?.status === "commande") order = v.state === "manquant" || v.release_known === false || (v.release_date && v.release_date <= state.data?.today) ? "commande" : "precommande";
   }
   if (order === "precommande") return { state: "precommande", owned, read, loaned };
   if (order === "commande") return { state: "commande", owned, read, loaned };
   if (v.state === "manquant") return { state: "manquant", owned, read, loaned };
+  if (v.state === "autre_edition") return { state: "autre-edition", owned, read, loaned };
   return { state: "non-paru", owned, read, loaned }; // a_paraitre, date_inconnue, non_suivi
 }
 
 export const STATE_LABELS = {
   lu: "Lu", possede: "Possédé · à lire", manquant: "Manquant", commande: "Commandé",
-  precommande: "Précommandé", "non-paru": "Non paru", pret: "Prêté",
+  precommande: "Précommandé", "non-paru": "Non paru", "autre-edition": "Possédé en autre édition", pret: "Prêté",
 };
 
 // ------------------------------------------------------------------ index
