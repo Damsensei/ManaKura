@@ -4,7 +4,8 @@
    Une envie n'entre jamais dans la collection (collection = possession) et rien n'est compté
    comme payé : le coût est un prix connu, sinon le barème (« estimé »).
    Écritures : priorité/retrait d'une série PUT /api/wishlist/series/{id} {wish, priority} ;
-   priorité d'un tome PATCH /api/todos/{id} {priority} ; passage en liste d'achats POST /api/series/{id}/todos
+   priorité d'un tome PATCH /api/todos/{id} {priority} ; alerte occasion PUT /api/wishlist/series/{id}/target ou
+   PUT /api/todos/{id}/target {target_price} ; passage en liste d'achats POST /api/series/{id}/todos
    (purchaseDialog de serie-actions.js). */
 
 import * as store from "../core/store.js";
@@ -15,6 +16,8 @@ import { Button, Cover, EmptyState, ErrorState, Modal, Notice, Segmented, Skelet
 import { date, eur, num, plural } from "../core/format.js";
 import { ownedDialog, purchaseDialog } from "./serie-actions.js";
 import { GiftShare } from "./partage.js";
+import { targetDialog, targetLabel } from "./achats-common.js";
+import { BestPrices, compareDialog } from "./prix-tome.js";
 
 const VIEWS = [{ value: "tout", label: "Tout" }, { value: "suivies", label: "Séries suivies" }, { value: "tomes", label: "Tomes" }];
 const inView = (item, vue) => (vue === "suivies" ? item.kind === "series" && item.following : vue === "tomes" ? item.kind === "volume" : true);
@@ -95,6 +98,13 @@ export function render(body, params, ctx) {
         h("span", { class: "muted xs", text: `${plural(t.count, "envie")} · ${plural(t.volumes || 0, "tome")}${t.estimated ? ` · ${t.estimated} estimé${t.estimated > 1 ? "s" : ""}` : ""}` }))));
   }
 
+  /** Comparaison d'un tome ; pour une série, le tome se choisit dans la fenêtre (le moins cher d'occasion d'abord). */
+  function compare(item, title) {
+    const tomes = item.kind === "series" ? item.tomes || [] : [{ id: item.id, number: item.number }];
+    const first = tomes.find((t) => t.id === (item.target_hit || item.best?.occasion)?.volume_id) || tomes[0];
+    if (first) compareDialog(first, { title, tomes }).closed.then(draw);
+  }
+
   function row(item) {
     const isSeries = item.kind === "series";
     const link = isSeries ? href("/serie", item.series_id) : href("/serie", item.series_id, "tome", item.id);
@@ -123,9 +133,14 @@ export function render(body, params, ctx) {
         h("a", { class: "envie-title", href: link, text: title }),
         meta ? h("small", { text: meta }) : null,
         h("div", { class: "row envie-tags" }, PriorityBadge(item.priority), status,
-          h("span", { class: ["price-tag", item.cost_estimated && "is-estimated"] }, h("b", { class: "num", text: eur(item.cost || 0) }), " ", item.cost_estimated ? "estimé" : "connu"))),
+          h("span", { class: ["price-tag", item.cost_estimated && "is-estimated"] }, h("b", { class: "num", text: eur(item.cost || 0) }), " ", item.cost_estimated ? "estimé" : "connu"),
+          item.target_hit ? Tag(`Occasion à ${eur(item.target_hit.price)}`, { tone: "read", icon: "bell", title: `${item.target_hit.name}, relevé le ${date(item.target_hit.checked_at)}` }) : null),
+        BestPrices(item.best)),
       h("div", { class: "btn-row envie-actions" },
         prio,
+        item.released ? Button({ label: "Comparer", icon: "euro", size: "small", attrs: { "aria-label": `Comparer les prix : ${title}` }, onClick: () => compare(item, title) }) : null,
+        item.released ? Button({ label: targetLabel(item.used_target), icon: "bell", size: "small", variant: "ghost", attrs: { "aria-label": `${targetLabel(item.used_target)} : ${title}` },
+          onClick: () => targetDialog(isSeries ? item : { id: item.todo_id, ref_id: item.id, target_price: item.used_target }, { onDone: isSeries ? draw : undefined }) }) : null,
         isSeries ? Button({ label: "Ajouter à mes achats", icon: "cart", size: "small", onClick: () => purchaseDialog(item.series_id, item.title, { editionId: item.edition_id }) })
           : Button({ label: "Voir ma liste", size: "small", variant: "ghost", href: "#/achats" }),
         isSeries && item.following && item.edition_id ? Button({ label: "J'en possède", size: "small", variant: "ghost", onClick: () => ownedDialog(item.edition_id, item.title) }) : null,

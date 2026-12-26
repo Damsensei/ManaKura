@@ -1,24 +1,22 @@
 /* Panneau tome (contenu du Sheet ouvert par serie.js sur #/serie/<id>/tome/<vid>).
    Actions selon l'état : possédé (lu/non lu, lu jusqu'ici, retirer, Mon exemplaire, Prêter/Rendu,
-   Exemplaires et revente) ; manquant (Marquer possédé, Acheter, Ajouter à la liste, prix cible) ;
-   à paraître (Précommander, Ajouter à la liste). Pour tous : « Prix et où l'acheter » (un seul bloc :
-   valeur retenue, une ligne par boutique avec prix relevé et lien, Google Books, comparateur), Corriger.
+   Exemplaires et revente) ; manquant (Marquer possédé, Acheter, Ajouter à la liste, alerte occasion) ;
+   à paraître (Précommander, Ajouter à la liste). Pour tous : « Prix » (neuf et occasion « à partir de »,
+   valeur retenue ; la comparaison complète s'ouvre à la demande, prix-tome.js), Corriger.
    Les libellés « Prêter » et « Exemplaires » sont cités par Collection › Prêts / Doublons.
    Contrats : POST /api/volumes/{id}/read|read-until, PUT /api/volumes/{id}/owned,
    GET|PUT /api/volumes/{id}/personal, POST /api/loans, POST /api/loans/{id}/return,
    GET /api/volumes/{id}/copies, POST /api/copies, PATCH|DELETE /api/copies/{id},
-   POST /api/volumes/{id}/buy, POST /api/todos, GET /api/volumes/{id}/shops,
-   GET|POST /api/volumes/{id}/prices (« Comparer les prix ») + GET /api/volumes/{id}/shops (bloc « Prix et où l'acheter »),
+   POST /api/volumes/{id}/buy, POST /api/todos,
    PUT /api/catalog/volume/{id} {field,value}, DELETE /api/catalog/volume/{id}/corrections,
    couverture du tome : PUT …/volume/{id} {field:"image"}, POST|DELETE /api/volumes/{id}/cover (fichier brut). */
 import * as store from "../core/store.js";
 import { get, request, send } from "../core/api.js";
-import { href } from "../core/router.js";
 import { undoToast } from "../core/undo.js";
-import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
-import { date, dateTime, eur, ranges } from "../core/format.js";
-import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
-import { ExternalLink, StatusTag, offerPrice, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
+import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, input, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
+import { date, eur, ranges } from "../core/format.js";
+import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, targetLabel, today } from "./achats-common.js";
+import { PriceSummary } from "./prix-tome.js";
 
 const enc = encodeURIComponent;
 const CONDITIONS = [["", "—"], ["neuf", "Neuf"], ["très bon", "Très bon"], ["bon", "Bon"], ["moyen", "Moyen"], ["abîmé", "Abîmé"]];
@@ -95,7 +93,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
         onClick: own(`Tome ${v.number} marqué possédé.`, () => setOwned(true)) }),
       Button({ label: "Acheter", icon: "euro", onClick: () => buyDialog(v, refresh) }),
       todo ? null : Button({ label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
-      todo?.status === "a_acheter" ? Button({ label: todo.target_price != null ? `Prix cible ${eur(todo.target_price)}` : "Prix cible", variant: "ghost",
+      todo?.status === "a_acheter" ? Button({ label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
         onClick: () => targetDialog(todo, { onDone: () => refresh(null) }) }) : null]);
   } else {
     notices.push(Notice({ text: v.release_date ? `À paraître le ${date(v.release_date)}.` : "À paraître : date de sortie inconnue." }));
@@ -104,7 +102,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
       append(primary, [
         Button({ label: "Précommander", icon: "clock", variant: "primary", onClick: act(null, () => preorderVolume(v), "Précommande enregistrée.") }),
         todo ? null : Button({ label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
-        todo?.status === "a_acheter" ? Button({ label: todo.target_price != null ? `Prix cible ${eur(todo.target_price)}` : "Prix cible", variant: "ghost",
+        todo?.status === "a_acheter" ? Button({ label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
           onClick: () => targetDialog(todo, { onDone: () => refresh(null) }) }) : null]);
     }
   }
@@ -166,7 +164,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     h("dl", { class: "kv" }, h("dt", { text: "Sortie" }), h("dd", { dataset: { testid: "tome-sortie" }, text: v.release_date ? date(v.release_date) : "date inconnue" }),
       v.isbn ? [h("dt", { text: "ISBN" }), h("dd", { class: "tome-isbn" }, h("span", { class: "num", dataset: { testid: "tome-isbn" }, text: v.isbn }), copyButton(v.isbn, "ISBN"))] : null,
       typeof v.paid === "number" ? [h("dt", { text: "Payé" }), h("dd", { text: eur(v.paid) })] : null),
-    PriceValue(v),
+    PriceSummary(v, { owned: st.owned }),
     notices, primary.childElementCount ? primary : null, fill, tools, panes);
 }
 
@@ -185,127 +183,6 @@ function copyButton(value, label) {
       toast(`${label} sélectionné : Ctrl+C pour copier.`);
     }
   } });
-}
-
-// ------------------------------------------------------------------ prix et où l'acheter
-/** Bloc « Prix et où l'acheter » (audit 2026-12, R12 : remplace « Prix et valeur » + « Où l'acheter ») :
- *  valeur retenue (même cascade que partout, Catalog.price_info), achat direct, une ligne par boutique
- *  configurée (prix relevé s'il existe, statut, lien), Google Books, barème, comparateur replié.
- *  Derniers relevés enregistrés ; « Comparer les prix » lance la tâche du tome, suivie ligne par ligne. */
-function PriceValue(v) {
-  usePrixCss();
-  const TITLE = "Prix et où l'acheter";
-  const host = h("section", { class: "card stack-s tome-value", "aria-label": TITLE, dataset: { testid: "prix-valeur" } },
-    h("h3", { class: "h3", text: TITLE }), Skeleton({ kind: "lines", count: 3 }));
-  const address = `/api/volumes/${enc(v.id)}/prices`;
-  let info = { links: [] };
-  const load = async () => { const data = await get(address, { noQueue: true }); draw(data); return data; };
-  /** Suit la comparaison : chaque boutique s'affiche dès qu'elle a répondu. */
-  const follow = async () => {
-    let data = await load();
-    while (data.job?.running && host.isConnected) {
-      await new Promise((resolve) => { setTimeout(resolve, 1500); });
-      if (host.isConnected) data = await load();
-    }
-    return data;
-  };
-  const compare = async () => {
-    await send(address, "POST", {}, { noQueue: true });
-    const data = await follow();
-    if (!host.isConnected || data.job?.running) return;
-    if (data.job?.error) toast(`Comparaison interrompue : ${data.job.error}`, { tone: "error" });
-    else toast("Prix comparés.", { tone: "success" });
-  };
-  const external = (url, cls, ...children) => h("a", { class: cls, href: url, target: "_blank", rel: "noopener noreferrer" }, ...children);
-  const draw = (data) => {
-    const val = data.valuation || {};
-    const on = data.connectors || {};
-    const running = Boolean(data.job?.running);
-    const button = Button({ label: running ? "Comparaison en cours…" : "Comparer les prix", icon: "refresh", size: "small",
-      attrs: { disabled: running || !(on.shops || on.googlebooks), title: on.shops || on.googlebooks ? null : "Connecteurs « Boutiques » et « Google Books » désactivés" },
-      onClick: (event) => guard(event.currentTarget, compare) });
-    // Une ligne par boutique configurée et par état trouvé (la meilleure offre) ; boutique non relevée = simple lien.
-    // Connecteur coupé : un seul message, les lignes restent des liens.
-    const links = info.links || [];
-    const rows = (data.shops || []).filter((r) => r.status !== "desactive");
-    const lines = links.flatMap((link) => {
-      const found = rows.filter((r) => r.shop === link.id);
-      return found.length ? found.map((row) => ({ link, row })) : [{ link, row: null }];
-    });
-    lines.push(...rows.filter((r) => !links.some((l) => l.id === r.shop)).map((row) => ({ link: null, row })));
-    const pending = (row) => running && (!row.checked_at || row.checked_at < data.job.started_at);
-    const buy = links.filter((l) => l.buy_url);
-    host.replaceChildren(...[
-      h("h3", { class: "h3", text: TITLE }),
-      h("div", { class: "value-head" },
-        h("span", { class: "value-amount num", dataset: { testid: "valeur-tome" }, text: val.price != null ? offerPrice(val.price, val.offers) : "—" }),
-        val.estimated ? Tag("estimation", { tone: "unreleased", icon: "info" }) : Tag("prix observé", { tone: "owned", icon: "check" })),
-      h("p", { class: "small value-source" }, h("span", { text: valueSource(val) }), " · ", h("span", { class: "muted", text: valueDate(val) }),
-        val.url ? [" · ", ExternalLink(val.url, "voir", { srLabel: " (nouvel onglet)" })] : null),
-      h("p", { class: "muted xs", text: data.owned
-        ? "Valeur actuelle estimée au prix public neuf : jamais additionnée à ce que vous avez payé."
-        : "Valeur indicative : ce tome n'est pas possédé, il ne compte pas dans la valeur de la collection." }),
-      buy.length ? h("div", { class: "btn-row" }, buy.map((l) => external(l.buy_url, "btn btn--primary btn--small", icon("cart"), `Acheter sur ${l.name}`, icon("external", "ico-s")))) : null,
-      h("div", { class: "row-between" }, h("h4", { class: "value-sub", text: "Boutiques" }), button),
-      on.shops ? null : h("p", { class: "muted xs", text: "Relevé en boutique coupé (connecteur « Boutiques » désactivé) : liens seulement." }),
-      on.shops || on.googlebooks ? null : h("p", { class: "muted xs" }, h("a", { href: href("/parametres", "connecteurs"), text: "Activer le connecteur Boutiques ou Google Books" })),
-      lines.length
-        ? h("ul", { class: "value-shops tome-shops", "aria-busy": String(running) }, lines.map(({ link, row }) => shopLine(link, row, row && pending(row))))
-        : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),
-      on.shops ? h("p", { class: "muted xs", text: "Meilleure offre affichée par chaque site, à vérifier avant d'acheter. Rien n'est enregistré comme payé." }) : null,
-      googleCard(data.googlebooks || {}),
-      data.bareme ? h("p", { class: "muted xs", text: `Barème ${data.bareme.label} : ${eur(data.bareme.price)} (estimation${data.bareme.date ? ` du ${date(data.bareme.date)}` : ""}), utilisé faute de prix observé.` }) : null,
-    ].filter(Boolean));
-  };
-  get(`/api/volumes/${enc(v.id)}/shops`, { noQueue: true }).catch(() => ({ links: [] }))
-    .then((found) => { info = found; return follow(); })
-    .catch((error) => host.replaceChildren(h("h3", { class: "h3", text: TITLE }),
-      Notice({ tone: "warn", text: `Prix indisponibles : ${error.message}` })));
-  return host;
-}
-
-/** Une offre : boutique, état, prix (« à partir de » si plusieurs offres), port, vendeur, date du relevé. */
-function shopLine(link, row, pending) {
-  const name = link?.name || row?.name || row?.shop;
-  const condition = row?.condition || link?.condition;
-  const found = row?.status === "ok" && row.price != null;
-  const facts = !found ? [] : [
-    row.offers > 1 ? `${row.offers} offres` : null,
-    row.shipping > 0 ? `+ ${eur(row.shipping)} de port` : row.shipping === 0 ? "port offert" : null,
-    row.shipping == null && row.total > row.price ? `${eur(row.total)} avec les frais du site` : null,
-    row.seller ? `vendu par ${row.seller}` : row.marketplace ? "vendeur tiers" : null,
-    row.checked_at ? `relevé le ${dateTime(row.checked_at)}` : null].filter(Boolean);
-  const text = pending ? "Recherche en cours…" : !row ? "lien seulement" : found ? facts.join(" · ") : statusHelp(row.status, row.detail);
-  const url = found ? row.url : link?.url || row?.url;
-  return h("li", { class: "value-shop", dataset: { shop: link?.id || row?.shop, status: pending ? "en_cours" : row?.status || "lien", condition } },
-    h("div", { class: "value-shop-main" },
-      h("span", { class: "value-shop-name", text: name }),
-      Tag(condition === "occasion" ? "occasion" : "neuf", { tone: condition === "occasion" ? "loan" : "owned" }),
-      row && !found && !pending ? StatusTag(row.status) : null,
-      found ? h("b", { class: "num", text: offerPrice(row.price, row.offers) }) : null,
-      found && (row.in_stock === 0 || row.in_stock === false) ? h("small", { class: "muted", text: "indisponible" }) : null),
-    h("small", { class: "muted", text }),
-    found && row.detail && !pending ? h("small", { class: "muted", text: row.detail }) : null,
-    url ? ExternalLink(url, found ? "Ouvrir" : "Voir sur le site", { cls: "value-shop-link", srLabel: ` ${name} (nouvel onglet)` }) : null);
-}
-
-/** Carte Google Books (« résumé Google ») : titre, éditeur, date, résumé ; sinon statut lisible. */
-function googleCard(book) {
-  const head = h("div", { class: "value-shop-main" }, h("h4", { class: "value-sub", text: "Google Books" }), StatusTag(book.status));
-  if (book.status !== "ok") {
-    const why = book.status === "refuse" ? "Google Books indisponible (quota atteint ou accès refusé) : le barème prend le relais."
-      : book.status === "desactive" ? "Connecteur « Google Books » désactivé : pas de résumé ni de prix catalogue."
-        : book.status === "introuvable" ? "ISBN inconnu de Google Books." : statusOf(book.status).label;
-    return h("div", { class: "value-google is-empty", dataset: { status: book.status || "" } }, head, h("p", { class: "muted small", text: why }),
-      book.detail && book.status !== "desactive" ? h("p", { class: "muted xs", text: book.detail }) : null);
-  }
-  const meta = [book.publisher, book.published ? `paru ${String(book.published).length === 10 ? date(book.published) : book.published}` : null, book.pages ? `${book.pages} p.` : null].filter(Boolean).join(" · ");
-  return h("div", { class: "value-google", dataset: { status: "ok" } }, head,
-    book.title ? h("p", { class: "value-google-title", text: book.title }) : null,
-    meta ? h("p", { class: "muted small", text: meta }) : null,
-    book.price != null ? h("p", { class: "small" }, h("b", { class: "num", text: eur(book.price) }), ` ${book.currency || ""} · ${book.price_kind === "retailPrice" ? "prix de vente" : "prix catalogue"}`) : null,
-    book.description ? h("details", { class: "disclosure value-google-desc" }, h("summary", { text: "Résumé" }), h("p", { class: "small", text: book.description })) : null,
-    h("p", { class: "muted xs" }, book.checked_at ? `Lu le ${dateTime(book.checked_at)}${book.cached ? " (cache)" : ""}` : "", book.url ? [" · ", ExternalLink(book.url, "Google Books", { srLabel: " (nouvel onglet)" })] : null));
 }
 
 // ------------------------------------------------------------------ liste d'achats et achat direct

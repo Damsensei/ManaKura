@@ -47,6 +47,10 @@ CONNECTORS = {
                     "configured": lambda: bool(runtime.google_books_key())},
     "shops": {"name": "Boutiques (aperçus de prix)", "capabilities": ["prix", "disponibilite"],
               "terms": "Pages publiques ; aucun contournement anti-robot ; liens seuls sinon.", "configured": lambda: False},
+    "ebay": {"name": "eBay (occasions)", "capabilities": ["prix"],
+             "terms": "API officielle Browse, clé d'application gratuite ; annonces d'occasion en achat immédiat, livrables "
+                      "en France. Les pages du site, interdites aux robots, ne sont jamais lues.",
+             "configured": lambda: bool(runtime.secret("ebay_client_id") and runtime.secret("ebay_client_secret"))},
     "discord": {"name": "Discord (webhook)", "capabilities": ["notifications"],
                 "terms": "Webhook fourni par l'utilisateur.", "configured": lambda: bool(runtime.discord_webhook())},
     "smtp": {"name": "E-mail (SMTP)", "capabilities": ["export", "notifications"],

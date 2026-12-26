@@ -123,6 +123,11 @@ DEFAULT_SETTINGS = {
     "notify_new_editions": True,
     "notify_target_price": True,
     "notify_enabled": True,
+    # Surveillance des prix (app/price_watch.py) : tomes à acheter et envies avec seuil, jamais la collection.
+    "price_watch_enabled": True,
+    "price_watch_hours": 24,      # intervalle entre deux passages
+    "price_watch_count": 10,      # tomes relus par passage
+    "price_cache_days": 7,        # un relevé plus récent est réutilisé tel quel
     "upcoming_days": 90,
     # Barème national de la « valeur estimée » (app/valuation.py) : prix public éditeur
     # moyen d'un tome neuf par catégorie, en euros. ESTIMATION (ordres de grandeur des prix
@@ -158,6 +163,8 @@ DEFAULT_SETTINGS = {
         {"id": "vinted", "name": "Vinted", "condition": "occasion",
          "url": "https://www.vinted.fr/catalog?search_text={query}", "auto": True, "preview": "vinted", "browser_ua": False,
          "search_url": "https://www.vinted.fr/catalog?search_text={query}"},
+        {"id": "ebay", "name": "eBay", "condition": "occasion",
+         "url": "https://www.ebay.fr/sch/i.html?_nkw={isbn}", "auto": True, "preview": "ebay", "browser_ua": False},
         {"id": "leboncoin", "name": "Leboncoin", "condition": "occasion",
          "url": "https://www.leboncoin.fr/recherche?text={query}", "auto": False, "preview": "", "browser_ua": False},
         {"id": "cultura", "name": "Cultura", "condition": "neuf",

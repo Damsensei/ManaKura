@@ -22,7 +22,7 @@ export { isExpert };
 
 const SECTIONS = [
   { id: "donnees", label: "Collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
-  { id: "prix", label: "Prix et boutiques", hint: "Estimation des prix, boutiques", icon: "euro", render: renderPrices },
+  { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "connecteurs", label: "Services connectés", hint: "Sites, clés et webhook, au même endroit", icon: "plug", render: renderConnectors },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail", icon: "bell", render: renderNotifications },
   { id: "apparence", label: "Apparence", hint: "Thème, langue des résumés", icon: "palette", render: renderAppearance },
@@ -231,23 +231,55 @@ async function renderPrices(redraw) {
       Field({ label: "Coefficient occasion", control: numberInput("ratio", st.used_ratio, { max: "2" }), help: "0,55 = un tome d'occasion vaut 55 % du neuf." })),
     h("div", { class: "form-actions" }, submit())));
 
+  const { secrets = {} } = await store.loadStatus().catch(() => ({})) || {};
+  const ebayKey = Boolean(secrets.ebay_client_id?.set && secrets.ebay_client_secret?.set);
   const shops = (st.shops || []).map((s) => ({ ...s }));
   const shopList = h("ul", { class: "list" });
   const drawShops = () => shopList.replaceChildren(...shops.map((s, i) => h("li", { class: "list-row" },
     h("span", { class: "list-row-main" }, h("span", { text: s.name }),
       h("span", { class: "row" }, Tag(s.condition === "occasion" ? "Occasion" : "Neuf", { tone: s.condition === "occasion" ? "loan" : "owned", icon: s.condition === "occasion" ? "refresh" : "package" }),
-        s.auto ? Tag("Comparée", { tone: "brand", icon: "euro" }) : Tag("Lien seulement", { icon: "external" }),
+        s.preview === "ebay" && !ebayKey ? Tag("Clé à saisir", { tone: "loan", icon: "alert", title: "Services connectés › eBay" })
+          : s.auto ? Tag("Comparée", { tone: "brand", icon: "euro" }) : Tag("Lien seulement", { icon: "external" }),
         s.search_url ? Tag("Recherche directe", { icon: "store" }) : null)),
     Button({ label: `Modifier ${s.name}`, icon: "edit", variant: "ghost", iconOnly: true, onClick: () => editShop(shops, i, drawShops, expert) }))));
   drawShops();
-  const shopsCard = card("Boutiques", "Liens « Prix et où l'acheter » des tomes, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien.",
+  const shopsCard = card("Boutiques", "Liens et comparaison des prix des tomes, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien.",
     shopList,
     h("div", { class: "form-actions" },
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
       Button({ label: "Enregistrer les boutiques", variant: "primary", onClick: (e) => saveShops(shops, e.currentTarget, redraw) })));
   const budgetLink = h("p", { class: "muted small" }, "Budget mensuel, frais de port et budgets par série : ",
     h("a", { href: "#/achats/budget", text: "Achats › Budget" }), ".");
-  return [estimation, shopsCard, budgetLink];
+  return [shopsCard, await watchCard(redraw), estimation, budgetLink];
+}
+
+/** Surveillance des prix (GET|POST /api/prices/watch, app/price_watch.py) : quelques tomes à acheter, à intervalle régulier. */
+async function watchCard(redraw) {
+  const st = store.settings();
+  const watch = await get("/api/prices/watch", { noQueue: true });
+  const last = watch.last;
+  const state = h("p", { class: "small", dataset: { testid: "veille-etat" } });
+  const draw = (w) => { state.textContent = w.running ? `Passage en cours : ${w.done ?? 0} sur ${plural(w.total ?? 0, "tome")}.`
+    : `${last ? `Dernier passage le ${dateTime(last.at)} : ${plural(last.checked, "tome relu", "tomes relus")}, ${plural(last.found, "prix trouvé", "prix trouvés")}${last.refused.length ? `, refus : ${last.refused.join(", ")}` : ""}. ` : "Aucun passage pour l'instant. "}${plural(w.waiting, "tome")} à relire.`; };
+  draw(watch);
+  const follow = async () => {
+    let w = await get("/api/prices/watch", { noQueue: true });
+    while (w.running && state.isConnected) { draw(w); await new Promise((r) => { setTimeout(r, 2000); }); if (state.isConnected) w = await get("/api/prices/watch", { noQueue: true }); }
+    if (state.isConnected) redraw();
+  };
+  if (watch.running) follow().catch(() => {});
+  const whole = (name, value, min, max) => numberInput(name, value, { min: String(min), max: String(max), step: "1", required: true });
+  return card("Surveillance des prix", "MangaTrack relit tout seul, à petite dose, le prix des tomes de votre liste d'achats et des envies qui ont une alerte occasion. Jamais toute la collection. Une boutique qui refuse est laissée tranquille jusqu'au passage suivant.",
+    watch.available ? null : Notice({ tone: "warn", text: "Le service « Boutiques » est inactif : aucun prix n'est lu." }, h("p", {}, h("a", { href: "#/parametres/connecteurs", text: "L'activer dans Services connectés" }))),
+    form((data, button) => saveSettings({ price_watch_enabled: data.get("watch") === "on", price_watch_hours: Number(data.get("hours")), price_watch_count: Number(data.get("count")), price_cache_days: Number(data.get("cache")) }, button, "Surveillance enregistrée.").then((ok) => { if (ok) redraw(); }),
+      Switch({ name: "watch", label: "Relire les prix régulièrement", checked: Boolean(st.price_watch_enabled) }),
+      h("div", { class: "form-grid" },
+        Field({ label: "Toutes les (heures)", control: whole("hours", st.price_watch_hours, 6, 720), help: "24 = une fois par jour." }),
+        Field({ label: "Tomes par passage", control: whole("count", st.price_watch_count, 1, 30), help: "30 au plus." }),
+        Field({ label: "Garder un prix (jours)", control: whole("cache", st.price_cache_days, 1, 60), help: "Un prix plus récent n'est pas relu." })),
+      h("div", { class: "form-actions" }, submit(),
+        Button({ label: "Lancer maintenant", icon: "refresh", attrs: { disabled: watch.running || !watch.available || !watch.waiting }, onClick: (e) => guard(e.currentTarget, async () => { await send("/api/prices/watch", "POST", {}, { noQueue: true }); await follow(); }) }))),
+    state);
 }
 
 function editShop(shops, index, redrawList, expert, isNew = false) {
@@ -258,7 +290,7 @@ function editShop(shops, index, redrawList, expert, isNew = false) {
     condition: select({ name: "condition", value: s.condition }, [["neuf", "Neuf"], ["occasion", "Occasion"]]),
     url: input({ name: "url", type: "url", value: s.url, required: true, maxlength: "500" }),
     buy: input({ name: "buy_url", type: "url", value: s.buy_url || "", maxlength: "500", placeholder: "facultatif" }),
-    preview: select({ name: "preview", value: s.preview || "" }, [["", "Automatique"], ["jsonld", "Données produit"], ["fnac", "FNAC"], ["abebooks", "AbeBooks"], ["vinted", "Vinted"]]),
+    preview: select({ name: "preview", value: s.preview || "" }, [["", "Automatique"], ["jsonld", "Données produit"], ["fnac", "FNAC"], ["abebooks", "AbeBooks"], ["vinted", "Vinted"], ["ebay", "eBay (API)"]]),
     search: input({ name: "search_url", type: "url", value: s.search_url || "", maxlength: "500", placeholder: "https://exemple.fr/recherche?q={query}" }),
   };
   const auto = h("input", { type: "checkbox", checked: Boolean(s.auto) });
@@ -271,8 +303,8 @@ function editShop(shops, index, redrawList, expert, isNew = false) {
       Field({ label: "Fiche produit directe", control: f.buy, help: "Facultatif, avec {isbn}, {isbn10} ou {asin} (Amazon : …/dp/{asin})." }),
       Field({ label: "Recherche directe (mode magasin)", control: f.search, help: "{query} = titre ou ISBN saisi en magasin. Laisser vide = pas de recherche directe (lien seulement). Un site qui refuse la lecture automatique reste un simple lien." }),
       h("div", { class: "form-grid" }, Field({ label: "État", control: f.condition }), Field({ label: "Lecture de la page", control: f.preview })),
-      h("label", { class: "check" }, auto, h("span", { text: "Comparer les prix dans cette boutique (à votre demande ; conditions d’utilisation du site à vérifier)" })),
-      expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques (nuit) : se présenter comme un navigateur, suivi de « MangaTrack ». Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
+      h("label", { class: "check" }, auto, h("span", { text: "Comparer les prix dans cette boutique (à votre demande et par la surveillance ; conditions d’utilisation du site à vérifier)" })),
+      expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques : se présenter comme un navigateur, suivi de « MangaTrack ». Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
       expert ? Field({ label: "Identifiant technique", control: f.id }) : null),
     actions: [
       isNew ? null : { label: "Supprimer", variant: "danger", icon: "trash", onClick: (_e, m) => { shops.splice(index, 1); m.close(); redrawList(); toast("Boutique retirée : pensez à enregistrer."); } },
@@ -302,7 +334,7 @@ async function saveShops(shops, button, redraw) {
 async function renderNotifications(redraw) {
   const status = await store.loadStatus({ force: true });
   const st = store.settings();
-  const discord = card("Discord", "Rappels de sortie, nouveaux tomes et nouvelles éditions, prix cibles atteints et récapitulatif du budget, dans un salon Discord.",
+  const discord = card("Discord", "Rappels de sortie, nouveaux tomes et nouvelles éditions, occasions sous votre seuil et récapitulatif du budget, dans un salon Discord.",
     status.discord ? h("div", { class: "row" }, Tag("Discord relié", { tone: "read", icon: "check" }), h("a", { class: "small", href: "#/parametres/connecteurs", text: "Changer le webhook" }))
       : Notice({ text: "Aucun salon relié : les alertes ne partent pas." }, h("p", {}, h("a", { href: "#/parametres/connecteurs", text: "Coller l'adresse du webhook (Services connectés › Discord)" }))),
     h("hr"),
@@ -316,7 +348,7 @@ async function renderNotifications(redraw) {
       Switch({ name: "enabled", label: "Envoyer les alertes", checked: Boolean(st.notify_enabled) }),
       Switch({ name: "newvol", label: "Nouveaux tomes annoncés", checked: Boolean(st.notify_new_volumes) }),
       Switch({ name: "newed", label: "Nouvelle édition d'une série possédée", checked: Boolean(st.notify_new_editions) }),
-      Switch({ name: "target", label: "Prix cible atteint", checked: Boolean(st.notify_target_price) })),
+      Switch({ name: "target", label: "Occasion sous votre seuil (Achats › Envies)", checked: Boolean(st.notify_target_price) })),
     h("div", { class: "form-grid" },
       Field({ label: "Rappels (jours avant la sortie)", control: input({ name: "days", value: (st.notify_days_before || []).join(", "), placeholder: "7, 0" }), help: "0 = le jour même. Séparés par des virgules." }),
       Field({ label: "Horizon des sorties à venir (jours)", control: input({ name: "upcoming", type: "number", min: "1", max: "730", value: st.upcoming_days ?? 90 }) })),
@@ -339,7 +371,7 @@ async function renderNotifications(redraw) {
    détails. Aucune carte séparée pour les clés : on règle un service là où on l'active. */
 const SERVICE_GROUPS = [
   { title: "Séries et informations", ids: ["mangacollec", "anilist", "mangaupdates", "wikipedia"] },
-  { title: "Livres et prix", ids: ["bnf", "googlebooks", "openlibrary", "shops"] },
+  { title: "Livres et prix", ids: ["bnf", "googlebooks", "openlibrary", "shops", "ebay"] },
   { title: "Alertes, envois et application", ids: ["discord", "smtp", "github"] },
 ];
 
@@ -348,6 +380,9 @@ const SERVICE_GROUPS = [
 const KEYS = {
   googlebooks: { id: "google_books_api_key", name: "Clé", label: "Clé Google Books", placeholder: "AIza…", pattern: "[\\w\\-]+",
     help: "Facultative : sans clé, Google Books limite vite le nombre de recherches. Console Google Cloud › API et services › Identifiants (API Books activée)." },
+  ebay: { id: "ebay_client_id", name: "Clé", label: "Clé eBay", required: true, fields: [
+    { id: "ebay_client_id", label: "Identifiant (App ID)", pattern: "[\\w.\\-]+" },
+    { id: "ebay_client_secret", label: "Secret (Cert ID)", pattern: "[\\w.\\-]+", help: "Clés de production, gratuites : developer.ebay.com › Application Keys. Sans elles, eBay reste un simple lien. Aucun compte acheteur n'est utilisé." }] },
   github: { id: "github_token", name: "Jeton", label: "Jeton GitHub (signalements)", placeholder: "github_pat_…", pattern: "(github_pat|ghp)_[A-Za-z0-9_]+",
     help: "Facultatif : permet à « Aide et diagnostic » de créer directement un ticket, même si la vérification des mises à jour est inactive. Jeton « fine-grained » limité au dépôt MangaTrack, permission Issues : lecture et écriture, rien d'autre." },
   discord: { id: "discord_webhook", name: "Webhook", label: "Adresse du webhook", type: "url", required: true, placeholder: "https://discord.com/api/webhooks/…",
@@ -368,7 +403,8 @@ async function renderConnectors(redraw) {
 
 function serviceRow(c, { sources, smtp, status, redraw }) {
   const key = KEYS[c.id];
-  const secret = key ? status.secrets?.[key.id] || {} : null;
+  const states = key ? (key.fields || [key]).map((f) => status.secrets?.[f.id] || {}) : [];
+  const secret = key ? { set: states.every((x) => x.set), locked: states.some((x) => x.locked) } : null;
   const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
     ? Tag("Erreur récente", { tone: "missing", icon: "alert", title: c.last_error })
     : c.last_ok ? Tag("Fonctionne", { tone: "read", icon: "check", title: `Dernier succès : ${dateTime(c.last_ok)}` }) : null;
@@ -413,18 +449,19 @@ async function toggleService(c, checked, box, sources, redraw) {
 /** Saisie de la clé, du jeton ou du webhook d'un service. */
 function secretPane(key, secret, redraw) {
   if (secret.locked) return h("div", {}, Tag(`${key.label} : défini par le déploiement`, { icon: "shield" }));
-  const save = async (value, button, message) => {
-    const ok = await guard(button, () => send("/api/account/integrations", "PUT", { [key.id]: value }), { success: message });
+  const fields = key.fields || [key];
+  const save = async (values, button, message) => {
+    const ok = await guard(button, () => send("/api/account/integrations", "PUT", values), { success: message });
     if (ok) { await store.loadStatus({ force: true }); redraw(); }
   };
   return form((data, button) => {
-    const value = String(data.get(key.id) || "").trim();
-    if (!value) { toast("Saisissez une valeur.", { tone: "error" }); return; }
-    save(value, button, `${key.label} : enregistré.`);
-  }, Field({ label: key.label, help: key.help, control: input({ name: key.id, type: key.type || "password", autocomplete: "off", spellcheck: "false", pattern: key.pattern, maxlength: "300",
-    placeholder: secret.set ? "Déjà enregistré — nouvelle valeur pour remplacer" : key.placeholder }) }),
+    const values = Object.fromEntries(fields.map((f) => [f.id, String(data.get(f.id) || "").trim()]));
+    if (Object.values(values).some((value) => !value)) { toast(fields.length > 1 ? "Remplissez tous les champs." : "Saisissez une valeur.", { tone: "error" }); return; }
+    save(values, button, `${key.label} : enregistré.`);
+  }, fields.map((f) => Field({ label: f.label, help: f.help, control: input({ name: f.id, type: f.type || "password", autocomplete: "off", spellcheck: "false", pattern: f.pattern, maxlength: "300",
+    placeholder: secret.set ? "Déjà enregistré — nouvelle valeur pour remplacer" : f.placeholder }) })),
   h("div", { class: "form-actions" }, submit(secret.set ? "Remplacer" : "Enregistrer"),
-    secret.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save("", e.currentTarget, `${key.label} : retiré.`) }) : null));
+    secret.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save(Object.fromEntries(fields.map((f) => [f.id, ""])), e.currentTarget, `${key.label} : retiré.`) }) : null));
 }
 
 /** Serveur d'envoi (GET|PUT|DELETE /api/account/smtp). Mot de passe jamais réaffiché ; changer de serveur le redemande. */

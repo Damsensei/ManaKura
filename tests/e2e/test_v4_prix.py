@@ -46,6 +46,8 @@ def shops_payload(term):
 
 def prices_payload(volume_id):
     return {"volume_id": volume_id, "isbn": "9782505088288", "owned": True,
+            "best": {"neuf": {"price": 7.2, "shop": "bdfugue", "name": "BDfugue", "url": "https://www.bdfugue.com/produit-3", "offers": 1, "checked_at": NOW},
+                     "occasion": {"price": 9.23, "shop": "abebooks", "name": "AbeBooks", "url": "https://www.abebooks.fr/x", "offers": 53, "checked_at": NOW}},
             "valuation": {"price": 7.2, "source": "boutique:bdfugue", "source_kind": "boutique", "date": NOW,
                           "url": "https://www.bdfugue.com/produit-3", "category": "poche", "category_label": "Manga poche", "estimated": False},
             "shops": [{"shop": "bdfugue", "name": "BDfugue", "condition": "neuf", "status": "ok", "price": 7.2, "url": "https://www.bdfugue.com/produit-3",
@@ -118,10 +120,15 @@ class PrixBrowserTests(unittest.TestCase):
             sid = self.series_of(context, owned["id"])
             page.goto(f"/#/serie/{sid}/tome/{owned['id']}")
             block = page.locator(":is(.sheet, .tome-inline) .tome-value")
-            block.locator(".value-amount").wait_for()
+            block.locator("[data-testid=valeur-tome]").wait_for()
             self.assertIn("estimation", block.inner_text())
             self.assertIn("Barème", block.inner_text())
-            self.assertTrue(block.get_by_role("button", name="Comparer les prix").is_disabled())
+            self.assertIn("Aucun prix de boutique relevé", block.inner_text())
+            block.get_by_role("button", name="Détail des prix").click()
+            detail = page.locator("[data-testid=prix-comparer]")
+            self.assertTrue(detail.get_by_role("button", name="Actualiser les prix").is_disabled())
+            page.keyboard.press("Escape")
+            detail.wait_for(state="detached")
             # Date de sortie et ISBN (copiable) dans le descriptif du tome.
             panel = page.locator(":is(.sheet, .tome-inline) .tome-panel")
             self.assertEqual(panel.locator("[data-testid=tome-isbn]").inner_text(), "9782723492607")
@@ -209,10 +216,20 @@ class PrixBrowserTests(unittest.TestCase):
             owned = self.store_owned
             page.goto(f"/#/serie/{self.series_of(context, owned['id'])}/tome/{owned['id']}")
             block = page.locator(":is(.sheet, .tome-inline) .tome-value")
-            block.locator(".value-google").wait_for()
+            # Fiche : seulement les prix les plus bas, neuf et occasion, et la valeur retenue.
+            block.locator(".best-price").nth(1).wait_for()
             self.assertEqual(flat(block.locator("[data-testid=valeur-tome]").inner_text()), money(7.2))
+            new, used = (block.locator(f".best-price[data-condition={c}]").inner_text() for c in ("neuf", "occasion"))
+            self.assertIn("BDfugue", new)
+            self.assertIn(money(9.23), flat(used))
+            self.assertEqual(block.locator(".value-shop").count(), 0)
+            self.assert_no_overflow(page, "tome-resume")
+            block.screenshot(path=str(SHOTS / "test-tome-resume.png"))
+            block.get_by_role("button", name="Détail des prix").click()
+            block = page.locator("[data-testid=prix-comparer]")
+            block.locator(".value-google").wait_for()
             text = block.inner_text()
-            for expected in ("prix observé", "Boutique BDfugue", "Refusé par le site", "Titre Google simulé", "Éditeur simulé"):
+            for expected in ("Refusé par le site", "Titre Google simulé", "Éditeur simulé"):
                 self.assertIn(expected, text)
             self.assertIn("noopener", block.locator(".value-shop[data-status=refuse] a").get_attribute("rel"))
             # Une offre : prix exact ; plusieurs : « à partir de », port et vendeur.
@@ -235,7 +252,7 @@ class PrixBrowserTests(unittest.TestCase):
                 return route.fulfill(json=data)
             page.unroute(PRICES)
             page.route(PRICES, prices)
-            block.get_by_role("button", name="Comparer les prix").click()
+            block.get_by_role("button", name="Actualiser les prix").click()
             block.locator(".value-shop[data-shop=abebooks][data-status=en_cours]").wait_for()
             self.assertEqual(block.locator(".value-shop[data-shop=bdfugue]").get_attribute("data-status"), "ok")
             page.get_by_text("Prix comparés.").wait_for()
@@ -331,7 +348,7 @@ class PrixBrowserTests(unittest.TestCase):
                         self.assert_clean_view(page, f"serie-{tag}")
                         page.screenshot(path=str(SHOTS / f"serie-{tag}.png"), full_page=True)
                         page.goto(f"/#/serie/{sid}/tome/{owned['id']}")
-                        page.locator(".value-google").first.wait_for()
+                        page.locator(".best-price").nth(1).wait_for()
                         self.assert_no_overflow(page, f"tome-{tag}")
                         page.locator(".tome-value").first.scroll_into_view_if_needed()
                         page.screenshot(path=str(SHOTS / f"tome-{tag}.png"))

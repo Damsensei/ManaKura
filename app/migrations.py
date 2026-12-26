@@ -342,8 +342,24 @@ def _v18(connection):
         dismissed INTEGER NOT NULL DEFAULT 0)""")
 
 
+def _v19(connection):
+    """Surveillance des prix d'occasion : `series_personal.used_target` (seuil d'alerte par tome d'une série en
+    envie) et boutique eBay ajoutée à une liste enregistrée. Rien n'est supprimé. Retour arrière : sauvegarde
+    pre-migration-v18 (une version antérieure refuse cette base)."""
+    _add(connection, "series_personal", "used_target", "REAL")
+    row = connection.execute("SELECT value FROM settings WHERE key='shops'").fetchone()
+    if not row or connection.execute("SELECT 1 FROM meta WHERE key='shops_v19'").fetchone():
+        return
+    from .db import DEFAULT_SETTINGS  # import local : db dépend de ce module
+    saved = json.loads(row["value"])
+    if isinstance(saved, list) and not any(shop.get("id") == "ebay" for shop in saved):
+        saved.append(next(dict(s) for s in DEFAULT_SETTINGS["shops"] if s["id"] == "ebay"))
+        connection.execute("UPDATE settings SET value=? WHERE key='shops'", (json.dumps(saved, ensure_ascii=False),))
+    connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('shops_v19', '1')")
+
+
 MIGRATIONS = [(1, _v1), (2, _v2), (3, _v3), (4, _v4), (5, _v5), (6, _v6), (7, _v7), (8, _v8), (9, _v9), (10, _v10),
-              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17), (18, _v18)]
+              (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17), (18, _v18), (19, _v19)]
 LATEST = MIGRATIONS[-1][0]
 
 

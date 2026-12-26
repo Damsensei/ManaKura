@@ -16,6 +16,8 @@ SECRETS = {
     "google_books_api_key": {"env": "GOOGLE_BOOKS_API_KEY", "label": "Clé API Google Books", "editable": True},
     "github_token": {"env": "GITHUB_TOKEN", "label": "Jeton GitHub (tickets)", "editable": True},
     "smtp_password": {"env": "SMTP_PASSWORD", "label": "Mot de passe e-mail (SMTP)", "editable": True},
+    "ebay_client_id": {"env": "EBAY_CLIENT_ID", "label": "Identifiant eBay (App ID)", "editable": True},
+    "ebay_client_secret": {"env": "EBAY_CLIENT_SECRET", "label": "Secret eBay (Cert ID)", "editable": True},
     "session_secret": {"env": "SESSION_SECRET", "label": "Clé de session", "editable": False},
     "session_version": {"env": None, "label": "Version de session", "editable": False},
     "calendar_token": {"env": None, "label": "Adresse secrète du calendrier", "editable": False},

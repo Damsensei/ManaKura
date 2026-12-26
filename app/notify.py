@@ -1,4 +1,5 @@
 """Alertes Discord par webhook : sorties à venir et nouveaux tomes annoncés."""
+import hashlib
 import json
 import logging
 import urllib.error
@@ -137,8 +138,8 @@ def notify_new_volumes(volume_ids, opener=None):
 
 
 def notify_targets(hits, opener=None):
-    """Prix cible atteint. `hits` : {volume_id: offre} (pricing.target_hits). Une seule alerte par tome
-    et par prix cible : changer le prix cible réarme l'alerte."""
+    """Prix cible atteint. `hits` : {volume_id: offre} (pricing.target_hits). Une seule alerte par
+    annonce et par seuil : une nouvelle annonce assez basse, ou un seuil modifié, alerte de nouveau."""
     with db.session() as connection:
         if not hits or not enabled(connection) or not db.get_setting(connection, "notify_target_price"):
             return 0
@@ -146,18 +147,23 @@ def notify_targets(hits, opener=None):
         catalog = catalog_module.Catalog(connection)
         items = []
         for volume_id, hit in hits.items():
-            volume, kind = catalog.volumes.get(volume_id), f"cible-{hit['target']:.2f}"
+            volume, kind = catalog.volumes.get(volume_id), _hit_kind(hit)
             if not volume or volume["edition_id"] not in catalog.editions or (volume_id, kind) in done:
                 continue
             offer = f"[{hit['name']}]({hit['url']})" if hit["url"] else hit["name"]
             items.append((catalog.volume_view(volume, catalog.edition_view(volume["edition_id"])), kind,
-                          f"🎯 **Prix cible atteint** : {_euro(hit['price'])} ({hit['condition']}) chez {offer}, "
-                          f"pour un prix cible de {_euro(hit['target'])}"))
+                          f"🎯 **Occasion sous votre seuil** : {_euro(hit['price'])} chez {offer}, "
+                          f"pour un seuil de {_euro(hit['target'])}"))
         try:
             return _send(connection, items, opener)
         except NotifyError:
             log.exception("Alerte prix cible non envoyée")
             return 0
+
+
+def _hit_kind(hit):
+    offer = hashlib.sha256((hit["url"] or hit["shop"]).split("?")[0].encode()).hexdigest()[:12]
+    return f"cible-{hit['target']:.2f}-{offer}"
 
 
 def _euro(value):

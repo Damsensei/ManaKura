@@ -32,7 +32,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed, wait
 from datetime import timedelta
 
-from . import catalog as catalog_module, config, connectors, db, jobs, net, notify, runtime, shops, timeutil
+from . import catalog as catalog_module, config, connectors, db, ebay, jobs, net, notify, runtime, shops, timeutil
 from .net import public_url, shop_url_problem  # noqa: F401 - shop_url_problem : saisie des boutiques
 
 log = logging.getLogger("mangatrack.pricing")
@@ -47,6 +47,7 @@ NET_SLOTS = threading.BoundedSemaphore(4)  # requêtes simultanées, toutes bout
 ROBOTS_TTL = 24 * 3600
 ROBOTS_ERROR_TTL = 600
 MAX_REDIRECTS = 3         # redirections suivies pour une page (chacune revérifiée)
+BEST_MAX_DAYS = 30        # « à partir de » : au-delà, une offre n'est plus présentée
 PRICE_TTL_DAYS = 7        # relevé boutique (ok, introuvable, refus) réutilisé tel quel
 ERROR_TTL_DAYS = 1        # erreur réseau : nouvel essai le lendemain
 BOOK_TTL_DAYS = 30
@@ -250,8 +251,10 @@ def price_shops(shop_list):
 
 
 def scanned_shops(shop_list, used=True):
-    """Boutiques relevées (« auto ») ; `used` faux = neuf seulement (relevé d'une série entière)."""
-    return [s for s in shop_list if s.get("auto") and not excluded(s) and (used or s.get("condition") == "neuf")]
+    """Boutiques relevées (« auto ») ; `used` faux = neuf seulement (relevé d'une série entière).
+    eBay n'en fait partie qu'avec sa clé d'API : sinon, simple lien."""
+    return [s for s in shop_list if s.get("auto") and not excluded(s) and (used or s.get("condition") == "neuf")
+            and (s.get("preview") != "ebay" or ebay.ready())]
 
 
 def _pick(products, page, isbn, number):
@@ -276,6 +279,8 @@ def _pick(products, page, isbn, number):
 def _read_shop(link, volume, get):
     """(offres, refus) d'une boutique : une offre par état, la meilleure. `refus` = réponse sans page."""
     isbn, preview = volume.get("isbn"), link.get("preview")
+    if preview == "ebay":
+        return ebay.offers(volume)
     if preview in ("fnac", "abebooks") and not isbn:
         return [], None
     got = get(link["url"])
@@ -349,7 +354,7 @@ def _cached_shop_rows(connection, volume_id):
     return rows
 
 
-def _fresh(rows, now, force=False):
+def _fresh(rows, now, force=False, days=PRICE_TTL_DAYS):
     """Boutique déjà lue récemment (dernière lecture, tous états confondus)."""
     last = max((r for r in rows or [] if r["fetched_at"]), key=lambda r: r["fetched_at"], default=None)
     if not last:
@@ -357,7 +362,7 @@ def _fresh(rows, now, force=False):
     failed = normalize_status(last["status"]) == "erreur"
     if force:
         return not failed and last["fetched_at"] >= (now - FORCE_AFTER).isoformat()
-    return last["fetched_at"] >= (now - timedelta(days=ERROR_TTL_DAYS if failed else PRICE_TTL_DAYS)).isoformat()
+    return last["fetched_at"] >= (now - timedelta(days=ERROR_TTL_DAYS if failed else days)).isoformat()
 
 
 def _row_view(link, row):
@@ -412,11 +417,12 @@ def shop_prices(volume, shop_list, refresh=False, opener=None, polite=None, used
     now = timeutil.now()
     with db.session() as connection:
         cached = _cached_shop_rows(connection, volume["id"])
+        days = db.get_setting(connection, "price_cache_days")
     enabled = connectors.is_enabled("shops")
     results, todo = [], []
     for link in links:
         rows = cached.get(link["id"]) or []
-        if refresh is None or not enabled or _fresh(rows, now, force=refresh):
+        if refresh is None or not enabled or _fresh(rows, now, force=refresh, days=days):
             main = link.get("condition") or "neuf"
             rows = [r for r in rows if r["condition"] == main or r["status"] == "ok"]
             results.extend(_row_view(link, r) for r in rows)
@@ -567,24 +573,56 @@ def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=
     return summary
 
 
-def target_hits(connection, volume_ids=None):
-    """Tomes « à acheter » dont une offre relevée depuis moins de 7 jours atteint le prix cible :
-    {volume_id: {target, price, shop, name, condition, url, checked_at}}. Prix comparé : total avec
-    les frais quand le site les annonce. Aucun appel réseau."""
+def used_targets(connection, cat=None):
+    """Seuils d'alerte occasion {volume_id: montant} : celui du tome (« à acheter »), sinon celui de la série en
+    envie, valable pour chacun de ses tomes parus tant qu'aucun n'est possédé."""
+    found = {}
+    series = {r["series_id"]: r["used_target"] for r in connection.execute(
+        "SELECT series_id, used_target FROM series_personal WHERE used_target IS NOT NULL")}
+    if series:
+        from .wishlist import editions_for  # import local : wishlist dépend de valuation, qui dépend de ce module
+        cat = cat or catalog_module.Catalog(connection)
+        today = timeutil.today()
+        for series_id, target in series.items():
+            if series_id not in cat.series or cat.owned_by_series.get(series_id):
+                continue
+            for edition in editions_for(cat, series_id):
+                found.update({v["id"]: target for v in cat.volumes_by_edition.get(edition["id"], [])
+                              if not v["not_sold"] and v["release_date"] and v["release_date"] <= today})
+    found.update({r["ref_id"]: r["target_price"] for r in connection.execute(
+        "SELECT ref_id, target_price FROM todos WHERE kind='volume' AND status='a_acheter' AND target_price IS NOT NULL")})
+    return found
+
+
+def best_offers(connection, volume_ids=None):
+    """« À partir de » : {volume_id: {neuf: offre, occasion: offre}}, la moins chère de chaque état parmi les derniers
+    relevés de moins de 30 jours. Prix comparé : total avec les frais quand le site les annonce. Aucun réseau."""
     names = {shop["id"]: shop["name"] for shop in db.get_setting(connection, "shops")}
+    since = (timeutil.now() - timedelta(days=BEST_MAX_DAYS)).isoformat()
+    found = {}
+    for row in connection.execute(
+            """SELECT volume_id, shop, condition, COALESCE(total, price) AS amount, url, offers, fetched_at FROM prices
+               WHERE status='ok' AND price > 0 AND COALESCE(in_stock, 1) <> 0 AND fetched_at >= ? ORDER BY amount""", (since,)):
+        if row["shop"] in names and (volume_ids is None or row["volume_id"] in volume_ids):
+            found.setdefault(row["volume_id"], {}).setdefault(row["condition"], {
+                "price": row["amount"], "shop": row["shop"], "name": names[row["shop"]], "url": row["url"],
+                "offers": row["offers"], "checked_at": row["fetched_at"]})
+    return found
+
+
+def target_hits(connection, volume_ids=None):
+    """Tomes dont une offre **d'occasion** relevée depuis moins de 7 jours atteint le seuil d'alerte :
+    {volume_id: {target, price, shop, name, condition, url, checked_at}}. Le neuf n'alerte pas : son prix est fixe."""
+    targets = used_targets(connection)
+    if volume_ids is not None:
+        targets = {k: v for k, v in targets.items() if k in set(volume_ids)}
     since = (timeutil.now() - timedelta(days=PRICE_TTL_DAYS)).isoformat()
     hits = {}
-    for row in connection.execute(
-            """SELECT t.ref_id, t.target_price, COALESCE(p.total, p.price) AS amount, p.shop, p.condition, p.url, p.fetched_at
-               FROM todos t JOIN prices p ON p.volume_id=t.ref_id
-               WHERE t.kind='volume' AND t.status='a_acheter' AND t.target_price IS NOT NULL AND p.status='ok'
-                 AND p.price > 0 AND COALESCE(p.in_stock, 1) <> 0 AND p.fetched_at >= ?
-                 AND COALESCE(p.total, p.price) <= t.target_price
-               ORDER BY amount""", (since,)):
-        if row["shop"] in names and (volume_ids is None or row["ref_id"] in volume_ids):
-            hits.setdefault(row["ref_id"], {
-                "target": row["target_price"], "price": row["amount"], "shop": row["shop"], "name": names[row["shop"]],
-                "condition": row["condition"], "url": row["url"], "checked_at": row["fetched_at"]})
+    for volume_id, offers in (best_offers(connection, targets) if targets else {}).items():
+        offer = offers.get("occasion")
+        if offer and offer["checked_at"] >= since and offer["price"] <= targets[volume_id]:
+            hits[volume_id] = {"target": targets[volume_id], "condition": "occasion",
+                               **{k: offer[k] for k in ("price", "shop", "name", "url", "checked_at")}}
     return hits
 
 

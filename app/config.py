@@ -64,6 +64,8 @@ GOOGLE_BOOKS_API_KEY = _secret("GOOGLE_BOOKS_API_KEY")
 GITHUB_TOKEN = _secret("GITHUB_TOKEN")
 NOTIFY_HOUR = _int("NOTIFY_HOUR", 9)
 
+EBAY_CLIENT_ID = _secret("EBAY_CLIENT_ID")          # API officielle Browse (app/ebay.py)
+EBAY_CLIENT_SECRET = _secret("EBAY_CLIENT_SECRET")
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = _int("SMTP_PORT", 587)
 SMTP_USER = os.getenv("SMTP_USER", "")

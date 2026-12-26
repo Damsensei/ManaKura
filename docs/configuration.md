@@ -40,6 +40,7 @@ présent **prime** sur l'assistant et les Réglages.
 | `session_secret` | clé HMAC des cookies de session |
 | `discord_webhook` | URL du webhook Discord (sinon celle saisie dans l'application) |
 | `google_books_api_key` | clé facultative de l'API Google Books (résumé et prix catalogue) ; sans clé, le quota anonyme peut être épuisé (429). Monté par `compose.yml` (`GOOGLE_BOOKS_API_KEY_FILE`) ; une clé fournie active le connecteur `googlebooks` |
+| `ebay_client_id`, `ebay_client_secret` | facultatif : clés de production de l'API eBay (occasions). À saisir de préférence dans Paramètres › Services connectés ; `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` (ou `…_FILE`) les imposent et les verrouillent dans l'interface |
 | `github_token` | jeton GitHub « fine-grained » (dépôt MangaTrack, permission Issues : écriture) pour créer directement les tickets depuis Aide et diagnostic ; variable `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE`. Facultatif : il peut aussi être saisi dans l'interface |
 | `smtp_password` | mot de passe SMTP, utilisé seulement avec `SMTP_HOST` |
 

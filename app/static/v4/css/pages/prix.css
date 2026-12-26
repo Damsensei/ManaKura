@@ -10,8 +10,6 @@
 /* ------------------------------------------------------------------ panneau tome : « Prix et valeur » */
 .tome-value { min-width: 0; }
 .tome-value > .h3 { margin: 0; }
-.value-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
-.value-amount { font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-title); }
 .value-source { margin: 0; overflow-wrap: anywhere; }
 .value-sub { margin: var(--sp-2) 0 0; font-size: var(--fs-s); font-weight: var(--fw-semi); }
 .value-shops { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -86,3 +84,7 @@
 /* En-têtes de ligne : pas le fond collant des en-têtes de colonne (survol de ligne continu) */
 .value-table tbody th { position: static; background: transparent; border-bottom: 1px solid var(--border); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-s); color: var(--text); white-space: normal; }
 .value-table tbody tr:last-child th { border-bottom: 0; }
+
+/* ------------------------------------------------------------------ « à partir de » (pages/prix-tome.js) */
+.best-prices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.best-price { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; font-size: var(--fs-s); }

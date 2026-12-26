@@ -2,7 +2,7 @@
 import logging
 import threading
 
-from . import backup, bnf, config, db, enrich, notify, runtime, sync, timeutil
+from . import backup, bnf, config, db, enrich, notify, price_watch, runtime, sync, timeutil
 
 log = logging.getLogger("mangatrack.scheduler")
 _stop = threading.Event()
@@ -35,6 +35,8 @@ def tick():
             bnf.start()
         except RuntimeError:
             pass  # relevé déjà en cours
+    if not sync.state["running"]:
+        price_watch.tick()
     if now.hour >= config.NOTIFY_HOUR and last_notify_day != today and not sync.state["running"]:
         with db.session() as connection:
             db.set_meta(connection, "scheduled_notify_day", today)

@@ -20,7 +20,7 @@ class ShopInput(BaseModel):
     condition: Literal["neuf", "occasion"]
     url: str = Field(pattern=r"^https://", max_length=500)
     auto: bool = False
-    preview: Literal["", "jsonld", "fnac", "abebooks", "vinted"] = ""
+    preview: Literal["", "jsonld", "fnac", "abebooks", "vinted", "ebay"] = ""
     browser_ua: bool = False
     buy_url: Optional[str] = Field(default=None, pattern=r"^(https://.*)?$", max_length=500)  # fiche produit ({isbn}, {isbn10})
     search_url: Optional[str] = Field(default=None, pattern=r"^(https://.*)?$", max_length=500)  # mode magasin ({query})
@@ -55,6 +55,10 @@ class SettingsInput(BaseModel):
     notify_new_editions: Optional[bool] = None
     notify_target_price: Optional[bool] = None
     notify_enabled: Optional[bool] = None
+    price_watch_enabled: Optional[bool] = None
+    price_watch_hours: Optional[int] = Field(default=None, ge=6, le=720)
+    price_watch_count: Optional[int] = Field(default=None, ge=1, le=30)
+    price_cache_days: Optional[int] = Field(default=None, ge=1, le=60)
     upcoming_days: Optional[int] = Field(default=None, ge=1, le=730)
     shops: Optional[list[ShopInput]] = Field(default=None, max_length=30)
     tools: Optional[list[ToolInput]] = Field(default=None, max_length=20)
@@ -108,6 +112,8 @@ class IntegrationsInput(BaseModel):
     discord_webhook: Optional[str] = Field(default=None, max_length=300,
                                            pattern=r"^(https://(discord|discordapp)\.com/api/webhooks/\S+)?$")
     google_books_api_key: Optional[str] = Field(default=None, max_length=120, pattern=r"^[\w-]*$")
+    ebay_client_id: Optional[str] = Field(default=None, max_length=200, pattern=r"^[\w.-]*$")
+    ebay_client_secret: Optional[str] = Field(default=None, max_length=200, pattern=r"^[\w.-]*$")
     github_token: Optional[str] = Field(default=None, max_length=255, pattern=r"^((github_pat|ghp)_[A-Za-z0-9_]+)?$")
 
 

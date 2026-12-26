@@ -501,7 +501,7 @@ STRATEGIES = {
     "equilibre": "Équilibré : sorties du mois, risque d'épuisement, séries presque complètes, puis rattrapage",
     "sorties": "Ne rien rater : sorties du mois et à venir d'abord",
     "completer": "Compléter : séries les plus proches d'être complètes d'abord",
-    "economies": "Économies : prix les plus bas et prix cibles atteints d'abord",
+    "economies": "Économies : prix les plus bas d'abord",
 }
 
 
@@ -583,7 +583,7 @@ def _fill(rows, available, limit=60):
         if v["edition_id"] in blocked:
             continue
         if row["target"] is not None and v["price_new"] > row["target"]:
-            skipped.append({"id": v["id"], "label": f"{v['series']} t.{v['number']}", "why": f"au-dessus du prix cible ({row['target']:.2f} €)"})
+            skipped.append({"id": v["id"], "label": f"{v['series']} t.{v['number']}", "why": f"en attente d'une occasion à {row['target']:.2f} € ou moins"})
             continue
         if v["price_new"] > left + 1e-9:
             blocked.add(v["edition_id"])

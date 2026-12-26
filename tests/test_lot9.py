@@ -41,7 +41,7 @@ class TargetPrice(Lot9):
     def target(self, value):
         self.client.put(f"/api/todos/{self.todo}/target", headers=H, json={"target_price": value})
 
-    def price(self, amount, total=None, stock=1, days=0, shop="fnac", condition="neuf"):
+    def price(self, amount, total=None, stock=1, days=0, shop="fnac", condition="occasion"):
         with db.session() as connection:
             connection.execute(
                 "INSERT OR REPLACE INTO prices(volume_id, shop, condition, price, total, in_stock, url, status, fetched_at) "
@@ -60,15 +60,15 @@ class TargetPrice(Lot9):
         self.assertIn("4,50 €", text)
         self.assertIn("5,00 €", text)
         self.assertEqual(notify.notify_targets(self.hits(), self.opener), 0)   # dédoublonnée
-        self.target(4.6)                                                       # nouveau prix cible : réarmée
+        self.target(4.6)                                                       # nouveau seuil : réarmée
         self.assertEqual(notify.notify_targets(self.hits(), self.opener), 1)
         hit = self.client.get("/api/todos").json()[0]["target_hit"]
-        self.assertEqual((hit["price"], hit["name"], hit["condition"]), (4.5, "FNAC", "neuf"))
+        self.assertEqual((hit["price"], hit["name"], hit["condition"]), (4.5, "FNAC", "occasion"))
 
     def test_only_a_recent_available_offer_with_fees_counts(self):
         self.target(5)
         for case in ({"amount": 5.01}, {"amount": 4, "total": 6.99}, {"amount": 4, "stock": 0}, {"amount": 4, "days": 8},
-                     {"amount": 4, "shop": "retiree"}):
+                     {"amount": 4, "shop": "retiree"}, {"amount": 4, "condition": "neuf"}):
             with self.subTest(case):
                 self.price(**case)
                 self.assertEqual(self.hits(), {})
@@ -207,7 +207,7 @@ class NewEditions(Lot9):
             connection.execute("UPDATE meta SET value='17' WHERE key='schema_version'")
             connection.commit()
             before = migrations.inventory(connection)
-            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], [18])
+            self.assertEqual(migrations.apply(connection, config.DB_PATH)["applied"], [18, 19])
             self.assertEqual({k: v for k, v in migrations.inventory(connection).items() if k != "new_editions"}, before)
             migrations._v18(connection)
         self.assertTrue(list((config.DATA_DIR / "backups").glob("pre-migration-v17-*.db")))

@@ -122,7 +122,8 @@ class Lot9Tests(unittest.TestCase):
             todos = context.request.get("/api/todos").json()
             todo = next(t for t in todos if t["status"] == "a_acheter")
             todo.update(target_price=5, target_hit={"target": 5, "price": 4.5, "shop": "vinted", "name": "Vinted", "condition": "occasion",
-                                                    "url": "https://www.vinted.fr/x", "checked_at": "2026-12-26T10:00:00+01:00"})
+                                                    "url": "https://www.vinted.fr/x", "checked_at": "2026-12-26T10:00:00+01:00"},
+                        best={"occasion": {"price": 4.5, "shop": "vinted", "name": "Vinted", "url": "https://www.vinted.fr/x", "offers": 3, "checked_at": "2026-12-26T10:00:00+01:00"}})
             page.route("**/api/data", lambda r: r.fulfill(json=data))
             page.route("**/api/todos", lambda r: r.fulfill(json=todos))
             sent = []
@@ -131,8 +132,8 @@ class Lot9Tests(unittest.TestCase):
             page.reload()
             self.settle(page)
             card = page.locator(f'.todo-card[data-todo-id="{todo["id"]}"]')
-            card.get_by_text("Prix cible atteint").wait_for()
-            self.assertIn("chez Vinted (occasion)", card.inner_text())
+            card.get_by_text("Occasion à 4,50").wait_for()
+            self.assertIn("Vinted", card.locator(".best-price[data-condition=occasion]").inner_text())
             self.assert_no_overflow(page, "liste")
             card.screenshot(path=str(SHOTS / f"cible-{width}.png"))
             page.goto("/#/")

@@ -1,4 +1,4 @@
-# Modèle de données (schéma v18)
+# Modèle de données (schéma v19)
 
 SQLite, fichier `DATA_DIR/mangatrack.db`. Version courante : `meta.schema_version`
 (voir `app/migrations.py`). Montants en euros décimaux (centimes arrondis).
@@ -196,5 +196,12 @@ passe en `introuvable`. `price_history` est inchangée.
 pour une série déjà lue en entier (`series.fetched_at`), écrite par `sync.store_catalog`. Les filtres
 (série possédée, édition non suivie, tome récent) s'appliquent à la lecture (`app/new_editions.py`) : une
 ligne peut donc exister sans être affichée. `notified` reçoit aussi `kind='edition'` (identifiant
-d'édition dans `volume_id`) et `kind='cible-<prix>'` (prix cible atteint).
+d'édition dans `volume_id`) et `kind='cible-<seuil>-<annonce>'` (occasion sous le seuil ; `<annonce>` = empreinte de son adresse).
+
+## v19 — surveillance des prix
+
+`series_personal.used_target` (REAL, null = aucune alerte) : seuil d'alerte occasion d'une série en envie, par tome. Celui
+d'un tome reste `todos.target_price`. eBay est ajoutée une seule fois à une liste de boutiques enregistrée (`meta.shops_v19`).
+Réglages `price_watch_enabled|hours|count`, `price_cache_days` ; état du dernier passage dans `meta` (`price_watch_started`,
+`price_watch_last`). Rien n'est supprimé. Retour arrière : restaurer `pre-migration-v18-*.db` avec la version précédente.
 `meta.api_token` : empreinte SHA-256 et date de création du jeton d'API, retirées des copies sans secrets.

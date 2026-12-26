@@ -279,22 +279,29 @@ export function refundDialog(todo, { onDone } = {}) {
   return modal;
 }
 
-/** Prix cible (le plan « Économies » attend qu'il soit atteint). */
-export function targetDialog(todo, { onDone } = {}) {
+/** Libellé d'un seuil d'alerte occasion. */
+export const targetLabel = (value) => (value != null ? `Alerte occasion ≤ ${eur(value)}` : "Alerte occasion");
+
+/** Seuil d'alerte occasion d'un tome de la liste, ou d'une série en envie ({ series_id, used_target }). */
+export function targetDialog(item, { onDone } = {}) {
+  const series = item.series_id && !item.ref_id ? item.series_id : null;
+  const value = series ? item.used_target : item.target_price;
   let modal;
-  const submit = async () => {
-    const form = modal.body.querySelector("form");
-    await guard(modal.foot.querySelector(".btn--primary"), async () => {
-      await send(`/api/todos/${todo.id}/target`, "PUT", { target_price: readMoney(form, "target", "Prix cible") });
-      modal.close(true);
-      await refreshAll();
-      onDone?.();
-    }, { success: "Prix cible enregistré" });
-  };
+  const save = (target) => guard(modal.foot.querySelector(".btn--primary"), async () => {
+    const amount = target === undefined ? readMoney(modal.body.querySelector("form"), "target", "Seuil") : target;
+    if (amount === 0) throw new Error("Seuil : plus de 0 €, ou vide pour aucune alerte.");
+    await send(series ? `/api/wishlist/series/${encodeURIComponent(series)}/target` : `/api/todos/${item.id}/target`, "PUT", { target_price: amount });
+    modal.close(true);
+    if (!series) await refreshAll();
+    onDone?.();
+  }, { success: "Alerte enregistrée" });
   modal = Modal({
-    title: "Prix cible",
-    content: dialogForm([Field({ label: "Acheter si le prix descend à (€)", control: moneyInput("target", todo.target_price ?? ""), help: "Vide = aucun prix cible." })], () => submit()),
-    actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Enregistrer", variant: "primary", onClick: () => submit() }],
+    title: "Alerte occasion",
+    content: h("div", { class: "stack-s" },
+      dialogForm([Field({ label: series ? "M'alerter si un tome d'occasion est à (€) ou moins" : "M'alerter si une occasion est à (€) ou moins", full: true, control: moneyInput("target", value != null ? String(value).replace(".", ",") : ""), help: "Port compris quand le site l'annonce. Vide = aucune alerte." })], () => save()),
+      h("p", { class: "muted small", text: `${series ? "Vaut pour chaque tome paru, tant que vous n'en possédez aucun. " : ""}Prix relus régulièrement (Paramètres › Prix et boutiques) ; l'alerte s'affiche ici et part sur Discord s'il est relié. Le neuf n'alerte pas : son prix est fixé par l'éditeur.` })),
+    actions: [value != null ? { label: "Retirer l'alerte", variant: "danger", onClick: () => save(null) } : null,
+      { label: "Annuler", variant: "ghost", value: false }, { label: "Enregistrer", variant: "primary", onClick: () => save() }].filter(Boolean),
   });
   return modal;
 }

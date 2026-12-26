@@ -256,7 +256,7 @@ class StandaloneTests(Base):
         self.client.put(f"/api/todos/{todo['id']}/target", headers=H, json={"target_price": 1})
         plan = self.client.post("/api/plan", headers=H, json={"budget": 100, "cart": ["v-o2", "v-n1", "inconnu"]}).json()
         self.assertNotIn("v-o2", {i["id"] for i in plan["plan"]["items"]})
-        self.assertIn("prix cible", " ".join(s["why"] for s in plan["plan"]["skipped"]))
+        self.assertIn("en attente d'une occasion", " ".join(s["why"] for s in plan["plan"]["skipped"]))
         statuses = {line["id"]: line["status"] for line in plan["cart"]["lines"]}
         self.assertEqual(statuses, {"v-o2": "ok", "v-n1": "deja_possede", "inconnu": "inconnu"})
 

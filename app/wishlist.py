@@ -13,13 +13,13 @@ sinon barème de catégorie (app/valuation.py) ; `cost_estimated` signale l'usag
 d'une série couvre ses tomes parus non possédés de l'édition suivie (sinon l'édition principale),
 hors tomes déjà présents comme articles de la liste (pas de double comptage). Rien n'est payé ici :
 le registre des dépenses n'est ni lu pour ces montants ni modifié."""
-from . import catalog as catalog_module, db, timeutil, valuation
+from . import catalog as catalog_module, db, pricing, timeutil, valuation
 
 SORTS = ("priority", "release", "cost")
 DEFAULT_PRIORITY = 2
 
 
-def _editions_for(cat, series_id):
+def editions_for(cat, series_id):
     editions = cat.editions_by_series.get(series_id, [])
     followed = [e for e in editions if cat.follows.get(e["id"])]
     if followed:
@@ -43,6 +43,8 @@ def build(sort="priority"):
         prices = valuation.Prices(connection, cat)
         todos = [dict(r) for r in connection.execute(
             "SELECT * FROM todos WHERE status='a_acheter' AND kind IN ('volume','suggestion') ORDER BY priority, created_at")]
+        best, hits, volume_targets = pricing.best_offers(connection), pricing.target_hits(connection), {
+            t["ref_id"]: t["target_price"] for t in todos if t["kind"] == "volume"}
     today = timeutil.today()
     items = []
 
@@ -70,6 +72,7 @@ def build(sort="priority"):
             "volumes": 1, "cost": round(todo["price"] if known_price else value["price"], 2),
             "cost_estimated": not known_price and value["estimated"],
             "price_source": "liste" if known_price else value["source"],
+            "best": best.get(volume["id"], {}), "used_target": volume_targets.get(volume["id"]), "target_hit": hits.get(volume["id"]),
             "status": "a_acheter", "following": bool(cat.follows.get(edition["id"])),
             "wish": bool((cat.personal.get(edition["series_id"]) or {}).get("wish")),
         })
@@ -98,7 +101,7 @@ def build(sort="priority"):
         wish = bool(personal.get("wish"))
         if not wish and not entry["todo"] and cat.is_removed_from_collection(series_id):
             continue
-        editions = _editions_for(cat, series_id)
+        editions = editions_for(cat, series_id)
         if not editions:
             continue
         following = any(cat.follows.get(e["id"]) for e in editions)
@@ -115,6 +118,13 @@ def build(sort="priority"):
         values = [prices.value(v) for v in to_cost]
         meta = cat.series_meta(series_id)
         main = editions[0]
+        # « À partir de » d'une série : son tome le moins cher, de chaque état ; `number` dit lequel.
+        cheapest = {}
+        for volume in released:
+            for condition, offer in best.get(volume["id"], {}).items():
+                if condition not in cheapest or offer["price"] < cheapest[condition]["price"]:
+                    cheapest[condition] = {**offer, "number": volume["number"], "volume_id": volume["id"]}
+        reached = [{**hits[v["id"]], "number": v["number"], "volume_id": v["id"]} for v in released if v["id"] in hits]
         priority = personal.get("priority") or (entry["todo"] or {}).get("priority") or DEFAULT_PRIORITY
         items.append({
             "kind": "series", "id": series_id, "todo_id": (entry["todo"] or {}).get("id"), "series_id": series_id,
@@ -128,6 +138,9 @@ def build(sort="priority"):
             "cost": round(sum(v["price"] for v in values), 2),
             "cost_estimated": any(v["estimated"] for v in values),
             "price_source": None,
+            "tomes": [{"id": v["id"], "number": v["number"]} for v in released if v["edition_id"] == main["id"]],
+            "best": cheapest, "used_target": personal.get("used_target"),
+            "target_hit": min(reached, key=lambda r: r["price"]) if reached else None,
             "status": "suivie" if following else ("envie" if wish else "a_acheter"),
             "following": following, "wish": wish, "demographic": meta["demographic"],
         })
@@ -167,3 +180,14 @@ def set_series(series_id, wish, priority=None):
             connection.execute("UPDATE series_personal SET wish=?, updated_at=? WHERE series_id=?", (int(wish), now, series_id))
         row = connection.execute("SELECT wish, priority FROM series_personal WHERE series_id=?", (series_id,)).fetchone()
     return {"series_id": series_id, "wish": bool(row["wish"]), "priority": row["priority"]}
+
+
+def set_used_target(series_id, target):
+    """Seuil d'alerte occasion de la série (par tome) ; None = aucun."""
+    with db.session() as connection:
+        if not connection.execute("SELECT 1 FROM series WHERE id=?", (series_id,)).fetchone():
+            raise LookupError("Série inconnue.")
+        now = timeutil.now_iso()
+        connection.execute("INSERT OR IGNORE INTO series_personal(series_id, updated_at) VALUES(?,?)", (series_id, now))
+        connection.execute("UPDATE series_personal SET used_target=?, updated_at=? WHERE series_id=?", (target, now, series_id))
+    return {"series_id": series_id, "used_target": target}

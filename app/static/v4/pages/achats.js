@@ -15,9 +15,10 @@ import {
 import { date, eur, num, plural } from "../core/format.js";
 import {
   MAIL_HELP, PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, readMoney,
-  isReleased, receiveDialog, refreshAll, refundDialog, targetDialog, todoVolume,
+  isReleased, receiveDialog, refreshAll, refundDialog, targetDialog, targetLabel, todoVolume,
 } from "./achats-common.js";
 import { onlineBasket } from "./panier.js";
+import { BestPrices, PriceBlock, compareDialog } from "./prix-tome.js";
 
 const TABS = [
   { id: "liste", label: "Ma liste", icon: "list" },
@@ -190,7 +191,7 @@ function renderList(body, params, ctx) {
     if (t.status === "a_acheter") {
       lines.push(t.price != null ? `Prix prévu ${eur(t.price)}` : "Prix non saisi");
       if (cat) lines.push(cat.text);
-      if (t.target_price != null) lines.push(`Prix cible ${eur(t.target_price)}${hit ? ` · ${eur(hit.price)} chez ${hit.name} (${hit.condition}), relevé le ${date(hit.checked_at)}` : ""}`);
+      if (t.target_price != null) lines.push(targetLabel(t.target_price));
     } else if (t.status === "commande" || t.status === "precommande") {
       lines.push(`${t.status === "precommande" ? "Précommandé" : "Commandé"} le ${dateOr(t.ordered_at)} · ${eur(t.price)}${t.shipping ? ` + port ${eur(t.shipping)}` : ""} (engagé, non payé)`);
       if (t.status === "precommande") lines.push(`Sortie ${dateOr(t.expected_at || v?.release_date)}`);
@@ -205,6 +206,7 @@ function renderList(body, params, ctx) {
     const isSel = selected.has(t.id);
     const actions = [];
     if (t.status === "a_acheter") actions.push(Button({ label: isReleased(v) ? "Commander" : "Précommander", icon: "package", size: "small", onClick: () => orderDialog(t) }));
+    if (t.status === "a_acheter" && v && isReleased(v)) actions.push(Button({ label: "Comparer", icon: "euro", size: "small", attrs: { "aria-label": `Comparer les prix : ${t.label}` }, onClick: () => compareDialog(v).closed.then(() => store.reloadTodos()).catch(() => {}) }));
     if (t.status === "commande" || t.status === "precommande") {
       actions.push(Button({ label: "Reçu", icon: "check", size: "small", onClick: () => receiveDialog(t) }));
       actions.push(Button({ label: "Annuler", icon: "x", size: "small", onClick: (e) => cancelOrder(t, e.currentTarget) }));
@@ -219,11 +221,12 @@ function renderList(body, params, ctx) {
         h("button", { class: "todo-title", type: "button", on: { click: () => openPanel(t) } }, t.label),
         h("div", { class: "todo-tags" },
           v ? PriceTag(v) : null,
-          hit ? Tag("Prix cible atteint", { tone: "read", icon: "check" }) : null,
+          hit ? Tag(`Occasion à ${eur(hit.price)}`, { tone: "read", icon: "bell", title: `${hit.name}, relevé le ${date(hit.checked_at)}` }) : null,
           t.priority === 1 ? Tag("Priorité haute", { tone: "loan", icon: "star" }) : t.priority === 3 ? Tag("Priorité basse", { tone: "unreleased" }) : null,
           t.gift ? Tag("Cadeau", { tone: "gold", icon: "share" }) : null,
           v && v.release_date && t.status === "a_acheter" ? Tag(v.release_date > new Date().toISOString().slice(0, 10) ? `Sort le ${date(v.release_date, { year: false })}` : `Paru le ${date(v.release_date)}`, { tone: v.release_date > new Date().toISOString().slice(0, 10) ? "unreleased" : "owned", icon: "calendar" }) : null),
         lines.map((l) => h("p", { class: "todo-line", text: l })),
+        t.status === "a_acheter" ? BestPrices(t.best) : null,
         s ? h("a", { class: "todo-link small", href: href("/serie", s.id, "tome", v.id) }, "Voir le tome") : null),
       h("div", { class: "todo-actions" }, actions));
   }
@@ -244,7 +247,7 @@ function renderList(body, params, ctx) {
   function moreMenu(anchor, t) {
     Menu(anchor, [
       { label: "Détails et prix", icon: "euro", onClick: () => openPanel(t) },
-      t.status === "a_acheter" ? { label: "Prix cible", hint: t.target_price != null ? eur(t.target_price) : "aucun", icon: "star", onClick: () => targetDialog(t) } : null,
+      t.status === "a_acheter" ? { label: "Alerte occasion", hint: t.target_price != null ? `≤ ${eur(t.target_price)}` : "aucune", icon: "bell", onClick: () => targetDialog(t) } : null,
       t.status !== "achete" ? { label: t.priority === 1 ? "Priorité normale" : "Priorité haute", icon: "star", onClick: () => patch(t, { priority: t.priority === 1 ? 2 : 1 }, "Priorité modifiée") } : null,
       t.status === "a_acheter" ? { label: t.gift ? "Retirer de la liste cadeaux" : "Ajouter à la liste cadeaux", icon: "share", onClick: () => patch(t, { gift: !t.gift }, t.gift ? "Retiré de la liste cadeaux" : "Ajouté à la liste cadeaux") } : null,
       "sep",
@@ -265,10 +268,10 @@ function renderList(body, params, ctx) {
       v ? [h("dt", { text: "Sortie" }), h("dd", { text: dateOr(v.release_date) })] : null,
       cat ? [h("dt", { text: cat.estimated ? "Prix estimé" : "Prix public" }), h("dd", { text: `${eur(cat.value)} · ${cat.text.split(" · ")[1]}` })] : null,
       t.status === "achete" ? [h("dt", { text: "Payé (registre)" }), h("dd", { text: eur(paidByTodo.get(String(t.id)) ?? 0) })] : null,
-      t.target_price != null ? [h("dt", { text: "Prix cible" }), h("dd", { text: eur(t.target_price) })] : null);
+      t.target_price != null ? [h("dt", { text: "Alerte occasion" }), h("dd", { text: `≤ ${eur(t.target_price)}` })] : null);
     const sheet = Sheet({
       title: t.label,
-      content: [info, form, v || t.label ? PriceCompare({ volume: v, query: v ? "" : t.label }) : null],
+      content: [info, form, v ? (t.status === "a_acheter" ? PriceBlock(v) : null) : t.label ? PriceCompare({ query: t.label }) : null],
       actions: [{ label: "Fermer", variant: "ghost", value: false }, {
         label: "Enregistrer", variant: "primary", onClick: async (e, m) => {
           await guard(e.currentTarget, async () => {

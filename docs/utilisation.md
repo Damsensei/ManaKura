@@ -20,9 +20,9 @@ y mène) : « Ajouter à mes achats » et « J'en possède » y sont proposés.
 
 Dans une fiche série (tablette et ordinateur), cliquer un tome affiche son **détail juste sous la
 grille** de son édition ; cliquer un autre tome change le détail, « ✕ » le ferme. Sur téléphone, le
-détail s'ouvre dans un volet qui monte du bas. Le détail regroupe en un seul bloc **« Prix et où
-l'acheter »** : la valeur retenue, une ligne par boutique (prix relevé s'il existe, sinon lien),
-Google Books, le barème et « Comparer les prix en boutique ».
+détail s'ouvre dans un volet qui monte du bas. Le bloc **« Prix »** y donne l'essentiel : la boutique la
+moins chère en neuf et en occasion (« à partir de »), et la valeur retenue. **« Comparer les prix »**
+(« Détail des prix » pour un tome possédé) ouvre la liste complète des boutiques.
 
 En haut : recherche globale (raccourci `/`) et Paramètres ⚙. Le bouton ＋ ajoute une série, scanne
 un tome ou importe un fichier. Sur téléphone, « Sur l'écran d'accueil » (iPhone) ou « Installer
@@ -389,7 +389,9 @@ calendrier et de la liste cadeaux. Étapes : [DATA-MODEL.md](DATA-MODEL.md).
 - Saisir un **ISBN**, un titre ou **« Série tome N »** : la saisie propose vos tomes
   manquants et à paraître (avec leur ISBN), vos séries et les idées. Les raccourcis
   « À acheter » lancent directement la recherche des prochains tomes.
-- Depuis la fiche d'un tome : **Comparer les prix**. Chaque boutique affiche sa meilleure offre dès qu'elle a
+- **Comparer les prix** s'ouvre au moment d'acheter : Achats › Ma liste et Achats › Envies (bouton « Comparer » ;
+  pour une série, le tome se choisit dans la fenêtre), ou fiche d'un tome. Sans prix déjà relevé, la lecture part
+  tout de suite ; sinon, « Actualiser les prix ». Chaque boutique affiche sa meilleure offre dès qu'elle a
   répondu : prix exact s'il n'y en a qu'une, « à partir de » s'il y en a plusieurs, avec le port quand il est connu.
 - Chaque boutique à recherche directe affiche ses résultats (titre, prix) lus dans le respect
   de son robots.txt ; une boutique qui refuse, ou sans recherche directe, donne le lien direct
@@ -414,7 +416,7 @@ récents de chaque catégorie. Le tarif obtenu (par exemple « Manga poche · Ka
 les tomes et séries de la catégorie. C'est une source de base, automatique : une nouvelle catégorie
 (nouvel éditeur, nouveau format) est relevée au passage quotidien suivant. Le tarif retenu apparaît
 dans le détail du prix de chaque tome (source « éditeur »). Ce relevé ne fait pas partie
-du relevé des prix en boutique que vous lancez (bouton « Comparer les prix ») : il n'y a rien à déclencher.
+du relevé des prix en boutique : il n'y a rien à déclencher.
 
 **Un seul prix par tome**, le même partout (valeur de la collection, statistiques, en-tête de la
 bibliothèque, plan d'achat, envies, exports), pris dans cet ordre : dernier prix neuf relevé en
@@ -471,15 +473,21 @@ d'achats : il est alors proposé comme les autres. Les éditions qui regroupent 
 
 **Recevoir les sorties** (en bas) : abonnement agenda (.ics) et envoi du planning sur Discord.
 
-## Liste d'achats et prix cible
+## Liste d'achats, alertes occasion et surveillance
 
 **Liste d'achats** : statut, priorité, prix, boutique, note, modifiables en ligne. Passer
 un élément à « Acheté » enregistre la date du jour (modifiable) : son prix entre alors
 dans les dépenses du mois. Le 1er de chaque mois, Discord reçoit le récapitulatif budget.
 
-**Prix cible** : fixé sur un tome à acheter, il est comparé aux prix à chaque relevé que vous lancez
-(« Comparer les prix », relevé d'une série). S'il est atteint : étiquette « Prix cible atteint » dans la
-liste et alerte Discord, une seule fois par prix cible. Aucun relevé automatique des boutiques.
+**Alerte occasion** : un seuil par tome à acheter, ou par série en envie (il vaut alors pour chaque tome paru,
+tant que vous n'en possédez aucun). Quand une occasion est à ce prix ou moins, port compris s'il est annoncé :
+étiquette « Occasion à … » dans la liste et message Discord. Une annonce n'alerte qu'une fois par seuil ; une autre
+annonce assez basse alerte de nouveau. Le neuf n'alerte pas : son prix est fixé par l'éditeur.
+
+**Surveillance des prix** (Paramètres › Prix et boutiques) : MangaTrack relit seul quelques prix, par défaut
+10 tomes toutes les 24 heures, sans relire un prix de moins de 7 jours. Ces trois valeurs se règlent, et la
+surveillance se coupe. Elle ne concerne que les tomes à acheter et les envies avec une alerte, jamais toute la
+collection. Une annonce basse peut donc partir avant d'être vue : le relevé n'est pas en temps réel.
 
 ## Pile à lire
 

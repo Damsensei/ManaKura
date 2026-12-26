@@ -116,16 +116,16 @@ class SerieBrowserTests(base.BrowserTests):
             self.shot(page, f"{width}-panneau-possede")
             page.keyboard.press("Escape")
 
-            # Manquant : ajouter à la liste puis prix cible ; acheter directement un autre tome.
+            # Manquant : ajouter à la liste puis alerte occasion ; acheter directement un autre tome.
             panel = self.panel(page, vols[2]["id"])
             panel.get_by_role("button", name="Ajouter à la liste", exact=True).click()
             panel.get_by_text("Ce tome est dans votre liste d'achats").wait_for()
             self.assertTrue(any(t["ref_id"] == vols[2]["id"] and t["status"] == "a_acheter" for t in context.request.get("/api/todos").json()))
-            panel.get_by_role("button", name="Prix cible", exact=True).click()
-            dialog = page.get_by_role("dialog", name="Prix cible")
-            dialog.get_by_label("Acheter si le prix descend à (€)").fill("5")
+            panel.get_by_role("button", name="Alerte occasion", exact=True).click()
+            dialog = page.get_by_role("dialog", name="Alerte occasion")
+            dialog.get_by_label("M'alerter si une occasion est à (€) ou moins").fill("5")
             dialog.get_by_role("button", name="Enregistrer").click()
-            panel.get_by_role("button", name="Prix cible 5,00 €").wait_for()
+            panel.get_by_role("button", name="Alerte occasion ≤ 5,00 €").wait_for()
             page.keyboard.press("Escape")
             panel = self.panel(page, vols[3]["id"])
             panel.get_by_role("button", name="Acheter", exact=True).click()
@@ -137,13 +137,14 @@ class SerieBrowserTests(base.BrowserTests):
             self.assertEqual(self.volumes(context, eid)[3]["state"], "possede")
             self.assertEqual(context.request.get(f"/api/volumes/{vols[3]['id']}/personal").json()["paid"]["total"], 7.1)
 
-            # Prix et où l'acheter (un seul bloc, R12) : une ligne par boutique, aucun appel externe,
-            # relevé désactivé expliqué ; plus de volet « Où l'acheter » séparé.
-            block = panel.locator("[data-testid=prix-valeur]")
+            # Prix : résumé dans la fiche, comparaison (une ligne par boutique) à la demande, aucun appel externe.
+            self.assertEqual(panel.locator(".tome-shops").count(), 0)
+            panel.locator("[data-testid=prix-valeur]").get_by_role("button", name="Détail des prix").click()
+            block = page.locator("[data-testid=prix-comparer]")
             block.locator(".tome-shops li").first.wait_for()
             block.get_by_text("Activer le connecteur Boutiques").wait_for()
-            self.assertEqual(panel.get_by_role("button", name="Où l'acheter", exact=True).count(), 0)
-            self.assertEqual(panel.locator(".tome-shops").count(), 1)
+            page.keyboard.press("Escape")
+            block.wait_for(state="detached")
             page.keyboard.press("Escape")
 
             # À paraître : précommander (liste + commande).

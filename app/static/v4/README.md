@@ -168,6 +168,9 @@ frères : `collection-library.js` / `collection-tabs.js`, `serie.js` (fiche) + `
 (descriptif) + `serie-actions.js` (suivi / achats d'une série non possédée), `achats-*.js`,
 `stats-sections.js` (+ `stats-blocks.js` : blocs de la vue d'ensemble personnalisable, préférence `stats_blocks` ; `stats-common.js` : outils et blocs partagés), `accueil-widgets.js`. Feuilles propres à une page : `css/pages/<nom>.css`.
 
+**Prix d'un tome** (`pages/prix-tome.js`) : `BestPrices` (« à partir de »), `PriceSummary` (fiche), `compareDialog` et
+`PriceBlock` (comparaison complète, au moment d'acheter).
+
 **Prix et valeur** (`pages/prix-common.js` + `css/pages/prix.css`) : statuts de relevé (`StatusTag`, `statusHelp`),
 source et date d'une valeur, liens externes `rel=noopener`. Utilisés par le mode magasin (« En boutique » :
 `GET /api/shops/search`, chargé après le verdict), le panneau tome (« Prix et valeur » : `/api/volumes/{id}/prices`,

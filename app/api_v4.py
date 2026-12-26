@@ -10,7 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
-from . import (auth, catalog as catalog_module, connectors, covers, db, ledger, pricing, purchases, sheet, timeutil,
+from . import (auth, catalog as catalog_module, connectors, covers, db, ledger, price_watch, pricing, purchases, sheet, timeutil,
                valuation, wishlist)
 
 router = APIRouter()
@@ -404,6 +404,30 @@ class WishInput(BaseModel):
 def wishlist_series(series_id: str, values: WishInput):
     """Ajoute/retire une série non possédée des envies (ni suivi, ni possession)."""
     return _guard(wishlist.set_series, series_id, values.wish, values.priority)
+
+
+class UsedTargetInput(BaseModel):
+    target_price: Optional[float] = Field(default=None, gt=0, le=10000)
+
+
+@router.put("/api/wishlist/series/{series_id}/target", dependencies=Auth)
+def wishlist_target(series_id: str, values: UsedTargetInput):
+    """Seuil d'alerte occasion, par tome, d'une série en envie (null = aucun)."""
+    return _guard(wishlist.set_used_target, series_id, values.target_price)
+
+
+# ---- surveillance des prix (app/price_watch.py) -------------------------------------------------
+@router.get("/api/prices/watch", dependencies=Auth)
+def price_watch_status():
+    return price_watch.status()
+
+
+@router.post("/api/prices/watch", dependencies=Auth, status_code=202)
+def price_watch_start():
+    try:
+        return price_watch.start()
+    except (RuntimeError, ValueError) as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 # ---- couverture choisie d'un tome (app/covers.py) ----------------------------------------------

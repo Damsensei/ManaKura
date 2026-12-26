@@ -58,6 +58,7 @@ Chaque tome liste les boutiques configurées. « Comparer les prix » lit celles
 | AbeBooks | page de l'ISBN | meilleure offre par état, port compris ; prix de libraires, souvent au-dessus du neuf français pour le neuf |
 | Vinted | recherche « série tome N » | annonce la moins chère dont le titre désigne ce tome et lui seul |
 | BDfugue | fiche par ISBN (JSON-LD) ; peut refuser (403) | prix de la fiche |
+| eBay | API officielle, avec votre clé (Services connectés) ; sans clé, lien seulement. Pas encore essayée avec une vraie clé | occasion en achat immédiat livrable en France : la moins chère, port compris |
 | Amazon, Cultura, Leboncoin, Bazar du Manga | refus, ou lecture interdite par robots.txt | lien seulement |
 
 Ces comportements évoluent : un site peut s'ouvrir ou se fermer sans préavis. La FNAC et Vinted n'ont pas
@@ -75,6 +76,12 @@ la page Google n'est pas lisible par un programme. Le repli par l'API Brave Sear
 **retiré le 26/12/2026** (audit 2026-12, décision D4) : il ne donnait en général qu'un
 titre et un extrait, rarement un prix. Pour une boutique qui refuse la lecture, le lien
 direct et « Chercher via Google » (ouvert dans votre navigateur) restent proposés.
+
+### eBay
+
+robots.txt interdit les pages de recherche d'eBay : elles ne sont jamais lues. L'API officielle Browse demande une clé
+d'application gratuite (developer.ebay.com › Application Keys, clés de **production**). eBay indique que l'accès de
+production à ses API d'achat peut être soumis à son accord. Aucun nom de vendeur n'est enregistré.
 
 ### Règles de lecture des pages boutiques
 
@@ -98,7 +105,10 @@ n'est jamais réessayé autrement.
 - **« Comparer les prix »** (fiche d'un tome) : boutiques cochées, neuf et occasion, 30 s au plus ; une
   boutique lue il y a moins d'une heure n'est pas relue.
 - **« Relever les prix de la série »** : boutiques neuves cochées seulement, 50 tomes au plus.
-- Aucun relevé des boutiques n'est planifié.
+- **Surveillance des prix** : seul relevé planifié, réglable et désactivable (24 h, 10 tomes, prix gardé 7 jours).
+  Tomes à acheter et envies avec alerte occasion seulement. Une boutique qui refuse n'est plus sollicitée jusqu'au
+  passage suivant ; si toutes refusent, le passage s'arrête.
+- « À partir de » ne retient que les offres disponibles relevées depuis 30 jours au plus.
 - Un échec n'efface pas un prix déjà relevé : il reste daté, avec la raison du dernier échec.
 - Seul un prix neuf vendu par la boutique elle-même sert à estimer la valeur de la collection.
 

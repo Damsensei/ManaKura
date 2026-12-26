@@ -6,6 +6,13 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Prix simplifiés** : la fiche d'un tome montre seulement la boutique la moins chère, en neuf et en occasion. La
+  comparaison complète s'ouvre au moment d'acheter, depuis Ma liste, Envies ou la fiche.
+- **Alerte occasion** (remplace « Prix cible ») : un seuil par tome à acheter ou par série en envie. Seule l'occasion
+  alerte ; les seuils déjà saisis sont gardés.
+- **Surveillance des prix** : relecture régulière et limitée des tomes à acheter et des envies avec alerte (24 h,
+  10 tomes, prix gardé 7 jours, le tout réglable). Active par défaut si le service « Boutiques » l'est.
+- **eBay** : occasions par l'API officielle, avec une clé gratuite à saisir dans Services connectés. Migration v19.
 - **Serveur d'envoi des e-mails réglable dans l'interface** (Services connectés › E-mail) avec bouton « Tester » et
   erreurs en clair ; SSL (port 465) accepté. Un serveur fourni par le déploiement reste prioritaire.
 - **Liste cadeaux en PDF ou CSV**, à télécharger ou à envoyer par e-mail ; la page web privée devient facultative.
