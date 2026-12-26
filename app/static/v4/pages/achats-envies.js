@@ -11,9 +11,10 @@ import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
-import { Button, Cover, EmptyState, ErrorState, Notice, Segmented, Skeleton, Tag, guard, h, select } from "../core/ui.js";
+import { Button, Cover, EmptyState, ErrorState, Modal, Notice, Segmented, Skeleton, Tag, guard, h, select } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
 import { ownedDialog, purchaseDialog } from "./serie-actions.js";
+import { GiftShare } from "./partage.js";
 
 const VIEWS = [{ value: "tout", label: "Tout" }, { value: "suivies", label: "Séries suivies" }, { value: "tomes", label: "Tomes" }];
 const inView = (item, vue) => (vue === "suivies" ? item.kind === "series" && item.following : vue === "tomes" ? item.kind === "volume" : true);
@@ -53,7 +54,8 @@ export function render(body, params, ctx) {
     const save = () => setView("achats-envies", { sort: view.sort, vue: view.vue });
     const sorter = h("div", { class: "row-between envies-toolbar" },
       Segmented({ label: "Afficher", value: view.vue, options: VIEWS, onChange: (vue) => { view.vue = vue; save(); draw(); } }),
-      Segmented({ label: "Trier les envies", value: view.sort, options: SORTS, onChange: (sort) => { view.sort = sort; save(); draw(); } }));
+      Segmented({ label: "Trier les envies", value: view.sort, options: SORTS, onChange: (sort) => { view.sort = sort; save(); draw(); } }),
+      Button({ label: "Partager", icon: "share", onClick: () => Modal({ title: "Partager une liste cadeaux", content: GiftShare(), actions: [{ label: "Fermer", variant: "ghost", value: false }] }) }));
     const summary = h("p", { class: "muted small", text: `${plural(items.length, "envie")}${view.vue === "tout" ? ` · ${eur(res.totals?.cost || 0)}${res.totals?.estimated ? " (estimé)" : ""}` : ""}` });
     if (!items.length) {
       host.replaceChildren(sorter, view.vue === "suivies" ? EmptyState({

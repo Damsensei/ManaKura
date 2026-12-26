@@ -80,6 +80,41 @@ class EnviesBrowserTests(unittest.TestCase):
                 self.assertEqual(external, [])
                 self.assertEqual([e for e in errors if "favicon" not in e], [])
 
+    def test_share_gift_list_from_wishes(self):
+        """Partage dans Envies : articles choisis, page publique ; plus rien dans Paramètres ni Ma liste."""
+        for width in (390, 1440):
+            with self.subTest(width=width):
+                context, page, external, errors = self.open(width, 900)
+                page.set_default_timeout(8000)
+                try:
+                    api = context.request
+                    label = f"Cadeau Test {width}"
+                    self.assertTrue(api.post("/api/todos", headers=H, data={"kind": "libre", "label": label}).ok)
+                    page.goto("/#/achats/envies")
+                    self.settle(page)
+                    page.get_by_role("button", name="Partager", exact=True).click()
+                    dialog = page.get_by_role("dialog")
+                    dialog.get_by_role("button", name="Créer la liste cadeaux").click()
+                    url = dialog.get_by_label("Adresse de la liste cadeaux").input_value()
+                    self.assertIn(label, api.get(url).text())
+                    dialog.get_by_text("Articles visibles").click()
+                    dialog.get_by_label(label).uncheck()
+                    page.wait_for_timeout(300)
+                    self.assertNotIn(label, api.get(url).text())
+                    self.assert_no_overflow(page, f"partage-{width}")
+                    page.screenshot(path=str(SHOTS / f"partage-{width}.png"))
+                    dialog.get_by_role("button", name="Désactiver").click()
+                    dialog.get_by_text("Aucune adresse active").wait_for()
+                    dialog.get_by_role("button", name="Fermer").last.click()
+                    dialog.wait_for(state="detached")
+                    page.goto("/#/parametres/donnees")
+                    self.settle(page)
+                    self.assertEqual(page.locator(".share-gift, .share-calendar").count(), 0)
+                finally:
+                    context.close()
+                self.assertEqual(external, [])
+                self.assertEqual(errors, [])
+
     def test_wishlist_dark_capture(self):
         context, page, external, errors = self.open(768, 900)
         page.emulate_media(color_scheme="dark")

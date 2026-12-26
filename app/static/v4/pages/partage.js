@@ -1,10 +1,11 @@
-/* Partage (audit 2026-12, R5/R6) : un seul composant pour la liste cadeaux et un seul pour
-   l'abonnement agenda, utilisés dans Achats (emplacement principal) et Paramètres › Collection et données.
+/* Partage : liste cadeaux (Achats › Envies › Partager) et abonnement agenda (Achats › Plan),
+   chacun à un seul endroit, là où on s'en sert.
    Chaque composant lit son état (GET /api/gift, GET /api/calendar) et se redessine lui-même.
    Routes : POST /api/gift {action: create|title|disable}, POST /api/calendar {} | {action: "disable"}. */
+import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
-import { Button, Field, Notice, guard, h, input, toast } from "../core/ui.js";
-import { plural } from "../core/format.js";
+import { Button, Check, Field, Notice, guard, h, input, toast } from "../core/ui.js";
+import { num } from "../core/format.js";
 
 /** Adresse en lecture seule + « Copier » (presse-papiers ; à défaut, sélection pour Ctrl+C). */
 function addressField(url, label) {
@@ -15,10 +16,32 @@ function addressField(url, label) {
     } })));
 }
 
-/** Liste cadeaux : page publique en lecture seule des articles « à acheter » marqués cadeau.
- *  `count` : nombre d'articles cadeau (affiché quand il est connu). */
-export function GiftShare({ count = null } = {}) {
+/** Choix des articles visibles : tout ce qui est « à acheter » dans Ma liste, coché = sur la page. */
+function giftItems() {
+  const items = store.todos().filter((t) => t.status === "a_acheter");
+  if (!items.length) return Notice({ text: "Rien à partager pour l'instant : ajoutez d'abord des tomes à votre liste d'achats." });
+  const summary = h("summary", {});
+  const count = () => { summary.textContent = `Articles visibles (${num(items.filter((t) => t.gift).length)} sur ${num(items.length)})`; };
+  count();
+  return h("details", { class: "disclosure" }, summary, h("div", { class: "stack-s share-gift-items" }, items.map((t) =>
+    Check({ label: t.label, checked: Boolean(t.gift), onChange: async (gift, e) => {
+      e.target.disabled = true;
+      const saved = await guard(null, () => send(`/api/todos/${t.id}`, "PATCH", { gift }, { noQueue: true }));
+      e.target.disabled = false;
+      if (saved === undefined) { e.target.checked = !gift; return; }
+      t.gift = gift;
+      count();
+      store.reloadTodos().catch(() => {});
+    } }))));
+}
+
+/** Liste cadeaux : page publique en lecture seule des articles « à acheter » laissés visibles. */
+export function GiftShare() {
   const host = h("div", { class: "stack-s share-gift" });
+  // Gardé d'un dessin à l'autre (le volet reste ouvert) ; liste relue à l'ouverture : la page publique
+  // montre aussi les articles ajoutés depuis un autre appareil.
+  const items = h("div", {});
+  store.reloadTodos().catch(() => {}).then(() => items.replaceChildren(giftItems()));
   const draw = (gift) => {
     const url = gift.token ? `${location.origin}/gift/${gift.token}` : null;
     const act = (action, extra = {}) => (e) => guard(e.currentTarget, async () => {
@@ -26,7 +49,8 @@ export function GiftShare({ count = null } = {}) {
       draw({ ...gift, ...r, token: action === "disable" ? null : r.token ?? gift.token });
     });
     host.replaceChildren(...[
-      h("p", { class: "muted small", text: `${count != null ? `${plural(count, "article")} « à acheter » marqué${count > 1 ? "s" : ""} cadeau (menu ⋯ d'un article de Ma liste). ` : ""}Vos proches voient la liste en lecture seule, sans compte, avec prix indicatif et liens boutiques.` }),
+      h("p", { class: "muted small", text: "Une page à envoyer à vos proches : les tomes de votre liste d'achats, avec prix indicatif et liens boutiques. Lecture seule, sans compte. Une série en envie dont aucun tome n'est dans la liste n'y figure pas." }),
+      items,
       url ? h("form", { class: "row", on: { submit: (e) => { e.preventDefault(); const title = e.target.elements.title.value; guard(e.submitter, () => send("/api/gift", "POST", { action: "title", title }), { success: "Titre enregistré." }); } } },
         h("div", { class: "grow" }, Field({ label: "Titre de la page", control: input({ name: "title", maxlength: "120", value: gift.title || "", placeholder: "Idées cadeaux mangas" }) })),
         h("div", { class: "self-end" }, Button({ label: "Renommer", type: "submit" }))) : null,

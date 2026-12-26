@@ -17,7 +17,6 @@ import {
   PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, readMoney,
   isReleased, receiveDialog, refreshAll, refundDialog, targetDialog, todoVolume,
 } from "./achats-common.js";
-import { GiftShare } from "./partage.js";
 
 const TABS = [
   { id: "liste", label: "Ma liste", icon: "list" },
@@ -107,7 +106,6 @@ function renderList(body, params, ctx) {
         onChange: (v) => { view.sort = v; setView("achats-liste", { sort: v }); drawGroups(); } }),
       h("div", { class: "btn-row" },
         Button({ label: selecting ? "Terminer la sélection" : "Sélectionner", icon: selecting ? "x" : "check", variant: "ghost", attrs: { "aria-pressed": String(selecting) }, onClick: () => { selecting = !selecting; selected.clear(); drawToolbar(); drawGroups(); } }),
-        Button({ label: "Liste cadeaux", icon: "share", variant: "ghost", onClick: giftDialog }),
         Button({ label: "Exporter ou envoyer la liste", icon: "download", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu" }, onClick: (e) => Menu(e.currentTarget, [
           { label: "Exporter (Excel)", hint: "Toute la liste, tous statuts", icon: "download", onClick: exportList },
           { label: "Envoyer par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: mailList },
@@ -291,11 +289,6 @@ function renderList(body, params, ctx) {
         }, { success: "Article ajouté" });
       },
     }] });
-  }
-
-  function giftDialog() {
-    const count = store.todos().filter((t) => t.gift && t.status === "a_acheter").length;
-    Modal({ title: "Liste cadeaux partageable", content: GiftShare({ count }), actions: [{ label: "Fermer", variant: "ghost", value: false }] });
   }
 
   function drawBulk() {

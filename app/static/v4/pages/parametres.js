@@ -17,7 +17,6 @@ import { date, dateTime, num, plural, toNumber } from "../core/format.js";
 import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
 import { diffState } from "../core/nav.js";
-import { CalendarShare, GiftShare } from "./partage.js";
 
 export { isExpert };
 
@@ -197,16 +196,8 @@ async function renderData(redraw) {
         Notice({ tone: "info", text: "Copie de toute la base (catalogue, collection, dépenses, réglages), sans les secrets : compte et mot de passe, clé de session, webhook Discord, clés et jetons en sont retirés. Restaurée, elle ramène à l'assistant de première installation (compte à recréer)." }),
         h("div", {}, Button({ label: "Télécharger la base complète", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/full.sqlite", "mangatrack.db")) })))));
 
-  // Composants communs avec Achats (R5/R6) : Ma liste › Liste cadeaux et Calendrier › Abonnement.
-  const shareCard = card("Partager", null,
-    h("div", { class: "stack-s" }, h("h4", { text: "Liste cadeaux" }), GiftShare(),
-      h("p", { class: "muted xs" }, "Les articles se marquent « cadeau » dans ", h("a", { href: "#/achats", text: "Achats › Ma liste" }), ".")),
-    h("hr"),
-    h("div", { class: "stack-s" }, h("h4", { text: "Agenda des sorties" }), CalendarShare(),
-      h("p", { class: "muted xs" }, "Aussi dans ", h("a", { href: "#/achats/plan", text: "Achats › Plan" }), ".")));
-
   const summary = Notice({ text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence ; les sites externes ne sont que des sources facultatives.` });
-  return [summary, importCard, exportCard, backupCard, shareCard];
+  return [summary, importCard, exportCard, backupCard];
 }
 
 function mailDialog(status) {

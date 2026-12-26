@@ -12,6 +12,10 @@
   - MangaCollec n'a plus qu'un interrupteur (il y en avait deux), avec confirmation si des tomes en dépendent.
   - Notifications ne garde que le choix des alertes.
 
+- **Partage à sa place** : la liste cadeaux est dans Achats › Envies, bouton « Partager », avec le choix des articles
+  visibles ; l'agenda des sorties est dans Achats › Plan. Ils ne sont plus dans Paramètres ni dans Ma liste.
+  Les adresses déjà créées continuent de fonctionner.
+
 - **Un seul onglet « Plan »** (audit 2026-12, lot 10), à la place de « Plan d'achat » et « Calendrier » :
   - En haut, les sorties à venir mois par mois face au budget, ou sur un calendrier ; précommande en un geste.
   - En dessous, les tomes à acheter ce mois-ci, **séries suivies sans tome possédé comprises**.

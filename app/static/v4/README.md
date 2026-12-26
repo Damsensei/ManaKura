@@ -209,4 +209,4 @@ un tome possédé (`series.owned > 0`). Une série suivie sans tome possédé vi
 Actions explicites sur une série non possédée : `pages/serie-actions.js` (`followKnown`, `purchaseDialog`,
 `ownedDialog`, `onlineDialog`, `activeConnectors`). Descriptif de série : `pages/serie-infos.js`.
 
-**Partage** (`pages/partage.js`) : `GiftShare({count})` et `CalendarShare()` — composants uniques de la liste cadeaux et de l'abonnement agenda, utilisés par Achats (Ma liste, Calendrier) et Paramètres › Collection et données.
+**Partage** (`pages/partage.js`) : `GiftShare()` (Achats › Envies › « Partager », avec le choix des articles visibles) et `CalendarShare()` (Achats › Plan). Un seul emplacement chacun, rien dans Paramètres.

@@ -128,6 +128,9 @@ a.plan-title:hover { color: var(--brand); text-decoration: underline; }
 .plan-compare > summary, details.card > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: var(--fw-semi); }
 .plan-compare tr.is-current td { background: var(--brand-soft); }
 
+/* ---- partage : articles de la liste cadeaux */
+.share-gift-items { max-height: 240px; overflow-y: auto; margin-top: var(--sp-2); }
+
 /* ---- plan : sorties à venir, mois par mois ou en calendrier */
 .plan-switches { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
 .plan-months { display: flex; flex-direction: column; gap: var(--sp-2); }

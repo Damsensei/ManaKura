@@ -339,11 +339,11 @@ série » ou « Comparer les prix ». Idéal en boutique ou en convention pour �
 
 ## Liste cadeaux
 
-Achats › Ma liste → **Liste cadeaux** (ou Paramètres › Collection et données › Partager : même
-bloc) → « Créer la liste cadeaux » : une page en lecture seule, sans connexion, à envoyer à la
+Achats › Envies → **Partager** → « Créer la liste cadeaux » : une page en lecture seule, sans connexion, à envoyer à la
 famille (titre modifiable, « Aperçu », « Partager » utilise le partage du téléphone). Elle
-contient les éléments « À acheter » cochés 🎁 dans la liste d'achats, avec couverture,
-prix indicatif, ISBN et liens boutiques. « Nouvelle adresse » révoque l'ancienne.
+contient les tomes « À acheter » de votre liste d'achats, avec couverture,
+prix indicatif, ISBN et liens boutiques ; « Articles visibles » permet d'en décocher. Une série en
+envie dont aucun tome n'est dans la liste d'achats n'y figure pas. « Nouvelle adresse » révoque l'ancienne.
 
 ## Sauvegardes
 
@@ -462,7 +462,7 @@ valeur des tomes possédés non lus, pour les éditions suivies en lecture.
 
 ## Calendrier des sorties
 
-Réglages → **Calendrier des sorties** → « Créer l'adresse d'abonnement », puis « S'abonner »
+Achats › Plan → **Recevoir les sorties** → « Créer l'adresse d'abonnement », puis « S'abonner »
 (ou copier l'adresse dans Google Agenda / Outlook / l'agenda du téléphone). Un événement
 par tome à paraître des éditions suivies, avec éditeur, prix estimé et ISBN. L'adresse est
 secrète et révocable (« Nouvelle adresse »). Le certificat HTTPS étant local, installer
