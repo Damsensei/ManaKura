@@ -77,6 +77,8 @@ def _row(connection, connector_id):
 def is_enabled(connector_id, connection=None):
     if connector_id not in CONNECTORS:
         return False
+    if db.READ_ONLY.get():  # lecteur ou collection archivée : on montre le cache, sans requête au nom du propriétaire
+        return False
     if CONNECTORS[connector_id].get("always_on"):
         return True
     if connection is None:

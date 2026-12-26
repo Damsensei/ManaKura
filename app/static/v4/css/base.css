@@ -16,15 +16,16 @@ img, svg { display: block; max-width: 100%; }
 img { height: auto; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+::placeholder { color: var(--muted); opacity: 1; }
 a { color: var(--brand); text-underline-offset: .18em; }
 a:hover { color: var(--brand-hover); }
 p { margin: 0 0 var(--sp-3); }
 ul, ol { margin: 0; padding: 0; }
 hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-5) 0; }
-code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--surface-2); border-radius: var(--r-s); padding: .1em .35em; }
+code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: max(.9em, var(--fs-xs)); background: var(--surface-2); border-radius: var(--r-s); padding: .1em .35em; }
 [hidden] { display: none !important; }
 
-h1, h2, h3, h4 { font-family: var(--font-title); line-height: var(--lh-title); margin: 0; letter-spacing: -.01em; }
+h1, h2, h3, h4 { font-family: var(--font-title); line-height: var(--lh-title); margin: 0; letter-spacing: -.01em; word-spacing: .08em; } /* espace étroite dans Plus Jakarta Sans : « Àlire » */
 h1 { font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -.02em; }
 h2 { font-size: var(--fs-xl); font-weight: var(--fw-bold); }
 h3 { font-size: var(--fs-l); font-weight: var(--fw-semi); }
@@ -34,6 +35,7 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
 .num, .tabular { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .small { font-size: var(--fs-s); }
+small { font-size: max(.83em, var(--fs-xs)); }
 .xs { font-size: var(--fs-xs); }
 .nowrap { white-space: nowrap; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -55,7 +57,7 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
 .skip-link {
   position: fixed; left: var(--sp-3); top: var(--sp-3); z-index: 100;
   transform: translateY(-200%); background: var(--brand); color: var(--brand-ink);
-  padding: var(--sp-2) var(--sp-4); border-radius: var(--r-m); text-decoration: none; font-weight: var(--fw-semi);
+  min-height: var(--tap); padding: 10px var(--sp-4); border-radius: var(--r-m); text-decoration: none; font-weight: var(--fw-semi);
 }
 .skip-link:focus { transform: none; color: var(--brand-ink); }
 
@@ -183,6 +185,23 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
   .app-main { padding: var(--sp-6) var(--sp-6) var(--sp-7); }
 }
 
+/* ------------------------------------------------------------------ collection affichée
+   En-tête jusqu'à 1279 px, barre latérale au-delà. Sur téléphone, son nom prend la place de celui du site. */
+.collection-switch { gap: var(--sp-2); max-width: 220px; padding: 0 var(--sp-2); border-color: var(--border); }
+.app-nav .collection-switch { display: none; }
+.collection-target { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-s); }
+.collection-target > .ico { color: var(--muted); }
+@media (max-width: 767px) {
+  .has-collections .app-header .brand-name { display: none; }
+  .app-header .collection-switch { max-width: 124px; gap: var(--sp-1); }
+  .app-header .collection-switch > .ico:first-child { display: none; }
+}
+@media (min-width: 1280px) {
+  .app-header .collection-switch { display: none; }
+  .app-nav .collection-switch { display: flex; order: -2; max-width: none; width: 100%; min-height: var(--tap); flex: none; }
+  .app-nav .collection-switch > .truncate { flex: 1 1 auto; text-align: left; }
+}
+
 /* ------------------------------------------------------------------ recherche globale */
 .global-search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 560px; }
 .global-search .search-ico { position: absolute; left: var(--sp-3); top: 50%; translate: 0 -50%; width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
@@ -192,7 +211,6 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
   border: 1px solid var(--border-strong); border-radius: var(--r-m);
   background: var(--surface-2); color: var(--text);
 }
-.global-search input::placeholder { color: var(--muted); }
 .search-results {
   position: absolute; left: 0; right: 0; top: calc(100% + var(--sp-1));
   max-height: min(70dvh, 520px); overflow: auto; z-index: 40;
@@ -243,6 +261,14 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .ico-s { width: 16px; height: 16px; }
 .ico-l { width: 28px; height: 28px; }
+
+/* Au doigt, un titre-lien sur une ligne reste une cible d'au moins 44 px : la zone s'étend en hauteur,
+   la mise en page ne bouge pas (marges négatives égales au remplissage). */
+@media (max-width: 1023px) {
+  .app-main :is(.lib-row-title, .envie-title, .todo-title, .todo-link, .plan-title),
+  :is(.table :is(td, th), .list-row-main, .site-main) > a:not(.btn, .tag) { padding-block: 12px; margin-block: -12px; }
+  .table :is(td, th) > a:not(.btn, .tag), .site-main > a { display: inline-block; }
+}
 
 /* ------------------------------------------------------------------ mode ordinateur
    Grand écran ET souris (core/nav.js › isDesktop, classe « is-desktop » sur <html>) : barre latérale

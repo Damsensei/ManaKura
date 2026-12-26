@@ -2,3 +2,5 @@ fastapi>=0.115,<1
 uvicorn>=0.34,<1
 openpyxl>=3.1,<4
 tzdata>=2024.1
+pynacl>=1.6.2,<2          # sauvegardes chiffrées (app/sealed.py)
+cryptography>=46         # signature de l'APK vérifiée par le serveur (app/apkfile.py)

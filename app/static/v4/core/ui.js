@@ -4,6 +4,7 @@
    propriétés CSS posées via element.style.setProperty, autorisé par la CSP). */
 
 import { STATE_LABELS, volumeState } from "./store.js";
+import { collections, currentCollection, hasSeveral, isReadOnly, onCollections, openCollection } from "./collections.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
 
 // ------------------------------------------------------------------ fabrique DOM
@@ -354,12 +355,18 @@ export function confirmDialog({ title = "Confirmer", text = "", confirmLabel = "
  */
 export function Tabs({ items, current, onChange, label = "Onglets" } = {}) {
   const routed = items.some((i) => i.href);
-  return h("nav", { class: "tabs", role: routed ? null : "tablist", "aria-label": label },
+  const tabs = h("nav", { class: "tabs", role: routed ? null : "tablist", "aria-label": label },
     items.map((item) => {
       const children = [item.icon ? icon(item.icon) : null, item.label, item.count !== undefined ? h("span", { class: "tab-count", text: num(item.count) }) : null];
       if (item.href) return h("a", { class: "tab", href: item.href, "aria-current": item.id === current ? "page" : null }, children);
       return h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(item.id === current), on: { click: () => onChange?.(item.id) } }, children);
     }));
+  // Téléphone : l'onglet ouvert peut être hors de la partie visible de la barre défilante.
+  requestAnimationFrame(() => {
+    const active = tabs.querySelector("[aria-current], [aria-selected=true]");
+    if (active && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+  });
+  return tabs;
 }
 
 /** Segmented({ options: [{ value, label, icon }], value, onChange, label }) — choix exclusif court. */
@@ -376,7 +383,7 @@ export function Segmented({ options, value, onChange, label } = {}) {
 // ------------------------------------------------------------------ Menu
 let openMenu = null;
 /**
- * Menu(anchor, items) — ouvre un menu sous `anchor`. items : [{ label, hint, icon, href, onClick, danger } | "sep"].
+ * Menu(anchor, items) — ouvre un menu sous `anchor`. items : [{ label, hint, icon, href, onClick, danger, current } | "sep"].
  * Fermeture : Échap, clic dehors, choix. Navigation clavier ↑ ↓ Début Fin.
  */
 export function Menu(anchor, items) {
@@ -386,7 +393,7 @@ export function Menu(anchor, items) {
   for (const item of items) {
     if (item === "sep") { menu.append(h("div", { class: "menu-sep", role: "separator" })); continue; }
     const content = [item.icon ? icon(item.icon) : null, h("span", {}, item.label, item.hint ? h("small", { text: item.hint }) : null)];
-    const attrs = { class: ["menu-item", item.danger && "danger"], role: "menuitem", tabindex: "-1" };
+    const attrs = { class: ["menu-item", item.danger && "danger"], role: "menuitem", tabindex: "-1", "aria-current": item.current ? "true" : null };
     menu.append(item.href
       ? h("a", { ...attrs, href: item.href, on: { click: close } }, content)
       : h("button", { ...attrs, type: "button", on: { click: () => { close(); item.onClick?.(); } } }, content));
@@ -424,6 +431,58 @@ export function closeMenu() {
   openMenu.menu.remove();
   openMenu.anchor.setAttribute("aria-expanded", "false");
   openMenu = null;
+}
+
+// ------------------------------------------------------------------ collections
+const ROLE_HINT = { proprietaire: "Votre collection", contributeur: "Partagée avec vous", lecteur: "Partagée · lecture seule" };
+
+/** Sélecteur de collection de la coquille (en-tête, barre latérale) ; masqué s'il n'y en a qu'une. */
+export function CollectionSwitch() {
+  const name = h("span", { class: "truncate" });
+  const button = h("button", { class: "btn btn--ghost collection-switch", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", hidden: true,
+    on: { click: () => {
+      if (button.getAttribute("aria-expanded") === "true") return;
+      const here = currentCollection();
+      const open = collections().filter((c) => !c.archived_at || c.id === here?.id);
+      Menu(button, [
+        ...open.map((c) => ({ label: c.name, icon: c.id === here?.id ? "check" : "books", current: c.id === here?.id,
+          hint: c.archived_at ? "Archivée · lecture seule" : [c.owner && c.role !== "proprietaire" ? `De ${c.owner}` : null, ROLE_HINT[c.role]].filter(Boolean).join(" · "),
+          onClick: () => (c.id === here?.id ? null : guard(button, () => openCollection(c.id))) })),
+        "sep",
+        { label: "Gérer les collections", icon: "settings", href: "#/parametres/collections" },
+      ]);
+    } } }, icon("books"), h("span", { class: "sr-only", text: "Collection affichée :" }), name, icon("chevron-down", "ico-s"));
+  const draw = () => {
+    const here = currentCollection();
+    button.hidden = !hasSeveral() || !here;
+    document.documentElement.classList.toggle("has-collections", !button.hidden);
+    name.textContent = here?.name || "";
+    button.title = here ? `Collection affichée : ${here.name}` : "";
+  };
+  draw();
+  onCollections(draw);
+  return button;
+}
+
+/**
+ * Collection visée par une écriture (scan, import, vente) : CollectionTarget({ label: "Ajout dans" }).
+ * Masqué s'il n'y a qu'une collection. La collection est lue une fois, à la création du composant :
+ * c'est celle que l'utilisateur voit et confirme (`collection` pour en imposer une autre).
+ */
+export function CollectionTarget({ label = "Collection", collection } = {}) {
+  const el = h("p", { class: "collection-target", hidden: true });
+  const draw = () => {
+    const target = collection || currentCollection();
+    if (!target || !hasSeveral()) return false;
+    el.dataset.collection = target.id;
+    el.replaceChildren(icon("books"), h("span", {}, `${label} : `, h("strong", { text: target.name })),
+      isReadOnly(target) ? Tag("Lecture seule", { icon: "shield" }) : "");
+    el.hidden = false;
+    return true;
+  };
+  // Liste pas encore reçue (écran ouvert directement par son adresse) : compléter à son arrivée.
+  if (!draw()) { const off = onCollections(() => { if (draw()) off(); }); }
+  return el;
 }
 
 // ------------------------------------------------------------------ formulaires

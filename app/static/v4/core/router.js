@@ -84,8 +84,8 @@ export function onRoute(fn) { routerState.listeners.add(fn); return () => router
 function setTitle(title) { document.title = title ? `${title} · MangaTrack` : "MangaTrack"; }
 
 async function renderNotFound(root) {
-  const { EmptyState } = await import("./ui.js");
-  root.replaceChildren(EmptyState({ icon: "search", title: "Page introuvable", text: "Cette adresse ne correspond à aucune page de MangaTrack.", action: { label: "Retour à l'accueil", href: "#/" } }));
+  const { EmptyState, PageHead } = await import("./ui.js");
+  root.replaceChildren(PageHead({ title: "Page introuvable" }), EmptyState({ icon: "search", text: "Cette adresse ne correspond à aucune page de MangaTrack.", action: { label: "Retour à l'accueil", href: "#/" } }));
 }
 
 /** Ancre interne (« Aller au contenu » → #view) : focus sur l'élément, sans changer de page. */

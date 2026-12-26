@@ -8,8 +8,9 @@ import { watchErrors } from "./core/diagnostics.js";
 import * as store from "./core/store.js";
 import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
+import { loadCollections } from "./core/collections.js";
 import { globalSearch, unknownFieldsMessage } from "./core/search.js";
-import { Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
+import { CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
 
@@ -33,6 +34,11 @@ onRoute((route) => {
   closeMenu(); // menu ＋ (ou ⋯) resté ouvert après un Retour navigateur ou un changement de fragment
 });
 
+// ------------------------------------------------------------------ collection affichée
+// Un seul des deux est visible : barre latérale sur grand écran, en-tête sinon (css/base.css).
+document.querySelector(".app-header .header-actions")?.prepend(CollectionSwitch());
+document.querySelector(".nav-add-wrap")?.before(CollectionSwitch());
+
 // ------------------------------------------------------------------ menu ＋
 const addBtn = document.getElementById("add-btn");
 addBtn.addEventListener("click", () => {
@@ -42,7 +48,7 @@ addBtn.addEventListener("click", () => {
     { label: "Scanner un code-barres", hint: "Ajouter un tome par son ISBN", icon: "scan", href: href("/magasin", { scan: 1 }) },
     { label: "Mode magasin", hint: "« Je l'ai déjà ? » et budget en librairie", icon: "store", href: "#/magasin" },
     "sep",
-    { label: "Importer un fichier", hint: "CSV, Excel ou liste d'ISBN", icon: "upload", href: "#/parametres/donnees" },
+    { label: "Importer un fichier", hint: "CSV, Excel ou liste d'ISBN", icon: "upload", href: "#/parametres/transfert" },
   ]);
 });
 
@@ -335,6 +341,7 @@ async function boot() {
     return;
   }
   store.loadStatus().then((s) => { if (s?.sync?.running) watchSync(); }).catch(() => {});
+  loadCollections();
   start(view);
   store.subscribe(() => scheduleOutbox(), "data");
   announceUpdate();

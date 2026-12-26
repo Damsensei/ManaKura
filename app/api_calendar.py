@@ -1,12 +1,11 @@
 """Abonnement agenda : flux .ics public à adresse secrète (extrait de main.py, audit 2026-12)."""
-import hmac
 import secrets
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
-from . import auth, catalog, db, ics_feed
+from . import access, auth, catalog, db, ics_feed
 from .schemas import BaseModel
 
 router = APIRouter()
@@ -18,11 +17,10 @@ Auth = [Depends(auth.require_user)]
 # secrète (jeton aléatoire), révocable en la régénérant.
 @router.get("/calendar/{token}.ics")
 def calendar_feed(token: str):
-    with db.session() as connection:
-        expected = db.get_meta(connection, "calendar_token")
-    if not expected or not hmac.compare_digest(token.encode(), expected.encode()):
+    collection = access.find_secret("calendar_token", token)
+    if not collection:
         raise HTTPException(status_code=404)
-    with db.session() as connection:
+    with db.use(collection), db.session() as connection:
         data = catalog.Catalog(connection)
         _, volumes = data.collection()
         events = [v for v in volumes if v["state"] == "a_paraitre" and data.follows.get(v["edition_id"])]

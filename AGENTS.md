@@ -1,11 +1,60 @@
-# MangaTrack
+# MangaTrack — règles communes
 
-- Répondre en français. Lire CLAUDE.md, docs/MISSION-AUTONOME.md, docs/PROGRESS.md et les demandes récentes dans docs/BACKLOG.md et docs/HANDOVER-CODEX.md. Pour la v4, lire aussi docs/REFONTE-PLAN.md. Conserver la configuration Claude Code.
-- L’application utilise FastAPI, SQLite et des modules ES natifs, avec Python 3.13 en CI et dans Docker. Le point d’entrée serveur est app.main:app. L’interface active part de app/static/index.html et app/static/v4/main.js.
-- Lancer les tests depuis ce dossier avec `python -m unittest discover -s tests -t .`. Les tests Playwright utilisent `E2E=1` et un Chromium installé. Consulter le handover pour les scénarios v4 et le statut des scénarios v3.
-- Utiliser un DATA_DIR temporaire, des données fictives, un port local et des connecteurs désactivés. Pour un essai manuel, utiliser tools/devserver.py avec un profil fictif.
-- Préserver la distinction entre possession, lecture, commande et précommande. Employer le registre backend comme source du montant payé. Tester la reprise des migrations sur SQLite avant toute livraison.
-- Préserver le périmètre du projet, la CSP, les volumes Compose et le pipeline Semaphore. Consigner les tests et les limites de chaque lot dans docs/PROGRESS.md.
+Bibliothèque de mangas : FastAPI, SQLite, modules ES sans build, Python 3.13. Le même code tourne sur un serveur Docker, dans un navigateur (PWA)
+et dans l'application Android (Chaquopy et WebView). Répondre et documenter en français.
 
-- Travailler sur `main`, branche unique du projet. Examiner `git status --short --branch` et le diff avant de reprendre pour conserver les changements locaux de l’autre agent. Tout commit ou push suit l’accord de l’utilisateur. Le lancement de Semaphore est une opération distincte.
-- Pour transmettre à Claude ou Codex, mettre à jour le backlog avec les demandes et critères, le handover avec les fichiers, contrats et limites, puis PROGRESS avec la validation réellement exécutée et la prochaine action.
+## Ce que le produit garantit
+
+- **Autonome d'abord** : tout fonctionne sans abonnement, sans serveur et sans compte Internet. Une installation neuve ne contacte aucun
+  site, sauf les sources de base déclarées dans `app/connectors.py`.
+- **Aucune perte** : fonction, route, donnée ou montant existants sont conservés. Possession, lecture, commande et précommande sont distinctes ;
+  le registre `ledger` est la seule source du montant payé.
+- **Aucune invention** : ni prix, ni résultat externe, ni compatibilité annoncée sans vérification réelle.
+- **Connecteurs** : dans la documentation, écrire « connecteurs » ou « sources connectées ». Aucun service n'est mis en avant ; un nom propre
+  n'apparaît que pour distinguer les services (`docs/CONNECTORS.md`, tableau de compatibilité) ou désigner un réglage qui le porte. Pages publiques et
+  API officielles seulement, sans contourner de protection.
+
+## Interface : identité Sakura (validée, à reproduire et non à réinventer)
+
+- Référence : `docs/DESIGN-SYSTEM.md` ; valeurs : `app/static/v4/css/tokens.css`. Une bibliothèque, pas un tableau de bord d'administration.
+- Couleurs, rayons, espaces : jetons seulement. Violet = action ou sélection ; vert = lu. Un état se lit aussi sans la couleur.
+- Réutiliser les composants de `core/ui.js`. Une seule interface pour le site, la PWA et Android : pas de deuxième front, pas d'écran Kotlin.
+- Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.
+- Polices et images locales, CSP stricte, aucun CDN. Logo : utiliser les PNG fournis, sans les redessiner ni les étirer.
+
+## Données et droits
+
+- Une collection = un fichier SQLite. `db.session()` ouvre celle du contexte ; un fil d'arrière-plan se lance avec `db.spawn`. Chemins :
+  `db.path()` et `db.directory()`. Comptes, droits et suivis de créateurs : `app/registry.py`. Contrats : `docs/CONTRATS-SAKURA.md`.
+- Chaque lecture et chaque écriture est contrôlée côté serveur : exports, fichiers, liens de partage, recherche et synchronisation compris. État
+  en mémoire et caches : par collection. Les secrets du déploiement ne servent que la collection par défaut.
+- Migration : nouvelle entrée numérotée, jamais de modification d'une entrée publiée, sans perte, testée depuis une base ancienne. Une table
+  personnelle ajoutée se déclare dans `records.TABLES` pour circuler entre téléphone et serveur.
+- Exemplaires : `copies` = exemplaires en plus du premier. Le dernier exemplaire et un exemplaire prêté ne se vendent pas. Une opération
+  rejouée n'a pas de second effet.
+- Android utilise Pydantic 1 : modèles par `app/schemas.py`, pas de dépendance compilée sans vérification.
+
+## Travailler
+
+- Branche `main`, unique. Examiner `git status --short --branch` et le diff avant de commencer ; ne jamais écraser, annuler ou remiser le travail
+  d'un autre. **Commit, push, version GitHub, APK et déploiement : seulement sur demande de l'utilisateur.** Semaphore est une opération distincte.
+- Ne jamais toucher à `data/`, aux secrets ni à la clé de signature (`~/.mangatrack`). `DATA_DIR` temporaire, données fictives
+  (`tools/devserver.py`), port local, connecteurs coupés.
+- Un APK se publie avec `APP_VERSION`, `versionName` et `versionCode` alignés (`android/README.md`). Ne pas présenter un ancien APK comme portant les
+  nouveautés du code.
+- Code simple et localisé ; commentaire sur le pourquoi. Pas de nouvelle dépendance sans nécessité.
+
+## Vérifier
+
+- `python -m unittest discover -s tests -t .` · `python tools/check_css_classes.py` · `git diff --check`
+- Navigateur : `E2E=1 python -m unittest discover -s tests/e2e -t .` (Chromium de Playwright installé). Lancer les modules de tests en parallèle quand
+  c'est possible, chacun avec son `DATA_DIR`.
+- Android : `gradlew assembleDebug` dans `android/` (`-Pabi=x86_64` pour un émulateur).
+
+## Documenter
+
+- Mettre à jour la page concernée avec le code. Distinguer livré, expérimental et prévu. Captures réelles, données fictives, texte alternatif ;
+  préciser navigateur mobile ou APK. Ne pas réécrire l'historique (`CHANGELOG`, audits, `PROGRESS`).
+- Fin de lot : demandes et critères dans `BACKLOG`, fichiers, contrats et limites dans `HANDOVER-CODEX`, validation réellement exécutée et prochaine
+  action dans `PROGRESS`.
+- Licence non choisie : voir `docs/LICENCE-ETUDE.md`, ne rien annoncer comme « open source ».

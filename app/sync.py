@@ -14,9 +14,9 @@ from . import config, connectors, db, mangacollec, new_editions, runtime, source
 
 log = logging.getLogger("mangatrack.sync")
 
-state = {"running": False, "mode": None, "step": "", "done": 0, "total": 0,
-         "started_at": None, "finished_at": None, "error": None, "new_volumes": 0}
-_run_lock = threading.Lock()
+state = db.PerCollection(running=False, mode=None, step="", done=0, total=0,
+                         started_at=None, finished_at=None, error=None, new_volumes=0)
+_start = threading.Lock()  # une synchronisation à la fois par collection
 
 
 def _b(value):
@@ -149,8 +149,10 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
 
     `notifier(ids)` : nouveaux tomes suivis ; `on_editions()` : appelé après chaque synchronisation
     réussie, pour annoncer les rééditions en attente (new_editions)."""
-    if not _run_lock.acquire(blocking=False):
-        return False
+    with _start:
+        if state["running"]:
+            return False
+        state["running"] = True
     client = client or mangacollec.Client()
     started = timeutil.now_iso()
     state.update(running=True, mode=mode, step="Collection", done=0, total=1, started_at=started,
@@ -243,7 +245,6 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
                                (started, finished, mode, status, detail))
             connection.execute("DELETE FROM sync_log WHERE id NOT IN (SELECT id FROM sync_log ORDER BY id DESC LIMIT 50)")
         state.update(running=False, step="", finished_at=finished)
-        _run_lock.release()
     return True
 
 

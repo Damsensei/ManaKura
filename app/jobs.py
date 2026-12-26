@@ -13,12 +13,12 @@ def _spawn(target, name):
 
 
 class Job:
-    """Une seule exécution à la fois. `counters` : compteurs remis à zéro à chaque lancement."""
+    """Une seule exécution à la fois et par collection. `counters` : compteurs remis à zéro à chaque lancement."""
 
     def __init__(self, name, busy, **counters):
         self.name, self.busy, self.counters = name, busy, counters
         self._lock = threading.Lock()
-        self._state = {"running": False, "started_at": None, "finished_at": None, "error": None, **counters}
+        self._state = db.PerCollection(running=False, started_at=None, finished_at=None, error=None, **counters)
 
     def status(self):
         with self._lock:

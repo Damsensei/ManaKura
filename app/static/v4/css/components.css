@@ -309,7 +309,7 @@ button.legend-item[aria-pressed="true"] { color: var(--text); background: var(--
 .toast .ico { width: 18px; height: 18px; }
 .toast--error .ico { color: var(--st-missing-soft); }
 .toast-msg { flex: 1 1 auto; }
-.toast .btn { min-height: 36px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
+.toast .btn { min-height: var(--control-h); background: transparent; color: inherit; border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
 
 /* ------------------------------------------------------------------ onglets et segmenté */
@@ -492,7 +492,7 @@ details.disclosure[open] > summary::before { rotate: 45deg; }
 .mcal-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-xs); color: var(--muted); }
 .mcal-legend li { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .mcal--compact .mcal-title { font-size: var(--fs-m); }
-.mcal--compact .mcal-day, .mcal--compact .mcal-pad { min-height: 40px; }
+@media (min-width: 1024px) { .mcal--compact .mcal-day, .mcal--compact .mcal-pad { min-height: 40px; } }
 .mcal--compact .mcal-num { min-width: 22px; height: 22px; font-size: var(--fs-xs); }
 @media (min-width: 1024px) {
   .mcal:not(.mcal--compact) .mcal-day, .mcal:not(.mcal--compact) .mcal-pad { min-height: 56px; }

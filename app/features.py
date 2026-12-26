@@ -1,7 +1,6 @@
 """Fonctions « collectionneur » v2 : infos de série (AniList, Wikipédia), recommandations
 de la communauté, note perso, exemplaire (prix payé, état…), prêts, mode local
 (suivre / posséder sans MangaCollec), scanner ISBN, liste cadeaux partagée, sauvegardes."""
-import hmac
 import html
 import json
 import re
@@ -12,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from . import auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
+from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -81,12 +80,12 @@ def series_personal(series_id: str, values: PersonalInput):
 def start_enrich():
     if not enrich.run_async():
         raise HTTPException(status_code=409, detail="Enrichissement déjà en cours.")
-    return enrich.state
+    return dict(enrich.state)
 
 
 @router.get("/api/enrich", dependencies=Auth)
 def enrich_state():
-    return enrich.state
+    return dict(enrich.state)
 
 
 @router.get("/api/recommendations", dependencies=Auth)
@@ -390,10 +389,10 @@ def gift_mail(values: GiftMail):
 @router.get("/gift/{token}", response_class=HTMLResponse)
 def gift_page(token: str):
     """Page publique (sans connexion) : idées cadeaux, prix indicatifs et liens boutiques."""
-    with db.session() as connection:
-        expected = db.get_meta(connection, "gift_token")
-        if not expected or not hmac.compare_digest(token.encode(), expected.encode()):
-            raise HTTPException(status_code=404)
+    collection = access.find_secret("gift_token", token)
+    if not collection:
+        raise HTTPException(status_code=404)
+    with db.use(collection), db.session() as connection:
         title = db.get_meta(connection, "gift_title") or gifts.DEFAULT_TITLE
         items = _gift_items(connection)
     esc = html.escape

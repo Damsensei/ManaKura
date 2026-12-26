@@ -72,6 +72,22 @@ def change_password(password):
     revoke_sessions()
 
 
+def change_own_password(user_id, current, new):
+    """Compte ajouté : nouveau cookie (les autres sessions sont fermées), ou None si `current` est faux."""
+    if not _matches(current, registry.user(user_id)["hash"]):
+        return None
+    registry.update_user(user_id, hash=hash_password(new))
+    revoke_sessions(user_id)
+    row = registry.user(user_id)
+    return issue(row["username"], row)
+
+
+def with_session(response, cookie):
+    response.set_cookie(COOKIE, cookie, max_age=config.SESSION_HOURS * 3600, httponly=True,
+                        secure=config.COOKIE_SECURE, samesite="strict")
+    return response
+
+
 def session_version():
     with _home() as connection:
         return int(db.get_meta(connection, "session_version", "0") or 0)

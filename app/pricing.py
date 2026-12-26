@@ -663,7 +663,7 @@ def job_status():
     return _job.status()
 
 
-_compare = {}   # tome → tâche « Comparer les prix » : deux tomes se comparent en même temps
+_compare = db.PerCollection()   # tome → tâche « Comparer les prix » : deux tomes se comparent en même temps
 
 
 def start_compare(volume_id):

@@ -4,6 +4,7 @@ import ipaddress
 import json
 import logging
 import re
+import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -13,16 +14,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import (api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, db, devices, diagnostics, exports, features, link, mobile, notify, reports, runtime, scheduler, schemas, shops, standalone,
-               sync, timeutil)
+from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, db, devices, diagnostics, exports, features, link, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 diagnostics.install()  # derniers messages en mémoire, pour le diagnostic téléchargeable (expurgé)
 STATIC = Path(__file__).parent / "static"
 PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "icon.svg", "manifest.webmanifest",
-                 "icon-192.png", "icon-512.png", "icon-maskable-512.png", "brand-symbol.png", "brand-wordmark.png"}
+                 "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
+                 "brand-symbol.png", "brand-wordmark.png"}
 # Front 4.0 (modules ES natifs, sans build) : liste blanche par motif, jamais de chemin libre.
 # Feuilles de style publiques (utilisables avant connexion) ; scripts réservés à une session.
 V4_STATIC = STATIC / "v4"
@@ -59,6 +61,7 @@ def page(name):
 
 @asynccontextmanager
 async def lifespan(_app):
+    vault.recover()  # restauration coupée en plein remplacement : l'état d'avant, avant toute ouverture d'une base
     # Sans aucun secret, l'application démarre en mode « première installation ».
     if not config.ADMIN_HASH and config.ADMIN_PASSWORD:
         config.ADMIN_HASH = auth.hash_password(config.ADMIN_PASSWORD)
@@ -70,7 +73,8 @@ async def lifespan(_app):
     scheduler.stop()
 
 
-app = FastAPI(title="MangaTrack", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app = FastAPI(title="MangaTrack", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan,
+              dependencies=[Depends(access.enforce)])  # personne, collection et droit : avant toute route
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(features.router)  # fonctions collectionneur v2 (app/features.py)
 app.include_router(standalone.router)  # v3 : corrections, connecteurs, exemplaires, commandes, budget
@@ -89,6 +93,14 @@ async def readable_validation(_request: Request, error: RequestValidationError):
     found = schemas.errors(error.errors())
     return JSONResponse({"detail": api_v4.readable_errors(found), "errors": api_v4.jsonable_errors(found)},
                         status_code=422)
+
+
+@app.exception_handler(sqlite3.OperationalError)
+async def refused_write(request: Request, error: sqlite3.OperationalError):
+    refused = access.refused_write(request, error)
+    if not refused:
+        raise error
+    return JSONResponse({"detail": refused[1]}, status_code=refused[0])
 
 
 @app.middleware("http")
@@ -184,10 +196,7 @@ def setup(values: SetupInput, request: Request):
         if values.discord_webhook:
             db.set_meta(connection, "discord_webhook", values.discord_webhook)
     sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
-    response = JSONResponse({"status": "ok"}, status_code=201)
-    response.set_cookie(auth.COOKIE, auth.issue(values.username), max_age=config.SESSION_HOURS * 3600,
-                        httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
-    return response
+    return auth.with_session(JSONResponse({"status": "ok"}, status_code=201), auth.issue(values.username))
 
 
 class LoginInput(BaseModel):
@@ -200,14 +209,12 @@ def login(values: LoginInput, request: Request):
     ip = client_ip(request)
     if auth.throttled(ip):
         raise HTTPException(status_code=429, detail="Trop d'essais : réessayer dans 15 minutes.")
-    if not auth.verify_password(values.username, values.password):
+    cookie = auth.login(values.username, values.password)
+    if not cookie:
         auth.record_failure(ip)
         raise HTTPException(status_code=401, detail="Identifiants incorrects.")
     auth.clear_failures(ip)
-    response = JSONResponse({"status": "ok"})
-    response.set_cookie(auth.COOKIE, auth.issue(values.username), max_age=config.SESSION_HOURS * 3600,
-                        httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
-    return response
+    return auth.with_session(JSONResponse({"status": "ok"}), cookie)
 
 
 @app.post("/api/logout")
@@ -215,8 +222,9 @@ def logout(request: Request):
     """Déconnexion révocante : la version de session est incrémentée, donc tout cookie émis
     auparavant (cet appareil et les autres) est refusé (401). Sans session valide, le cookie
     est seulement effacé (personne ne peut déconnecter le compte sans y être connecté)."""
-    if auth.read(request.cookies.get(auth.COOKIE)):
-        auth.revoke_sessions()
+    user = auth.current_user(request)
+    if user:
+        auth.revoke_sessions(user["id"] if user["kind"] == "compte" else registry.OWNER)
     response = JSONResponse({"status": "ok"})
     response.delete_cookie(auth.COOKIE)
     return response
@@ -313,19 +321,23 @@ def data(request: Request):
 
 
 @app.get("/api/status", dependencies=[Auth])
-def status():
+def status(request: Request):
+    user, collection = auth.current_user(request), request.state.collection
+    owner = collection["role"] == "proprietaire"
     with db.session() as connection:
         log = [dict(r) for r in connection.execute("SELECT * FROM sync_log ORDER BY id DESC LIMIT 10")]
-    found = auth.credentials()
-    return {"sync": sync.state, "log": log, "user": runtime.mangacollec_user(),
-            "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"],
+    found = (user["username"], None, "compte") if user["kind"] == "compte" else auth.credentials()
+    return {"me": user, "collection": {"id": collection["id"], "name": collection["name"], "role": collection["role"],
+                                       "archived": bool(collection["archived_at"])},
+            "sync": dict(sync.state), "log": log, "user": runtime.mangacollec_user(),
+            "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"] if owner else "",
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
                         # Pseudo MangaCollec : fixé par le serveur sur un téléphone synchronisé, jamais par le déploiement.
                         "user_locked": link.linked(), "discord_locked": runtime.locked("discord_webhook"),
                         # Jeton d'API personnel : date de création seulement (null = aucun jeton).
-                        "api_token_created": auth.token_created()},
+                        "api_token_created": auth.token_created() if owner else None},
             # Clés et jetons saisissables : état seulement (configuré, imposé par le déploiement), jamais la valeur.
-            "secrets": runtime.secrets_status()}
+            "secrets": runtime.secrets_status() if owner else {}}
 
 
 class SyncInput(BaseModel):

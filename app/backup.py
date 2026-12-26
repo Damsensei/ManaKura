@@ -10,7 +10,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from . import config, db, dbcopy, ledger, timeutil
+from . import db, dbcopy, ledger, timeutil, vault
 
 log = logging.getLogger("mangatrack.backup")
 FORMAT = "mangatrack/personal-v3"
@@ -125,6 +125,7 @@ def restore_personal(data, snapshot_first=True):
 def run_scheduled():
     """Sauvegarde nocturne si BACKUP_DIR est monté ; conserve les KEEP dernières.
 
+    Une fois par nuit, depuis la collection par défaut : l'archive complète (app/vault.py) contient toutes les autres.
     Sans secrets (décision D3, 26/12/2026) : le dossier est souvent un NAS ou un cloud."""
     directory = os.getenv("BACKUP_DIR")
     for folder in filter(None, (directory, db.path().parent / "backups")):
@@ -132,14 +133,15 @@ def run_scheduled():
             dbcopy.purge_pre_migration(folder)
         except OSError:
             log.warning("Purge des sauvegardes d'avant migration impossible dans %s", folder, exc_info=True)
-    if not directory or not Path(directory).is_dir():
+    if not directory or not Path(directory).is_dir() or db.COLLECTION.get() != db.DEFAULT:
         return None
     stamp = timeutil.now().strftime("%Y%m%d-%H%M")
     target = Path(directory)
     try:
         (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
         (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
-    except OSError:
+        vault.nightly(directory, KEEP)
+    except (OSError, vault.VaultError):
         log.exception("Sauvegarde vers %s impossible", directory)
         return None
     for pattern in ("mangatrack-*.db", "mangatrack-*.json"):

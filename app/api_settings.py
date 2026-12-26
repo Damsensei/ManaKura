@@ -3,10 +3,10 @@ import json
 import re
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import auth, config, connectors, db, exports, link, notify, pricing, runtime, sync
+from . import auth, connectors, db, exports, link, notify, pricing, runtime, sync
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -91,7 +91,13 @@ class PasswordInput(BaseModel):
 
 
 @router.post("/api/account/password", dependencies=Auth)
-def account_password(values: PasswordInput):
+def account_password(values: PasswordInput, request: Request):
+    user = auth.current_user(request)
+    if user["kind"] == "compte":
+        cookie = auth.change_own_password(user["id"], values.current, values.new)
+        if not cookie:
+            raise HTTPException(status_code=403, detail="Mot de passe actuel incorrect.")
+        return auth.with_session(JSONResponse({"status": "ok"}), cookie)
     found = auth.credentials()
     if found[2] != "assistant":
         raise HTTPException(status_code=400, detail="Mot de passe géré par un secret de déploiement (MANGATRACK_ADMIN_PASSWORD).")
@@ -99,10 +105,7 @@ def account_password(values: PasswordInput):
         raise HTTPException(status_code=403, detail="Mot de passe actuel incorrect.")
     auth.change_password(values.new)  # révoque toutes les sessions existantes
     # Cet appareil reste connecté avec un cookie de la nouvelle version ; les autres sont déconnectés.
-    response = JSONResponse({"status": "ok"})
-    response.set_cookie(auth.COOKIE, auth.issue(found[0]), max_age=config.SESSION_HOURS * 3600,
-                        httponly=True, secure=config.COOKIE_SECURE, samesite="strict")
-    return response
+    return auth.with_session(JSONResponse({"status": "ok"}), auth.issue(found[0]))
 
 
 class IntegrationsInput(BaseModel):
@@ -174,7 +177,7 @@ def _smtp_view():
 
 
 def _smtp_editable():
-    if config.SMTP_HOST:
+    if runtime.deployed("SMTP_HOST"):
         raise HTTPException(status_code=409, detail="Serveur d'envoi défini par le déploiement (SMTP_HOST) : il se modifie là-bas.")
 
 

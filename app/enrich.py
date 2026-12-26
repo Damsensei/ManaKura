@@ -20,7 +20,7 @@ WIKI_API = "https://fr.wikipedia.org/w/api.php"
 WIKI_SUMMARY = "https://fr.wikipedia.org/api/rest_v1/page/summary/"
 CACHE_DAYS = 30
 _delay = net.Throttle(1.2)   # AniList : environ 90 requêtes par minute au plus
-state = {"running": False, "done": 0, "total": 0, "errors": 0}
+state = db.PerCollection(running=False, done=0, total=0, errors=0)
 
 ANILIST_QUERY = """
 query ($search: String, $id: Int) {
@@ -364,7 +364,7 @@ def taste_profile(connection):
 
 
 # ---- fiche découverte (œuvre hors collection) ------------------------------------------------
-_discover_cache = {}
+_discover_cache = db.PerCollection()  # dit si l'œuvre est dans la collection : jamais partagé
 
 
 def discover(anilist_id):

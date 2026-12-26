@@ -99,7 +99,7 @@ a.todo-title:hover, button.todo-title:hover { color: var(--brand); text-decorati
 .bar-fill { display: block; width: 100%; max-width: 48px; height: calc(var(--p) * 1% * .72); min-height: 2px; background: var(--st-owned); border-radius: var(--r-s) var(--r-s) 0 0; }
 .bar.is-current .bar-fill { background: var(--brand); }
 .bar.is-over .bar-fill { background: repeating-linear-gradient(45deg, var(--st-missing) 0 4px, var(--st-missing-soft) 4px 7px); }
-.bar-value { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; max-width: 100%; writing-mode: vertical-rl; transform: rotate(180deg); margin-bottom: 2px; }
+.bar-value { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; max-width: 100%; writing-mode: vertical-rl; transform: rotate(180deg); margin-bottom: 2px; }
 .bar-label { font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; margin-top: 2px; }
 @media (min-width: 1024px) { .bar-value { writing-mode: horizontal-tb; transform: none; } }
 

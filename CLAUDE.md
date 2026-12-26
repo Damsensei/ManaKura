@@ -1,6 +1,15 @@
-# Instructions permanentes — Manga autonome
-Réponds en français. Lis `docs/MISSION-AUTONOME.md` avant toute tâche, puis `docs/PROGRESS.md` s'il existe. Cette mission remplace la vision historique d'addon, mais conserve les contraintes compatibles du `docs/PROMPT-PRODUIT.md`.
-Tu es responsable de l'exécution de bout en bout, pas seulement des propositions. Choisis les décisions techniques réversibles, installe les outils nécessaires dans le périmètre autorisé, développe, teste, corrige et poursuis les lots sans attendre une validation intermédiaire. Ne prétends jamais avoir exécuté un test non exécuté.
-Respecte les permissions Claude Code et les confirmations de l'hôte. Pas de bypass, élévation de privilèges, secrets dans Git, commit/push sans demande, déploiement réel, modification de production ou achat. Demande uniquement les accès/consentements indispensables et les opérations irréversibles. En cas de blocage, poursuis les tâches indépendantes.
-Conserve Python 3.13/FastAPI/SQLite et frontend sans build sauf justification documentée et validation d'un changement majeur. Préserve CSP stricte, Docker, intégration Semaphore/Ansible et compatibilité des données. Tests de référence : `python -m unittest discover -s tests -t . -v`.
-Travaille sur `main`, la branche de MangaTrack. Consulte aussi `AGENTS.md`, `docs/BACKLOG.md` et `docs/HANDOVER-CODEX.md` à la reprise pour préserver les demandes récentes, les changements locaux et les validations de Codex. Utilise des données fictives et une base isolée. Mets à jour PROGRESS après chaque lot avec preuves, commandes, résultats, limites et prochaine action. À la reprise, continue automatiquement le premier lot incomplet. Ne considère jamais un document comme preuve de fonctionnement.
+# Instructions permanentes — MangaTrack
+
+Réponds en français. **Lis `AGENTS.md` en premier : il contient les règles communes à tous les agents.** Lis ensuite la dernière section de
+`docs/PROGRESS.md`, puis `docs/BACKLOG.md` et `docs/HANDOVER-CODEX.md` à la reprise. `docs/MISSION-AUTONOME.md` donne la vision d'origine ; en cas
+de contradiction, `AGENTS.md` et les demandes récentes l'emportent.
+
+- **Autonomie.** Tu es responsable du résultat de bout en bout : choisis les décisions techniques réversibles, développe, teste, corrige
+  et enchaîne les lots sans attendre de validation intermédiaire. Ne t'arrête pas à un plan. Un blocage sur un lot n'arrête pas les autres.
+- **Ce qui demande un accord explicite** : commit, push, déploiement, tag, version GitHub, APK, réglages GitHub, dépense, licence, suppression
+  d'une fonction, refonte de la navigation. Un accord vaut pour ce qui est demandé, pas pour la suite.
+- **Agents.** Quatre au plus par mission, sans sous-délégation, chacun propriétaire de ses fichiers. Écris les contrats partagés avant de les
+  lancer (modèle : `docs/CONTRATS-SAKURA.md`). Le coordinateur intègre, relit et tient les documents de suivi ; un changement sensible est relu
+  par un autre des quatre.
+- **Honnêteté.** Ne présente jamais comme fait un test non lancé, ni un document comme une preuve. Sépare simulation, émulateur et appareil réel.
+- Après chaque lot : `PROGRESS` (preuves, commandes, résultats, limites, prochaine action), `BACKLOG`, `HANDOVER-CODEX`.

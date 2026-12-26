@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from . import (auth, catalog as catalog_module, connectors, covers, db, ledger, price_watch, pricing, purchases, sheet, timeutil,
+from . import (auth, catalog as catalog_module, connectors, covers, db, ledger, price_watch, pricing, purchases, registry, sheet, timeutil,
                valuation, wishlist)
 from .schemas import BaseModel, Field, field_validator
 
@@ -283,22 +283,32 @@ def _depth(value, level=0):
             _depth(item, level + 1)
 
 
+def _own_collection(request):
+    return request.state.collection["role"] == "proprietaire"
+
+
 @router.get("/api/preferences", dependencies=Auth)
-def preferences_get():
-    """Préférences libres du front (widgets : ordre/masqués, vue de bibliothèque, densité…)."""
+def preferences_get(request: Request):
+    """Préférences libres du front (widgets : ordre/masqués, vue de bibliothèque, densité…). Celles du propriétaire
+    sont dans sa collection (donc dans ses sauvegardes) ; un membre garde les siennes dans son compte."""
+    if not _own_collection(request):
+        return json.loads(registry.user(auth.current_user(request)["id"])["preferences"] or "{}")
     with db.session() as connection:
         stored = db.get_meta(connection, "preferences")
     return json.loads(stored) if stored else {}
 
 
 @router.put("/api/preferences", dependencies=Auth)
-def preferences_put(values: dict[str, Any]):
+def preferences_put(values: dict[str, Any], request: Request):
     """Remplace l'objet de préférences (JSON objet, 20 000 caractères et 6 niveaux au maximum)."""
     try:
         _depth(values)
         text = _bounded_json(values, MAX_PREFERENCES)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    if not _own_collection(request):
+        registry.update_user(auth.current_user(request)["id"], preferences=text)
+        return values
     with db.session() as connection:
         db.set_meta(connection, "preferences", text)
     return values

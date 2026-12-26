@@ -24,7 +24,13 @@ from collections import deque
 from . import config, connectors, db, migrations, runtime, timeutil
 
 LOG_LINES = 300
-_BUFFER = deque(maxlen=LOG_LINES)
+_BUFFER = deque(maxlen=LOG_LINES)  # serveur et collection par défaut
+_OTHERS = {}  # autres collections : chacune ne voit que ses propres messages
+
+
+def _buffer():
+    collection = db.COLLECTION.get()
+    return _BUFFER if collection == db.DEFAULT else _OTHERS.setdefault(collection, deque(maxlen=LOG_LINES))
 
 
 class _MemoryHandler(logging.Handler):
@@ -35,7 +41,7 @@ class _MemoryHandler(logging.Handler):
             text = record.getMessage()
             if record.exc_info:
                 text += " | " + logging.Formatter().formatException(record.exc_info).splitlines()[-1]
-            _BUFFER.append(f"{self.formatter.formatTime(record) if self.formatter else record.created} "
+            _buffer().append(f"{self.formatter.formatTime(record) if self.formatter else record.created} "
                            f"{record.levelname} {record.name} {text}"[:1000])
         except Exception:  # noqa: BLE001 - un journal ne doit jamais casser l'application
             pass
@@ -68,7 +74,8 @@ class Redactor:
     def __init__(self, connection=None):
         values = [runtime.secret(key) for key in runtime.SECRET_KEYS]
         mail = runtime.smtp()
-        values += [config.SMTP_PASSWORD, *(mail[k] for k in ("password", "host", "user", "sender", "default_to")), getattr(config, "ADMIN_PASSWORD", ""), config.SESSION_SECRET]
+        values += [config.SMTP_PASSWORD, *(mail[k] for k in ("password", "host", "user", "sender", "default_to")), getattr(config, "ADMIN_PASSWORD", ""), config.SESSION_SECRET,
+                   *(getattr(config, s["env"], "") for s in runtime.SECRETS.values() if s["env"])]
         self.secrets = sorted({v for v in values if v and len(v) >= 6}, key=len, reverse=True)
         self.pseudo = runtime.mangacollec_user()
         self.titles = []
@@ -160,7 +167,7 @@ def build(client=None):
                                for k, v in runtime.secrets_status().items()},
         "planificateur": bool(config.SCHEDULER_ENABLED),
     }
-    lines = [redact(line) for line in list(_BUFFER)]
+    lines = [redact(line) for line in list(_buffer())]
     readme = ("Diagnostic technique MangaTrack\n\n"
               "Contenu sur liste blanche : version, schéma, nombre de lignes par table, santé des connecteurs\n"
               "(code d'erreur seulement), dernières tâches (sans détail), navigateur et erreurs JavaScript\n"

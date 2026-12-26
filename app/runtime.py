@@ -32,6 +32,12 @@ SECRET_KEYS = tuple(SECRETS)
 EDITABLE = tuple(k for k, v in SECRETS.items() if v["editable"])
 
 
+def deployed(name):
+    """Valeur du déploiement (app/config.py), réservée à la collection par défaut : une autre collection n'écrit jamais
+    dans le salon Discord ni avec les clés de l'administrateur."""
+    return (getattr(config, name, "") or "") if db.COLLECTION.get() == db.DEFAULT else ""
+
+
 def _meta(key):
     with db.session() as connection:
         return db.get_meta(connection, key) or ""
@@ -40,13 +46,13 @@ def _meta(key):
 def locked(key):
     """True si le déploiement impose la valeur (variable d'environnement ou fichier secret)."""
     env = SECRETS[key]["env"]
-    return bool(env and getattr(config, env, ""))
+    return bool(env and deployed(env))
 
 
 def secret(key):
     """Valeur effective d'un secret : déploiement d'abord, sinon valeur saisie (meta)."""
     env = SECRETS[key]["env"]
-    return (getattr(config, env, "") if env else "") or _meta(key)
+    return (deployed(env) if env else "") or _meta(key)
 
 
 def secrets_status():
@@ -57,7 +63,7 @@ def secrets_status():
 def mangacollec_user():
     """Pseudo MangaCollec : contrairement aux secrets, la saisie l'emporte. MANGACOLLEC_USER ne sert que de
     valeur de départ ; à défaut des deux, le profil de la dernière synchronisation (pseudo retiré du déploiement)."""
-    typed = _meta("mangacollec_user") or config.MANGACOLLEC_USER
+    typed = _meta("mangacollec_user") or deployed("MANGACOLLEC_USER")
     if typed:
         return typed
     try:
@@ -84,7 +90,7 @@ SMTP_FIELDS = ("host", "port", "security", "user", "sender", "default_to")
 def smtp():
     """Serveur d'envoi effectif. Le déploiement (SMTP_HOST) l'emporte **en bloc** ; sinon la saisie de
     Services connectés. Un mot de passe du déploiement ne part donc jamais vers un serveur saisi, ni l'inverse."""
-    if config.SMTP_HOST:
+    if deployed("SMTP_HOST"):
         security = "ssl" if config.SMTP_PORT == 465 else "starttls" if config.SMTP_STARTTLS else "none"
         return {"host": config.SMTP_HOST, "port": config.SMTP_PORT, "security": security, "user": config.SMTP_USER,
                 "sender": config.SMTP_FROM, "default_to": config.MAIL_DEFAULT_TO, "password": config.SMTP_PASSWORD, "locked": True}
@@ -94,4 +100,4 @@ def smtp():
         saved = {}
     return {"host": saved.get("host") or "", "port": saved.get("port") or 587, "security": saved.get("security") or "starttls",
             "user": saved.get("user") or "", "sender": saved.get("sender") or "",
-            "default_to": saved.get("default_to") or config.MAIL_DEFAULT_TO, "password": _meta("smtp_password"), "locked": False}
+            "default_to": saved.get("default_to") or deployed("MAIL_DEFAULT_TO"), "password": _meta("smtp_password"), "locked": False}

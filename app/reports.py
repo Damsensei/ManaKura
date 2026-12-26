@@ -138,7 +138,7 @@ def _filename(items):
 @router.get("/api/reports", dependencies=Auth)
 def reports_list():
     return {"items": listing(), "repo": config.UPDATE_REPO, "mail": exports.mail_enabled() and connectors.is_enabled("smtp"),
-            "mail_default_to": config.MAIL_DEFAULT_TO, "github": bool(runtime.github_token())}
+            "mail_default_to": runtime.smtp()["default_to"], "github": bool(runtime.github_token())}
 
 
 @router.get("/api/reports/context", dependencies=Auth)
