@@ -11,7 +11,6 @@ secret ni le contenu de la collection.
 """
 import json
 import re
-import urllib.error
 import urllib.request
 import platform
 import sys
@@ -21,7 +20,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
-from . import auth, config, connectors, db, diagnostics, exports, migrations, runtime, timeutil
+from . import auth, config, connectors, db, diagnostics, exports, migrations, net, runtime, timeutil
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -250,12 +249,9 @@ def create_issue(report_id, opener=None):
         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
                  "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": config.USER_AGENT})
     try:
-        with (opener or urllib.request.urlopen)(request, timeout=20) as response:
-            created = json.loads(response.read(2_000_000))
-    except urllib.error.HTTPError as error:
-        raise RuntimeError(_github_error(error.code, repo)) from None
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
-        raise RuntimeError("GitHub injoignable : réessayer plus tard.") from None
+        created = net.read_json(request, opener, 20)
+    except net.NetError as error:
+        raise RuntimeError(_github_error(error.code, repo) if error.code else "GitHub injoignable : réessayer plus tard.") from None
     url, number = created.get("html_url"), created.get("number")
     if not url:
         raise RuntimeError("Réponse de GitHub inattendue.")

@@ -1,4 +1,4 @@
-/* Hors ligne (PWA) — reprise de app/static/offline.js pour le front 4.0, sans variables globales.
+/* Hors ligne (PWA).
    - Service worker (/sw.js) : coquille applicative, jamais de réponse /api/* en cache.
    - Instantané de /api/data et /api/todos dans IndexedDB, une base par compte.
    - Écritures simples mises en file hors ligne, rejouées dans l'ordre au retour ; un refus du
@@ -70,7 +70,6 @@ export async function loadSnapshot() {
   return snap || null;
 }
 
-export const isOffline = () => ctx.offline;
 export function onReconnect(fn) { ctx.reconnect.add(fn); return () => ctx.reconnect.delete(fn); }
 
 // ------------------------------------------------------------------ file d'attente

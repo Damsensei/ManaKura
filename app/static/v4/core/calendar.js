@@ -7,25 +7,21 @@
    désélectionne (onSelectDay(null)). Styles : css/components.css, bloc « Calendrier mensuel ». */
 
 import { Button, h, icon } from "./ui.js";
-import { plural } from "./format.js";
+import { addDays, isoDate, plural } from "./format.js";
 
 const pad = (n) => String(n).padStart(2, "0");
-const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parse = (iso) => new Date(`${iso}T00:00:00`);
 const monthOf = (iso) => String(iso || "").slice(0, 7);
 function shiftMonth(ym, delta) {
   const d = parse(`${ym}-01`);
   d.setMonth(d.getMonth() + delta);
-  return isoOf(d).slice(0, 7);
-}
-function addDays(iso, n) {
-  const d = parse(iso);
-  d.setDate(d.getDate() + n);
-  return isoOf(d);
+  return isoDate(d).slice(0, 7);
 }
 const daysIn = (ym) => { const d = parse(`${ym}-01`); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
 const monthTitle = (ym) => parse(`${ym}-01`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 const longDate = (iso) => parse(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+/** Ton de pastille selon l'état du tome (docs/DESIGN-SYSTEM.md §6). */
+export const releaseTone = (st) => (st === "precommande" ? "preorder" : st === "commande" ? "ordered" : "unreleased");
 const WEEKDAYS = [["L", "lundi"], ["M", "mardi"], ["M", "mercredi"], ["J", "jeudi"], ["V", "vendredi"], ["S", "samedi"], ["D", "dimanche"]];
 
 /**
@@ -53,7 +49,7 @@ export const calendarDate = longDate;
  * Renvoie l'élément ; il se redessine seul (mois, sélection, focus).
  */
 export function MonthCalendar({ month, events = [], selected = null, onSelectDay, onMonthChange, today, compact = false, label = "Calendrier des sorties", unit = ["sortie", "sorties"] } = {}) {
-  const now = /^\d{4}-\d{2}-\d{2}$/.test(today || "") ? today : isoOf(new Date());
+  const now = /^\d{4}-\d{2}-\d{2}$/.test(today || "") ? today : isoDate(new Date());
   const byDay = new Map();
   for (const ev of events) {
     if (!/^\d{4}-\d{2}-\d{2}/.test(ev?.date || "")) continue;

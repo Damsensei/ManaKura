@@ -20,7 +20,6 @@ export function form(onSubmit, ...children) {
 
 export const submit = (label = "Enregistrer") => Button({ label, variant: "primary", type: "submit" });
 export const numberInput = (name, value, attrs = {}) => input({ name, type: "number", inputmode: "decimal", step: "0.01", min: "0", value: value ?? "", ...attrs });
-export const toNumber = (v) => (v === null || v === "" ? null : Number(String(v).replace(",", ".")));
 
 export async function saveSettings(values, button, message = "Enregistré.") {
   return guard(button, async () => {

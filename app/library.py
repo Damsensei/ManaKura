@@ -9,13 +9,12 @@ import csv
 import io
 import json
 import re
-import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 import zipfile
 
-from . import catalog as catalog_module, config, connectors, db, timeutil
+from . import catalog as catalog_module, config, connectors, db, net, timeutil
 
 LOCAL = "local-"
 STATUSES = ("en_cours", "terminee", "arret")
@@ -452,23 +451,20 @@ def isbn_lookup(isbn, opener=None):
     """Titre, éditeur, couverture d'un ISBN inconnu du catalogue ; None si introuvable."""
     digits = re.sub(r"[^0-9Xx]", "", isbn)
     headers = {"User-Agent": config.USER_AGENT, "Accept": "application/json"}
-    open_url = opener or urllib.request.urlopen
     try:
         connectors.guard("openlibrary")
-        with open_url(urllib.request.Request(f"https://openlibrary.org/isbn/{digits}.json", headers=headers), timeout=15) as r:
-            data = json.loads(r.read(1_000_000))
+        data = net.read_json(urllib.request.Request(f"https://openlibrary.org/isbn/{digits}.json", headers=headers), opener)
         title = data.get("title") or ""
         number = re.search(r"(?:tome|t\.?|vol\.?|volume)\s*0*(\d+)", title, re.I)
         return {"source": "Open Library", "isbn": digits, "title": title, "publisher": (data.get("publishers") or [""])[-1],
                 "number": int(number.group(1)) if number else None, "series_guess": guess_series(title),
                 "cover": f"https://covers.openlibrary.org/b/isbn/{digits}-M.jpg"}
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, connectors.ConnectorDisabled):
+    except (net.NetError, connectors.ConnectorDisabled):
         pass
     try:
         connectors.guard("googlebooks")
         url = "https://www.googleapis.com/books/v1/volumes?" + urllib.parse.urlencode({"q": f"isbn:{digits}"})
-        with open_url(urllib.request.Request(url, headers=headers), timeout=15) as r:
-            data = json.loads(r.read(1_000_000))
+        data = net.read_json(urllib.request.Request(url, headers=headers), opener)
         info = ((data.get("items") or [{}])[0]).get("volumeInfo") or {}
         if info.get("title"):
             title = " ".join(p for p in (info.get("title"), info.get("subtitle")) if p)
@@ -476,7 +472,7 @@ def isbn_lookup(isbn, opener=None):
             return {"source": "Google Books", "isbn": digits, "title": title, "publisher": info.get("publisher") or "",
                     "number": int(number.group(1)) if number else None, "series_guess": guess_series(title),
                     "cover": (info.get("imageLinks") or {}).get("thumbnail")}
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, connectors.ConnectorDisabled):
+    except (net.NetError, connectors.ConnectorDisabled):
         pass
     return None
 

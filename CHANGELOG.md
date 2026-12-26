@@ -2,6 +2,17 @@
 
 ## Non publié — interface ordinateur, accueil, mises à jour, préparation mobile
 
+- **Dette technique** (audit 2026-12, lot 7) :
+  - Relevés de prix : les boutiques voient votre navigateur (ordinateur ou téléphone) **suivi de
+    « MangaTrack/version »** ; 3 à 5 s au hasard entre deux requêtes vers un même site (2 s avant).
+    La recherche en boutique peut donc prendre jusqu'à 15 s.
+  - Ancienne interface v3 retirée (12 scripts, plus chargés depuis la 4.0).
+  - `main.py` découpé par domaine ; réseau commun (`net.py`), tâches de fond communes (`jobs.py`),
+    utilitaires de l'interface regroupés.
+  - Une redirection ne peut plus emporter un jeton vers un autre site.
+  - « Lu jusqu'au tome N » se déduit des tomes lus.
+  - Dépréciées, encore disponibles : `POST /api/prices/check`, `PUT /api/editions/{id}/reading`.
+
 - **Sauvegardes et exploitation** (audit 2026-12, lot 6) :
   - Sauvegardes automatiques (nuit, avant migration) **sans secrets** : ni compte, ni clé de session,
     ni clés API, webhook ou adresses secrètes. Après une restauration, toutes les sessions sont

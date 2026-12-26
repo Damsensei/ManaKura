@@ -6,17 +6,15 @@
    PUT /api/series/{id}/personal {rating, note}. */
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Field, Notice, Skeleton, Tag, guard, h, icon, input, select, textarea } from "../core/ui.js";
+import { Button, Field, Notice, Skeleton, Tag, guard, h, input, select, textarea } from "../core/ui.js";
 import { num } from "../core/format.js";
 import { ensureCss } from "./achats-common.js";
+import { external } from "./serie-reference.js";
 
 export const JP_STATUS = {
   FINISHED: "Terminée au Japon", RELEASING: "En cours au Japon", HIATUS: "En pause au Japon",
   CANCELLED: "Arrêtée au Japon", NOT_YET_RELEASED: "Pas encore parue au Japon",
 };
-
-const external = (url, label) => (/^https:\/\//.test(url || "")
-  ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, label, " ", icon("external", "ico-s")) : null);
 
 const LANG_NAMES = { fr: "français", en: "anglais" };
 

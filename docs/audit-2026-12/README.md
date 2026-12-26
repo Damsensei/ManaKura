@@ -98,6 +98,6 @@ Environ 13 jours pour les lots 0 à 8 (AUDIT-08).
 | D6 | Statistiques en 6 sections | non pour l'instant |
 | D7 | Webhook Discord : Notifications ou rubrique des clés | Notifications (c'est là qu'il sert) |
 | D8 | Système et Journal : visibles (repliés) ou seulement dans le ZIP | repliés dans Aide et diagnostic |
-| D9 | Comparer les prix : CGU FNAC / AbeBooks / Vinted à lire, essai depuis le serveur | à faire par vous avant le lot 8 |
-| D10 | User-Agent des relevés : celui du navigateur (décision du 26/12) ou celui de l'application ; délai 2 s ou 3 s | à trancher avant le lot 8 |
-| D11 | Comparaison : meilleure offre par boutique (table `prices` étendue) ou toutes les offres | meilleure offre par boutique |
+| D9 | Comparer les prix : CGU FNAC / AbeBooks / Vinted à lire, essai depuis le serveur | **décidé (26/12)** : les trois sont gardées |
+| D10 | User-Agent des relevés : celui du navigateur (décision du 26/12) ou celui de l'application ; délai 2 s ou 3 s | **décidé (26/12)** : navigateur + « MangaTrack/version » ; 3 à 5 s au hasard |
+| D11 | Comparaison : meilleure offre par boutique (table `prices` étendue) ou toutes les offres | **décidé (26/12)** : meilleure offre par boutique, « à partir de » s'il y en a plusieurs |

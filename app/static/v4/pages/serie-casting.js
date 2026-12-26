@@ -6,11 +6,10 @@
 import { get } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, EmptyState, Notice, Skeleton, Tag, h, icon } from "../core/ui.js";
-import { plural } from "../core/format.js";
+import { isHttps, plural } from "../core/format.js";
 import { activeConnectors } from "./serie-actions.js";
 
 const enc = encodeURIComponent;
-const isHttps = (url) => /^https:\/\/[^\s]+$/.test(url || "");
 const ROLES = { MAIN: "Principal", SUPPORTING: "Secondaire", BACKGROUND: "Figurant" };
 
 /** Portrait : image https, sinon (absente ou en erreur) initiales sur pastille neutre. */

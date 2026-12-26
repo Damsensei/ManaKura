@@ -2,7 +2,8 @@
 
 - `reads` : un tome lu (date de lecture, inconnue pour les lectures reprises de l'ancien
   « lu jusqu'au tome N »).
-- `reading.read_upto` (historique) reste tenu à jour : plus haut tome lu de l'édition.
+- `reading.read_upto` (historique) : encore écrit, pour les versions et sauvegardes anciennes ; le
+  catalogue le déduit de `reads`.
 - `reading_queue` : éditions que je veux lire en priorité, dans mon ordre.
 """
 from collections import Counter, defaultdict

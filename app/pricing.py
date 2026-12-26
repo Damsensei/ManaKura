@@ -6,12 +6,12 @@ Sources lues (jamais MangaCollec, jamais la page de résultats Google) :
 - API publique officielle Google Books (`volumes?q=isbn:`) : résumé et prix catalogue en euros.
 
 Règles réseau (docs/DECISIONS.md) :
-- User-Agent de l'application ; l'option « UA navigateur » d'une boutique reste un choix
-  explicite de l'utilisateur (désactivée par défaut), sans autre en-tête de déguisement ;
+- User-Agent : navigateur de l'utilisateur + « MangaTrack/version » pour un relevé qu'il lance,
+  sinon celui de l'application (app/shops.py) ;
 - robots.txt lu (cache 24 h, RFC 9309 : jokers `*`/`$`, règle la plus longue) et respecté avant
   toute page ; illisible = pas de requête ; chaque redirection est revérifiée (hôte, robots.txt) ;
 - adresses non publiques refusées (garde SSRF : boutiques et redirections) ;
-- délai minimal entre deux requêtes vers un même domaine, délai d'attente court ;
+- 3 à 5 s, au hasard, entre deux requêtes vers un même domaine ; délai d'attente court ;
 - refus (401/403/429/503, défi anti-robot, robots.txt) = statut `refuse` + lien direct,
   jamais de contournement ;
 - connecteurs `shops` et `googlebooks` vérifiés avant tout appel (aucun réseau sinon).
@@ -21,27 +21,25 @@ Les relevés sont mis en cache en base : `prices` (boutiques, `source='releve'` 
 `book_info` (Google Books, v10).
 """
 import html as html_lib
-import ipaddress
+import itertools
 import json
 import logging
 import re
-import socket
-import threading
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import timedelta
 
-from . import catalog as catalog_module, config, connectors, db, runtime, shops, timeutil
+from . import catalog as catalog_module, config, connectors, db, jobs, net, runtime, shops, timeutil
+from .net import public_url, shop_url_problem  # noqa: F401 - shop_url_problem : saisie des boutiques
 
 log = logging.getLogger("mangatrack.pricing")
 
 TIMEOUT = 8               # secondes par requête (relevés en tâche de fond)
 SEARCH_TIMEOUT = 4        # secondes par requête en mode magasin
-SEARCH_BUDGET = 8         # secondes au total pour une recherche magasin
-DOMAIN_DELAY = 2.0        # secondes entre deux requêtes vers un même domaine
+SEARCH_BUDGET = 15        # secondes au total pour une recherche magasin (robots.txt, délai, page)
+DOMAIN_DELAY = (3.0, 5.0) # secondes entre deux requêtes vers un même domaine, tirées au hasard (D10)
 ROBOTS_TTL = 24 * 3600
 ROBOTS_ERROR_TTL = 600
 MAX_REDIRECTS = 3         # redirections suivies pour une page (chacune revérifiée)
@@ -58,22 +56,12 @@ STATUSES = ("ok", "introuvable", "refuse", "erreur")
 
 
 # ---- politesse : délai par domaine et robots.txt -------------------------------------------
-class Polite:
-    """Délai minimal entre deux requêtes vers un même hôte (sûr entre fils) et cache robots.txt."""
+class Polite(net.Throttle):
+    """Délai entre deux requêtes vers un même hôte, et cache des robots.txt."""
 
-    def __init__(self, delay=DOMAIN_DELAY, clock=time.monotonic, sleep=time.sleep):
-        self.delay, self.clock, self.sleep = delay, clock, sleep
-        self._next = {}
+    def __init__(self, delay=DOMAIN_DELAY, **kwargs):
+        super().__init__(delay, **kwargs)
         self._robots = {}
-        self._lock = threading.Lock()
-
-    def wait(self, host):
-        with self._lock:
-            now = self.clock()
-            slot = max(now, self._next.get(host, 0.0))
-            self._next[host] = slot + self.delay
-        if slot > now:
-            self.sleep(slot - now)
 
 
 POLITE = Polite()
@@ -93,10 +81,6 @@ def excluded(url_or_shop):
 def link_only(url):
     host = _host(url)
     return any(h in host for h in LINK_ONLY_HOSTS)
-
-
-def _user_agent(browser_ua):
-    return shops.BROWSER_UA if browser_ua else config.USER_AGENT
 
 
 class Robots:
@@ -156,61 +140,8 @@ class Robots:
         return True if best is None else best[1]
 
 
-def public_url(url, resolver=socket.getaddrinfo):
-    """Garde SSRF : http(s), sans identifiants, et toutes les adresses de l'hôte sont publiques.
-    Un nom qui ne se résout pas passe (la requête échouera d'elle-même : « injoignable »)."""
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
-        return False
-    try:
-        infos = resolver(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
-    except (OSError, UnicodeError):
-        return True
-    try:
-        return all(ipaddress.ip_address(info[4][0].split("%", 1)[0]).is_global for info in infos)
-    except ValueError:
-        return False
-
-
-_PRIVATE_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
-
-
-def shop_url_problem(url):
-    """Adresse de boutique saisie : message d'erreur, ou None si elle vise un hôte public."""
-    parsed = urllib.parse.urlparse(url)
-    host = (parsed.hostname or "").lower().rstrip(".")
-    if parsed.scheme != "https" or not host:
-        return "Adresse https:// attendue."
-    if parsed.username or parsed.password:
-        return "Identifiants interdits dans l'adresse."
-    if host == "localhost" or host.endswith(_PRIVATE_SUFFIXES) or "." not in host:
-        return "Hôte local ou interne refusé."
-    try:
-        if not ipaddress.ip_address(host).is_global:
-            return "Adresse IP non publique refusée."
-    except ValueError:
-        pass                  # nom de domaine : résolu et revérifié à chaque lecture
-    return None
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Pages : aucune redirection suivie automatiquement (polite_get revérifie hôte et robots.txt)."""
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-class _PublicRedirect(urllib.request.HTTPRedirectHandler):
-    """robots.txt : redirections suivies (RFC 9309, 5 au plus) vers des adresses publiques seulement."""
-    max_redirections = 5
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not public_url(newurl):
-            raise urllib.error.HTTPError(newurl, 403, "Redirection vers une adresse non publique", headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-_PAGE_OPENER = urllib.request.build_opener(_NoRedirect).open
-_ROBOTS_OPENER = urllib.request.build_opener(_PublicRedirect).open
+_PAGE_OPENER = urllib.request.build_opener(net.NoRedirect).open
+_ROBOTS_OPENER = urllib.request.build_opener(net.PublicRedirect).open
 
 
 def _network(request, timeout, redirects=False):
@@ -272,13 +203,12 @@ def polite_get(url, browser_ua=False, opener=None, polite=None, timeout=TIMEOUT)
     Redirections suivies à la main (MAX_REDIRECTS au plus) : chaque étape repasse par l'exclusion,
     la garde SSRF, robots.txt de son hôte et le délai par domaine."""
     polite = polite or POLITE
-    agent = _user_agent(browser_ua)
     current = url
     for _ in range(MAX_REDIRECTS + 1):
         refused = _refusal(current, opener)
         if refused:
             return {"status": "refuse", "page": "", "url": current, "detail": refused}
-        allowed = robots_allows(current, agent, opener, polite, timeout)
+        allowed = robots_allows(current, config.USER_AGENT, opener, polite, timeout)
         if allowed is None:
             return {"status": "erreur", "page": "", "url": current, "detail": "robots.txt illisible : page non lue."}
         if not allowed:
@@ -460,15 +390,14 @@ def fetch_googlebooks(isbn, opener=None, timeout=TIMEOUT):
     request = urllib.request.Request(GOOGLEBOOKS_URL + "?" + urllib.parse.urlencode(params),
                                      headers={"User-Agent": config.USER_AGENT, "Accept": "application/json"})
     try:
-        with (opener or urllib.request.urlopen)(request, timeout=timeout) as response:
-            data = json.loads(response.read(2_000_000))
-    except urllib.error.HTTPError as error:
+        data = net.read_json(request, opener, timeout)
+    except net.NetError as error:
+        if error.code is None:
+            return {"status": "erreur", "card": None, "detail": "Google Books injoignable."}
         status = "refuse" if error.code in (401, 403, 429) else "erreur"
         detail = "Quota Google Books atteint (429) : réessayer plus tard ou saisir une clé (Paramètres › Connecteurs et clés API)." \
             if error.code == 429 else f"Google Books HTTP {error.code}."
         return {"status": status, "card": None, "detail": detail}
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
-        return {"status": "erreur", "card": None, "detail": "Google Books injoignable."}
     status, card = parse_googlebooks(data)
     return {"status": status, "card": card, "detail": None}
 
@@ -503,9 +432,7 @@ def googlebooks(isbn, refresh=False, opener=None):
 
 
 # ---- rafraîchissement borné (tâche de fond) ---------------------------------------------------
-_job_lock = threading.Lock()
-_job = {"running": False, "started_at": None, "finished_at": None, "total": 0, "done": 0, "ok": 0, "errors": 0,
-        "error": None}
+_job = jobs.Job("price-refresh", "Un relevé de prix est déjà en cours.", total=0, done=0, ok=0, errors=0)
 
 
 def _volume(cat, volume_id):
@@ -540,40 +467,19 @@ def refresh_volumes(volume_ids, force=False, opener=None, polite=None, progress=
     return summary
 
 
-def _spawn(target):
-    threading.Thread(target=shops.bound(target), name="price-refresh", daemon=True).start()
-
-
 def start_refresh(volume_ids, force=False):
     """Lance la tâche de fond ; RuntimeError si une tâche tourne déjà."""
-    with _job_lock:
-        if _job["running"]:
-            raise RuntimeError("Un relevé de prix est déjà en cours.")
-        _job.update(running=True, started_at=timeutil.now_iso(), finished_at=None, total=len(volume_ids), done=0, ok=0,
-                    errors=0, error=None)
+    done = itertools.count(1)
 
     def progress(summary):
-        with _job_lock:
-            _job.update(done=_job["done"] + 1, ok=summary["ok"], errors=summary["errors"])
+        _job.update(done=next(done), ok=summary["ok"], errors=summary["errors"])
 
-    def run():
-        try:
-            refresh_volumes(volume_ids, force, progress=progress)
-        except Exception as error:  # noqa: BLE001
-            log.exception("Relevé de prix interrompu")
-            with _job_lock:
-                _job["error"] = str(error)[:200]
-        finally:
-            with _job_lock:
-                _job.update(running=False, finished_at=timeutil.now_iso())
-
-    _spawn(run)
-    return job_status()
+    # En-têtes du visiteur emportés dans le fil de la tâche.
+    return _job.start(shops.bound(lambda: refresh_volumes(volume_ids, force, progress=progress)), total=len(volume_ids))
 
 
 def job_status():
-    with _job_lock:
-        return dict(_job)
+    return _job.status()
 
 
 # ---- mode magasin : recherche directe dans les boutiques ---------------------------------------

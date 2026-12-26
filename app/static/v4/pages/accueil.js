@@ -8,8 +8,8 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { Button, ErrorState, Notice, PageHead, Skeleton, h, icon, toast } from "../core/ui.js";
-import { GROUPS, WIDGETS, addDays, today } from "./accueil-widgets.js";
-import { num, plural, relative } from "../core/format.js";
+import { GROUPS, WIDGETS, today } from "./accueil-widgets.js";
+import { addDays, num, plural, relative } from "../core/format.js";
 import { href } from "../core/router.js";
 import { StatTile } from "../charts.js";
 import { getPref, setPref } from "./accueil-prefs.js";

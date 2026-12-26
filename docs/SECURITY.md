@@ -13,8 +13,8 @@
 | --- | --- | --- |
 | Routes v3 (`app/standalone.py`) | toutes avec `Depends(auth.require_user)` | ✅ |
 | SQL dynamique | noms de colonnes uniquement depuis listes blanches (`overrides.FIELDS`, `COPY_FIELDS`, `PRAGMA table_info`) ; valeurs paramétrées | ✅ |
-| XSS | tout texte inséré par `v3.js` / `offline.js` passe par `esc()` | ✅ |
-| SSRF | les adresses de boutiques saisies par l'utilisateur sont lues par le serveur : `https://` sans identifiants, hôte local/IP non publique refusés à l'enregistrement (`pricing.shop_url_problem`) ; à chaque lecture, toutes les adresses résolues doivent être publiques (`pricing.public_url`) et chaque redirection est revérifiée (pages : à la main ; robots.txt : 5 au plus, publiques). Limite connue : rebinding DNS entre la vérification et la connexion. Couvertures : `https://` seulement, affichées côté navigateur | ✅ (lot 2, 26/12/2026) |
+| XSS | interface v4 : éléments créés par `h()` (texte jamais interprété comme HTML) ; ancienne interface à `innerHTML` retirée | ✅ (lot 7) |
+| SSRF | les adresses de boutiques saisies par l'utilisateur sont lues par le serveur : `https://` sans identifiants, hôte local/IP non publique refusés à l'enregistrement (`net.shop_url_problem`) ; à chaque lecture, toutes les adresses résolues doivent être publiques (`net.public_url`) et chaque redirection est revérifiée (pages : à la main ; robots.txt : 5 au plus, publiques). Limite connue : rebinding DNS entre la vérification et la connexion. Couvertures : `https://` seulement, affichées côté navigateur | ✅ (lot 2, 26/12/2026) |
 | Imports / restauration | taille bornée (413), 50 000 lignes max, aperçu sans écriture | ✅ corrigé |
 | Restauration personnelle | n'insère jamais de ligne de source externe ; colonnes filtrées | ✅ |
 | Service worker | coquille seulement (`/`, `/assets/*`), jamais `/api/*` ; pas de réponse redirigée (login) mise en cache | ✅ |
@@ -27,6 +27,7 @@
 | Sauvegardes automatiques | nuit et avant migration : sans secrets ; sessions invalidées après restauration, y compris avec une clé montée ; 5 copies d'avant migration gardées — `test_backup_lot6` | ✅ (lot 6) |
 | Version de la base | base plus récente que le code : démarrage refusé, aucune écriture | ✅ (lot 6) |
 | Proxy | `X-Forwarded-For` cru seulement depuis une adresse privée (`FORWARDED_ALLOW_IPS`, Dockerfile). Port 8000 publié directement : le régler sur l'IP du proxy | ✅ (lot 6) |
+| Redirections des API | `net.ApiRedirect` : autre hôte seulement en https et public, jamais si la requête porte un jeton (urllib le transmettrait) — `test_net_lot7` | ✅ (lot 7) |
 
 ## Limites connues
 - Les couvertures sont chargées par le navigateur depuis le CDN de la source (`img-src https:`) :

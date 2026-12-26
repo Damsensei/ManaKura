@@ -16,18 +16,24 @@ sans capacités Linux, utilisateur non root `10001`.
 
 | Module | Rôle |
 | --- | --- |
-| `main.py` | routes HTTP, validation (Pydantic), en-têtes de sécurité, CSRF |
-| `auth.py` | scrypt, cookie de session signé HMAC-SHA256, limitation des essais |
-| `config.py` | variables d'environnement et secrets `*_FILE` |
-| `db.py` | schéma SQLite, connexion partagée verrouillée, réglages par défaut |
-| `mangacollec.py` | téléchargement poli des pages publiques, extraction de `DATA_STORE` |
-| `sync.py` | modes rapide / complet / force, cache par âge, détection des nouveaux tomes |
-| `catalog.py` | vue métier : statut, complétion, prix, manquants, suggestions, statistiques |
-| `shops.py` | liens boutiques, relevé de prix JSON-LD schema.org |
-| `notify.py` | webhooks Discord : rappels de sortie, nouveaux tomes, planning |
-| `exports.py` | classeurs `.xlsx` (openpyxl), envoi SMTP |
-| `scheduler.py` | synchronisation nocturne, alertes quotidiennes, première synchronisation |
-| `static/` | interface : `app.js` (vues, recherche, tableaux), `charts.js` (graphiques SVG) |
+| `main.py` | application, en-têtes de sécurité et CSRF, pages, fichiers statiques, première installation, connexion, `/api/data`, `/api/status`, synchronisation |
+| `api_prices.py`, `api_calendar.py`, `api_todos.py`, `api_settings.py`, `api_exports.py` | routes par domaine : prix et boutiques, agenda .ics, liste d'achats, réglages et secrets, exports et notifications |
+| `api_v4.py`, `api_sources.py`, `standalone.py`, `features.py`, `reports.py` | routes : registre et fiche série, sources et écarts, catalogue/achats/budget, partage/sauvegardes/imports, rapports et diagnostic |
+| `net.py` | réseau commun : lecture JSON des API, délai par hôte (`Throttle`), redirections sûres, garde SSRF |
+| `jobs.py` | tâche de fond unique avec progression (`Job`) : relevés de prix, tarifs BnF |
+| `pricing.py` | relevés de prix polis : robots.txt, délai de 3 à 5 s, mode magasin, Google Books |
+| `shops.py` | liens boutiques, lecture des pages produit, identité envoyée aux boutiques |
+| `bnf.py`, `valuation.py` | tarifs éditeur officiels ; valeur de la collection |
+| `auth.py`, `config.py`, `runtime.py` | session et essais de connexion ; environnement ; table des secrets |
+| `db.py`, `migrations.py`, `dbcopy.py`, `backup.py` | connexion et schéma ; versions ; copies sans secrets ; sauvegardes |
+| `catalog.py` | vue métier : statut, complétion, prix (`price_info`), manquants, suggestions |
+| `ledger.py`, `purchases.py`, `wishlist.py` | dépenses ; exemplaires, commandes, budget, plan d'achat ; envies |
+| `reading.py`, `stats.py`, `sheet.py`, `library.py` | lecture ; statistiques ; fiche série ; créations et imports locaux |
+| `mangacollec.py`, `sync.py`, `sources_diff.py` | pages publiques ; synchronisation ; écarts entre sources |
+| `enrich.py`, `mangaupdates.py`, `references.py`, `demographics.py`, `covers.py` | AniList et Wikipédia ; MangaUpdates ; notes et liens ; démographie ; couvertures |
+| `connectors.py`, `overrides.py` | registre des connecteurs ; corrections manuelles verrouillées |
+| `notify.py`, `exports.py`, `ics_feed.py`, `scheduler.py`, `updates.py`, `diagnostics.py` | Discord ; Excel et SMTP ; agenda ; tâches périodiques ; versions ; journal expurgé |
+| `static/` | `v4/` : interface (modules ES, voir `static/v4/README.md`) ; `login.js`, `setup.js`, `theme.js`, `style.css` : connexion, installation, liste cadeaux ; `sw.js` : service worker |
 
 ## Principe : la base locale fait foi
 
@@ -35,9 +41,9 @@ Collection effective = sources actives (MangaCollec : `follows`, `possessions`),
 **saisies locales prioritaires** : `local_follows` (1 suivi, 0 abandonné, −1 retiré) et
 `local_possessions` (1 possédé, 0 non possédé). Désactiver MangaCollec
 (`meta.mangacollec_disabled`) ignore ses tables ; « Adopter » les copie en local.
-Séries/éditions/tomes créés dans l'addon ont des identifiants `local-…` et ne sont jamais
+Séries/éditions/tomes créés dans l'application ont des identifiants `local-…` et ne sont jamais
 touchés par une synchronisation. Modules : `library.py` (création, retrait, imports,
-export, propagation), routes dans `features.py`, interface dans `static/library.js`.
+export, propagation), routes dans `features.py`.
 
 ## Modèle de données
 
@@ -49,7 +55,7 @@ Copie locale du catalogue (écrasée à chaque lecture) :
 `follows` (édition, suivie ou abandonnée), `possessions` (tome, date d'ajout),
 `box_possessions`.
 
-Données propres à l'addon (jamais écrasées) :
+Données propres à l'application (jamais écrasées) :
 `account` (compte unique de l'assistant), `todos`, `prices` (relevés par tome/boutique/condition), `edition_prices` (prix manuels),
 `dismissed` (idées écartées), `notified` (alertes déjà envoyées), `settings`, `meta`,
 `sync_log` (50 dernières).
@@ -72,10 +78,8 @@ Une erreur sur une page n'interrompt pas la synchronisation (statut « partiel �
 - **Statut d'édition** : arrêt de commercialisation > inachevée > terminée
   (`last_volume_number` connu) > en cours.
 - **Manquant** : tome paru (date ≤ aujourd'hui, vendu) d'une édition suivie, non possédé.
-- **Prix d'un tome** : prix neuf relevé le plus bas → Google Books sauf prix manuel de l'édition →
-  prix manuel de l'édition → **tarif BnF de sa catégorie** (catégorie du barème × éditeur, à défaut
-  catégorie seule ; médiane de 3 tomes témoins lus une seule fois, `catalog.bnf_tariff`) →
-  « édition spéciale » → barème fixe.
+- **Prix d'un tome** (`Catalog.price_info`, seule cascade) : relevé boutique le plus récent → prix
+  saisi pour l'édition → Google Books → tarif BnF de sa catégorie → barème fixe de sa catégorie.
 - **Occasion** : prix d'occasion relevé, sinon prix neuf × coefficient.
 
 ## Interface
@@ -97,20 +101,8 @@ ou inline.
 - Exports Excel : les cellules commençant par `= + - @` sont neutralisées (injection de formules).
 - Aucun secret dans l'image, le dépôt ou les logs ; secrets montés en lecture seule.
 
-## v3 — application autonome
+## Priorité des données
 
-Nouveaux modules :
-
-| Module | Rôle |
-| --- | --- |
-| `migrations.py` | schéma versionné (`meta.schema_version`), sauvegarde avant migration, SAVEPOINT par version |
-| `overrides.py` | corrections manuelles verrouillées (surcouche lue par `Catalog`) |
-| `connectors.py` | registre des connecteurs, activation, santé (`docs/CONNECTORS.md`) |
-| `purchases.py` | exemplaires, coffrets, commandes/réception/remboursement, budgets, plan d'achat |
-| `standalone.py` | routes v3 (`/api/catalog/*`, `/api/connectors`, `/api/copies`, `/api/boxes`, `/api/todos/{id}/order…`, `/api/budget/overview`, `/api/plan`) |
-| `static/v3.js` | écrans v3 (budget/plan, commandes, exemplaires, corrections, coffrets, connecteurs), étend `app.js` |
-| `static/offline.js`, `static/sw.js` | PWA : instantané IndexedDB, file hors ligne, service worker de la coquille |
-
-Ordre de priorité des données : **corrections et saisies locales > sources actives**. Une
-synchronisation réécrit ses tables (`follows`, `possessions`, catalogue) mais jamais
-`overrides`, `local_*`, `copies`, `todos`, `budgets`. Modèle détaillé : `docs/DATA-MODEL.md`.
+**Corrections et saisies locales > sources actives.** Une synchronisation réécrit ses tables
+(`follows`, `possessions`, catalogue) mais jamais `overrides`, `local_*`, `copies`, `todos`,
+`budgets`. Modèle détaillé : [DATA-MODEL.md](DATA-MODEL.md).

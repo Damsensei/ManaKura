@@ -53,7 +53,7 @@ CONNECTORS = {
              "terms": "Serveur SMTP de l'utilisateur.", "configured": lambda: bool(config.SMTP_HOST)},
     "bnf": {"name": "BnF (prix éditeur officiel)", "capabilities": ["prix", "isbn"],
             "terms": "API SRU officielle du catalogue général de la BnF, données ouvertes (Licence Ouverte) ; "
-                     "recherche par ISBN, robots.txt respecté, 2 s entre deux requêtes, cache 6 mois. "
+                     "recherche par ISBN, robots.txt respecté, 3 à 5 s entre deux requêtes, cache 6 mois. "
                      "Source de base : toujours active.",
             "configured": lambda: True, "always_on": True},
     "github": {"name": "GitHub (mises à jour)", "capabilities": ["mises_a_jour"],

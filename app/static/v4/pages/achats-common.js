@@ -7,7 +7,9 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { Button, Field, Modal, Notice, Segmented, Tag, guard, h, icon, input } from "../core/ui.js";
-import { date, eur } from "../core/format.js";
+import { date, eur, toNumber, today } from "../core/format.js";
+
+export { toNumber, today };
 
 /** Charge une feuille de page une seule fois (servie par /assets/v4/css/pages/<nom>.css). */
 export function ensureCss(name) {
@@ -16,10 +18,6 @@ export function ensureCss(name) {
   document.head.append(h("link", { rel: "stylesheet", href: hrefCss, dataset: { pageCss: name } }));
 }
 
-export const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 export const thisMonth = () => today().slice(0, 7);
 
 /** Le prix d'un tome est-il une estimation (moyenne) ? Même règle que le serveur (purchases.py). */
@@ -51,14 +49,6 @@ export function PriceTag(v) {
   if (!p) return Tag("Prix inconnu", { tone: "unreleased", icon: "info" });
   return h("span", { class: ["price-tag", p.estimated && "is-estimated"], title: p.text },
     h("b", { class: "num", text: eur(p.value) }), " ", p.estimated ? "estimé" : "public");
-}
-
-/** Nombre décimal saisi (« 7,5 » accepté) ; null si vide, NaN si illisible. */
-export function toNumber(value) {
-  const s = String(value ?? "").trim().replace(",", ".").replace(/\s/g, "");
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : NaN;
 }
 
 export const moneyInput = (name, value, attrs = {}) => input({ name, type: "text", inputmode: "decimal", autocomplete: "off", value: value ?? "", placeholder: "0,00", ...attrs });

@@ -320,6 +320,8 @@ class ShopTests(unittest.TestCase):
         shops._fetch("https://b.example", True, opener)
         self.assertTrue(seen[0].startswith("MangaTrack"))
         self.assertTrue(seen[1].startswith("Mozilla/5.0"))
+        self.assertIn(" MangaTrack/", seen[1])  # le site sait toujours qui lit la page
+        self.assertEqual(seen[0].count("MangaTrack"), 1)
 
     def test_regex_relevance_isbn_and_tome(self):
         by_isbn = {"title": "One Piece Tome 01 - Fnac", "url": "https://www.fnac.com/a5843684/x", "snippet": "EAN 9782723488525"}

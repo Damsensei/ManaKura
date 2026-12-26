@@ -109,7 +109,12 @@ class Catalog:
         self.boxes = {r["id"]: dict(r) for r in q("SELECT * FROM boxes")}
         self.loaned = {r["volume_id"]: r["borrower"] for r in q("SELECT volume_id, borrower FROM loans WHERE returned_at IS NULL")}
         self.edition_prices = {r["edition_id"]: r["unit_price"] for r in q("SELECT * FROM edition_prices")}
+        # « Lu jusqu'au tome N » se déduit des lectures (`reads`), seule source. La table `reading` ne
+        # sert plus qu'aux éditions sans aucune lecture (suivies à 0, anciennes sauvegardes).
         self.reading = {r["edition_id"]: r["read_upto"] for r in q("SELECT * FROM reading")}
+        self.reading.update((r["edition_id"], r["upto"]) for r in q(
+            "SELECT v.edition_id, MAX(v.number) AS upto FROM reads r JOIN volumes v ON v.id=r.volume_id "
+            "WHERE v.number IS NOT NULL GROUP BY v.edition_id"))
         self.reads = {r["volume_id"]: r["read_at"] for r in q("SELECT volume_id, read_at FROM reads")}
         self.dismissed = {(r["kind"], r["ref_id"]) for r in q("SELECT * FROM dismissed")}
         self.todo_refs = {(r["kind"], r["ref_id"]) for r in q("SELECT kind, ref_id FROM todos WHERE ref_id IS NOT NULL")}

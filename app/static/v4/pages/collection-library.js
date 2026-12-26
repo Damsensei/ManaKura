@@ -11,7 +11,7 @@ import { getView, resetView, savedScroll, setView } from "../core/state.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, Chip, Cover, EmptyState, Gauge, Legend, MangaCard, Menu, Modal, Segmented, Sheet, Tag, seriesBadge,
-  confirmDialog, guard, h, icon, input, select, toast, volumeLabel,
+  confirmDialog, guard, h, icon, input, toast, volumeLabel, stateTone,
 } from "../core/ui.js";
 import { date, eur, num, plural, ranges } from "../core/format.js";
 import {
@@ -881,11 +881,10 @@ export function renderLibrary(container, params, ctx) {
 }
 
 function stateTag(st, v) {
-  const map = {
-    lu: ["Lu", "read", "check"], possede: ["À lire", "owned", "books"], manquant: ["Manquant", "missing", "plus"],
-    commande: ["Commandé", "ordered", "package"], precommande: ["Précommandé", "ordered", "clock"], "non-paru": [v.release_date ? `Sort le ${date(v.release_date, { year: false })}` : "Non paru", "unreleased", "calendar"],
-  };
-  const [label, tone, ico] = map[st.state] || map["non-paru"];
+  // Libellés courts, tournés vers l'action (« À lire » plutôt que « Possédé »).
+  const labels = { lu: "Lu", possede: "À lire", manquant: "Manquant", commande: "Commandé", precommande: "Précommandé" };
+  const label = labels[st.state] || (v.release_date ? `Sort le ${date(v.release_date, { year: false })}` : "Non paru");
+  const [tone, ico] = stateTone(st.state);
   return h("span", { class: "lib-tags" }, Tag(label, { tone, icon: ico }), st.loaned ? Tag("Prêté", { tone: "loan", icon: "arrow-out" }) : null);
 }
 

@@ -14,13 +14,10 @@ l'utilisateur ne l'a pas activé. Cache : table `book_info` (v10), clé `mangaup
 import difflib
 import json
 import re
-import threading
-import time
-import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
 
-from . import catalog as catalog_module, config, connectors, db, demographics, timeutil
+from . import catalog as catalog_module, config, connectors, db, demographics, net, timeutil
 
 API = "https://api.mangaupdates.com/v1"
 SOURCE = "mangaupdates"
@@ -30,8 +27,7 @@ MISS_DAYS = 7            # aucune correspondance : nouvel essai après 7 jours
 DELAY = 1.0              # secondes entre deux requêtes
 MIN_SCORE = 0.72         # similarité minimale pour retenir un résultat
 SKIPPED_TYPES = ("doujinshi",)
-_lock = threading.Lock()
-_last = [0.0]
+_delay = net.Throttle(DELAY)
 
 # Statut de parution MangaUpdates (« 15 Volumes (Hiatus) ») -> code commun aux sources.
 STATUS_CODES = {"ongoing": "en_cours", "complete": "termine", "completed": "termine", "hiatus": "pause",
@@ -76,14 +72,6 @@ def fresh(entry, days):
 
 
 # ---- réseau ----------------------------------------------------------------------------------------
-def _throttle():
-    with _lock:
-        wait = DELAY - (time.monotonic() - _last[0])
-        if wait > 0:
-            time.sleep(wait)
-        _last[0] = time.monotonic()
-
-
 def _call(path, body=None, opener=None):
     """Appel JSON gardé par le connecteur ; lève ConnectorDisabled ou MangaUpdatesError."""
     connectors.guard(SOURCE)
@@ -91,19 +79,15 @@ def _call(path, body=None, opener=None):
     request = urllib.request.Request(
         API + path, data=data, method="POST" if data is not None else "GET",
         headers={"User-Agent": config.USER_AGENT, "Accept": "application/json", "Content-Type": "application/json"})
-    _throttle()
+    _delay.wait()
     try:
-        with (opener or urllib.request.urlopen)(request, timeout=15) as response:
-            result = json.loads(response.read(3_000_000))
-    except urllib.error.HTTPError as error:
+        result = net.read_json(request, opener)
+    except net.NetError as error:
         if error.code == 404:
             connectors.report(SOURCE, True)
             return None
-        connectors.report(SOURCE, False, f"HTTP {error.code}")
-        raise MangaUpdatesError(f"HTTP {error.code}") from error
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
-        connectors.report(SOURCE, False, "service injoignable")
-        raise MangaUpdatesError("service injoignable") from error
+        connectors.report(SOURCE, False, str(error))
+        raise MangaUpdatesError(str(error)) from error
     connectors.report(SOURCE, True)
     return result
 

@@ -67,11 +67,14 @@ Aucun P0 n'a été trouvé.
 ## Lot 6 — Sécurité des sauvegardes et exploitation (P2/P3) — **fait le 26/12/2026**
 - Décision D3 sur les secrets des sauvegardes automatiques ; purge des `pre-migration-*` ; refus de démarrer sur une base plus récente que le code ; `--forwarded-allow-ips` limité au réseau Docker ; `POST /api/calendar` typé.
 
-## Lot 7 — Dette technique (P3/P4)
+## Lot 7 — Dette technique (P3/P4) — **fait le 26/12/2026**
+- Écarts avec le plan : `read_upto` est déduit de `reads` à la lecture, mais encore écrit (versions et sauvegardes anciennes) ; `sync.py` et `mangacollec.Client` gardent leur propre tâche et leur propre délai (compté depuis la **fin** de la page précédente, plus doux que `net.Throttle`) ; les pages boutiques restent dans `pricing.py`.
 - Front v3 retiré (T14, 3 817 lignes, 82 `innerHTML`) ; `PUT /api/editions/{id}/reading` déprécié (T13) ; module `http.py` commun avec contrôle SSRF (T7, T8) ; classe `Job` commune (T9) ; utilitaires front mutualisés (T16–T18) ; `read_upto` dérivé (T12) ; User-Agent construit depuis `APP_VERSION` (T20) ; `main.py` découpé par domaine ; docs obsolètes mises à jour (`architecture.md`, `DATA-MODEL.md`, `SECURITY.md`).
 
 ## Lot 8 — Comparer les prix (P2, après décisions D1, D2)
 - Détail : AUDIT-06 §5. Parseurs FNAC, AbeBooks, Vinted sur `pricing` ; colonnes facultatives dans `prices` (migration v16, pas de nouvelle table) ; affichage progressif ; une bascule par boutique ; aucun relevé planifié des boutiques.
+- **Décisions utilisateur du 26/12/2026** : FNAC, AbeBooks et Vinted gardées toutes les trois (D9) ; une seule offre par boutique, la meilleure (D11) ; User-Agent et délai faits au lot 7 (D10).
+- **Affichage du prix** : « à partir de X € » là où un prix résume plusieurs offres ; dans la vérification, le prix exact affiché par le site s'il n'y a qu'une offre, « à partir de » s'il y en a plusieurs.
 - **Dépend** des lots 2 et 3 ; capturer une page de chaque source pour les tests (aucune conservée par le POC).
 
 ## Lot 9 — Petites évolutions (P3/P4)
@@ -83,4 +86,5 @@ Aucun P0 n'a été trouvé.
   - en dehors des sorties, le plan **propose des acquisitions** : tomes parus que je n'ai pas (manquants des séries suivies).
   - le plan intègre aussi les **séries suivies** sans tome possédé (aujourd'hui Envies › Séries suivies) : un seul endroit pour « quoi acheter ». **Objectif : simplifier l'application** pour les utilisateurs.
 - **Option « Découverte »** : un plan d'acquisition construit à partir de ce que d'autres lecteurs ont aimé (recommandations AniList déjà utilisées par Collection › Idées et Découverte).
+- **Ne pas proposer un tome déjà possédé dans une autre édition** (B-41), sauf s'il est dans les envies.
 - À cadrer avant réalisation : écran unique (onglets Achats 5 → 4), sort de l'abonnement agenda (.ics) et des précommandes, réutilisation de `/api/plan` et des prévisions du budget.

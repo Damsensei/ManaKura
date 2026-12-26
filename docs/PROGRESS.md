@@ -164,3 +164,11 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : 319 tests OK (63 ignorés) dont `tests/test_bnf.py` (10) et e2e `tests/e2e/test_v4_calendrier.py` ; `check_css_classes` 0 ; Playwright Paramètres › prix (1440, 390) et Achats › Budget sans erreur console.
 - Non testé : relevé BnF réel depuis l'application (requêtes SRU vérifiées à la main : Boruto t.18 → 7,10 EUR) ; relevé nocturne automatique (non ajouté : le relevé se lance depuis Paramètres ou depuis un tome).
 - Suite (retour utilisateur) : BnF = source de base toujours active (`always_on`, non désactivable, relevé quotidien dans `scheduler.tick`) ; relevés lancés par l'utilisateur envoyés avec le User-Agent et la langue de son navigateur (`shops.VISITOR`, `shops.bound` pour les fils), jamais les cookies. Tests : `tests/test_bnf.py` (14). Non testé : effet réel sur les boutiques avec l'en-tête d'un vrai navigateur (le test du 26/12 avec un User-Agent Chrome n'avait débloqué aucun site refusant).
+
+## Audit 2026-12, lots 6 et 7 — 26 décembre 2026 (Claude)
+
+- Lot 6 : sauvegardes automatiques sans secrets, purge des copies d'avant migration, refus d'une base plus récente, proxy de confiance, calendrier typé.
+- Lot 7 : `net.py`, `jobs.py`, `main.py` découpé (763 → 310 lignes), ancienne interface retirée, identité et délai des relevés (D10), utilitaires de l'interface regroupés.
+- Preuves : 358 tests lancés dont 61 ignorés (navigateur), puis ces 61 tests navigateur lancés à part, tous OK ; `check_css_classes` 0 ; contrôle des noms et imports des 47 modules de l'interface : 0 alerte.
+- Non testé : image Docker (Docker absent du poste) ; relevés réels avec la nouvelle identité.
+- Prochaine action : lot 8 (comparaison des prix), puis 9 et 10 (B-40, B-41).

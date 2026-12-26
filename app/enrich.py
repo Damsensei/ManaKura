@@ -9,21 +9,18 @@ import json
 import logging
 import re
 import threading
-import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 
-from . import catalog as catalog_module, config, connectors, db, timeutil
+from . import catalog as catalog_module, config, connectors, db, net, timeutil
 
 log = logging.getLogger("mangatrack.enrich")
 ANILIST_URL = "https://graphql.anilist.co"
 WIKI_API = "https://fr.wikipedia.org/w/api.php"
 WIKI_SUMMARY = "https://fr.wikipedia.org/api/rest_v1/page/summary/"
 CACHE_DAYS = 30
-_lock = threading.Lock()
-_last_call = [0.0]
+_delay = net.Throttle(1.2)   # AniList : environ 90 requêtes par minute au plus
 state = {"running": False, "done": 0, "total": 0, "errors": 0}
 
 ANILIST_QUERY = """
@@ -49,11 +46,7 @@ class EnrichError(Exception):
 
 
 def _throttle():
-    with _lock:
-        wait = 1.2 - (time.monotonic() - _last_call[0])
-        if wait > 0:
-            time.sleep(wait)
-        _last_call[0] = time.monotonic()
+    _delay.wait()
 
 
 def _connector(request):
@@ -68,14 +61,10 @@ def _http_json(request, opener=None):
         raise EnrichError(str(error)) from error
     _throttle()
     try:
-        with (opener or urllib.request.urlopen)(request, timeout=20) as response:
-            data = json.loads(response.read(5_000_000))
-    except urllib.error.HTTPError as error:
-        connectors.report(connector, False, f"HTTP {error.code}")
-        raise EnrichError(f"HTTP {error.code}") from error
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
-        connectors.report(connector, False, "service injoignable")
-        raise EnrichError("service injoignable") from error
+        data = net.read_json(request, opener, 20)
+    except net.NetError as error:
+        connectors.report(connector, False, str(error))
+        raise EnrichError(str(error)) from error
     connectors.report(connector, True)
     return data
 

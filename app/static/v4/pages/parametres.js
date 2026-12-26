@@ -13,8 +13,8 @@ import {
   Button, Check, EmptyState, ErrorState, Field, Menu, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
   confirmDialog, guard, h, icon, input, select, textarea, toast,
 } from "../core/ui.js";
-import { date, dateTime, num, plural } from "../core/format.js";
-import { card, form, isExpert, numberInput, saveSettings, setExpert, submit, toNumber } from "./parametres-common.js";
+import { date, dateTime, num, plural, toNumber } from "../core/format.js";
+import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
 import { diffState } from "../core/nav.js";
 import { CalendarShare, GiftShare } from "./partage.js";
@@ -249,7 +249,7 @@ async function renderPrices(redraw) {
         s.search_url ? Tag("Recherche directe", { icon: "store" }) : null)),
     Button({ label: `Modifier ${s.name}`, icon: "edit", variant: "ghost", iconOnly: true, onClick: () => editShop(shops, i, drawShops, expert) }))));
   drawShops();
-  const shopsCard = card("Boutiques", "Liens « Prix et où l'acheter » des tomes, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec votre navigateur (son identité et sa langue, jamais vos cookies) ; un site qui refuse reste un lien.",
+  const shopsCard = card("Boutiques", "Liens « Prix et où l'acheter » des tomes, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien.",
     shopList,
     h("div", { class: "form-actions" },
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
@@ -281,7 +281,7 @@ function editShop(shops, index, redrawList, expert, isNew = false) {
       Field({ label: "Recherche directe (mode magasin)", control: f.search, help: "{query} = titre ou ISBN saisi en magasin. Laisser vide = pas de recherche directe (lien seulement). Un site qui refuse la lecture automatique reste un simple lien." }),
       h("div", { class: "form-grid" }, Field({ label: "État", control: f.condition }), Field({ label: "Aperçu des résultats", control: f.preview })),
       h("label", { class: "check" }, auto, h("span", { text: "Relevé de prix automatique" })),
-      expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques (nuit) : se présenter comme un navigateur. Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
+      expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques (nuit) : se présenter comme un navigateur, suivi de « MangaTrack ». Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
       expert ? Field({ label: "Identifiant technique", control: f.id }) : null),
     actions: [
       isNew ? null : { label: "Supprimer", variant: "danger", icon: "trash", onClick: (_e, m) => { shops.splice(index, 1); m.close(); redrawList(); toast("Boutique retirée : pensez à enregistrer."); } },

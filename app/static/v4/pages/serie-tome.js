@@ -14,7 +14,7 @@
 import * as store from "../core/store.js";
 import { get, request, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, textarea, toast, volumeLabel } from "../core/ui.js";
+import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, icon, input, select, stateTone, textarea, toast, volumeLabel } from "../core/ui.js";
 import { date, dateTime, eur, ranges } from "../core/format.js";
 import { PriceCompare, isReleased, moneyInput, preorderVolume, readMoney, targetDialog, today } from "./achats-common.js";
 import { ExternalLink, StatusTag, statusHelp, statusOf, usePrixCss, valueDate, valueSource } from "./prix-common.js";
@@ -24,10 +24,9 @@ const CONDITIONS = [["", "—"], ["neuf", "Neuf"], ["très bon", "Très bon"], [
 const COPY_STATUS = [["possede", "Possédé"], ["a_vendre", "À vendre"], ["vendu", "Vendu"]];
 const TODO_STATUS = { a_acheter: "dans votre liste d'achats", commande: "commandé", precommande: "précommandé" };
 const text = (value) => String(value ?? "").trim() || null;
-const STATE_TONE = { lu: ["read", "check"], possede: ["owned", "books"], manquant: ["missing", "plus"], commande: ["ordered", "package"], precommande: ["ordered", "clock"], "non-paru": ["unreleased", "calendar"] };
 /** État du tome en Tag icône + texte (design system §6) ; le prêt a son propre Tag. */
 function stateTag(v, st) {
-  const [tone, ico] = STATE_TONE[st.state] || STATE_TONE["non-paru"];
+  const [tone, ico] = stateTone(st.state);
   const label = volumeLabel(v, { ...st, loaned: false }).split(" · ").slice(1).join(" · ");
   return Tag(label, { tone, icon: ico, title: volumeLabel(v, st) });
 }

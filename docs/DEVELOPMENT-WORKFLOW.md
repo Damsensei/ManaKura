@@ -6,9 +6,10 @@
    `python -m playwright install chromium` (Chromium headless dans le profil utilisateur, sans droits admin).
 4. Modifier le schéma : skill `migration` (nouvelle `_vN`, jamais renuméroter, test sur base historique).
 5. Nouveau connecteur : skill `connecteurs` ; aucun réseau dans les tests.
-6. Interface : nouveaux écrans dans `app/static/v3.js` (chargé après `app.js`, étend les vues) ;
-   hors ligne dans `offline.js` ; aucun script/style inline (CSP).
-7. Vérifier : `python -m unittest discover -s tests -t .`, puis `E2E=1 python -m unittest tests.e2e.test_e2e`,
+6. Interface : modules ES dans `app/static/v4/` (pages, `core/`, règles dans son README) ; aucun
+   script/style inline (CSP). `node --check` ne voit pas un import manquant : ouvrir la page.
+7. Vérifier : `python -m unittest discover -s tests -t .`, puis `E2E=1 python -m unittest tests.e2e.<module>`
+   (chaque module a son serveur et sa base : ils peuvent tourner en parallèle),
    `ruff check app tests`, `pip-audit -r requirements.txt`. Regarder les captures `tests/e2e/screenshots/`.
 8. Clore un lot : skill `revue-securite`, mise à jour `PROGRESS.md`, `CHANGELOG.md`, docs concernées.
 

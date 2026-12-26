@@ -9,7 +9,7 @@ import urllib.parse
 from types import SimpleNamespace
 from unittest import mock
 
-from app import connectors, db, pricing, timeutil, valuation
+from app import connectors, db, jobs, pricing, timeutil, valuation
 from tests.test_features import Base, H
 
 PRODUCT = """<script type="application/ld+json">{{"@type":"Product","name":"{name}","isbn":"{isbn}",
@@ -252,7 +252,7 @@ class ShopScanTests(ValuationBase):
         self.enable("shops")
         web = FakeWeb(pages={"a.example": PRODUCT.format(name="Naruto 1", isbn=self.isbn["v-n1"], price="7.20")})
         with mock.patch.object(pricing, "_network", lambda request, timeout, redirects=False: web(request, timeout)), \
-                mock.patch.object(pricing, "public_url", lambda url: True), mock.patch.object(pricing, "_spawn", lambda run: run()), \
+                mock.patch.object(pricing, "public_url", lambda url: True), mock.patch.object(jobs, "_spawn", lambda run, name: run()), \
                 mock.patch.object(pricing, "POLITE", pricing.Polite(delay=0)):
             r = self.client.post("/api/prices/refresh", headers=H, json={"series_id": "s-naruto"})
             self.assertEqual(r.status_code, 202, r.text)
@@ -272,6 +272,16 @@ class ShopScanTests(ValuationBase):
         polite.wait("a.example")
         polite.wait("b.example")
         self.assertEqual(slept, [2.0])
+
+    def test_default_delay_is_random_between_3_and_5_seconds(self):
+        clock, slept = [100.0], []
+        polite = pricing.Polite(clock=lambda: clock[0], sleep=slept.append)
+        for _ in range(30):
+            polite.wait("a.example")
+            clock[0] += slept[-1] if slept else 0
+        self.assertEqual(len(slept), 29)
+        self.assertTrue(all(3.0 <= s <= 5.0 for s in slept), slept)
+        self.assertGreater(len({round(s, 3) for s in slept}), 5)
 
 
 class GoogleBooksTests(ValuationBase):

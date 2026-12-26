@@ -6,13 +6,14 @@ direct reste proposé. Formats lus :
 - « jsonld » : données produit standard schema.org (Product/Offer, ItemList), microdonnées ;
 - « vinted » : cartes d'annonces rendues côté serveur (image, titre, état, prix).
 
-En-têtes envoyés : quand l'utilisateur lance lui-même un relevé ou un aperçu, MangaTrack agit
-comme son navigateur et transmet le User-Agent et la langue de ce navigateur (`VISITOR`, posé
-par le middleware de main.py) — jamais ses cookies ni aucune donnée de session. Sans visiteur
-(tâches planifiées), l'application s'annonce avec son propre User-Agent, ou un User-Agent de
-navigateur générique si l'option « browser_ua » de la boutique est cochée. Dans tous les cas
-robots.txt est lu avec l'identité de l'application, et un refus (403, défi anti-robot) n'est
-jamais réessayé autrement.
+En-têtes envoyés (décision D10, 26/12/2026) : quand l'utilisateur lance lui-même un relevé ou un
+aperçu, le User-Agent et la langue de son navigateur (ordinateur ou téléphone ; `VISITOR`, posé par
+le middleware de main.py), **suivis de « MangaTrack/version »** : le site sait toujours qui lit la
+page. Jamais ses cookies ni aucune donnée de session. Sans visiteur (tâches planifiées),
+l'application s'annonce avec son propre User-Agent, ou un User-Agent de navigateur générique, lui
+aussi signé, si l'option « browser_ua » de la boutique est cochée. robots.txt est toujours lu et
+appliqué avec l'identité « MangaTrack », et un refus (403, défi anti-robot) n'est jamais réessayé
+autrement.
 """
 import contextvars
 import html as html_lib
@@ -57,6 +58,8 @@ def request_headers(browser_ua=False):
                "Accept": "text/html,application/xhtml+xml", "Accept-Language": "fr-FR,fr;q=0.9"}
     if visitor:
         headers.update(visitor)
+    if "mangatrack" not in headers["User-Agent"].lower():
+        headers["User-Agent"] += f" MangaTrack/{config.APP_VERSION}"
     return headers
 
 

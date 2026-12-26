@@ -147,6 +147,10 @@ export function Gauge({ owned = 0, read = 0, total = 0, legend = true, compact =
 // ------------------------------------------------------------------ tomes : 7 états
 const STATE_ICON = { manquant: "plus", commande: "package", precommande: "clock", "non-paru": "calendar" };
 
+const STATE_TONE = { lu: ["read", "check"], possede: ["owned", "books"], manquant: ["missing", "plus"], commande: ["ordered", "package"], precommande: ["ordered", "clock"], "non-paru": ["unreleased", "calendar"] };
+/** [ton, icône] du Tag d'un état de tome (design system §6), commun à la fiche et à la bibliothèque. */
+export const stateTone = (state) => STATE_TONE[state] || STATE_TONE["non-paru"];
+
 /** Libellé complet d'un tome (info-bulle et aria-label). */
 export function volumeLabel(v, st = volumeState(v)) {
   const parts = [`Tome ${v.number ?? "?"}`];

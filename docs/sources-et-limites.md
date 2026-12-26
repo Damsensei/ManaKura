@@ -92,17 +92,18 @@ direct et « Chercher via Google » (ouvert dans votre navigateur) restent propo
 
 Un seul chemin (`app/pricing.py`) pour le relevé d'un tome, le relevé de série et la
 recherche en boutique : robots.txt lu selon la RFC 9309 (jokers `*` et `$`, règle la plus
-longue, Allow à égalité) et mis en cache 24 h ; 2 s au moins entre deux requêtes vers un
+longue, Allow à égalité) et mis en cache 24 h ; 3 à 5 s, au hasard, entre deux requêtes vers un
 même domaine ; redirections suivies à la main (3 au plus), chacune revérifiée (hôte exclu,
 robots.txt de l'hôte d'arrivée) ; adresses non publiques refusées (garde SSRF) ; un refus
 n'est jamais réessayé autrement.
 
-### Option « UA navigateur »
+### Identité envoyée aux boutiques
 
-Par défaut, l'application s'annonce honnêtement (`MangaTrack/1.0`). Une boutique
-peut être réglée pour utiliser un User-Agent de navigateur (case « UA navigateur »,
-désactivée par défaut) : c'est **votre choix**, à faire en connaissance de cause et dans
-le respect des conditions du site. Aucun autre mécanisme de protection n'est contourné.
+- **Relevé que vous lancez** : le User-Agent et la langue de votre navigateur (celui du téléphone si
+  vous êtes sur téléphone), suivis de `MangaTrack/<version>`. Jamais vos cookies.
+- **Tâche automatique** : `MangaTrack/<version>`, ou un User-Agent de navigateur, lui aussi suivi de
+  `MangaTrack/<version>`, si l'option de la boutique est cochée (mode expert).
+- robots.txt est toujours lu et appliqué au nom de `MangaTrack`. Un site qui refuse reste un lien.
 
 ### Relevé de prix
 

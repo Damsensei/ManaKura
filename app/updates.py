@@ -11,11 +11,10 @@ force une lecture.
 """
 import json
 import re
-import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from . import config, connectors, db, timeutil
+from . import config, connectors, db, net, timeutil
 
 CONNECTOR = "github"
 META_KEY = "update_check"
@@ -47,14 +46,11 @@ def _get(path, opener=None):
     request = urllib.request.Request(API.format(repo=config.UPDATE_REPO, path=path), headers={
         "Accept": "application/vnd.github+json", "User-Agent": config.USER_AGENT})
     try:
-        with (opener or urllib.request.urlopen)(request, timeout=15) as response:
-            return json.loads(response.read(2_000_000))
-    except urllib.error.HTTPError as error:
+        return net.read_json(request, opener)
+    except net.NetError as error:
         if error.code == 404:
             return None  # aucune version publiée, ou dépôt privé
-        raise UpdateError(f"HTTP {error.code}") from error
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
-        raise UpdateError("GitHub injoignable") from error
+        raise UpdateError(str(error) if error.code else "GitHub injoignable") from error
 
 
 def _fetch_latest(opener=None):

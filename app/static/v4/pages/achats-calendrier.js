@@ -5,21 +5,17 @@
    choisi filtre la liste ; masquable, choix mémorisé dans les préférences (`calendar.achats`). */
 
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
 import { Button, Cover, EmptyState, Notice, Segmented, Tag, guard, h, toast } from "../core/ui.js";
-import { date, eur, month as fmtMonth, num, plural } from "../core/format.js";
+import { date, eur, isoDate, month as fmtMonth, num, plural } from "../core/format.js";
 import { PriceTag, fetchOverview, preorderVolume, today } from "./achats-common.js";
 import { CalendarShare } from "./partage.js";
-import { CalendarToggle, MonthCalendar, calendarDate } from "../core/calendar.js";
+import { CalendarToggle, MonthCalendar, calendarDate, releaseTone } from "../core/calendar.js";
 import { getPref, setPref } from "./accueil-prefs.js";
 
 const CAL_PREF = "calendar.achats";
-/** Ton de pastille du calendrier selon l'état du tome (docs/DESIGN-SYSTEM.md §6). */
-export function releaseTone(st) {
-  return st === "precommande" ? "preorder" : st === "commande" ? "ordered" : "unreleased";
-}
 
 function weekStart(iso) {
   const d = new Date(`${iso}T00:00:00`);
@@ -27,7 +23,6 @@ function weekStart(iso) {
   d.setDate(d.getDate() - day);
   return d;
 }
-const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function render(body) {
   const view = getView("achats-calendrier", { by: "mois", limit: 60 });
@@ -56,7 +51,7 @@ export function render(body) {
     const shown = dated.slice(0, view.limit);
     const groups = new Map();
     for (const v of shown) {
-      const key = view.by === "semaine" ? isoOf(weekStart(v.release_date)) : v.release_date.slice(0, 7);
+      const key = view.by === "semaine" ? isoDate(weekStart(v.release_date)) : v.release_date.slice(0, 7);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(v);
     }

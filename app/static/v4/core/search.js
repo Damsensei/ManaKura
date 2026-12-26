@@ -174,7 +174,7 @@ function volumeIndex(v) {
   const st = store.volumeState(v);
   return {
     series: v.series, edition: v.edition, publisher: v.publisher, authors: e.authors || [], kinds: e.kinds || [], type: v.type,
-    status: e.status_label, following: e.following, year: (v.release_date || "").slice(0, 4),
+    status: e.status_label, year: (v.release_date || "").slice(0, 4),
     isbn: String(v.isbn || "").replace(/[\s-]/g, "").toLowerCase(), price: v.price_new, number: v.number, volume: v.number,
     state: stateWords(v),
     // lu:non ne concerne que les tomes possédés (un tome manquant n'est ni lu ni « à lire »)

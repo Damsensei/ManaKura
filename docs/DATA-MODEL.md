@@ -1,4 +1,4 @@
-# Modèle de données (schéma v12)
+# Modèle de données (schéma v16)
 
 SQLite, fichier `DATA_DIR/mangatrack.db`. Version courante : `meta.schema_version`
 (voir `app/migrations.py`). Montants en euros décimaux (centimes arrondis).
@@ -99,6 +99,8 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 11 | `series_personal.wish` (envies, défaut 0) ; `series.demographic` (démographie saisie d'une série locale ; NULL = détection). Ajouts de colonnes seulement, aucune donnée modifiée |
 | 12 | `prices.source` (provenance du relevé, NULL pour l'existant). Reprise du journal temporaire `meta.price_captures` (captures enregistrées avant la v12) : les relevés encore identiques (tome, boutique, état, prix, date) passent en `capture`, puis la clé est supprimée. Aucun prix modifié |
 | 13 | `source_decisions` (arbitrage des écarts entre MangaTrack et les sources). Création de table seulement |
+| 14 | `bug_reports` (rapports de bug et idées). Création de table seulement |
+| 15 | `official_prices` (prix éditeur BnF par ISBN). Création de table seulement |
 | 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : sauvegarde `pre-migration-v15-*.db` |
 | 9 | `ledger.booked_on` renseigné pour les lignes sans date (prix saisi sans date d'achat : compté dans Stats mais dans aucun mois du Budget) : date d'achat de la source, sinon sa date de saisie, sinon création de la ligne, sinon jour de la reprise. Seule la date change (mêmes lignes, mêmes montants) |
 

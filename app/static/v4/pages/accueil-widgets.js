@@ -9,22 +9,15 @@ import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, Cover, Notice, Tag, h, toast } from "../core/ui.js";
-import { date, eur, num, plural, ranges, relative } from "../core/format.js";
+import { addDays, date, eur, num, plural, ranges, relative, today as deviceToday } from "../core/format.js";
 import { Split } from "../charts.js";
-import { CalendarToggle, MonthCalendar, calendarDate } from "../core/calendar.js";
+import { CalendarToggle, MonthCalendar, calendarDate, releaseTone } from "../core/calendar.js";
 import { getPref, setPref } from "./accueil-prefs.js";
 
 // ------------------------------------------------------------------ utilitaires
-const pad = (n) => String(n).padStart(2, "0");
-const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export function today() {
   const t = store.data()?.today;
-  return /^\d{4}-\d{2}-\d{2}$/.test(t || "") ? t : iso(new Date());
-}
-export function addDays(day, n) {
-  const d = new Date(`${day}T00:00:00`);
-  d.setDate(d.getDate() + n);
-  return iso(d);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t || "") ? t : deviceToday();
 }
 function volumeHref(volumeId) {
   const s = store.seriesOfVolume(store.volume(volumeId));
@@ -147,7 +140,6 @@ const UPCOMING_DAYS = 14;
 const CAL_PREF = "calendar.home";
 /** Mois affiché et jour choisi du mini-calendrier : gardés quand le widget se recharge. */
 const homeCal = { month: null, selected: null };
-const releaseTone = (st) => (st === "precommande" ? "preorder" : st === "commande" ? "ordered" : "unreleased");
 
 function releaseShelf(rows) {
   return Shelf(rows.slice(0, 5).map((v) => {

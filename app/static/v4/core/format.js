@@ -22,6 +22,30 @@ export function toDate(iso) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** Date locale au format « 2026-12-03 ». */
+export const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Aujourd'hui selon l'appareil, « 2026-12-03 ». */
+export const today = () => isoDate(new Date());
+
+/** « 2026-12-03 » + n jours. */
+export function addDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + n);
+  return isoDate(d);
+}
+
+/** Nombre décimal saisi (« 7,5 » accepté) ; null si vide, NaN si illisible. */
+export function toNumber(value) {
+  const s = String(value ?? "").trim().replace(",", ".").replace(/\s/g, "");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+/** Adresse https:// sans espace (seules les adresses sûres deviennent des liens ou des images). */
+export const isHttps = (url) => /^https:\/\/[^\s]+$/.test(url || "");
+
 /** « 3 déc. 2026 » (style court) ou « 3 décembre 2026 » (long) ; « — » si inconnue. */
 export function date(iso, { style = "short", year = true } = {}) {
   const d = toDate(iso);

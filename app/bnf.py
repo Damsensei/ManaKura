@@ -13,17 +13,16 @@ catégorie (nouvel éditeur, nouveau type) est relevée au passage quotidien sui
 Ce relevé ne fait pas partie du relevé des prix en boutique lancé par l'utilisateur.
 
 API publique officielle (SRU), données ouvertes ; lecture via pricing.polite_get (robots.txt,
-2 s entre deux requêtes vers le même hôte, User-Agent de l'application). Résultats gardés dans
+3 à 5 s entre deux requêtes vers le même hôte, User-Agent de l'application). Résultats gardés dans
 `official_prices` (migration v15) : définitif si trouvé ou absent, nouvel essai après un jour en cas d'erreur.
 """
 import html as html_lib
 import logging
 import re
-import threading
 import urllib.parse
 from datetime import timedelta
 
-from . import catalog as catalog_module, connectors, db, pricing, timeutil
+from . import catalog as catalog_module, connectors, db, jobs, pricing, timeutil
 
 log = logging.getLogger("mangatrack.bnf")
 
@@ -126,9 +125,7 @@ def official_price(isbn, refresh=False, opener=None, polite=None):
 
 
 # ---- relevé groupé (tâche de fond) ---------------------------------------------------------
-_lock = threading.Lock()
-_job = {"running": False, "started_at": None, "finished_at": None, "total": 0, "done": 0, "ok": 0,
-        "missing": 0, "errors": 0, "error": None}
+_job = jobs.Job("bnf-prices", "Un relevé des prix éditeur est déjà en cours.", total=0, done=0, ok=0, missing=0, errors=0)
 
 
 def _candidates(cat):
@@ -193,37 +190,17 @@ def refresh_all(force=False, limit=BATCH_MAX, opener=None, polite=None, progress
 def start(force=False):
     """Lance le relevé en tâche de fond ; RuntimeError si déjà en cours, ConnectorDisabled si inactif."""
     connectors.guard(CONNECTOR)
-    with _lock:
-        if _job["running"]:
-            raise RuntimeError("Un relevé des prix éditeur est déjà en cours.")
-        _job.update(running=True, started_at=timeutil.now_iso(), finished_at=None, total=0, done=0, ok=0,
-                    missing=0, errors=0, error=None)
 
     def progress(summary):
-        with _lock:
-            _job.update(total=summary["total"], done=summary["ok"] + summary["missing"] + summary["errors"],
-                        ok=summary["ok"], missing=summary["missing"], errors=summary["errors"])
+        _job.update(total=summary["total"], done=summary["ok"] + summary["missing"] + summary["errors"],
+                    ok=summary["ok"], missing=summary["missing"], errors=summary["errors"])
 
-    def run():
-        try:
-            summary = refresh_all(force, progress=progress)
-            with _lock:
-                _job["total"] = summary["total"]
-        except Exception as error:  # noqa: BLE001 - la tâche ne doit jamais tuer le serveur
-            log.exception("Relevé des prix éditeur interrompu")
-            with _lock:
-                _job["error"] = str(error)[:200]
-        finally:
-            with _lock:
-                _job.update(running=False, finished_at=timeutil.now_iso())
-
-    threading.Thread(target=run, name="bnf-prices", daemon=True).start()
+    _job.start(lambda: progress(refresh_all(force, progress=progress)))
     return status()
 
 
 def status():
-    with _lock:
-        job = dict(_job)
+    job = _job.status()
     from .valuation import CATEGORIES  # import local : valuation dépend du catalogue
     with db.session() as connection:
         counts = {r["status"]: r["n"] for r in connection.execute("SELECT status, COUNT(*) AS n FROM official_prices GROUP BY status")}

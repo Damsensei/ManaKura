@@ -10,7 +10,7 @@ import { download, get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
 import {
-  Button, Cover, EmptyState, Field, Menu, Modal, Notice, PageHead, Segmented, Sheet, Tabs, Tag,
+  Button, Cover, EmptyState, Field, Menu, Modal, PageHead, Segmented, Sheet, Tabs, Tag,
   confirmDialog, guard, h, icon, input, textarea, toast,
 } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";

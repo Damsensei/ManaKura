@@ -46,7 +46,8 @@ class ApiTests(unittest.TestCase):
     def test_requires_login(self):
         self.assertEqual(self.client.get("/api/data").status_code, 401)
         self.assertEqual(self.client.get("/", follow_redirects=False).status_code, 303)
-        self.assertEqual(self.client.get("/assets/app.js").status_code, 401)
+        self.assertEqual(self.client.get("/assets/v4/main.js").status_code, 401)
+        self.assertEqual(self.client.get("/assets/app.js").status_code, 404)  # interface v3 retirée
         self.assertEqual(self.client.get("/assets/style.css").status_code, 200)
         self.assertEqual(self.client.get("/health").json(), {"status": "ok"})
 

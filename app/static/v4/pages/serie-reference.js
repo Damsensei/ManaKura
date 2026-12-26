@@ -10,10 +10,9 @@ import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Menu, Skeleton, Tag, guard, h, icon } from "../core/ui.js";
-import { eur, num, plural } from "../core/format.js";
+import { eur, isHttps, num, plural } from "../core/format.js";
 
 const enc = encodeURIComponent;
-const isHttps = (url) => /^https:\/\/[^\s]+$/.test(url || "");
 
 /** Démographies (mêmes codes que /api/stats et la fiche) ; null = détection automatique. */
 export const DEMOGRAPHICS = [["shonen", "Shōnen"], ["seinen", "Seinen"], ["shojo", "Shōjo"], ["josei", "Josei"], ["kodomo", "Kodomo"], ["autre", "Autre"]];
@@ -32,7 +31,8 @@ export function cached(path) {
 }
 const later = (fn) => requestAnimationFrame(() => setTimeout(fn, 0)); // après le premier affichage
 
-const external = (url, ...children) => (isHttps(url)
+/** Lien externe https (rien si l'adresse n'est pas sûre). */
+export const external = (url, ...children) => (isHttps(url)
   ? h("a", { class: "ext-link", href: url, target: "_blank", rel: "noopener noreferrer" }, ...children, icon("external", "ico-s")) : null);
 
 /** Note sur 10 en français : 8,4 (une décimale). */

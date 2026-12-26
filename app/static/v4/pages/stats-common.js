@@ -157,7 +157,7 @@ export function valuation(f) {
 
 const SOURCE_LABELS = { boutique: "prix neuf relevé en boutique", manuel: "prix saisi pour l’édition", editeur: "tarif éditeur par catégorie (BnF)", googlebooks: "prix catalogue Google Books",
   estimation: "moyenne des prix éditeur (estimé)", bareme: "barème par catégorie (estimé)" };
-const sourceLabel = (s) => SOURCE_LABELS[s] || SOURCE_LABELS[s.split(":")[0]] || s.replace(/_/g, " ");
+const valueSourceLabel = (s) => SOURCE_LABELS[s] || SOURCE_LABELS[s.split(":")[0]] || s.replace(/_/g, " ");
 
 /** Bloc « Payé réel vs valeur estimée » : deux montants distincts, la valeur marquée estimation. */
 export function valueBlock(s) {
@@ -179,7 +179,7 @@ export function valueBlock(s) {
       row("Valeur actuelle estimée", val.total, "2", "hatch", tagEst("estimation", "Valeur estimée : pas une dépense ni une vente"))),
     h("p", { class: "small muted", text: `${diff >= 0 ? "Écart estimé : +" : "Écart estimé : −"}${eur0(Math.abs(diff))} par rapport au payé (indicatif).` }),
     val.sources.length ? h("ul", { class: "vs-sources", "aria-label": "Sources de l'estimation" }, val.sources.map((r) => h("li", {},
-      h("span", { text: `Source : ${sourceLabel(r.source)}` }),
+      h("span", { text: `Source : ${valueSourceLabel(r.source)}` }),
       h("span", { class: "num", text: `${eur0(r.value)}${r.count ? ` · ${plural(r.count, "tome")}` : ""}` })))) : h("p", { class: "stats-legend-note", text: "Source de l'estimation non précisée." }),
     h("p", { class: "stats-legend-note", text: `Valeur fictive au prix public neuf des tomes possédés${val.coverage !== null ? ` ; ${num(Math.round(val.coverage))} % des tomes ont un prix observé, les autres suivent le barème` : ""}. La période choisie ne s'y applique pas.` }),
   ];
