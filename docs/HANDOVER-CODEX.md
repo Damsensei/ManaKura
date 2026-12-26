@@ -186,3 +186,21 @@ Demande : résumés en français, sauf choix « EN » dans les réglages. Fichie
 - **À savoir avant de modifier `app/`** : ce code tourne aussi sur Android, avec Pydantic 1. Importer `BaseModel`, `Field`, `field_validator` de `app/schemas.py`. Pas de dépendance compilée sans la vérifier pour Android. Toute nouvelle version demande un nouvel APK (`android/README.md`).
 - Une table ou une colonne personnelle ajoutée doit être déclarée dans `records.TABLES` pour circuler.
 - État, preuves et points non testés : `PROGRESS.md`, dernière section.
+
+## Refonte graphique Sakura (Codex, 26/12/2026, non commité)
+
+- Base : `main` à `48d685b3c3360b71c426d3245874ccfb4f366702`.
+- Modification **graphique** uniquement : aucune route métier, aucune table SQLite, aucun menu ni
+  parcours supprimé. L'interface V4 commune au web/PWA et à Android conserve ses modules.
+- Identité utilisateur : logo horizontal bibliothèque de manga, sakura et lanterne ; symbole
+  dérivé pour petits formats et fond sombre. `app/static/brand-*.png`, icônes PNG PWA et
+  `android/app/src/main/res/drawable-nodpi/`.
+- Palette et typographie : `tokens.css`, `fonts.css`, `fonts/` (OFL), `base.css`,
+  `components.css`, `pages/accueil.css`, `pages/accueil.js`, `auth.css`. Le thème clair/sombre/auto
+  est conservé. `main.py` sert uniquement les deux noms de polices WOFF autorisés, même
+  origine, intégrés au pré-cache. CSP inchangée, modules JS toujours authentifiés.
+- La version native est une WebView du code partagé : ressources Android et couleurs mises
+  à jour ; **le binaire APK déjà suivi n'est pas recompilé**. Pour publier, suivre
+  `android/README.md`, augmenter ensemble les versions puis reconstruire/signer (clé du
+  propriétaire) et valider sur un appareil. Aucun déploiement réel ni push.
+- Tests exécutés : voir dernière section de `PROGRESS.md`. Données de test exclusivement.

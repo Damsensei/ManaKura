@@ -5,23 +5,32 @@
 :root {
   color-scheme: light;
 
-  /* Papier & encre */
-  --bg: #f7f5f1;
+  /* Papier sakura & encre prune */
+  --bg: #fcf8f9;
   --surface: #ffffff;
-  --surface-2: #efebe4;
-  --surface-3: #e6e1d8;
-  --border: #e4dfd6;
-  --border-strong: #8a8478;
-  --text: #1c1b20;
-  --muted: #5c5866;
-  --overlay: rgb(28 27 32 / .45);
+  --surface-2: #f5edf6;
+  --surface-3: #eaddf0;
+  --border: #e8ddea;
+  --border-strong: #88748e;
+  --text: #2d193b;
+  --muted: #6d5a76;
+  --overlay: rgb(45 25 59 / .45);
+
+  /* Identité Sakura : décor de marque, jamais une couleur d'état. */
+  --brand-coral: #b64b31;
+  --brand-petal: #f5bbcf;
+  --brand-peach: #ffe4d5;
+  --brand-hero: #f3e8fb;
+  --brand-hero-end: #ffebe2;
+  --brand-art-surface: #fff8f4;
+  --sh-cover: 0 5px 13px rgb(45 25 59 / .13);
 
   /* Action — rien d'autre que l'action, la sélection et le focus */
-  --brand: #3f3cbb;
-  --brand-hover: #34319f;
+  --brand: #7134a4;
+  --brand-hover: #5b268a;
   --brand-ink: #ffffff;
-  --brand-soft: #ebeafb;
-  --focus: rgb(63 60 187 / .35);
+  --brand-soft: #f0e2fa;
+  --focus: rgb(113 52 164 / .33);
 
   /* États de tome (et sémantique : erreur = missing, avertissement = loan) */
   --st-read: #1e7a4c;
@@ -57,8 +66,8 @@
   --on-cover-gold: #f1cf6b;
 
   /* Typographie */
-  --font: system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-title: system-ui, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "DM Sans", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-title: "Plus Jakarta Sans", system-ui, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --fs-xs: .75rem;
   --fs-s: .875rem;
   --fs-m: 1rem;
@@ -83,22 +92,22 @@
 
   /* Rayons : 3 valeurs (+ pilule réservée aux Chip) */
   --r-s: 6px;
-  --r-m: 10px;
-  --r-l: 16px;
+  --r-m: 12px;
+  --r-l: 20px;
   --r-pill: 999px;
 
   /* Ombres : 2 valeurs */
-  --sh-1: 0 1px 2px rgb(20 18 30 / .06);
-  --sh-2: 0 8px 24px -8px rgb(20 18 30 / .18);
+  --sh-1: 0 2px 6px rgb(45 25 59 / .045);
+  --sh-2: 0 10px 24px -8px rgb(45 25 59 / .21);
 
   /* Gabarits */
   --tap: 44px;                   /* cible tactile minimale */
   --control-h: 44px;             /* boutons et champs (mobile) */
   --control-h-s: 36px;           /* variante dense (desktop uniquement) */
-  --header-h: 60px;
-  --bottombar-h: 64px;
+  --header-h: 68px;
+  --bottombar-h: 68px;
   --rail-w: 88px;
-  --sidebar-w: 232px;
+  --sidebar-w: 248px;
   --content-max: 1680px;
   --tile: 44px;                  /* case de tome */
   --ease: cubic-bezier(.2, .7, .2, 1);
@@ -118,28 +127,35 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111014;
-  --surface: #1a191f;
-  --surface-2: #24222a;
-  --surface-3: #2c2a33;
-  --border: #2e2c35;
-  --border-strong: #6f6b78;
-  --text: #ecebf0;
-  --muted: #a19dab;
+  --bg: #1b1426;
+  --surface: #291e36;
+  --surface-2: #342740;
+  --surface-3: #41304d;
+  --border: #473650;
+  --border-strong: #917f9d;
+  --text: #f7effa;
+  --muted: #c6b9ce;
   --overlay: rgb(0 0 0 / .6);
-  --brand: #9d9bff;
-  --brand-hover: #b3b1ff;
-  --brand-ink: #111014;
-  --brand-soft: #26244a;
-  --focus: rgb(157 155 255 / .45);
+  --brand: #ddb6fc;
+  --brand-hover: #ebceff;
+  --brand-ink: #1b1426;
+  --brand-soft: #473056;
+  --brand-coral: #ffb193;
+  --brand-petal: #ed9bc1;
+  --brand-peach: #553344;
+  --brand-hero: #3b294d;
+  --brand-hero-end: #4b3042;
+  --brand-art-surface: #f8e9f2;
+  --sh-cover: 0 5px 13px rgb(0 0 0 / .28);
+  --focus: rgb(221 182 252 / .45);
   --st-read: #5ccf95;
   --st-owned: #b4bfd0;
   --st-missing: #ff8b78;
   --st-ordered: #80b4ff;
-  --st-unreleased: #9c99a6;
+  --st-unreleased: #aaa5b6;
   --st-loan: #f0b155;
   --st-gold: #e9c158;
-  --on-state: #111014;
+  --on-state: #1b1426;
   --soft-mix: 16%;
   --viz-1: #468ce8;
   --viz-2: #e8702e;
@@ -158,28 +174,35 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111014;
-    --surface: #1a191f;
-    --surface-2: #24222a;
-    --surface-3: #2c2a33;
-    --border: #2e2c35;
-    --border-strong: #6f6b78;
-    --text: #ecebf0;
-    --muted: #a19dab;
+    --bg: #1b1426;
+    --surface: #291e36;
+    --surface-2: #342740;
+    --surface-3: #41304d;
+    --border: #473650;
+    --border-strong: #917f9d;
+    --text: #f7effa;
+    --muted: #c6b9ce;
     --overlay: rgb(0 0 0 / .6);
-    --brand: #9d9bff;
-    --brand-hover: #b3b1ff;
-    --brand-ink: #111014;
-    --brand-soft: #26244a;
-    --focus: rgb(157 155 255 / .45);
+    --brand: #ddb6fc;
+    --brand-hover: #ebceff;
+    --brand-ink: #1b1426;
+    --brand-soft: #473056;
+    --brand-coral: #ffb193;
+    --brand-petal: #ed9bc1;
+    --brand-peach: #553344;
+    --brand-hero: #3b294d;
+    --brand-hero-end: #4b3042;
+    --brand-art-surface: #f8e9f2;
+    --sh-cover: 0 5px 13px rgb(0 0 0 / .28);
+    --focus: rgb(221 182 252 / .45);
     --st-read: #5ccf95;
     --st-owned: #b4bfd0;
     --st-missing: #ff8b78;
     --st-ordered: #80b4ff;
-    --st-unreleased: #9c99a6;
+    --st-unreleased: #aaa5b6;
     --st-loan: #f0b155;
     --st-gold: #e9c158;
-    --on-state: #111014;
+    --on-state: #1b1426;
     --soft-mix: 16%;
     --viz-1: #468ce8;
     --viz-2: #e8702e;

@@ -105,3 +105,11 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | --- | --- | --- | --- |
 | P2 | Bouton « Signaler » sur les écrans d'erreur | ouvre Paramètres › Signaler un problème avec l'erreur préremplie | — |
 | P2 | Vérifier le favori sur les vraies pages Amazon, FNAC, BDfugue, Cultura | prix et ISBN reconnus sur une fiche produit de chaque site | à faire par l'utilisateur dans son navigateur |
+
+## Identité Sakura — 26 décembre 2026 (Codex)
+
+| Prio | Élément | Critère d'acceptation | État |
+| --- | --- | --- | --- |
+| ✅ | Refonte visuelle web/PWA/Android source | logo bibliothèque de mangas et sakura, palette prune/corail/rose, DM Sans + Plus Jakarta Sans, clair/sombre, navigation et fonctions conservées | implémenté dans la copie de main ; contrôles API, contraste, navigateur et hors-ligne réussis |
+| P1 | Construire le nouvel APK release et le valider sur téléphone | augmenter versionCode/versionName et APP_VERSION ensemble à la publication, signer avec la clé existante, tester mise à jour et mode autonome | SDK Android 36 et clé de publication indisponibles ici ; APK 0.11.0 du dépôt inchangé |
+| P1 | Valider le rendu puis publier la refonte | validation utilisateur, commit/push et éventuel Semaphore explicitement autorisés | en attente de validation ; aucune modification distante |

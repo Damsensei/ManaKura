@@ -674,7 +674,7 @@ class BrowserTests(unittest.TestCase):
             page.click("button[type=submit]")
             page.locator("#view [data-widget]").first.wait_for(timeout=15000)
             background = page.evaluate("getComputedStyle(document.body).backgroundColor")
-            self.assertEqual(background, "rgb(17, 16, 20)")  # --bg sombre (#111014)
+            self.assertEqual(background, "rgb(27, 20, 38)")  # --bg sombre (#1b1426)
             page.screenshot(path=str(SHOTS / "mobile-sombre-accueil.png"), full_page=True)
             page.goto("/#/achats/budget")
             self.settle(page)
@@ -742,7 +742,7 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "light")
             theme.get_by_role("button", name="Sombre").click()
             page.wait_for_timeout(300)
-            self.assertEqual(page.evaluate("getComputedStyle(document.body).backgroundColor"), "rgb(17, 16, 20)")
+            self.assertEqual(page.evaluate("getComputedStyle(document.body).backgroundColor"), "rgb(27, 20, 38)")
             page.reload()
             self.settle(page)
             self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")  # mémorisé

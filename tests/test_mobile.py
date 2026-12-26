@@ -29,6 +29,21 @@ class MobileApiTests(Base):
         for url in main.shell_urls():
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
+    def test_sakura_brand_assets_are_public_and_precached(self):
+        anonymous = TestClient(main.app)
+        for url in ("/assets/brand-symbol.png", "/assets/brand-wordmark.png",
+                    "/assets/v4/fonts/dm-sans.woff", "/assets/v4/fonts/plus-jakarta-sans.woff"):
+            response = anonymous.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertIn(url, main.shell_urls())
+            if url.endswith(".woff"):
+                self.assertEqual(response.headers["content-type"], "font/woff")
+                self.assertTrue(response.content.startswith(b"wOFF"))
+            else:
+                self.assertTrue(response.content.startswith(b"\x89PNG"))
+        self.assertEqual(anonymous.get("/assets/v4/fonts/unknown.woff").status_code, 404)
+        self.assertEqual(anonymous.get("/assets/v4/main.js").status_code, 401)
+
     def test_apk_download_without_session(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(mobile, "DIRECTORY", Path(folder)):
             anonymous = TestClient(main.app)

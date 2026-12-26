@@ -29,7 +29,6 @@ CSS_DIR = JS_DIR / "css"
 ALLOWLIST = {
     # Portée d'écran ou d'onglet, posée à côté d'une classe déjà stylée (.page, .stack) :
     # identifie le conteneur (inspection, sélecteurs ciblés futurs), sans style propre.
-    "home": "accueil.js : .page home",
     "ajout": "ajout.js : .page ajout",
     "budget": "achats-budget.js : .stack budget",
     "achats-suivies": "achats-suivies.js : .stack achats-suivies",

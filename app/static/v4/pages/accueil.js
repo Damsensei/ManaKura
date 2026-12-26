@@ -43,7 +43,7 @@ export function normalizeLayout(raw) {
 function greeting() {
   const hour = new Date().getHours();
   const sync = store.status()?.sync?.finished_at;
-  return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} !`, sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
+  return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} ! Voici votre bibliothèque manga.`, sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
 }
 
 /** Bande de chiffres clés : un coup d'œil sur la collection, chaque chiffre mène à sa liste. */
@@ -51,13 +51,17 @@ function KeyFigures() {
   const t = store.data()?.stats?.totals || {};
   const toRead = store.volumes().filter((v) => v.state === "possede" && !v.read).length;
   const tiles = [
-    { label: "Séries", value: num(t.series || 0), hint: plural(t.editions || 0, "édition suivie", "éditions suivies"), href: "#/collection" },
-    { label: "Tomes possédés", value: num(t.volumes || 0), hint: t.completion != null ? `${t.completion} % des tomes parus` : "", href: href("/collection", { q: "etat:possede" }), color: "owned" },
-    { label: "À lire", value: num(toRead), hint: "possédés non lus", href: href("/collection", { q: "lu:non" }) },
-    { label: "Manquants", value: num(t.missing || 0), hint: "tomes parus", href: href("/collection", { q: "etat:manquant" }) },
-    { label: "À paraître", value: num(t.upcoming || 0), hint: "tomes annoncés", href: "#/achats/plan" },
+    { icon: "books", label: "Séries", value: num(t.series || 0), hint: plural(t.editions || 0, "édition suivie", "éditions suivies"), href: "#/collection" },
+    { icon: "package", label: "Tomes possédés", value: num(t.volumes || 0), hint: t.completion != null ? `${t.completion} % des tomes parus` : "", href: href("/collection", { q: "etat:possede" }), color: "owned" },
+    { icon: "book-open", label: "À lire", value: num(toRead), hint: "possédés non lus", href: href("/collection", { q: "lu:non" }) },
+    { icon: "cart", label: "Manquants", value: num(t.missing || 0), hint: "tomes parus", href: href("/collection", { q: "etat:manquant" }) },
+    { icon: "calendar", label: "À paraître", value: num(t.upcoming || 0), hint: "tomes annoncés", href: "#/achats/plan" },
   ];
-  return h("section", { class: "home-kpis", "aria-label": "Chiffres clés" }, tiles.map((x) => StatTile(x)));
+  return h("section", { class: "home-kpis", "aria-label": "Chiffres clés" }, tiles.map((x) => {
+    const tile = StatTile(x);
+    tile.prepend(h("span", { class: "home-kpi-icon", "aria-hidden": "true" }, icon(x.icon)));
+    return tile;
+  }));
 }
 
 function isEmptyCollection() {
@@ -74,7 +78,7 @@ function FirstRun() {
     ...(isApp ? [{ n: 5, title: "Vous avez un serveur MangaTrack ?", text: "Associez ce téléphone pour retrouver votre collection et garder les deux à jour. Sinon, tout fonctionne ici.", action: Button({ label: "Synchroniser", icon: "sync", href: "#/parametres/synchro" }) }] : []),
   ];
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },
-    h("div", { class: "first-run-intro" }, icon("shelf", "empty-art"),
+    h("div", { class: "first-run-intro" }, h("img", { class: "first-run-logo", src: "/assets/brand-symbol.png", alt: "", width: 144, height: 144 }),
       h("h2", { id: "first-run-title", text: "Bienvenue ! Commençons votre collection" }),
       h("p", { class: "muted", text: "Votre accueil se remplira ensuite tout seul : quoi lire, quoi acheter, ce qui sort et ce qu'il reste dans votre budget." })),
     h("ol", { class: "first-run-steps" }, steps.map((s) => h("li", { class: "card first-run-step" },

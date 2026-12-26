@@ -210,3 +210,24 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Tests : `tests/test_link.py` (deux bases, vraies routes, convergence aléatoire), `tests/test_mobile.py` (démarrage réel du moteur), E2E `test_v4_synchro`. Suite unitaire sous Pydantic 2 et Pydantic 1.
 - Non testé : vrai téléphone (lenteur d'un modèle d'entrée de gamme, caméra réelle), recherche de mise à jour sur GitHub en réel, image Docker, workflow GitHub, playbook Ansible, Android 10 à 14.
 - Suite : validation sur téléphone par l'utilisateur, puis 1.0.0.
+
+## Identité visuelle Sakura — 26 décembre 2026 (Codex, copie locale)
+
+- Livré : logo validé (bibliothèque manga, lanterne, sakura), déclinaison icône, palette prune,
+  corail avec thèmes clair et sombre, fonts DM Sans / Plus Jakarta Sans OFL locales, accueil
+  éditorial, nav desktop/mobile, cartes, connexion, PWA et ressources Android.
+- Fonctions, navigation, schéma SQL et contrats API métier inchangés. Nouveau test de contraste
+  (texte ≥ 4,5:1, contours et marques graphiques ≥ 3:1 ; teinte non-paru éclaircie en sombre).
+- `python -m unittest discover -s tests -t .` : 498 tests recensés, 416 réussis,
+  82 E2E ignorés par défaut, zéro échec. Contrôle classes CSS : 0 classe sans règle.
+- 4 tests E2E ciblés Chromium exécutés séparément : parcours 390/768/1440/1920,
+  thème sombre, lecture en masse + changement de thème, consultation d'une page jamais
+  visitée hors-ligne → 4 réussis. Vérification visuelle sur profil complexe fictif : accueil,
+  collection, achats, stats, paramètres en clair et sombre à 390 et 1440 ; polices chargées,
+  aucun débordement à la racine, aucune erreur JS, aucun appel réseau externe.
+- Limites : autres scénarios E2E non lancés dans ce lot ; tests Python réalisés sous 3.12
+  (le projet cible 3.13). Android source uniquement (pas de SDK 36/clé de signature ici) :
+  recompilation du nouvel APK, version et test sur téléphone requis avant publication.
+  Les couvertures fictives des captures ne modifient pas les couvertures réelles.
+- Suite : validation du rendu par le propriétaire ; reconstruire et tester APK, puis
+  commit/push et déploiement seulement sur autorisation explicite.

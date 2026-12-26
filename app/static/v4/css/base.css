@@ -68,20 +68,28 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
   display: flex; align-items: center; gap: var(--sp-3);
   padding: 0 var(--sp-4);
   padding-top: env(safe-area-inset-top);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 .brand {
   display: inline-flex; align-items: center; gap: var(--sp-2);
   color: var(--text); text-decoration: none; font-family: var(--font-title);
-  font-weight: var(--fw-bold); font-size: var(--fs-l); letter-spacing: -.02em; flex: none;
+  font-weight: var(--fw-bold); font-size: var(--fs-l); letter-spacing: -.045em; flex: none;
   min-height: var(--tap);
 }
 .brand:hover { color: var(--text); }
-.brand img { width: 30px; height: 30px; }
+.brand img { width: 48px; height: 48px; object-fit: contain; flex: none; }
 .brand-name { display: none; }
-.brand-name b { color: var(--brand); font-weight: inherit; }
+.brand-name b { color: var(--brand-coral); font-weight: inherit; }
+.nav-brand, .brand .brand-lockup { display: none; }
+@media (min-width: 375px) and (max-width: 767px) {
+  .app-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
+  .app-header .brand { gap: 0; font-size: var(--fs-s); }
+  .app-header .brand img { width: 40px; height: 40px; }
+  .app-header .brand-name { display: inline; }
+  .global-search input { font-size: var(--fs-s); }
+}
 .header-actions { display: flex; align-items: center; gap: var(--sp-1); flex: none; margin-left: auto; }
 
 .app-nav {
@@ -91,6 +99,7 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
   display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
   background: var(--surface);
   border-top: 1px solid var(--border);
+  box-shadow: var(--sh-2);
 }
 .nav-link {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -150,7 +159,20 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
     grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
     background: linear-gradient(90deg, var(--surface) 0 var(--sidebar-w), var(--border) var(--sidebar-w) calc(var(--sidebar-w) + 1px), transparent 0);
   }
-  .app-nav { padding: var(--sp-4) var(--sp-3); }
+  .app-nav { padding: var(--sp-4) var(--sp-3); box-shadow: none; }
+  .app-header > .brand { display: none; }
+  .nav-brand {
+    display: flex; order: -2; justify-content: flex-start; padding: 0 var(--sp-2) var(--sp-3);
+    margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); min-height: 64px;
+  }
+  .nav-brand img { width: 54px; height: 54px; }
+  .nav-brand .brand-name { display: inline; font-size: var(--fs-l); }
+  /* Le logo approuvé conserve son lettrage original en clair ; en sombre,
+     symbole identique et texte contrasté en couleurs de marque. */
+  .nav-brand .brand-lockup { display: block; width: 100%; max-width: 216px; height: auto; }
+  .nav-brand .brand-symbol, .nav-brand .brand-name { display: none; }
+  :root[data-theme="dark"] .nav-brand .brand-lockup { display: none; }
+  :root[data-theme="dark"] .nav-brand .brand-symbol, :root[data-theme="dark"] .nav-brand .brand-name { display: block; }
   .nav-link { flex-direction: row; justify-content: flex-start; gap: var(--sp-3); min-height: var(--tap); padding: 0 var(--sp-3); font-size: var(--fs-m); }
   .nav-link .nav-ico-wrap { width: auto; height: auto; background: none !important; }
   .nav-link[aria-current="page"] { background: var(--brand-soft); }
@@ -168,7 +190,7 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
   width: 100%; height: var(--tap);
   padding: 0 var(--sp-3) 0 calc(var(--sp-3) + 28px);
   border: 1px solid var(--border-strong); border-radius: var(--r-m);
-  background: var(--surface); color: var(--text);
+  background: var(--surface-2); color: var(--text);
 }
 .global-search input::placeholder { color: var(--muted); }
 .search-results {
@@ -216,7 +238,7 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
 /* En-tête de section : filet « tranche » */
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--border); margin-bottom: var(--sp-3); }
 .section-head h2 { font-size: var(--fs-l); display: flex; align-items: center; gap: var(--sp-2); }
-.section-head h2::before { content: ""; width: 4px; height: 1em; border-radius: 2px; background: var(--text); }
+.section-head h2::before { content: ""; width: 4px; height: 1em; border-radius: 2px; background: var(--brand-coral); }
 
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .ico-s { width: 16px; height: 16px; }
@@ -242,7 +264,7 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
 }
 .nav-tree-link .ico { width: 20px; height: 20px; flex: none; color: var(--muted); }
 .nav-tree-link:hover, .nav-tree-sublink:hover { background: var(--surface-2); color: var(--text); }
-.nav-tree-link[aria-current="page"] { background: var(--brand-soft); color: var(--brand); }
+.nav-tree-link[aria-current="page"] { background: var(--brand-soft); color: var(--brand); box-shadow: inset 3px 0 var(--brand); }
 .nav-tree-link[aria-current="page"] .ico { color: var(--brand); }
 .nav-tree-toggle {
   display: grid; place-items: center; flex: none; width: 32px; height: 32px;
@@ -308,3 +330,9 @@ h4 { font-size: var(--fs-m); font-weight: var(--fw-semi); }
 .header-badge { position: absolute; top: -4px; right: -6px; min-width: 18px; line-height: 18px; padding: 0 4px; }
 .header-badge[hidden] { display: none; }
 .nav-tree-link[hidden] { display: none; }
+
+@media (min-width: 1280px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nav-brand .brand-lockup { display: none; }
+  :root:not([data-theme="light"]) .nav-brand .brand-symbol,
+  :root:not([data-theme="light"]) .nav-brand .brand-name { display: block; }
+}

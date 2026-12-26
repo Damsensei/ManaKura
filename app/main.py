@@ -22,11 +22,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 diagnostics.install()  # derniers messages en mémoire, pour le diagnostic téléchargeable (expurgé)
 STATIC = Path(__file__).parent / "static"
 PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "icon.svg", "manifest.webmanifest",
-                 "icon-192.png", "icon-512.png", "icon-maskable-512.png"}
+                 "icon-192.png", "icon-512.png", "icon-maskable-512.png", "brand-symbol.png", "brand-wordmark.png"}
 # Front 4.0 (modules ES natifs, sans build) : liste blanche par motif, jamais de chemin libre.
 # Feuilles de style publiques (utilisables avant connexion) ; scripts réservés à une session.
 V4_STATIC = STATIC / "v4"
 V4_PUBLIC = re.compile(r"css/(pages/)?[a-z0-9-]{1,40}\.css")
+V4_FONTS = {"fonts/dm-sans.woff", "fonts/plus-jakarta-sans.woff"}
 V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js")
 
 
@@ -231,10 +232,10 @@ def index(request: Request):
 
 def shell_urls():
     """Page, ressources et modules v4 : tout ce qu'il faut garder pour ouvrir l'interface hors ligne."""
-    urls = ["/"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
+    urls = ["/", "/assets/brand-symbol.png", "/assets/brand-wordmark.png"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
     for path in sorted(V4_STATIC.rglob("*")) if V4_STATIC.is_dir() else []:
         relative = path.relative_to(V4_STATIC).as_posix()
-        if path.is_file() and (V4_PUBLIC.fullmatch(relative) or V4_PRIVATE.fullmatch(relative)):
+        if path.is_file() and (V4_PUBLIC.fullmatch(relative) or relative in V4_FONTS or V4_PRIVATE.fullmatch(relative)):
             urls.append(f"/assets/v4/{relative}")
     return list(dict.fromkeys(urls))
 
@@ -281,7 +282,8 @@ def asset(filename: str):
 @app.get("/assets/v4/{path:path}")
 def asset_v4(path: str, request: Request):
     """Front 4.0. Le motif exclut « .. », les barres obliques inverses et tout fichier hors liste."""
-    public = V4_PUBLIC.fullmatch(path)
+    is_font = path in V4_FONTS
+    public = V4_PUBLIC.fullmatch(path) or is_font
     if not public and not V4_PRIVATE.fullmatch(path):
         raise HTTPException(status_code=404)
     if not public:
@@ -290,7 +292,7 @@ def asset_v4(path: str, request: Request):
     if not target.is_file():
         raise HTTPException(status_code=404)
     # Type MIME imposé : un module ES servi en text/plain est refusé par le navigateur.
-    media_type = "text/css" if public else "text/javascript"
+    media_type = "font/woff" if is_font else "text/css" if public else "text/javascript"
     return FileResponse(target, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
 

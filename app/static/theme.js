@@ -13,6 +13,9 @@
   const apply = (mode) => {
     if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     else delete document.documentElement.dataset.theme;
+    const dark = mode === "dark" || (mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = dark ? "#1b1426" : "#fcf8f9";
     const button = document.getElementById("theme-btn");
     if (button) { button.innerHTML = ICON[mode]; button.title = LABEL[mode]; button.setAttribute("aria-label", LABEL[mode]); }
   };
@@ -40,6 +43,7 @@
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
   });
   apply(get());
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (get() === "auto") apply("auto"); });
   document.addEventListener("DOMContentLoaded", () => {
     apply(get());
     const button = document.getElementById("theme-btn");

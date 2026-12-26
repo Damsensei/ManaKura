@@ -6,11 +6,11 @@ composants JS `app/static/v4/core/ui.js` (signatures : `app/static/v4/README.md`
 
 ## 1. Identité
 
-**Une bibliothèque, pas un tableau de bord.** Neutres « papier » chauds, encre presque noire,
-un seul indigo réservé à l'action. Les couleurs vives appartiennent aux couvertures et aux
-états de tome, jamais au chrome. Motif récurrent : la **tranche de livre** (logo, couvertures
-de remplacement, filet vertical des en-têtes de section, jauges segmentées par tome).
-Ni dégradé décoratif, ni effet de verre (hors en-tête translucide), ni ombre lourde.
+**Une bibliothèque, pas un tableau de bord.** Identité Sakura : papier rose pâle, encre prune,
+violet réservé aux actions. Logo : bibliothèque de mangas, lanterne, pétales de sakura ; corail
+en accent de marque, jamais comme code de statut. Le motif de la tranche de livre reste
+présent dans les couvertures, les en-têtes et les jauges. Un dégradé doux est réservé
+à l'accueil éditorial et à la connexion, sans effet de verre supplémentaire ni ombre lourde.
 
 Règles :
 1. Toute couleur, taille, espace, rayon ou ombre vient d'un jeton. Valeur littérale = refusée en revue
@@ -24,24 +24,24 @@ Règles :
 
 | Jeton | Clair | Sombre | Usage |
 | --- | --- | --- | --- |
-| `--bg` | #f7f5f1 | #111014 | fond « papier » |
-| `--surface` | #ffffff | #1a191f | cartes, panneaux |
-| `--surface-2` / `-3` | #efebe4 / #e6e1d8 | #24222a / #2c2a33 | zones secondaires, pistes |
-| `--border` | #e4dfd6 | #2e2c35 | séparateurs décoratifs |
-| `--border-strong` | #8a8478 (3,7:1) | #6f6b78 (3,4:1) | champs, contours d'état (≥ 3:1, WCAG 1.4.11) |
-| `--text` | #1c1b20 | #ecebf0 | texte |
-| `--muted` | #5c5866 (6,9:1) | #a19dab (6,6:1) | texte secondaire |
-| `--brand` / `--brand-ink` | #3f3cbb / #fff | #9d9bff / #111014 | action |
-| `--brand-soft` | #ebeafb | #26244a | sélection, onglet actif |
+| `--bg` | #fcf8f9 | #1b1426 | fond « papier » |
+| `--surface` | #ffffff | #291e36 | cartes, panneaux |
+| `--surface-2` / `-3` | #f5edf6 / #eaddf0 | #342740 / #41304d | zones secondaires, pistes |
+| `--border` | #e8ddea | #473650 | séparateurs décoratifs |
+| `--border-strong` | #88748e | #917f9d | champs, contours d'état (≥ 3:1, WCAG 1.4.11) |
+| `--text` | #2d193b | #f7effa | texte |
+| `--muted` | #6d5a76 | #c6b9ce | texte secondaire |
+| `--brand` / `--brand-ink` | #7134a4 / #fff | #ddb6fc / #1b1426 | action |
+| `--brand-soft` | #f0e2fa | #473056 | sélection, onglet actif |
 | `--st-read` | #1e7a4c | #5ccf95 | lu |
 | `--st-owned` | #3e4a5c | #b4bfd0 | possédé non lu |
 | `--st-missing` | #b9321f | #ff8b78 | manquant, erreur |
 | `--st-ordered` | #1d5fbf | #80b4ff | commandé, précommandé |
-| `--st-unreleased` | #6a6774 | #9c99a6 | non paru, hors sujet |
+| `--st-unreleased` | #6a6774 | #aaa5b6 | non paru, hors sujet |
 | `--st-loan` | #9a5800 | #f0b155 | prêté, avertissement |
 | `--st-gold` | #8a6500 | #e9c158 | série complète |
 | `--st-*-soft` | 12 % sur `--surface` | 16 % | fonds teintés (Tag, cases) |
-| `--on-state` | #fff | #111014 | texte sur aplat d'état (sombre : encre foncée, ≥ 7:1) |
+| `--on-state` | #fff | #1b1426 | texte sur aplat d'état (sombre : encre foncée, ≥ 7:1) |
 
 Thème : `<html data-theme="light|dark">` posé par `theme.js` ; sans attribut, le thème suit
 `prefers-color-scheme`. Choix dans Paramètres › Apparence (le bouton d'en-tête est supprimé).
@@ -57,7 +57,7 @@ Une couleur de graphique fait **un seul travail** :
   catégorielle `--viz-1` à `--viz-8`, **dans cet ordre fixe**, jamais recyclée : au-delà, la queue est
   regroupée en « Autres » (`--viz-other`, neutre). L'ordre est le mécanisme de sécurité daltonisme.
 
-| Jeton | Teinte | Clair | Sombre | Contraste clair (`--surface` / `--bg`) | Contraste sombre (`--surface` / `--bg`) |
+| Jeton | Teinte | Clair | Sombre | Contraste clair historique | Contraste sombre historique |
 | --- | --- | --- | --- | --- | --- |
 | `--viz-1` | bleu | #2a72d4 | #468ce8 | 4,7 / 4,3 | 5,1 / 5,6 |
 | `--viz-2` | orange | #e0631c | #e8702e | 3,5 / 3,2 | 5,6 / 6,1 |
@@ -101,8 +101,10 @@ Règles d'usage (implémentées par `app/static/v4/charts.js`, styles `css/pages
 
 ## 3. Typographie
 
-Pile système (aucun fichier, aucune dépendance) : `system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, …`.
-Police de titre embarquée non retenue pour l'instant (REFONTE-PLAN §1).
+**DM Sans** pour les textes et contrôles ; **Plus Jakarta Sans** pour les titres et les chiffres.
+Deux polices variables sous licence SIL OFL, intégrées dans `app/static/v4/fonts/` (WOFF,
+licences fournies), pré-cachées avec le service worker ; repli sur la pile système.
+Aucune police ni image de marque n'est chargée depuis un CDN.
 
 | Jeton | Taille | Usage |
 | --- | --- | --- |
@@ -121,7 +123,7 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 ## 4. Espacements, rayons, ombres, gabarits
 
 - Espaces (base 4 px) : `--sp-1` 4 · `--sp-2` 8 · `--sp-3` 12 · `--sp-4` 16 · `--sp-5` 24 · `--sp-6` 32 · `--sp-7` 48.
-- Rayons : `--r-s` 6 px (tomes, tags) · `--r-m` 10 px (boutons, champs, couvertures) · `--r-l` 16 px (cartes, modales). `--r-pill` réservé aux Chip et jauges.
+- Rayons : `--r-s` 6 px (tomes, tags) · `--r-m` 12 px (boutons, champs, couvertures) · `--r-l` 20 px (cartes, modales). `--r-pill` réservé aux Chip et jauges.
 - Ombres : `--sh-1` repos · `--sh-2` survol, menus, modales.
 - Cibles : `--tap` 44 px ; `--control-h` 44 px (mobile) / 40 px (≥ 1024 px) ; `--control-h-s` 36 px (dense desktop).
 - Case de tome `--tile` 44 px.
@@ -132,7 +134,7 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 | --- | --- | --- |
 | < 768 px | barre du bas : Accueil · Collection · **＋** (bouton central) · Achats · Stats | logo, recherche globale, Paramètres |
 | 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, Paramètres |
-| ≥ 1280 px au doigt | barre latérale 232 px, « ＋ Ajouter » en tête | idem |
+| ≥ 1280 px au doigt | barre latérale 248 px, « ＋ Ajouter » en tête | idem |
 | ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Achats, Statistiques, Paramètres), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués | idem |
 
 Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre latérale collante.
@@ -197,5 +199,15 @@ mêmes filtres, même position de défilement.
 
 Texte/fond ≥ 4,5:1 pour `--text`, `--muted`, `--brand` et chaque `--st-*` sur `--surface`
 et sur leur `-soft` (min. clair 5,3:1, sombre 6,2:1) ; aplats d'état : clair `#fff` ≥ 5,3:1,
-sombre `#111014` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Valeurs calculées dans
-`docs/audit-4.0/graphiste.md` (annexe A.1).
+sombre `#1b1426` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Les ratios de la palette historique figurent dans `docs/audit-4.0/graphiste.md` (annexe A.1).
+Pour Sakura, voir les tests de contraste dédiés ; les palettes d’état et de graphiques restent sémantiquement inchangées.
+
+## 10. Déclinaison Sakura web, PWA et Android
+- Logo horizontal approuvé en clair ; symbole et lettrage adapté au fond en sombre.
+- Nouvelle icône PWA (192, 512 et maskable), favicon, icône adaptative Android et splash natif.
+- Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
+  `--brand-hero-end` sont réservés à l’identité, non aux états métier.
+- L'accueil met en évidence les cinq chiffres clés et conserve tous les widgets personnalisables.
+  Les couvertures, la navigation et les interactions existantes sont conservées.
+- Nouveau design responsive commun à la WebView Android autonome et au navigateur :
+  barre latérale sur ordinateur, navigation basse et cibles de 44 px ou plus sur mobile.
