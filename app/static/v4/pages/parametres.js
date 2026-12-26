@@ -503,10 +503,19 @@ function mangacollecPane(c, sources, status, redraw) {
   const count = sources.counts?.mangacollec_possessions || 0;
   return h("div", { class: "stack-s" },
     mc.user ? h("p", { class: "muted small", text: `Profil ${mc.user} · ${plural(count, "tome")} · synchronisé ${date(mc.last_sync)}` }) : null,
-    status.account?.user_locked ? Tag("Pseudo défini par le déploiement", { icon: "shield" }) : form(async (data, button) => {
-      const ok = await guard(button, () => send("/api/account/integrations", "PUT", { mangacollec_user: String(data.get("mc") || "").trim() }), { success: "Profil enregistré." });
-      if (ok) redraw();
-    }, Field({ label: "Pseudo MangaCollec (profil public)", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }) }),
+    status.account?.user_locked ? Tag("Pseudo choisi sur le serveur synchronisé", { icon: "sync" }) : form(async (data, button) => {
+      const user = String(data.get("mc") || "").trim();
+      if (user === status.user) { toast("Ce compte est déjà utilisé."); return; }
+      if (count && !await confirmDialog({ title: "Changer de compte MangaCollec ?",
+        text: `${count > 1 ? `Les ${count} tomes venant` : "Le tome venant"} de « ${status.user} » ${count > 1 ? "seront remplacés" : "sera remplacé"} par la collection de « ${user} ». Pour les garder, annulez et utilisez d'abord « Adopter en local ». Vos ajouts, notes et achats ne changent pas.`,
+        confirmLabel: "Changer de compte" })) return;
+      const res = await guard(button, () => send("/api/account/integrations", "PUT", { mangacollec_user: user }, { noQueue: true }));
+      if (!res) return;
+      if (res.sync_started) window.dispatchEvent(new CustomEvent("mt4:sync"));
+      toast(res.sync_started ? `Compte « ${user} » enregistré : lecture de sa collection en cours.` : `Compte « ${user} » enregistré.`, { tone: "success" });
+      await store.loadStatus({ force: true });
+      redraw();
+    }, Field({ label: "Pseudo MangaCollec (profil public)", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }), help: "Modifiable à tout moment. Le profil doit être public." }),
     h("div", { class: "form-actions" }, submit())),
     h("div", { class: "btn-row" },
       count ? Button({ label: "Adopter en local", icon: "download", title: "Copie suivis et possessions dans votre collection : vous pourrez ensuite désactiver MangaCollec sans rien perdre.",

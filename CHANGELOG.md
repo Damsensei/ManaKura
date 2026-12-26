@@ -4,6 +4,12 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## Non publié
+
+- **Compte MangaCollec modifiable** dans Paramètres › Services connectés, même s'il vient du déploiement :
+  `MANGACOLLEC_USER` n'est plus qu'une valeur de départ. Le changement est confirmé, puis la collection du nouveau
+  compte est lue aussitôt ; si le profil est introuvable, l'ancienne collection reste en place.
+
 ## 0.11.0 — application Android autonome et synchronisation (bêta)
 
 - **Application Android complète sans serveur** : la collection est enregistrée sur le téléphone. Elle remplace celle de la 0.10.0, qui ne

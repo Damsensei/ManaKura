@@ -11,7 +11,7 @@ os.environ.setdefault("SCHEDULER_ENABLED", "false")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, config, connectors, db, jobs, main, pricing, shops, sync, timeutil  # noqa: E402
+from app import auth, config, connectors, db, jobs, main, mangacollec, pricing, runtime, shops, sync, timeutil  # noqa: E402
 from tests import fixtures as fx  # noqa: E402
 
 H = {"X-Requested-With": "fetch"}
@@ -263,6 +263,47 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/notify/test", headers=H).status_code, 400)
 
 
+    def meta(self, key):
+        with db.session() as connection:
+            return db.get_meta(connection, key)
+
+    def test_mangacollec_account_can_be_changed_even_when_deployed(self):
+        """MANGACOLLEC_USER n'est qu'une valeur de départ : la saisie l'emporte et relance la lecture."""
+        self.login()
+        account = self.client.get("/api/status").json()
+        self.assertEqual((account["user"], account["account"]["user_locked"]), ("tester", False))
+        change = lambda user: self.client.put("/api/account/integrations", json={"mangacollec_user": user}, headers=H)  # noqa: E731
+        with mock.patch.object(sync, "run_async", return_value=True) as run:
+            self.assertFalse(change("tester").json()["sync_started"])
+            run.assert_not_called()
+            self.assertTrue(change("autre.compte").json()["sync_started"])
+            run.assert_called_once()
+            self.assertEqual(change("a/../b").status_code, 422)
+            with mock.patch.dict(sync.state, running=True):
+                self.assertEqual(change("encore").status_code, 409)
+        self.assertEqual(self.client.get("/api/status").json()["user"], "autre.compte")
+        self.assertEqual(self.meta("initial_sync_done"), "0")
+
+    def test_unreadable_new_account_keeps_the_collection(self):
+        self.login()
+        before = len(self.client.get("/api/data").json()["volumes"])
+        with mock.patch.object(sync, "run_async", return_value=True):
+            self.client.put("/api/account/integrations", json={"mangacollec_user": "inconnu"}, headers=H)
+
+        class Missing(fx.FakeClient):
+            def collection(self, username):
+                assert username == "inconnu"
+                raise mangacollec.SourceError("Profil introuvable.")
+        sync.run("complet", client=Missing())
+        self.assertEqual(sync.state["error"], "Profil introuvable.")
+        self.assertEqual(len(self.client.get("/api/data").json()["volumes"]), before)
+
+    def test_account_survives_its_removal_from_the_deployment(self):
+        self.assertIsNone(self.meta("mangacollec_user"))  # jamais saisi : seul le déploiement le donnait
+        config.MANGACOLLEC_USER = ""
+        self.assertEqual(runtime.mangacollec_user(), "tester")  # dernier profil synchronisé
+
+
 class SetupTests(unittest.TestCase):
     """Assistant de première installation : ouvert au réseau local tant qu'aucun compte n'existe."""
 
@@ -286,7 +327,7 @@ class SetupTests(unittest.TestCase):
         return TestClient(main.app, client=(ip, 50000))
 
     def body(self, **changes):
-        return {"username": "dams", "password": "un-long-mot-de-passe", "mangacollec_user": "dams93",
+        return {"username": "dams", "password": "un-long-mot-de-passe", "mangacollec_user": "lecteur",
                 "discord_webhook": "https://discord.com/api/webhooks/1/abc", **changes}
 
     def test_first_visit_redirects_to_setup_then_never_again(self):
@@ -297,7 +338,7 @@ class SetupTests(unittest.TestCase):
             r = client.post("/api/setup", json=self.body(), headers=H)
             self.assertEqual(r.status_code, 201)
             self.run_async.assert_called_once()
-            self.assertEqual(client.get("/api/status").json()["user"], "dams93")  # cookie posé par l'assistant
+            self.assertEqual(client.get("/api/status").json()["user"], "lecteur")  # cookie posé par l'assistant
             self.assertEqual(client.post("/api/setup", json=self.body(username="pirate"), headers=H).status_code, 409)
             self.assertEqual(client.get("/setup", follow_redirects=False).headers["location"], "/login")
         # Redémarrage / redéploiement : le compte et la clé de session sont dans le volume.

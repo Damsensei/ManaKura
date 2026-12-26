@@ -104,7 +104,7 @@ de sa catégorie (`bareme:<catégorie>`, `estimated: true`). La clé `estimation
 ## Secrets et clés (app/runtime.py)
 
 - `GET /api/status` → `secrets: {discord_webhook|google_books_api_key|github_token: {label, set, locked}}` (jamais la valeur).
-- `PUT /api/account/integrations {mangacollec_user?, discord_webhook?, google_books_api_key?, github_token?}` → `{status, secrets}` ; chaîne vide = retirer ; une valeur imposée par le déploiement (`locked`) n'est jamais remplacée ; champ inconnu ignoré.
+- `PUT /api/account/integrations {mangacollec_user?, discord_webhook?, google_books_api_key?, github_token?}` → `{status, secrets}` ; chaîne vide = retirer ; une valeur imposée par le déploiement (`locked`) n'est jamais remplacée ; champ inconnu ignoré. Pseudo MangaCollec : la saisie l'emporte sur `MANGACOLLEC_USER` ; un changement lance une synchronisation (`sync_started`), 409 pendant une synchronisation ou sur un téléphone associé à un serveur.
 
 ## Nouvelles éditions (app/new_editions.py)
 

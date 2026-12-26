@@ -73,7 +73,7 @@ une variable de Semaphore ne vide pas le fichier déjà écrit sur l'hôte.
 
 | Variable | Défaut |
 | --- | --- |
-| `mangatrack_mangacollec_user` | `dams93` (vide = saisi dans l'assistant) |
+| `mangatrack_mangacollec_user` | vide : saisi dans l'assistant, modifiable dans l'interface (valeur de départ seulement) |
 | `mangatrack_https_port` | `10020` |
 | `mangatrack_admin_user` | `admin` |
 | `mangatrack_sync_hour` / `mangatrack_notify_hour` | `4` / `9` |

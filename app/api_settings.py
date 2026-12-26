@@ -6,7 +6,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
-from . import auth, config, connectors, db, exports, pricing, runtime
+from . import auth, config, connectors, db, exports, link, notify, pricing, runtime, sync
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -119,9 +119,18 @@ class IntegrationsInput(BaseModel):
 
 @router.put("/api/account/integrations", dependencies=Auth)
 def account_integrations(values: IntegrationsInput):
+    changed = values.mangacollec_user is not None and values.mangacollec_user != runtime.mangacollec_user()
+    if changed and link.linked():
+        raise HTTPException(status_code=409, detail="Ce téléphone suit un serveur : le pseudo MangaCollec se change sur le serveur.")
+    if changed and sync.state["running"]:
+        # Sinon la lecture en cours enregistrerait l'ancien profil après le changement.
+        raise HTTPException(status_code=409, detail="Une synchronisation est en cours : changez le pseudo quand elle est terminée.")
     with db.session() as connection:
-        if values.mangacollec_user is not None and not config.MANGACOLLEC_USER:
+        if values.mangacollec_user is not None and not link.linked():
             db.set_meta(connection, "mangacollec_user", values.mangacollec_user)
+        if changed:
+            # Première lecture de ce profil : ses tomes ne sont pas annoncés comme des nouveautés.
+            db.set_meta(connection, "initial_sync_done", "0")
         for key in runtime.EDITABLE:
             value = getattr(values, key, None)
             if value is not None and not runtime.locked(key):
@@ -130,7 +139,10 @@ def account_integrations(values: IntegrationsInput):
             # Nouvelle clé : les refus notés avec l'ancienne ne bloquent plus la lecture (aucun prix n'est effacé).
             connection.execute("DELETE FROM prices WHERE shop='ebay' AND price IS NULL")
             connection.execute("UPDATE prices SET tried_at=NULL, tried_status=NULL WHERE shop='ebay'")
-    return {"status": "ok", "secrets": runtime.secrets_status()}
+    # L'ancienne collection reste en place tant que le nouveau profil n'a pas été lu avec succès.
+    started = changed and connectors.is_enabled("mangacollec") and sync.run_async(
+        "complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
+    return {"status": "ok", "secrets": runtime.secrets_status(), "sync_started": bool(started)}
 
 
 # ---- serveur d'envoi (SMTP) ---------------------------------------------------------------------

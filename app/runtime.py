@@ -55,7 +55,15 @@ def secrets_status():
 
 
 def mangacollec_user():
-    return config.MANGACOLLEC_USER or _meta("mangacollec_user")
+    """Pseudo MangaCollec : contrairement aux secrets, la saisie l'emporte. MANGACOLLEC_USER ne sert que de
+    valeur de départ ; à défaut des deux, le profil de la dernière synchronisation (pseudo retiré du déploiement)."""
+    typed = _meta("mangacollec_user") or config.MANGACOLLEC_USER
+    if typed:
+        return typed
+    try:
+        return (json.loads(_meta("user") or "{}") or {}).get("username") or ""
+    except (ValueError, AttributeError):
+        return ""
 
 
 def discord_webhook():

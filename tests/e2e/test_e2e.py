@@ -43,6 +43,7 @@ class BrowserTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.port}"
         env = {**os.environ, "DATA_DIR": cls.tmp.name, "SCHEDULER_ENABLED": "false", "COOKIE_SECURE": "false",
                "ADMIN_USER": "admin", "ADMIN_PASSWORD": PASSWORD, "SESSION_SECRET": "e" * 40, "MANGACOLLEC_USER": "",
+               "MANGACOLLEC_BASE": "http://127.0.0.1:9",  # jamais le vrai site
                "DISCORD_WEBHOOK_URL": "", "BRAVE_API_KEY": "", "SMTP_HOST": "", "PYTHONDONTWRITEBYTECODE": "1"}
         cls.server = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(cls.port)],
                                       cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

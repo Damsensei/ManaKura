@@ -272,13 +272,14 @@ def _pass(link, answer=None):
         "schema_version": migrations.LATEST, "version": config.APP_VERSION,
         "digests": {t: records.digest(keys) for t, keys in mine.items()}})
     state["apk"] = info.get("apk")
+    if info.get("mangacollec_user") and info["mangacollec_user"] != runtime.mangacollec_user():
+        with db.session() as connection:  # le compte se change sur le serveur : le téléphone le suit
+            db.set_meta(connection, "mangacollec_user", info["mangacollec_user"])
     theirs = {t: mine[t] if info["tables"].get(t) is None else info["tables"][t] for t in records.TABLES}
     if first:
         twins = _fetch(link, [(t, k) for t in records.TWINS for k in theirs[t]], theirs)
         with db.session() as connection:
             records.adopt_twins(connection, twins)
-            if info.get("mangacollec_user") and not runtime.mangacollec_user():
-                db.set_meta(connection, "mangacollec_user", info["mangacollec_user"])
         mine = records.index()
     agreed, pull, push, both = _compare(mine, theirs, base)
 

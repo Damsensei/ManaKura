@@ -156,7 +156,7 @@ def setup_page():
 @app.get("/api/setup")
 def setup_state():
     return {"needed": auth.setup_needed(), "mangacollec_user": runtime.mangacollec_user(),
-            "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": bool(config.DISCORD_WEBHOOK_URL)}
+            "discord_locked": bool(config.DISCORD_WEBHOOK_URL)}
 
 
 class SetupInput(BaseModel):
@@ -317,7 +317,8 @@ def status():
     return {"sync": sync.state, "log": log, "user": runtime.mangacollec_user(),
             "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"],
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
-                        "user_locked": bool(config.MANGACOLLEC_USER), "discord_locked": runtime.locked("discord_webhook"),
+                        # Pseudo MangaCollec : fixé par le serveur sur un téléphone synchronisé, jamais par le déploiement.
+                        "user_locked": link.linked(), "discord_locked": runtime.locked("discord_webhook"),
                         # Jeton d'API personnel : date de création seulement (null = aucun jeton).
                         "api_token_created": auth.token_created()},
             # Clés et jetons saisissables : état seulement (configuré, imposé par le déploiement), jamais la valeur.

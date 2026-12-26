@@ -4,7 +4,7 @@
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `MANGACOLLEC_USER` | vide | pseudo MangaCollec ; vide = saisi dans l'assistant (et modifiable dans Réglages) |
+| `MANGACOLLEC_USER` | vide | pseudo MangaCollec **de départ** (facultatif) ; il se change dans Paramètres › Services connectés, et la saisie l'emporte toujours |
 | `MANGATRACK_SECRETS_DIR` | `./secrets` | répertoire des secrets facultatifs, monté en lecture seule |
 | `SITE_ADDRESS` | `192.168.1.162` | adresse servie par Caddy (certificat interne) |
 | `HTTPS_PORT` | `10020` | port publié |

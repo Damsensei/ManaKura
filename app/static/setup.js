@@ -3,8 +3,7 @@
   if (!state.needed) { location.href = "/login"; return; }
   const user = document.getElementById("mc-user");
   user.value = state.mangacollec_user || "";
-  if (state.user_locked) { user.disabled = true; user.title = "Défini par le déploiement"; }
-  else user.required = true;
+  user.required = true;
   if (state.discord_locked) {
     const discord = document.getElementById("discord");
     discord.disabled = true;

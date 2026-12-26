@@ -342,6 +342,18 @@ class ExchangeTests(LinkBase):
         self.sync()
         self.assertEqual(self.phone.sql("SELECT COUNT(*) FROM possessions"), [(0,)])
 
+    def test_phone_follows_the_mangacollec_account_of_the_server(self):
+        self.pair()
+        for user in ("premier", "second"):
+            with self.server, db.session() as connection:
+                db.set_meta(connection, "mangacollec_user", user)
+            self.sync()
+            self.assertEqual(self.phone.sql("SELECT value FROM meta WHERE key='mangacollec_user'"), [(user,)])
+        with self.phone:
+            response = TestClient(main.app, cookies={auth.COOKIE: auth.issue(auth.PHONE_USER)}).put(
+                "/api/account/integrations", json={"mangacollec_user": "troisieme"}, headers=H)
+        self.assertEqual(response.status_code, 409)
+
     def test_random_edits_always_converge(self):
         """Modifications au hasard des deux côtés : après échange et choix, bases identiques, une dépense par achat."""
         chance = random.Random(26)

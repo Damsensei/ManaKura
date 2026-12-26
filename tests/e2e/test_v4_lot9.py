@@ -182,6 +182,47 @@ class Lot9Tests(unittest.TestCase):
         for width in (390, 1440):
             self.visit(width, services)
 
+    def test_mangacollec_account_is_changed_after_confirmation(self):
+        def change(context, page, width):
+            sent = []
+
+            def sources(route):
+                body = route.fetch().json()
+                body["counts"]["mangacollec_possessions"] = 12
+                route.fulfill(json=body)
+
+            def status(route):
+                body = route.fetch().json()
+                body["user"] = "ancien"
+                route.fulfill(json=body)
+
+            def save(route):
+                sent.append(route.request.post_data_json)
+                route.fulfill(json={"status": "ok", "secrets": {}, "sync_started": False})
+            page.route("**/api/sources", sources)
+            page.route("**/api/status", status)
+            page.route("**/api/account/integrations", save)
+            page.goto("/#/parametres/connecteurs")
+            page.reload()
+            self.settle(page)
+            row = page.locator('[data-connector="mangacollec"]')
+            row.locator("summary").click()
+            field = row.get_by_label("Pseudo MangaCollec (profil public)")
+            self.assertEqual(field.input_value(), "ancien")
+            field.fill("nouveau")
+            row.get_by_role("button", name="Enregistrer").click()
+            page.get_by_text("Les 12 tomes venant de « ancien »").wait_for()
+            self.assert_no_overflow(page, "compte")
+            page.screenshot(path=str(SHOTS / f"compte-mangacollec-{width}.png"))
+            page.get_by_role("button", name="Annuler").click()
+            self.assertEqual(sent, [])
+            row.get_by_role("button", name="Enregistrer").click()
+            page.get_by_role("button", name="Changer de compte").click()
+            page.get_by_text("Compte « nouveau » enregistré").wait_for()
+            self.assertEqual(sent, [{"mangacollec_user": "nouveau"}])
+        for width in (390, 1440):
+            self.visit(width, change)
+
     def test_api_token_is_shown_once_then_revoked(self):
         def token(context, page, width):
             page.goto("/#/parametres/connecteurs")

@@ -242,8 +242,9 @@ séries et informations, livres et prix, alertes et envois. Chaque service porte
 son volet, ce qu'il lui faut : pseudo MangaCollec, clé Google Books, jeton GitHub, webhook Discord, serveur
 d'envoi des e-mails.
 
-- **MangaCollec** : son pseudo s'affiche sur sa ligne et se change dans « Profil et détails » ; actif ou
-  désactivé ; **Adopter en local** copie suivis et possessions
+- **MangaCollec** : son pseudo s'affiche sur sa ligne et se change dans « Profil et détails », même s'il vient du
+  déploiement. La collection du nouveau compte remplace celle de l'ancien une fois lue ; un profil introuvable ne
+  change rien. Un téléphone associé suit le compte du serveur. Actif ou désactivé ; **Adopter en local** copie suivis et possessions
   dans la collection locale → vous pouvez ensuite désactiver MangaCollec sans rien perdre
   (son catalogue public reste utilisé pour les nouveaux tomes des séries suivies).
   Désactiver sans adopter retire ses tomes de la collection (réversible).
