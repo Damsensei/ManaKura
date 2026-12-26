@@ -103,9 +103,8 @@ class SearchBrowserTests(base.BrowserTests):
             sheet = context.request.get(f"/api/series/{sid}/sheet").json()
             self.assertEqual(sheet["progress"]["owned"], 0)
 
-            # Achats › Envies, vue « Séries suivies » (ancienne adresse redirigée) : présente ; Collection : absente.
-            page.goto("/#/achats/suivies")
-            page.wait_for_url("**/#/achats/envies?vue=suivies")
+            # Achats › Envies, vue « Séries suivies » : présente ; Collection : absente.
+            page.goto("/#/achats/envies?vue=suivies")
             page.locator(f'.envie-row[data-series-id="{sid}"]').wait_for()
             self.check_page(page, f"{width}-suivies")
             page.goto("/#/collection")

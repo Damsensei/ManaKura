@@ -88,7 +88,7 @@ class Prices:
 
     def value(self, volume):
         """{price, source, source_kind, date, category, category_label, estimated, label, url} d'un tome."""
-        return {k: v for k, v in self.cat.price_info(volume).items() if k != "legacy"}
+        return {k: v for k, v in self.cat.price_info(volume).items() if k != "view_source"}
 
 
 def owned_volumes(cat, volume_ids=None):

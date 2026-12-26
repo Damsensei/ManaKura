@@ -48,9 +48,6 @@ les modules par `import` relatif (revalidés à chaque chargement, `Cache-Contro
 | `#/ajout` (`?q=`, `?creer=1` ouvre le formulaire de création) | ajout | |
 
 `params.query` contient la requête (`#/collection?q=lu:non` → `{ q: "lu:non" }`).
-Anciennes ancres redirigées (`router.LEGACY`) : `#collection`, `#lecture`, `#stats`, `#manquants`
-→ `#/achats/a-completer`, `#sorties` → `#/achats/calendrier`, `#todo` → `#/achats`,
-`#boutiques`/`#magasin` → `#/magasin`, `#suggestions` → `#/collection/idees`, `#reglages` → `#/parametres`.
 Liens : `href("/serie", id, "tome", vid)` ou `href("/collection", { q })`.
 
 ## Écrire une page

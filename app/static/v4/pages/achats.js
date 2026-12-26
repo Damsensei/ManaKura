@@ -1,6 +1,5 @@
 /* Achats (lot L5) — #/achats/<onglet> : Liste (en premier) · Envies (want list par priorité, séries suivies
    sans tome possédé comprises : vue « Séries suivies », achats-envies.js) · Budget · Plan d'achat · Calendrier.
-   Ancien onglet « suivies » : redirigé vers la vue « Séries suivies » des Envies.
    Liste : cartes groupées par statut (À acheter · Commandé · Précommandé · Reçu), statut changé
    uniquement par des actions explicites (machine à états du serveur : order/receive/cancel/refund),
    jamais par une liste déroulante. Le comparateur de prix est replié dans le panneau d'un article. */
@@ -39,7 +38,6 @@ export async function render(root, params, ctx) {
   // Ancienne rubrique « À compléter » : c'est un filtre de la bibliothèque (manquants).
   if (params.tab === "a-completer") { ctx.navigate(href("/collection", { q: "etat:manquant" }), { replace: true }); return undefined; }
   // Ancien onglet « Suivies » : vue de la rubrique Envies (favoris, liens externes).
-  if (params.tab === "suivies") { ctx.navigate(href("/achats", "envies", { vue: "suivies" }), { replace: true }); return undefined; }
   const tab = TABS.some((t) => t.id === params.tab) ? params.tab : "liste";
   const current = TABS.find((t) => t.id === tab);
   ctx.setTitle(`${current.label} · Achats`);

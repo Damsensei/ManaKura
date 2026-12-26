@@ -44,8 +44,6 @@ class InternalLinkTests(unittest.TestCase):
 
     def test_no_outdated_addresses(self):
         for path, text in sources().items():
-            if path.name == "router.js":
-                continue  # alias de compatibilité pour les anciens favoris
             self.assertNotIn("periode", text, path.name)  # Statistiques lit from/to, pas « periode »
 
 

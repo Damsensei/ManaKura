@@ -100,20 +100,7 @@ CREATE TABLE IF NOT EXISTS sync_log (
 );
 """
 
-# price_by_type, price_default, price_special, special_keywords : ancien barème par type, plus
-# lu depuis le 26/12/2026 (un seul barème : price_reference, par catégorie, voir catalog.price_info).
-# Gardés pour la compatibilité des sauvegardes et des clients qui les envoient encore.
 DEFAULT_SETTINGS = {
-    "price_by_type": {
-        "Manga": 7.20, "Global Manga": 7.95, "Manhwa": 9.95, "Manhua": 9.95,
-        "Roman": 8.50, "BD": 14.50, "Anime Comics": 9.99, "Guidebook": 12.00,
-    },
-    "price_default": 7.50,
-    # Prix moyen par éditeur (titre exact) ; vide par défaut, proposé depuis vos prix payés/relevés.
-    "price_by_publisher": {},
-    "price_special": 13.50,
-    "special_keywords": ["perfect", "deluxe", "collector", "ultimate", "kanzenban",
-                         "intégrale", "integrale", "luxe", "master", "full color", "couleur"],
     "used_ratio": 0.55,
     # Aucun budget tant que l'utilisateur n'en a pas saisi un (jusqu'en 4.0 : 60 € fictifs
     # affichés comme un vrai budget). Lecture : `float(... or 0)` ; `budget_configured` le dit.
@@ -224,7 +211,6 @@ def session():
             try:
                 migrations.refuse_newer(connection)
                 connection.executescript(SCHEMA)
-                migrate(connection)
                 migrations.apply(connection, config.DB_PATH)
             except Exception:
                 connection.close()  # pas de connexion à moitié migrée : nouvel essai au prochain accès
@@ -236,11 +222,6 @@ def session():
         except Exception:
             _connection.rollback()
             raise
-
-
-def migrate(connection):
-    """Conservé pour compatibilité : les évolutions de schéma sont dans app/migrations.py."""
-    connection.commit()
 
 
 def reset_for_tests():

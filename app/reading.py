@@ -66,25 +66,6 @@ def set_read_until(volume_id, read=True):
     return {"changed": changed, "read": read}
 
 
-def set_upto(edition_id, upto):
-    """Compatibilité « Lu jusqu'au tome N » : tomes 1..N lus (date du jour si nouveaux),
-    tomes au-delà non lus ; None = ne plus suivre la lecture de cette édition."""
-    now, today = timeutil.now_iso(), timeutil.today()
-    with db.session() as connection:
-        volumes = connection.execute("SELECT id, number FROM volumes WHERE edition_id=?", (edition_id,)).fetchall()
-        if upto is None:
-            connection.executemany("DELETE FROM reads WHERE volume_id=?", [(v["id"],) for v in volumes])
-            connection.execute("DELETE FROM reading WHERE edition_id=?", (edition_id,))
-            return {"status": "ok"}
-        for v in volumes:
-            if v["number"] is not None and v["number"] <= upto:
-                connection.execute("INSERT OR IGNORE INTO reads(volume_id, read_at, created_at) VALUES(?,?,?)", (v["id"], today, now))
-            else:
-                connection.execute("DELETE FROM reads WHERE volume_id=?", (v["id"],))
-        connection.execute("INSERT OR REPLACE INTO reading VALUES(?,?,?)", (edition_id, upto, now))
-    return {"status": "ok"}
-
-
 def queue_add(edition_id):
     with db.session() as connection:
         if not connection.execute("SELECT 1 FROM editions WHERE id=?", (edition_id,)).fetchone():

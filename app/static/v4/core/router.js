@@ -21,14 +21,6 @@ export const ROUTES = [
   { pattern: /^\/ajout$/, page: "ajout", nav: "ajout", title: "Ajouter" },
 ];
 
-/** Anciennes ancres (3.x) → nouvelles routes. */
-export const LEGACY = {
-  accueil: "/", collection: "/collection", lecture: "/collection?vue=lecture", stats: "/stats",
-  statistiques: "/stats", suggestions: "/collection/idees", decouvrir: "/collection/idees",
-  manquants: "/achats/a-completer", sorties: "/achats/calendrier", todo: "/achats", liste: "/achats",
-  budget: "/achats/budget", boutiques: "/magasin", magasin: "/magasin", reglages: "/parametres",
-};
-
 const routerState = { current: null, cleanup: null, module: null, fresh: false, token: 0, root: null, listeners: new Set() };
 
 /** Analyse un fragment (« #/serie/12?ed=3 ») → { path, query, route, params } ou null. */
@@ -88,14 +80,6 @@ export const current = () => routerState.current;
 /** Être prévenu de chaque changement de route (navigation, titre de l'onglet…). */
 export function onRoute(fn) { routerState.listeners.add(fn); return () => routerState.listeners.delete(fn); }
 
-function legacyRedirect() {
-  const raw = location.hash.replace(/^#/, "");
-  if (!raw || raw.startsWith("/")) return false;
-  const target = LEGACY[raw.split("?")[0]] || "/";
-  history.replaceState(history.state, "", `#${target}`);
-  return true;
-}
-
 function setTitle(title) { document.title = title ? `${title} · MangaTrack` : "MangaTrack"; }
 
 async function renderNotFound(root) {
@@ -104,7 +88,6 @@ async function renderNotFound(root) {
 }
 
 async function onChange() {
-  legacyRedirect();
   const next = resolve();
   const previous = routerState.current;
   const fresh = routerState.fresh;

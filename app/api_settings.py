@@ -42,10 +42,6 @@ class ToolInput(BaseModel):
 
 
 class SettingsInput(BaseModel):
-    # Prix par défaut (par type, éditeur, défaut, édition spéciale) et barème de la valeur : plus
-    # modifiables (26/12/2026) — ils viennent des prix éditeur officiels (app/bnf.py), sinon d'un
-    # barème fixe. Une ancienne interface qui les envoie encore est ignorée (champs inconnus).
-    special_keywords: Optional[list[str]] = Field(default=None, max_length=50)
     used_ratio: Optional[float] = Field(default=None, ge=0, le=2)
     monthly_budget: Optional[float] = Field(default=None, ge=0, le=100000)
     shipping_per_order: Optional[float] = Field(default=None, ge=0, le=1000)

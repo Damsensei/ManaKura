@@ -136,7 +136,7 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(client.get("/api/budget/overview").status_code, 200)
                 self.assertEqual(client.post("/api/plan", headers=H, json={}).status_code, 200)
                 self.assertEqual(client.get("/api/isbn/9782723492607/identify").status_code, 200)
-                self.assertEqual(client.post("/api/prices/check", headers=H, json={"volume_ids": ["x"]}).status_code, 409)
+                self.assertEqual(client.post("/api/prices/refresh", headers=H, json={"volume_ids": ["x"]}).status_code, 409)
                 self.assertTrue(created["series_id"].startswith("local-"))
                 sync.run("complet")  # sans source active : relit seulement le local, sans réseau
                 with db.session() as connection:
@@ -359,8 +359,8 @@ class ReadingTests(Base):
         stats = data["stats"]
         self.assertEqual((stats["read_volumes"], stats["this_month"], stats["pile"], stats["percent_read"]), (1, 1, 3, 25))
         self.assertEqual(stats["pages_read"], 192)
-        # Compatibilité : « lu jusqu'au tome 3 » = 3 tomes lus ; l'édition passe en « terminée ».
-        self.client.put("/api/editions/e-naruto/reading", headers=H, json={"read_upto": 3})
+        # « Lu jusqu'au tome 3 » = 3 tomes lus ; l'édition passe en « terminée ».
+        self.client.post("/api/volumes/v-n3/read-until", headers=H, json={"read": True})
         data = self.overview()
         self.assertIn("Naruto", {x["series"] for x in data["finished"]})
         self.assertEqual({e["id"]: e for e in self.client.get("/api/data").json()["editions"]}["e-naruto"]["to_read"], 0)

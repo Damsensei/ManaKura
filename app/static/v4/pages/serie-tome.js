@@ -7,7 +7,7 @@
    Contrats : POST /api/volumes/{id}/read|read-until, PUT /api/volumes/{id}/owned,
    GET|PUT /api/volumes/{id}/personal, POST /api/loans, POST /api/loans/{id}/return,
    GET /api/volumes/{id}/copies, POST /api/copies, PATCH|DELETE /api/copies/{id},
-   POST /api/volumes/{id}/buy, POST /api/todos, GET /api/volumes/{id}/shops, POST /api/prices/check,
+   POST /api/volumes/{id}/buy, POST /api/todos, GET /api/volumes/{id}/shops,
    GET /api/volumes/{id}/prices?refresh=0|1 + GET /api/volumes/{id}/shops (bloc « Prix et où l'acheter »),
    PUT /api/catalog/volume/{id} {field,value}, DELETE /api/catalog/volume/{id}/corrections,
    couverture du tome : PUT …/volume/{id} {field:"image"}, POST|DELETE /api/volumes/{id}/cover (fichier brut). */

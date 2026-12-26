@@ -120,9 +120,9 @@ class ReadUpto(Base):
         with db.session() as connection:
             connection.execute("UPDATE reading SET read_upto=99 WHERE edition_id=?", (volume["edition_id"],))
         self.assertEqual(self.upto(volume["edition_id"]), 2)
-        reading.set_upto(volume["edition_id"], 0)   # suivie, rien lu : gardé dans `reading`
-        self.assertEqual(self.upto(volume["edition_id"]), 0)
-        reading.set_upto(volume["edition_id"], None)
+        with db.session() as connection:
+            first = connection.execute("SELECT id FROM volumes WHERE edition_id=? AND number=1", (volume["edition_id"],)).fetchone()["id"]
+        reading.set_read_until(first, read=False)
         self.assertIsNone(self.upto(volume["edition_id"]))
 
 

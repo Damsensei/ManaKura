@@ -314,7 +314,7 @@ class Catalog:
         5. barème fixe par catégorie, daté (`bareme`, estimé).
 
         Retour : {price, source, source_kind, label, date, url, category, category_label, estimated,
-        legacy} ; `legacy` = ancien libellé `price_source` des vues (id boutique, « manuel »…)."""
+        view_source} ; `view_source` = libellé court `price_source` des vues (id boutique, « manuel »…)."""
         found = self._price_info.get(volume["id"])
         if found is not None:
             return found
@@ -327,19 +327,19 @@ class Catalog:
         tariff = self.bnf_tariff(edition) if edition else None
         if shop:
             found = {**common, "price": round(shop["price"], 2), "source": f"boutique:{shop['shop']}", "source_kind": "boutique",
-                     "date": shop["fetched_at"], "url": shop["url"], "legacy": shop["shop"]}
+                     "date": shop["fetched_at"], "url": shop["url"], "view_source": shop["shop"]}
         elif edition.get("id") in self.edition_prices:
             found = {**common, "price": round(float(self.edition_prices[edition["id"]]), 2), "source": "manuel",
-                     "source_kind": "manuel", "date": None, "legacy": "manuel"}
+                     "source_kind": "manuel", "date": None, "view_source": "manuel"}
         elif official:
             found = {**common, "price": official[0], "source": OFFICIAL_GOOGLE, "source_kind": "googlebooks",
-                     "date": self.official_dates.get(isbn_key(volume.get("isbn"))), "legacy": OFFICIAL_GOOGLE}
+                     "date": self.official_dates.get(isbn_key(volume.get("isbn"))), "view_source": OFFICIAL_GOOGLE}
         elif tariff:
             found = {**common, "price": tariff[0], "source": OFFICIAL_BNF, "source_kind": "editeur", "label": tariff[1],
-                     "date": None, "legacy": tariff[1]}
+                     "date": None, "view_source": tariff[1]}
         else:
             found = {**common, "price": reference()[key], "source": f"bareme:{key}", "source_kind": "bareme",
-                     "date": REFERENCE_DATE, "estimated": True, "legacy": self._bareme_label(key)}
+                     "date": REFERENCE_DATE, "estimated": True, "view_source": self._bareme_label(key)}
         self._price_info[volume["id"]] = found
         return found
 
@@ -353,7 +353,7 @@ class Catalog:
         new = info["price"]
         found = self.prices.get(volume["id"], {})
         used = found["occasion"]["price"] if "occasion" in found else round(new * float(self.settings["used_ratio"]), 2)
-        return new, used, info["legacy"]
+        return new, used, info["view_source"]
 
     # ---- éditions & tomes ---------------------------------------------
     def series_meta(self, series_id):

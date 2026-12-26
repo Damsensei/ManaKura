@@ -1,10 +1,10 @@
-"""Prix, boutiques et lecture d'une édition (extrait de main.py, audit 2026-12)."""
+"""Boutiques d'un tome et prix saisi d'une édition (extrait de main.py, audit 2026-12)."""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import auth, catalog, connectors, db, pricing, reading, shops
+from . import auth, catalog, db, shops
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -28,39 +28,6 @@ def volume_shops(volume_id: str):
     with db.session() as connection:
         volume, shop_list = _volume_view(connection, volume_id)
         return {"volume": volume, "links": shops.links(volume, shop_list), "prices": _prices(connection, volume_id)}
-
-
-class PriceCheckInput(BaseModel):
-    volume_ids: list[str] = Field(min_length=1, max_length=15)
-
-
-@router.post("/api/prices/check", dependencies=Auth, deprecated=True)
-def check_prices(values: PriceCheckInput):
-    """Relevé à la demande (≤ 15 tomes par appel) par le chemin poli d'app/pricing.py :
-    robots.txt, délai par domaine, redirections revérifiées, garde SSRF.
-    Déprécié (plus appelé par l'interface) : GET /api/volumes/{id}/prices?refresh=1, POST /api/prices/refresh."""
-    if not connectors.is_enabled("shops"):
-        raise HTTPException(status_code=409, detail="Connecteur « Boutiques » désactivé (Paramètres → Connecteurs).")
-    results = {}
-    for volume_id in dict.fromkeys(values.volume_ids):
-        with db.session() as connection:
-            volume, shop_list = _volume_view(connection, volume_id)
-        pricing.shop_prices(volume, shop_list, refresh=True)
-        with db.session() as connection:
-            results[volume_id] = _prices(connection, volume_id)
-    return results
-
-
-class ReadingInput(BaseModel):
-    read_upto: Optional[int] = Field(default=None, ge=0, le=10000)
-
-
-@router.put("/api/editions/{edition_id}/reading", dependencies=Auth, deprecated=True)
-def edition_reading(edition_id: str, values: ReadingInput):
-    """« Lu jusqu'au tome N » (0 = rien lu) ; null = lecture non suivie pour cette édition.
-    Déprécié (plus appelé par l'interface) : POST /api/volumes/{id}/read et /read-until."""
-    # Tome par tome (dates de lecture) : app/reading.py tient aussi « reading » à jour.
-    return reading.set_upto(edition_id, values.read_upto)
 
 
 class EditionPriceInput(BaseModel):

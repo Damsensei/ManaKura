@@ -149,16 +149,16 @@ class ApiTests(unittest.TestCase):
         return network, calls
 
     def test_price_check_uses_polite_path(self):
-        """POST /api/prices/check : robots.txt lu puis page, par app/pricing.py (plus de lecture directe)."""
+        """GET /api/volumes/{id}/prices?refresh=1 : robots.txt lu puis page, par app/pricing.py (plus de lecture directe)."""
         connectors.set_enabled("shops", True)  # consentement explicite
         self.login()
         network, calls = self._web(robots={"www.fnac.com": "User-agent: *\nDisallow: /*Search="})
         with mock.patch.object(pricing, "_network", network), mock.patch.object(pricing, "public_url", lambda url: True), \
                 mock.patch.object(pricing, "POLITE", pricing.Polite(delay=0)):
-            r = self.client.post("/api/prices/check", headers=H, json={"volume_ids": ["v-o2"]})
+            r = self.client.get("/api/volumes/v-o2/prices?refresh=1")
         self.assertEqual(r.status_code, 200, r.text)
-        rows = {row["shop"]: row for row in r.json()["v-o2"]}
-        self.assertEqual((rows["bdfugue"]["status"], rows["bdfugue"]["price"], rows["bdfugue"]["source"]), ("ok", 6.9, "releve"))
+        rows = {row["shop"]: row for row in r.json()["shops"]}
+        self.assertEqual((rows["bdfugue"]["status"], rows["bdfugue"]["price"]), ("ok", 6.9))
         self.assertEqual(rows["fnac"]["status"], "refuse")  # joker robots.txt respecté (RFC 9309)
         self.assertTrue(any(u.endswith("/robots.txt") for u in calls))
         self.assertFalse(any("fnac.com/SearchResult" in u for u in calls))
@@ -171,13 +171,15 @@ class ApiTests(unittest.TestCase):
         with mock.patch.object(pricing, "_network", network), \
                 mock.patch.object(pricing, "public_url", lambda url: "127.0.0.1" not in url), \
                 mock.patch.object(pricing, "POLITE", pricing.Polite(delay=0)):
-            r = self.client.post("/api/prices/check", headers=H, json={"volume_ids": ["v-o2"]}).json()
-        row = {x["shop"]: x for x in r["v-o2"]}["bdfugue"]
+            r = self.client.get("/api/volumes/v-o2/prices?refresh=1").json()
+        row = {x["shop"]: x for x in r["shops"]}["bdfugue"]
         self.assertEqual((row["status"], row["price"]), ("refuse", None))
         self.assertFalse(any("127.0.0.1" in u for u in calls))  # ni robots.txt ni page sur l'adresse interne
 
-    def test_legacy_search_and_brave_removed(self):
+    def test_removed_routes_and_brave(self):
         self.login()
+        self.assertIn(self.client.post("/api/prices/check", headers=H, json={"volume_ids": ["v-o2"]}).status_code, (404, 405))
+        self.assertIn(self.client.put("/api/editions/e-naruto/reading", headers=H, json={"read_upto": 1}).status_code, (404, 405))
         self.assertIn(self.client.post("/api/search", headers=H, json={"query": "Naruto"}).status_code, (404, 405))
         self.assertNotIn("brave", {c["id"] for c in self.client.get("/api/connectors").json()})
         self.assertNotIn("brave", self.client.get("/api/status").json()["account"])
@@ -214,12 +216,12 @@ class ApiTests(unittest.TestCase):
     def test_reading_progress_and_to_read(self):
         self.login()
         self.assertIsNone({e["id"]: e for e in self.client.get("/api/data").json()["editions"]}["e-naruto"]["to_read"])
-        self.client.put("/api/editions/e-naruto/reading", headers=H, json={"read_upto": 1})
+        self.client.post("/api/volumes/v-n1/read-until", headers=H, json={"read": True})
         data = self.client.get("/api/data").json()
         naruto = {e["id"]: e for e in data["editions"]}["e-naruto"]
         self.assertEqual((naruto["read_upto"], naruto["to_read"], naruto["to_read_value"]), (1, 2, 15.0))  # 2 × barème « poche » 7,50 €
         self.assertEqual((data["stats"]["totals"]["to_read"], data["stats"]["totals"]["reading_tracked"]), (2, 1))
-        self.client.put("/api/editions/e-naruto/reading", headers=H, json={"read_upto": None})
+        self.client.post("/api/volumes/v-n1/read-until", headers=H, json={"read": False})
         self.assertEqual(self.client.get("/api/data").json()["stats"]["totals"]["reading_tracked"], 0)
 
     def test_calendar_feed_with_secret_address(self):
