@@ -1,5 +1,6 @@
 {
-  "version": "0.11.0",
-  "code": 1100,
-  "sha256": "3d3d6cfb5d6593f80a7acd7da313ac304ce2a283fa598e8e75db8e1f492bd460"
+  "version": "0.12.0",
+  "code": 1200,
+  "schema": 22,
+  "sha256": "fd6fa214bd2448e8f7ab114c92fdd2afbf6e3c752859dd2b58b887504026d0db"
 }
