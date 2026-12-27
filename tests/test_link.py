@@ -463,6 +463,26 @@ class PairingTests(LinkBase):
             with self.assertRaisesRegex(link.LinkError, "mettez l'application à jour"):
                 link._call(link.current(), "POST", "/api/appareils/echange/comparer", answer)
 
+    def test_older_application_waits_for_its_update_without_losing_anything(self):
+        self.add(self.server, "Du serveur")
+        self.pair()
+        self.sync()
+        self.add(self.phone, "Saisie hors ligne")
+        for shift, side, text in ((-1, "application", "mettez l'application à jour"), (1, "serveur", "mettez le serveur à jour")):
+            with self.subTest(side), mock.patch.object(link, "migrations", mock.Mock(LATEST=migrations.LATEST + shift)):
+                self.requests.clear()
+                self.sync(ok=False)
+                self.assertEqual([r[1] for r in self.requests], ["/api/appareils/echange/comparer", "/api/mobile"])  # rien d'envoyé
+                with self.phone:
+                    shown = link.link_state()
+                self.assertEqual(shown["outdated"], side)
+                self.assertIn(text, shown["error"])
+                self.assertIn("Vos modifications restent sur ce téléphone", shown["error"])
+                self.assertEqual({r[0] for r in self.phone.sql("SELECT title FROM series")}, {"Du serveur", "Saisie hors ligne"})
+        self.sync()  # mise à jour faite : la saisie part
+        self.assertIsNone(link.state["outdated"])
+        self.assertEqual({r[0] for r in self.server.sql("SELECT title FROM series")}, {"Du serveur", "Saisie hors ligne"})
+
     def test_backup_without_secrets_drops_links_and_devices(self):
         self.pair()
         for world, table in ((self.phone, "meta WHERE key='server_link'"), (self.server, "devices")):

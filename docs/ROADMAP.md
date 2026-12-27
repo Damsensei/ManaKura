@@ -10,7 +10,11 @@
 | 5 — P1 Budget & plan | budget mensuel strict/report, annuel, exceptionnel, par série ; payé/engagé/estimé ; prévisionnel 12 mois ; plan à 4 stratégies justifié ; simulation de panier | ✅ |
 | 6 — P1/P2 UX & mobile | interface v3, E2E 1280/390 px, PWA hors serveur + file + purge | ✅ (mode magasin dédié : B-01) |
 | 7 | Sécurité, qualité, livraison : revue, pip-audit, docs | ✅ (image Docker : CI) |
-| Suite | Backlog `BACKLOG.md` : mode magasin, plages de tomes, objectifs, alertes prix cible | ⬜ |
+| Android (0.11, bêta) | application autonome et synchronisation facultative avec un serveur ([guide](MOBILE.md)) | ✅ |
+| Sakura | nouvelle identité sur le site et l'application | 🔄 intégrée au code, pas encore dans un APK publié |
+| En cours | import et export élargis, créateurs suivis | 🔄 dans le code, pas encore dans une version publiée |
+| En cours | plusieurs collections et partage, sauvegardes planifiées, ventes | 🔄 en développement |
+| Suite | [Backlog](BACKLOG.md) | ⬜ |
 
 Déploiement réel : **non fait** (accord requis) — Semaphore « Docker | Installer un projet »
 puis vérification `/health`, connexion, migration v4 automatique avec sauvegarde `pre-migration`.

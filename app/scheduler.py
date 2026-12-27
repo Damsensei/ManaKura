@@ -2,13 +2,41 @@
 import logging
 import threading
 
-from . import backup, bnf, config, db, enrich, link, notify, price_watch, releases, runtime, sync, timeutil
+from . import auth, backup, bnf, config, creators, db, enrich, link, notify, price_watch, registry, releases, runtime, sync, timeutil
 
 log = logging.getLogger("mangatrack.scheduler")
 _stop = threading.Event()
 
 
 def tick():
+    """Un tour : chaque collection non archivée, l'une après l'autre ; une erreur n'arrête pas les suivantes."""
+    for collection in registry.active_collections():
+        try:
+            with db.use(collection):
+                _tick()
+        except Exception:  # noqa: BLE001
+            log.exception("Tâches périodiques en échec")
+    try:
+        creators.tick()  # par compte, pas par collection
+    except Exception:  # noqa: BLE001
+        log.exception("Suivi des créateurs en échec")
+    _nightly_backup()
+
+
+def _nightly_backup():
+    """Une fois par nuit pour tout le serveur (app/backup.py écrit aussi l'archive de toutes les collections)."""
+    now, today = timeutil.now(), timeutil.today()
+    try:
+        new = auth.setup_needed()
+    except registry.DAMAGED:  # base principale illisible, donc déjà installée : les autres collections restent à sauvegarder
+        new = False
+    if config.PHONE or now.hour < config.SYNC_HOUR or new or registry.get_meta("scheduled_backup_day") == today:
+        return
+    registry.set_meta("scheduled_backup_day", today)
+    backup.run_scheduled()
+
+
+def _tick():
     if link.linked():  # téléphone synchronisé : le serveur fait déjà les relevés et les alertes
         link.tick()
         return
@@ -27,7 +55,6 @@ def tick():
             db.set_meta(connection, "scheduled_sync_day", today)
         sync.run("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
         enrich.enrich_collection(limit=40)  # AniList/Wikipédia, par lots polis
-        backup.run_scheduled()
     with db.session() as connection:
         last_bnf_day = db.get_meta(connection, "scheduled_bnf_day")
     if last_bnf_day != today and not sync.state["running"]:
@@ -65,7 +92,8 @@ def _loop():
         try:
             if not config.PHONE:  # sur un téléphone, une tâche Android attend le réseau permis (Wi-Fi)
                 releases.tick()
-            tick()
+            with db.working():  # jamais pendant une restauration
+                tick()
         except Exception:  # noqa: BLE001 - le planificateur ne doit jamais s'arrêter
             log.exception("Erreur du planificateur")
 

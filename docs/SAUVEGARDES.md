@@ -1,0 +1,158 @@
+# Sauvegarder, restaurer, synchroniser
+
+Paramètres › Sauvegardes, sur le site comme dans l'application Android. Trois gestes différents :
+
+| Geste | Ce qu'il fait | Ce qu'il ne fait pas |
+| --- | --- | --- |
+| **Sauvegarder** | écrit une copie complète, datée et vérifiée, là où vous le décidez | ne change rien à vos collections |
+| **Restaurer** | remplace vos données par celles d'une copie, après un aperçu | ne fusionne pas : ce qui n'est pas dans la copie part dans un point de retour |
+| **Synchroniser** | garde un téléphone et votre serveur personnel identiques | ne protège pas d'une erreur : une suppression est recopiée elle aussi |
+
+**Votre collection n'existe que sur votre téléphone ?** Un téléphone perdu, cassé ou réinitialisé, ou l'application désinstallée,
+et elle disparaît. Une copie restée sur ce même téléphone ne suffit pas : gardez-en une ailleurs.
+
+## Ce que contient une sauvegarde
+
+- Toutes les collections : catalogue, possession, lecture, prêts, exemplaires, ventes, achats et budget.
+- Couvertures ajoutées, réglages, listes et préférences.
+- Noms des comptes ou profils, droits, suivis de créateurs.
+
+N'y sont jamais : mots de passe et sessions, clés et jetons des services connectés, adresses secrètes, association entre un téléphone
+et un serveur, thème et affichage propres à chaque appareil. Après une restauration sur un nouvel appareil, ressaisissez les clés de vos
+sources connectées et refaites l'association.
+
+## Sur le téléphone
+
+1. **Choisir un dossier** : le sélecteur d'Android s'ouvre. Android refuse la racine du stockage et « Téléchargements » : créez ou
+   choisissez un sous-dossier, par exemple `Documents/Sauvegardes`.
+2. **Sauvegarder maintenant** : la copie est écrite, relue en entier et comparée à l'original avant d'être annoncée.
+3. **Sauvegarde programmée** : chaque jour, chaque semaine ou chaque mois, avec le nombre de copies à garder. Les plus anciennes ne
+   sont effacées qu'après une nouvelle copie vérifiée.
+4. **Enregistrer une copie ailleurs…** : un fichier unique, à l'endroit de votre choix, sans changer le dossier habituel.
+
+La sauvegarde programmée fonctionne application fermée et reprend après un redémarrage du téléphone. Android choisit le moment exact et
+attend que la batterie ne soit pas faible. Un « Forcer l'arrêt » dans les réglages d'Android la suspend jusqu'à la prochaine ouverture de
+MangaTrack. L'écran montre le dernier succès, le dernier essai et la dernière erreur ; il n'y a pas de notification d'échec.
+
+### Où ranger la copie
+
+« Vérifié » : essayé dans l'émulateur Android 15, avec l'application réelle et des données fictives.
+
+| Emplacement | Dossier automatique | Copie unique | Restaurer |
+| --- | --- | --- | --- |
+| Stockage du téléphone | vérifié (Documents) | vérifié (Téléchargements) | vérifié |
+| Carte SD, clé USB | non vérifié | non vérifié | non vérifié |
+| Google Drive | non vérifié, sans doute impossible | non vérifié | non vérifié |
+| OneDrive, Dropbox | non vérifié | non vérifié | non vérifié |
+
+MangaTrack ne se connecte à aucun de ces services : il passe par le sélecteur d'Android, et c'est leur application qui envoie le fichier.
+Chacune décide de ce qu'elle accepte : proposer un dossier entier
+([`FLAG_SUPPORTS_IS_CHILD`](https://developer.android.com/reference/android/provider/DocumentsContract.Root#FLAG_SUPPORTS_IS_CHILD)) ou
+seulement un fichier ([`FLAG_SUPPORTS_CREATE`](https://developer.android.com/reference/android/provider/DocumentsContract.Root#FLAG_SUPPORTS_CREATE)).
+Une copie « enregistrée » chez elles peut attendre le réseau avant de partir : vérifiez sur un autre appareil. Hors du téléphone, la
+phrase secrète est obligatoire.
+
+## Sur un serveur
+
+- **Tout le serveur** (administrateur) : toutes les collections et les comptes, sans leurs mots de passe.
+- **Cette collection** (son propriétaire) : elle seule.
+- **Chaque nuit**, si `BACKUP_DIR` est monté : une archive complète `mangatrack-complet-*.zip`, à côté des fichiers `.db` et `.json` de la
+  collection principale. Même nombre de copies gardées pour chaque format. Cette archive n'est **pas chiffrée** : protégez le dossier.
+
+### Sauvegarde partielle
+
+Une collection dont le fichier est abîmé n'empêche pas de sauvegarder les autres. La copie est alors **partielle** : la collection absente
+est nommée à l'écran et dans le manifeste, et le fichier s'appelle `mangatrack-partiel-…` au lieu de `mangatrack-complet-…`. Une copie
+partielle n'efface jamais une copie complète, la nuit comme sur le téléphone.
+
+En restaurant une copie partielle, l'aperçu rappelle ce qui manque, et la collection absente reste telle qu'elle est. Pour réparer celle
+qui est abîmée, restaurez-la seule depuis votre dernière copie complète.
+
+## Phrase secrète
+
+12 caractères au moins ; quatre ou cinq mots sans rapport font une bonne phrase. Elle ouvre la copie sur n'importe quel appareil, sans
+compte ni service.
+
+**Phrase perdue, sauvegarde perdue.** Personne ne peut la retrouver ni la contourner. Notez-la ailleurs que sur le téléphone. Changer de
+phrase ne change pas les anciennes copies : elles demandent toujours la leur.
+
+Pour les copies programmées, le téléphone garde la phrase chiffrée par une clé du Keystore d'Android, qui ne quitte pas l'appareil. Sur un
+serveur, elle n'est jamais gardée.
+
+## Restaurer
+
+1. **Choisir une sauvegarde…** ; donnez la phrase si elle est chiffrée.
+2. Le fichier est contrôlé en entier dans une zone à part, puis mis au niveau de votre version. Rien n'a encore changé.
+3. L'aperçu montre la date, les collections et leurs quantités. Remplacez tout, ou une seule collection.
+4. **Restaurer**. L'état d'avant devient un point de retour ; les deux derniers sont gardés.
+
+Une erreur ou une coupure pendant le remplacement remet l'état d'avant, au besoin au démarrage suivant. Un point de retour est sur le même
+appareil que vos données : ce n'est pas une sauvegarde.
+
+Une restauration est refusée tant qu'une synchronisation ou un relevé de prix est en cours, dans n'importe quelle collection. Une tâche
+demandée pendant le remplacement attend sa fin.
+
+Fichiers acceptés : `.zip` et `.chiffre` de MangaTrack, « base complète » `.db` (même d'une ancienne version, une collection sans
+couvertures), sauvegarde personnelle `.json` (format historique, restauré sans aperçu ni point de retour). Un fichier fait par une version plus
+récente est refusé : mettez d'abord MangaTrack à jour.
+
+### Comptes et droits
+
+Restaurer tout un serveur **ne rend jamais un droit retiré** :
+
+| Situation | Après la restauration |
+| --- | --- |
+| Compte présent aujourd'hui et dans la sauvegarde | garde son mot de passe, son rôle, sa désactivation et ses partages **d'aujourd'hui** |
+| Compte absent aujourd'hui, présent dans la sauvegarde | revient **désactivé**, avec ses collections ; l'administrateur le réactive |
+| Compte créé depuis la sauvegarde | disparaît ; il revient désactivé si vous utilisez le point de retour |
+| Compte principal | toujours administrateur et actif, avec son mot de passe d'aujourd'hui |
+
+L'aperçu nomme les comptes qui reviendront désactivés et ceux qui disparaîtront. Les autres personnes doivent se reconnecter.
+
+Sur un téléphone, les profils ne sont pas protégés entre eux : ils reviennent tous ouverts.
+
+### Nouveau serveur
+
+1. Installez MangaTrack et créez le compte principal, avec le mot de passe de votre choix.
+2. Restaurez la sauvegarde complète. Votre nouveau mot de passe reste valable.
+3. Paramètres › Comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
+   il retrouve ses collections et ses partages.
+4. Ressaisissez les clés des sources connectées, puis associez de nouveau les téléphones.
+
+Les profils venus d'une sauvegarde de téléphone deviennent des comptes ordinaires, jamais administrateurs.
+
+### Nouveau téléphone
+
+Installez l'application, puis Restaurer. Aucun serveur ni compte n'est nécessaire.
+
+### Base principale illisible
+
+Sur un serveur, elle porte le compte principal : il n'est plus possible de se connecter pour restaurer depuis l'écran. Arrêtez le serveur,
+mettez de côté `mangatrack.db` et ses fichiers `-wal` et `-shm`, déposez la dernière copie nocturne `mangatrack-<date>.db` sous le nom
+`mangatrack.db`, puis redémarrez. Cette copie est sans secrets : l'assistant de première installation demande un nouveau mot de passe.
+Faites-le avant de rouvrir l'accès extérieur, le premier venu pourrait répondre à votre place. Les autres collections se restaurent
+depuis l'écran.
+
+## « Synchroniser avec MangaTrack »
+
+Service en ligne prévu, **pas encore disponible**. Le bouton est désactivé : aucune adresse n'est enregistrée et rien n'est envoyé.
+
+## Format et choix techniques
+
+Archive zip : `manifeste.json` (format, version, schéma, quantités, collections absentes, taille et SHA-256 de chaque fichier), `comptes.db`, puis
+`collections/<id>/base.db` et `collections/<id>/covers/`. Seuls les noms prévus sont extraits, dans les tailles annoncées ; une base qui
+contient un déclencheur ou une vue inconnus est refusée. Code : `app/vault.py`, `app/sealed.py`, `android/…/Vault.kt`.
+
+Chiffrement : clé dérivée par Argon2id, contenu en XChaCha20-Poly1305 par blocs (*secretstream* de libsodium, par PyNaCl). Un fichier
+tronqué, réordonné ou modifié est refusé. PyNaCl est la seule bibliothèque de ce type disponible pour le serveur et pour Android ; la
+version Android la plus récente chez Chaquopy est la 1.5.0, concernée par CVE-2025-69277. La faille touche
+`crypto_core_ed25519_is_valid_point`, que MangaTrack n'appelle pas. Le serveur utilise une version corrigée.
+
+## Ce qui a été essayé
+
+- **Tests automatiques** : secrets absents, mauvaise phrase, fichier tronqué ou modifié, archive piégée, bombe de décompression, version
+  plus récente ou plus ancienne, stockage plein, coupure à chaque étape, droits, tâches de fond, nouveau serveur, collection abîmée, copie partielle.
+- **Émulateur Android 15** : dossier choisi, copie avec le processus arrêté, redémarrage, accès retiré, dossier effacé, stockage plein,
+  copies chiffrées, restauration sur une installation neuve sans serveur.
+- **Pas essayé** : téléphone réel, carte SD, clé USB, Google Drive, OneDrive, Dropbox, plusieurs jours de programmation réelle, autres
+  versions d'Android.

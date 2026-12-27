@@ -1,4 +1,6 @@
-"""Application Android : vérifier, télécharger et proposer la dernière version publiée (app/releases.py)."""
+"""Application Android : vérifier, télécharger et proposer la dernière version publiée (app/releases.py).
+
+L'APK servi est commun à tout le serveur : écrire demande l'administrateur (niveau ADMIN de app/access.py)."""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -9,15 +11,9 @@ from .schemas import BaseModel, Field
 router = APIRouter(prefix="/api/versions/application", dependencies=[Depends(auth.require_user)])
 
 
-def _admin(request):
-    """L'APK servi est commun à tout le serveur."""
-    if auth.current_user(request)["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Réservé à l'administrateur du serveur.")
-
-
 @router.get("")
-def app_state():
-    return releases.status()
+def app_state(request: Request):
+    return {**releases.status(), "admin": auth.current_user(request)["role"] == "admin"}
 
 
 class ReleaseSettings(BaseModel):
@@ -29,15 +25,13 @@ class ReleaseSettings(BaseModel):
 
 
 @router.put("")
-def app_settings(values: ReleaseSettings, request: Request):
-    _admin(request)
+def app_settings(values: ReleaseSettings):
     return releases.configure(**values.model_dump())
 
 
 @router.post("/verifier")
-def app_check(request: Request):
+def app_check():
     """Demande explicite : possible même si le contrôle périodique est coupé."""
-    _admin(request)
     return releases.check()
 
 
@@ -46,8 +40,7 @@ class FetchInput(BaseModel):
 
 
 @router.post("/telecharger", status_code=202)
-def app_fetch(values: FetchInput, request: Request):
-    _admin(request)
+def app_fetch(values: FetchInput):
     try:
         releases.start_fetch(values.force)
     except releases.ReleaseError as error:

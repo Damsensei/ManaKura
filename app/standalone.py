@@ -4,7 +4,7 @@ from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from . import auth, bnf, connectors, db, enrich, library, migrations, overrides, purchases, reading, stats, updates
+from . import auth, bnf, connectors, db, enrich, library, migrations, overrides, purchases, reading, sales, stats, updates
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -15,6 +15,8 @@ def _guard(callable_, *args, **kwargs):
     try:
         return callable_(*args, **kwargs)
     except connectors.ConnectorDisabled as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except sales.Conflict as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

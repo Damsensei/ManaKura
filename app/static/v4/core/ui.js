@@ -3,6 +3,7 @@
    et compatibles CSP (aucun attribut style= ; les valeurs dynamiques passent par des
    propriétés CSS posées via element.style.setProperty, autorisé par la CSP). */
 
+import { withCollection } from "./api.js";
 import { STATE_LABELS, volumeState } from "./store.js";
 import { collections, currentCollection, hasSeveral, isReadOnly, onCollections, openCollection } from "./collections.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
@@ -116,7 +117,7 @@ export function Cover({ src, title = "", number, alt = "", loading = "lazy" } = 
   };
   if (!src) return placeholder();
   const wrap = h("span", { class: "cover" });
-  const img = h("img", { src, alt, loading, decoding: "async" });
+  const img = h("img", { src: withCollection(src), alt, loading, decoding: "async" });
   img.addEventListener("error", () => wrap.replaceWith(placeholder()), { once: true });
   wrap.append(img);
   return wrap;
@@ -443,7 +444,7 @@ export function CollectionSwitch() {
     on: { click: () => {
       if (button.getAttribute("aria-expanded") === "true") return;
       const here = currentCollection();
-      const open = collections().filter((c) => !c.archived_at || c.id === here?.id);
+      const open = collections().filter((c) => (!c.archived_at && !c.unavailable) || c.id === here?.id);
       Menu(button, [
         ...open.map((c) => ({ label: c.name, icon: c.id === here?.id ? "check" : "books", current: c.id === here?.id,
           hint: c.archived_at ? "Archivée · lecture seule" : [c.owner && c.role !== "proprietaire" ? `De ${c.owner}` : null, ROLE_HINT[c.role]].filter(Boolean).join(" · "),
@@ -533,7 +534,7 @@ export function PageHead({ title, subtitle, actions = [], back } = {}) {
   return h("div", { class: "stack-s" },
     back ? h("a", { class: "back-link", href: back.href }, icon("chevron-left"), back.label || "Retour") : null,
     h("header", { class: "page-head" },
-      h("div", {}, h("h1", { text: title, tabindex: "-1" }), subtitle ? h("p", { text: subtitle }) : null),
+      h("div", {}, h("h1", { text: title, tabindex: "-1" }), subtitle?.length ? h("p", {}, subtitle) : null),
       actions.length ? h("div", { class: "page-actions" }, actions) : null));
 }
 

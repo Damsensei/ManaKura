@@ -12,6 +12,24 @@ import { activeConnectors } from "./serie-actions.js";
 const enc = encodeURIComponent;
 const ROLES = { MAIN: "Principal", SUPPORTING: "Secondaire", BACKGROUND: "Figurant" };
 
+/** Noms des créateurs, chacun lié à sa fiche : « Autrice (Scénario), Dessinateur ». */
+export function creatorLinks(authors) {
+  const people = new Map();
+  for (const a of authors || []) people.set(a.key, { name: a.name, roles: [...(people.get(a.key)?.roles || []), a.role].filter(Boolean) });
+  return [...people].flatMap(([key, p], i) => [i ? ", " : null, h("a", { href: href("/createur", key), text: p.name }), p.roles.length ? ` (${p.roles.join(", ")})` : null]);
+}
+
+const byseries = new Map();
+/** Créateurs d'une série, donnés par sa fiche (serie.js) ; relus par le panneau d'un tome sans nouvelle requête. */
+export function rememberCreators(seriesId, authors) {
+  byseries.set(seriesId, authors);
+  document.querySelectorAll("[data-creators-of]").forEach((el) => { if (el.dataset.creatorsOf === seriesId) el.replaceWith(CreatorsLine(seriesId)); });
+}
+export function CreatorsLine(seriesId) {
+  const authors = byseries.get(seriesId) || [];
+  return h("p", { class: "muted small", hidden: !authors.length, dataset: { creatorsOf: seriesId } }, "Créateurs : ", creatorLinks(authors));
+}
+
 /** Portrait : image https, sinon (absente ou en erreur) initiales sur pastille neutre. */
 function Portrait(src, name) {
   const initials = String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
@@ -29,7 +47,8 @@ function PersonCard(p, { role } = {}) {
   return h("li", { class: "person" },
     Portrait(p.image, p.name),
     h("span", { class: "person-text" },
-      isHttps(p.url) ? h("a", { class: "person-link", href: p.url, target: "_blank", rel: "noopener noreferrer" }, name) : name,
+      p.key ? h("a", { class: "person-link", href: href("/createur", p.key) }, name)
+        : isHttps(p.url) ? h("a", { class: "person-link", href: p.url, target: "_blank", rel: "noopener noreferrer" }, name) : name,
       p.native && p.native !== p.name ? h("small", { class: "person-native", lang: "ja", text: p.native }) : null,
       role ? h("small", { class: "person-role", text: role }) : null));
 }

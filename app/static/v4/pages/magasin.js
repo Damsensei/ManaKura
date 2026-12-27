@@ -7,16 +7,19 @@
    plusieurs éditions → choix du tome. Encadré « Comment ça marche ? » ouvert à la première visite.
    « En boutique » : GET /api/shops/search (recherche directe sur les sites configurés, aussi hors
    collection), chargée après le verdict sans le bloquer ; un refus du site = lien « Voir sur le site ».
-   Le panier est gardé sur l'appareil dans IndexedDB « manga-offline-panier » : la déconnexion
+   Tome déjà possédé : collection, édition et quantité affichées, et trois choix seulement (voir, ajouter un exemplaire,
+   annuler) ; un second scan n'ajoute jamais rien de lui-même.
+   Le panier est gardé sur l'appareil dans IndexedDB « manga-offline-panier », un par collection : la déconnexion
    (core/offline.js › purge) efface toutes les bases « manga-offline-* », donc le panier aussi. */
 
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { collectionId, get, send } from "../core/api.js";
 import { barcodeDetector } from "../core/android.js";
+import { currentCollection } from "../core/collections.js";
 import { href } from "../core/router.js";
 import { asIsbn, globalSearch } from "../core/search.js";
 import {
-  Button, Cover, EmptyState, Field, Modal, Notice, PageHead, Switch, Tag, VolumeTile, elsewhereText, guard, h, icon, input, toast,
+  Button, Check, CollectionTarget, Cover, EmptyState, Field, Modal, Notice, PageHead, Switch, Tag, VolumeTile, elsewhereText, guard, h, icon, input, toast,
 } from "../core/ui.js";
 import { date, eur, plural, ranges } from "../core/format.js";
 import { PriceTag, ShoppingSearch, catalogPrice, ensureCss, fetchOverview, moneyInput, readMoney, refreshAll, toNumber, today } from "./achats-common.js";
@@ -25,6 +28,8 @@ import { Inventory } from "./magasin-inventaire.js";
 
 // ------------------------------------------------------------------ panier (IndexedDB)
 const DB_NAME = "manga-offline-panier";
+const FIRST = "principale"; // seule collection avant leur arrivée : son panier garde la clé d'origine
+const cartKey = () => ((collectionId() || FIRST) === FIRST ? "cart" : `cart:${collectionId()}`);
 function openCartDb() {
   return new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) { reject(new Error("indisponible")); return; }
@@ -38,7 +43,7 @@ async function cartRead() {
   try {
     const db = await openCartDb();
     const value = await new Promise((resolve) => {
-      const r = db.transaction("kv").objectStore("kv").get("cart");
+      const r = db.transaction("kv").objectStore("kv").get(cartKey());
       r.onsuccess = () => resolve(r.result || null);
       r.onerror = () => resolve(null);
     });
@@ -54,12 +59,14 @@ async function cartWrite(cart) {
     const db = await openCartDb();
     await new Promise((resolve) => {
       const t = db.transaction("kv", "readwrite");
-      t.objectStore("kv").put({ ...cart, user: store.status()?.account?.username || null, at: Date.now() }, "cart");
+      t.objectStore("kv").put({ ...cart, user: store.status()?.account?.username || null, at: Date.now() }, cartKey());
       t.oncomplete = t.onerror = () => resolve();
     });
     db.close();
   } catch { /* stockage indisponible : panier gardé en mémoire seulement */ }
 }
+
+const clock = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 // ------------------------------------------------------------------ aide
 const HELP_SEEN = "mt4:magasin-aide-vue";
@@ -139,6 +146,7 @@ export async function render(root, params, ctx) {
   root.append(h("div", { class: "page magasin" },
     PageHead({ title: "Mode magasin", subtitle: "« Je l'ai déjà ? » et « ça rentre dans mon budget ? »" }),
     help,
+    CollectionTarget({ label: "Scan et achats dans" }),
     form,
     canScan ? null : h("p", { class: "muted xs", text: "Le scan caméra n'est pas pris en charge par ce navigateur : saisissez l'ISBN (13 chiffres sous le code-barres) ou le titre." }),
     inventory.el, main, cartBar, cartEl));
@@ -160,11 +168,19 @@ export async function render(root, params, ctx) {
     if (isbn) {
       const v = store.byIsbn(isbn);
       searchShops({ isbn, volume: v || null });
-      if (v) { showVolume(v, { fromPick: false }); return; }
+      if (v) { showVolume(v, { fromPick: false, rescan: true }); return; }
       answer.replaceChildren(h("p", { class: "muted", text: `Recherche de l'ISBN ${isbn}…` }));
       try {
         const res = await get(`/api/isbn/${isbn}`);
-        if (res.found) { showCatalogVolume(res); return; }
+        if (res.found) {
+          if (res.volume.state === "possede") { // ajouté depuis un autre appareil : données de cet écran dépassées
+            await store.load({ force: true });
+            const mine = store.byIsbn(isbn);
+            if (mine) { showVolume(mine, { fromPick: false, rescan: true }); return; }
+          }
+          showCatalogVolume(res);
+          return;
+        }
       } catch { /* hors ligne : réponse locale seulement */ }
       showUnknownIsbn(isbn);
       return;
@@ -214,7 +230,9 @@ export async function render(root, params, ctx) {
       h("div", { class: "vol-grid" }, vols.map((v) => VolumeTile(v, { onClick: () => showVolume(v) })))));
   }
 
-  function showVolume(v, { fromPick = true } = {}) {
+  const recent = new Map(); // tomes ajoutés depuis l'ouverture de l'écran : un second scan le rappelle
+  const place = () => currentCollection()?.name || "votre collection";
+  function showVolume(v, { fromPick = true, rescan = false } = {}) {
     // Tome choisi dans une série : la recherche en boutique vise ce tome (ISBN, sinon titre + numéro).
     if (fromPick) searchShops(v.isbn ? { isbn: v.isbn, volume: v } : { q: `${v.series} ${v.number ?? ""}`.trim(), volume: v });
     const st = store.volumeState(v);
@@ -233,12 +251,16 @@ export async function render(root, params, ctx) {
         h("span", { class: "thumb" }, Cover({ src: v.image, title: v.series, number: v.number })),
         h("div", { class: "grow stack-s" },
           h("p", {}, h("b", { text: `${v.series} — tome ${v.number}` }), v.edition && v.edition !== "Édition simple" ? h("small", { class: "muted", text: ` · ${v.edition}` }) : null),
+          owned ? h("p", { class: "small", dataset: { testid: "deja-possede" } }, `Dans ${place()} · ${v.edition || "Édition simple"} · `, h("b", { text: plural(1 + (v.copies || 0), "exemplaire") })) : null,
           s ? h("p", { class: "small", text: ownedText(s) }) : null,
+          owned && rescan && recent.has(v.id) ? Notice({ text: `Second scan : ce tome a été ajouté à ${recent.get(v.id)}. Rien n'a été ajouté de nouveau.` }) : null,
           h("div", { class: "todo-tags" }, PriceTag(v), st.loaned ? Tag(`Prêté à ${v.loaned_to}`, { tone: "loan", icon: "arrow-out" }) : null))),
       h("div", { class: "btn-row" },
         !owned ? Button({ label: inCart ? "Dans le panier" : "Ajouter au panier", icon: "cart", variant: inCart ? "secondary" : "primary", attrs: { disabled: inCart }, onClick: () => addToCart(v) }) : null,
-        !owned ? Button({ label: "J'ai acheté", icon: "check", onClick: () => buyDialog([v]) }) : Button({ label: "Exemplaire en plus", icon: "plus", variant: "ghost", onClick: () => buyDialog([v], { extra: true }) }),
-        s ? Button({ label: "Fiche", icon: "chevron-right", variant: "ghost", href: href("/serie", s.id, "tome", v.id) }) : null)));
+        !owned ? Button({ label: "J'ai acheté", icon: "check", onClick: () => buyDialog([v]) }) : null,
+        s ? Button({ label: owned ? "Voir le tome" : "Fiche", icon: "chevron-right", variant: owned ? "primary" : "ghost", href: href("/serie", s.id, "tome", v.id) }) : null,
+        owned ? Button({ label: "Ajouter un exemplaire", icon: "plus", onClick: () => buyDialog([v], { extra: true }) }) : null,
+        owned ? Button({ label: "Annuler", variant: "ghost", onClick: () => { field.value = ""; lookup(""); field.focus({ preventScroll: true }); } }) : null)));
   }
 
   function showCatalogVolume(res) {
@@ -430,7 +452,7 @@ export async function render(root, params, ctx) {
     const mine = ++planToken;
     if (!cart.lines.length) { planRes = null; drawCart(); return; }
     try {
-      const result = await send("/api/plan", "POST", { cart: cart.lines.map((l) => l.id), include_shipping: Boolean(cart.shipping), strategy: "equilibre" });
+      const result = await send("/api/plan", "POST", { cart: cart.lines.map((l) => l.id), include_shipping: Boolean(cart.shipping), strategy: "equilibre" }, { reads: true });
       if (mine === planToken) planRes = result;
     } catch (error) {
       if (mine === planToken) planRes = { error: error.message };
@@ -508,6 +530,7 @@ export async function render(root, params, ctx) {
         const res = await send(`/api/volumes/${line.id}/buy`, "POST", { price: line.price ?? null, shop: cart.shop || null, purchased_at: today() });
         paid += Number(res.paid ?? line.price ?? 0) || 0;
         done.push(line.id);
+        recent.set(line.id, clock());
       }
       cart.lines = cart.lines.filter((l) => !done.includes(l.id));
       await cartWrite(cart);
@@ -524,11 +547,18 @@ export async function render(root, params, ctx) {
       Field({ label: "Prix payé (€)", control: moneyInput("price", v.price_new != null ? String(v.price_new).replace(".", ",") : ""), help: catalogPrice(v)?.text }),
       Field({ label: "Boutique", control: input({ name: "shop", value: cart.shop || "", maxlength: "100" }) }),
       Field({ label: "Date", control: input({ name: "date", type: "date", value: today(), max: today() }) }));
+    if (extra) {
+      form.prepend(h("div", { class: "full stack-s" }, CollectionTarget({ label: "Ajout dans" }),
+        h("p", { class: "small", text: `Vous en avez déjà ${plural(1 + (v.copies || 0), "exemplaire")} (${v.edition || "Édition simple"}). Celui-ci sera compté en plus.` })));
+      form.append(h("div", { class: "full" }, Check({ label: "Acheté par erreur : le mettre aussi en vente", name: "mistake" })));
+    }
     Modal({ title: extra ? `Exemplaire en plus — ${v.series} t.${v.number}` : `J'ai acheté ${v.series} t.${v.number}`, content: form,
       actions: [{ label: "Annuler", variant: "ghost", value: false }, {
         label: "Enregistrer l'achat", variant: "primary", icon: "check", onClick: async (e, m) => {
           await guard(e.currentTarget, async () => {
-            await send(`/api/volumes/${v.id}/buy`, "POST", { price: readMoney(form, "price", "Prix payé"), shop: form.elements.shop.value.trim() || null, purchased_at: form.elements.date.value || null, extra_copy: extra });
+            const bought = await send(`/api/volumes/${v.id}/buy`, "POST", { price: readMoney(form, "price", "Prix payé"), shop: form.elements.shop.value.trim() || null, purchased_at: form.elements.date.value || null, extra_copy: extra });
+            if (extra && form.elements.mistake.checked) await send(`/api/copies/${bought.ref}`, "PATCH", { status: "a_vendre" }, { noQueue: true });
+            recent.set(v.id, clock());
             m.close(true);
             cart.lines = cart.lines.filter((l) => l.id !== v.id);
             cartWrite(cart);

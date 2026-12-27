@@ -20,7 +20,7 @@ C'est prêt : ajoutez une série, scannez un tome ou importez un fichier. La col
 C'est le même fichier signé aux deux endroits.
 
 **Sans serveur, pensez aux sauvegardes** : désinstaller l'application efface la collection. Paramètres › Collection et données ›
-Exporter enregistre un fichier dans Téléchargements.
+« Sauvegarde personnelle (.json) » enregistre un fichier dans Téléchargements ; copiez-le ailleurs que sur le téléphone.
 
 ## Synchroniser avec votre serveur (facultatif)
 

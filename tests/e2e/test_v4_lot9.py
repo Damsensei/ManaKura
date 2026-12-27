@@ -36,6 +36,7 @@ class Lot9Tests(unittest.TestCase):
                 scenario(context, page, width)
                 self.assert_clean_view(page, f"{scenario.__name__} {width}")
             finally:
+                page.unroute_all(behavior="ignoreErrors")  # réponse simulée encore en cours : son échec sortirait à la visite suivante
                 context.close()
             self.assertEqual(external, [], "aucune requête externe ne doit partir du navigateur")
             self.assertEqual([e for e in errors if "favicon" not in e], [])
@@ -58,7 +59,7 @@ class Lot9Tests(unittest.TestCase):
             self.assertEqual(self.state(context, missing), "possede")
             self.assertEqual(field.input_value(), "")
             page.screenshot(path=str(SHOTS / f"inventaire-{width}.png"), full_page=True)
-            page.locator("li[data-kind=ajoute]").get_by_role("button").click()
+            page.locator("li[data-kind=ajoute]").get_by_role("button", name="Annuler").click()
             page.locator("li[data-kind=annule]").wait_for()
             self.assertEqual((self.state(context, missing), self.state(context, owned)), ("manquant", "possede"))
             page.locator("label.switch", has_text="Inventaire").click()
@@ -88,7 +89,7 @@ class Lot9Tests(unittest.TestCase):
             page.screenshot(path=str(SHOTS / f"scan-{width}.png"))
             dialog.get_by_role("button", name="Fermer").click()
             self.assertEqual(page.get_by_test_id("inventaire-compteur").inner_text(), "1 tome ajouté · 1 déjà possédé")
-            page.locator("li[data-kind=ajoute]").get_by_role("button").click()
+            page.locator("li[data-kind=ajoute]").get_by_role("button", name="Annuler").click()
             page.locator("li[data-kind=annule]").wait_for()
             self.assertEqual(self.state(context, self.store_missing["id"]), "manquant")
         self.visit(390, camera)

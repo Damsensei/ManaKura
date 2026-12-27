@@ -6,6 +6,17 @@
 
 ## Non publié
 
+- **Nouvelle identité Sakura** sur le site et l'application : logo, couleurs, polices et icônes, en clair et en sombre. La connexion, la première
+  installation et la liste cadeaux publique la suivent aussi. L'APK 0.11.0 garde l'ancienne ; elle arrivera avec le prochain.
+- **Plus facile au doigt** : liens, légendes et tris de 44 px au moins sur téléphone et tablette, aucun texte sous 12 px, onglet ouvert toujours visible.
+- **Icônes** : favicon net à toutes les tailles et icône dédiée sur l'écran d'accueil de l'iPhone.
+- **Importer / Exporter** : un seul écran, à la place des cartes de « Collection et données ». Colonnes à associer pour le tableau d'un autre logiciel, aperçu
+  exact, annulation des cinq derniers imports, export de quelques séries ou d'une liste d'ISBN. Aucun échange avec un autre service n'a été essayé en réel.
+- **Créateurs suivis** : fiche d'un auteur et alerte quand une source connectée cite une nouvelle œuvre.
+- **Plusieurs collections, comptes et partage** : une collection se partage en lecture ou en modification, se met en archive et se restaure ([guide](docs/COLLECTIONS.md)).
+- **À vendre** : mise en vente des doubles, vente avec prix et frais, annulation. La dernière copie et une copie prêtée sont refusées ([guide](docs/VENTES.md)).
+- **Serveur muet** : une page qui n'obtient pas de réponse l'annonce au bout de 30 secondes et propose « Réessayer », au lieu de rester en chargement.
+- **Guide d'utilisation** réécrit par besoin, index de la documentation revu.
 - **Compte MangaCollec modifiable** dans Paramètres › Services connectés, même s'il vient du déploiement :
   `MANGACOLLEC_USER` n'est plus qu'une valeur de départ. Le changement est confirmé, puis la collection du nouveau
   compte est lue aussitôt ; si le profil est introuvable, l'ancienne collection reste en place.

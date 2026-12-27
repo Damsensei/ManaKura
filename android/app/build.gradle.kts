@@ -9,6 +9,10 @@ plugins {
 val signingFile = file(System.getenv("MANGATRACK_SIGNING") ?: "${System.getProperty("user.home")}/.mangatrack/signing.properties")
 val signing = Properties().apply { if (signingFile.isFile) signingFile.inputStream().use(::load) }
 
+// Version des données de ../app, inscrite dans l'APK : un serveur ou un téléphone la compare avant d'installer.
+val schema = rootDir.resolve("../app/migrations.py").readText().substringAfter("\nMIGRATIONS = [").substringBefore("LATEST")
+    .let { list -> Regex("""\((\d+), _v""").findAll(list).maxOf { it.groupValues[1].toInt() } }
+
 android {
     namespace = "fr.mangatrack.app"
     compileSdk = 36
@@ -21,6 +25,7 @@ android {
         versionCode = 1100
         versionName = "0.11.0"
         // Téléphones actuels. -Pabi=x86_64 pour un émulateur de PC (développement seulement).
+        manifestPlaceholders["schema"] = schema
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a").split(",") }
     }
     signingConfigs {
@@ -69,7 +74,7 @@ chaquopy {
 }
 
 dependencies {
-    implementation("androidx.core:core:1.16.0")        // marges système, FileProvider
+    implementation("androidx.core:core:1.16.0")        // marges système
     implementation("androidx.webkit:webkit:1.15.0")    // pont limité à une seule adresse
     implementation("com.google.zxing:core:3.5.3")      // lecture des codes-barres, sans service Google
 }

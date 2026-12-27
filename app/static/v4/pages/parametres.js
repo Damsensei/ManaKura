@@ -1,5 +1,5 @@
 /* Paramètres — chaque réglage existe à un seul endroit (R-12 ; audit 2026-12, lot 4).
-   Rubriques : Collection et données · Prix et boutiques · Services connectés · Notifications ·
+   Rubriques : Collection et données (sauvegardes) · Importer / Exporter (parametres-transfert.js) · Prix et boutiques · Services connectés · Notifications ·
    Apparence · Compte · Aide et diagnostic (parametres-aide.js) · Avancé (interrupteur : report ⇄, maintenance).
    « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les
    anciennes adresses #/parametres/rapport et #/parametres/application mènent à « Aide et diagnostic ».
@@ -11,10 +11,10 @@ import { download, get, request, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, EmptyState, ErrorState, Field, Menu, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
-  confirmDialog, guard, h, icon, input, select, textarea, toast,
+  confirmDialog, guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
-import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
+import { REVOKED_ACCESSES, card, form, isExpert, numberInput, revokedText, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
 import { renderSync } from "./parametres-synchro.js";
 import { renderCollections } from "./parametres-collections.js";
@@ -26,7 +26,7 @@ import { diffState } from "../core/nav.js";
 export { isExpert };
 
 const SECTIONS = [
-  { id: "donnees", label: "Collection et données", hint: "Importer, exporter, sauvegarder, partager", icon: "database", render: renderData },
+  { id: "donnees", label: "Collection et données", hint: "Sauvegarde personnelle, base complète", icon: "database", render: renderData },
   { id: "collections", label: "Collections et comptes", hint: "Plusieurs collections, profils, partage", icon: "books", render: renderCollections },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
@@ -100,88 +100,8 @@ async function drawSection(section, content) {
 }
 
 // ------------------------------------------------------------------ Ma collection et données
-/** Aperçu d'import : données personnelles qui seront reprises (lu, prix payé, emplacement, note). */
-function personalLine(personal) {
-  if (!personal) return null;
-  const parts = [[personal.read, "marqué lu", "marqués lus"], [personal.paid, "prix payé", "prix payés"],
-    [personal.location, "emplacement", "emplacements"], [personal.note, "note", "notes"]]
-    .filter(([n]) => n).map(([n, one, many]) => plural(n, one, many));
-  return parts.length ? h("li", {}, `Données personnelles reprises : ${parts.join(" · ")}`) : null;
-}
-
 async function renderData(redraw) {
-  const [sources, status] = await Promise.all([get("/api/sources"), store.loadStatus().catch(() => ({}))]);
-  const c = sources.counts || {};
-  const report = h("div", { class: "stack-s", "aria-live": "polite" });
-
-  // Import : aperçu d'abord (aucune écriture), puis confirmation explicite.
-  async function preview(run, label) {
-    const r = await run({ preview: true });
-    let unown = false;
-    const lines = [
-      h("li", {}, `${plural(r.added, "tome deviendra possédé", "tomes deviendront possédés")} · ${plural(r.already, "déjà possédé", "déjà possédés")}`),
-      r.to_create?.length ? h("li", {}, `${plural(r.to_create.length, "série créée", "séries créées")} : ${r.to_create.slice(0, 6).map((x) => x.title).join(", ")}${r.to_create.length > 6 ? "…" : ""}`) : null,
-      r.unmatched_count ? h("li", {}, `${plural(r.unmatched_count, "ligne non reconnue", "lignes non reconnues")} : ${r.unmatched.slice(0, 8).join(" · ")}`) : null,
-      r.conflicts_count ? h("li", {}, `${plural(r.conflicts_count, "conflit")} : ${r.conflicts.slice(0, 8).join(" · ")}`) : null,
-      personalLine(r.personal),
-      r.personal_conflicts?.length ? h("li", {}, `${plural(r.personal_conflicts.length, "prix payé non importé", "prix payés non importés")} (déjà un autre montant) : ${r.personal_conflicts.slice(0, 4).join(" · ")}`) : null,
-      r.ignored_columns?.length ? h("li", {}, `${plural(r.ignored_columns.length, "colonne non importée", "colonnes non importées")} : ${r.ignored_columns.join(", ")}`) : null,
-    ];
-    const modal = Modal({
-      title: `Aperçu de l'import — ${label}`,
-      content: h("div", { class: "stack" },
-        Notice({ text: "Rien n'est encore enregistré. Vérifiez puis confirmez." }),
-        h("ul", { class: "stack-s import-summary" }, lines),
-        r.conflicts_count ? Check({ label: `Appliquer aussi les ${r.conflicts_count} « non possédé » (retire ces tomes de la collection)`, onChange: (v) => { unown = v; } }) : null),
-      actions: [
-        { label: "Annuler", variant: "ghost", value: false },
-        { label: "Importer", variant: "primary", onClick: async (e, m) => {
-          const done = await guard(e.currentTarget, () => run({ preview: false, unown }));
-          if (!done) return;
-          m.close(true);
-          report.replaceChildren(Notice({ tone: done.unmatched_count || done.conflicts_count ? "warn" : "ok", text: done.summary || "Import terminé." }));
-          toast("Import terminé.", { tone: "success" });
-          store.revalidate({ delay: 0 });
-        } },
-      ],
-    });
-    return modal.closed;
-  }
-
-  const createBox = h("input", { type: "checkbox", name: "create", checked: true });
-  const fileInput = h("input", { type: "file", accept: ".csv,.txt,.xlsx", class: "sr-only", id: "import-file" });
-  fileInput.addEventListener("change", () => guard(null, async () => {
-    const file = fileInput.files[0];
-    fileInput.value = "";
-    if (!file) return;
-    const xlsx = file.name.toLowerCase().endsWith(".xlsx");
-    const body = xlsx ? await file.arrayBuffer() : await file.text();
-    const run = ({ preview: p, unown }) => request(`/api/import/${xlsx ? "xlsx" : "csv"}?create=${createBox.checked}&name=${encodeURIComponent(file.name.slice(0, 80))}${p ? "&preview=true" : ""}${unown ? "&allow_unown=true" : ""}`,
-      { method: "POST", body, headers: { "Content-Type": xlsx ? "application/octet-stream" : "text/csv" } }).then((r) => r.json());
-    await preview(run, file.name);
-  }));
-  const isbnArea = textarea({ name: "text", rows: "3", placeholder: "Un ISBN par ligne : ces tomes seront marqués possédés", minlength: "10" });
-
-  const importCard = card("Importer", "Fichier CSV ou Excel (colonnes Série, Tome, ISBN, Possédé, Éditeur — par exemple l'export d'un autre site), ou simple liste d'ISBN.",
-    h("div", { class: "btn-row" },
-      h("label", { class: "btn btn--primary", for: "import-file" }, icon("upload"), "Choisir un fichier…"), fileInput,
-      h("label", { class: "check" }, createBox, h("span", { text: "Créer les séries inconnues" }))),
-    form((data, button) => {
-      const text = String(data.get("text") || "").trim();
-      if (text.length < 10) { toast("Collez au moins un ISBN.", { tone: "error" }); return; }
-      guard(button, () => preview(({ preview: p }) => send(`/api/import/isbn${p ? "?preview=true" : ""}`, "POST", { text }), "liste d'ISBN"));
-    }, Field({ label: "Liste d'ISBN", control: isbnArea }), h("div", {}, Button({ label: "Vérifier la liste", type: "submit" }))),
-    report,
-    sources.imports?.length ? h("details", { class: "disclosure" }, h("summary", { text: `Historique des imports (${sources.imports.length})` }),
-      h("ul", { class: "list" }, sources.imports.map((i) => h("li", { class: "list-row" }, h("span", { class: "list-row-main" }, h("span", { text: i.label }), h("small", { text: `${dateTime(i.at)} · ${i.summary}` })))))) : null);
-
-  const exportCard = card("Exporter", "Toute votre collection, réimportable ici ou ailleurs.",
-    h("div", { class: "btn-row" },
-      Button({ label: "Collection (CSV)", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/export/collection.csv", "collection.csv")) }),
-      Button({ label: "Classeur Excel complet", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/export/workbook.xlsx", "collection.xlsx")) }),
-      status.mail ? Button({ label: "Envoyer par e-mail", icon: "mail", onClick: () => mailDialog(status) }) : null),
-    status.mail ? null : h("p", { class: "muted small" }, "Pour envoyer le classeur par e-mail : ", h("a", { href: "#/parametres/connecteurs", text: "régler le serveur d'envoi (Services connectés)" }), "."));
-
+  const c = (await get("/api/sources")).counts || {};
   const restoreInput = h("input", { type: "file", accept: "application/json,.json", class: "sr-only", id: "restore-file" });
   restoreInput.addEventListener("change", () => guard(null, async () => {
     const file = restoreInput.files[0];
@@ -206,22 +126,7 @@ async function renderData(redraw) {
         h("div", {}, Button({ label: "Télécharger la base complète", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/full.sqlite", "mangatrack.db")) })))));
 
   const summary = Notice({ text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence ; les sites externes ne sont que des sources facultatives.` });
-  return [summary, importCard, exportCard, backupCard];
-}
-
-function mailDialog(status) {
-  const to = input({ name: "to", type: "email", required: true, multiple: true, value: status.mail_default_to || "", autocomplete: "email" });
-  const subject = input({ name: "subject", value: "Ma collection manga", maxlength: "200" });
-  Modal({
-    title: "Envoyer le classeur",
-    content: h("div", { class: "stack" }, Field({ label: "Destinataire(s)", control: to, help: "Séparez plusieurs adresses par une virgule." }), Field({ label: "Objet", control: subject })),
-    actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Envoyer", variant: "primary", icon: "mail", onClick: async (e, m) => {
-      const list = to.value.split(/[,;\s]+/).filter(Boolean);
-      if (!list.length) { toast("Indiquez au moins une adresse.", { tone: "error" }); return; }
-      const ok = await guard(e.currentTarget, () => send("/api/mail", "POST", { to: list, subject: subject.value || "Ma collection manga" }));
-      if (ok) { m.close(true); toast("Classeur envoyé.", { tone: "success" }); }
-    } }],
-  });
+  return [summary, backupCard];
 }
 
 // ------------------------------------------------------------------ Budget, prix et boutiques
@@ -370,7 +275,7 @@ async function renderNotifications(redraw) {
     status.mail
       ? h("div", { class: "stack-s" }, Tag("Serveur d'envoi configuré", { tone: "read", icon: "check" }),
         status.mail_default_to ? h("p", { class: "small" }, "Destinataire par défaut : ", h("strong", { text: status.mail_default_to })) : null,
-        h("p", { class: "muted small" }, "Envoi du classeur : ", h("a", { href: href("/parametres", "donnees"), text: "Collection et données › Exporter" }), "."))
+        h("p", { class: "muted small" }, "Envoi du classeur : ", h("a", { href: href("/parametres", "transfert"), text: "Importer / Exporter" }), "."))
       : h("p", { class: "small" }, "Aucun serveur d'envoi. ", h("a", { href: "#/parametres/connecteurs", text: "Le régler dans Services connectés › E-mail" }), "."));
   return [discord, mail];
 }
@@ -737,20 +642,43 @@ async function renderAccount() {
   const acc = status.account || {};
   const account = card("Mon compte", null,
     h("dl", { class: "kv" }, h("dt", { text: "Connecté en tant que" }), h("dd", {}, h("strong", { text: acc.username || "—" }))),
-    acc.source === "assistant"
+    ["assistant", "compte"].includes(acc.source)
       ? form(async (data, button, el) => {
-        const ok = await guard(button, () => send("/api/account/password", "POST", { current: data.get("current"), new: data.get("new") }), { success: "Mot de passe changé." });
-        if (ok) el.reset();
+        await guard(button, async () => {
+          const done = await send("/api/account/password", "POST", { current: data.get("current"), new: data.get("new"), revoke_accesses: data.has("revoke") });
+          el.reset();
+          toast(`Mot de passe changé.${revokedText(done.revoked)}`, { tone: "success" });
+        });
       }, h("h4", { text: "Changer le mot de passe" }),
       h("div", { class: "form-grid" },
         Field({ label: "Mot de passe actuel", control: input({ name: "current", type: "password", autocomplete: "current-password", required: true }) }),
-        Field({ label: "Nouveau mot de passe", control: input({ name: "new", type: "password", autocomplete: "new-password", minlength: "10", required: true }), help: "10 caractères minimum." })),
+        Field({ label: "Nouveau mot de passe", control: input({ name: "new", type: "password", autocomplete: "new-password", minlength: "10", required: true }), help: "10 caractères minimum. Vos autres navigateurs seront déconnectés." })),
+      Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES }),
       h("div", { class: "form-actions" }, submit("Changer le mot de passe")))
       : Notice({ text: "Le mot de passe est défini par le déploiement (variable d'environnement) : il se change côté serveur." }));
 
   const logout = card("Session", "La déconnexion efface aussi la copie hors ligne enregistrée sur cet appareil.",
-    h("div", {}, Button({ label: "Se déconnecter", icon: "logout", variant: "danger", onClick: (e) => guard(e.currentTarget, () => offline.logout()) })));
+    h("div", {}, Button({ label: "Se déconnecter", icon: "logout", variant: "danger", onClick: (e) => guard(e.currentTarget, logOut) })));
   return [account, logout];
+}
+
+/** Écritures faites hors ligne et pas encore envoyées : la personne choisit ce qu'elles deviennent. */
+async function logOut() {
+  const { waiting, refused } = await offline.pending();
+  if (!waiting && !refused) return offline.logout();
+  const modal = Modal({ title: "Modifications non enregistrées",
+    content: h("div", { class: "stack-s" },
+      h("p", { text: `Faites hors ligne sur cet appareil : ${[waiting && `${waiting} en attente d'envoi`, refused && plural(refused, "refusée par le serveur", "refusées par le serveur")].filter(Boolean).join(", ")}.` }),
+      h("p", { class: "small muted", text: "« Garder » : elles restent dans ce navigateur, invisibles pour les autres comptes, et partent à votre prochaine connexion ici. Sur un appareil qui n'est pas à vous, envoyez-les ou effacez-les." })),
+    actions: [{ label: "Effacer", variant: "danger", value: "drop" }, { label: "Garder", variant: waiting ? "ghost" : "primary", value: "keep" }, ...(waiting ? [{ label: "Envoyer", variant: "primary", value: "send" }] : [])] });
+  const choice = await modal.closed;
+  if (choice === "send") {
+    await offline.replay();
+    const left = await offline.pending();
+    if (left.waiting) return toast("Envoi impossible pour le moment : vous restez connecté.", { tone: "error" });
+    if (left.refused) return toast("Certaines modifications ont été refusées : voyez le détail dans le bandeau avant de vous déconnecter.", { tone: "error" });
+  }
+  return ["send", "keep", "drop"].includes(choice) ? offline.logout({ keep: choice === "keep" }) : null;
 }
 
 // ------------------------------------------------------------------ Avancé

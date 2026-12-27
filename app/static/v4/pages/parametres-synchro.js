@@ -80,7 +80,8 @@ function linkedCard(state, redraw) {
     gone ? Notice({ tone: "warn", text: gone.text }, h("div", { class: "btn-row" },
       Button({ label: gone.keep, variant: "primary", onClick: exchange("garder") }),
       Button({ label: gone.follow, variant: "danger", onClick: exchange("suivre") })))
-      : state.error ? Notice({ tone: "warn", text: state.error }) : null,
+      : state.error ? Notice({ tone: "warn", text: state.error }, state.outdated === "application"
+        ? h("div", { class: "btn-row" }, Button({ label: "Mettre l'application à jour", icon: "download", variant: "primary", href: "#/parametres/aide" })) : null) : null,
     h("dl", { class: "kv" },
       h("dt", { text: "Serveur" }), h("dd", { text: state.origin }),
       h("dt", { text: "État" }), h("dd", {}, status),

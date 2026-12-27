@@ -31,8 +31,8 @@ application auto-hébergée, gratuite et sans publicité.
   mettre à jour.
 - 📱 **Ordinateur et téléphone** : barre latérale complète et pleine largeur sur grand écran,
   application installable sur le téléphone.
-- 🔒 **Rien ne sort sans votre accord** : une installation neuve ne contacte aucun site ;
-  chaque connecteur s'active un par un.
+- 🔒 **Vous choisissez ce qui se connecte** : chaque service s'active un par un. Un seul est actif d'office, le catalogue
+  public de la Bibliothèque nationale de France, pour les prix éditeur.
 
 ## Ce que vous pouvez faire
 
@@ -46,7 +46,9 @@ application auto-hébergée, gratuite et sans publicité.
 | Suivre mes prêts et doublons | **Collection › Prêts / Doublons** |
 | Comprendre ma collection | **Statistiques** : valeur, complétion, rythme de lecture et d'achat, éditeurs, auteurs… |
 | Garder mes sources connectées à jour | **Écarts entre sources** : choisir qui a raison, puis suivre le guide de mise à jour |
-| Sauvegarder, importer, exporter | **Paramètres › Collection et données** (CSV, Excel, sauvegarde complète) |
+| Suivre un auteur | **Collection › Créateurs suivis** : ses nouvelles œuvres citées par vos sources connectées |
+| Importer ou exporter ma collection | **Paramètres › Importer / Exporter** : CSV, Excel ou liste d'ISBN, avec aperçu et annulation ([guide](docs/ECHANGES.md)) |
+| Sauvegarder | **Paramètres › Collection et données** : sauvegarde personnelle ou base complète |
 | Savoir s'il existe une nouvelle version | **Paramètres › Aide et diagnostic** |
 | Signaler un bug ou proposer une idée | **Paramètres › Aide et diagnostic** : rapport à télécharger, envoyer par e-mail ou ouvrir en ticket GitHub |
 
@@ -71,7 +73,15 @@ Le guide complet des écrans est dans [docs/utilisation.md](docs/utilisation.md)
 L'application Android et le site partagent cette interface (captures : navigateur mobile, 390 px). Le nouveau design arrivera dans
 le prochain APK : la version 0.11.0 à télécharger affiche encore l'ancien.
 
-## Installation
+## Démarrer
+
+| Vous voulez… | Il vous faut |
+| --- | --- |
+| MangaTrack sur votre téléphone, sans rien installer d'autre | l'[application Android](docs/MOBILE.md#installer-lapplication-android) seule, sans compte |
+| La même collection sur le téléphone et l'ordinateur | l'application Android et un [serveur](#installation-du-serveur), puis un [code d'association](docs/MOBILE.md#synchroniser-avec-votre-serveur-facultatif) |
+| MangaTrack dans un navigateur (ordinateur, iPhone) | un [serveur](#installation-du-serveur) |
+
+## Installation du serveur
 
 Il faut une machine avec **Docker** (NAS, mini-PC, serveur domestique).
 
@@ -118,7 +128,7 @@ validez, puis la synchronisation suivante vérifie. Détails : [docs/sources-et-
 
 | Pour… | Lire |
 | --- | --- |
-| Utiliser l'application | [Utilisation](docs/utilisation.md) · [Sources et limites](docs/sources-et-limites.md) · [Comparatif](docs/comparatif.md) |
+| Utiliser l'application | [Utilisation](docs/utilisation.md) · [Importer et exporter](docs/ECHANGES.md) · [Créateurs suivis](docs/CREATEURS.md) · [Sources et limites](docs/sources-et-limites.md) · [Comparatif](docs/comparatif.md) |
 | L'installer et l'exploiter | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Sécurité](docs/SECURITY.md) |
 | Suivre son évolution | [Journal des versions](CHANGELOG.md) · [Feuille de route](docs/ROADMAP.md) · [Mobile](docs/MOBILE.md) |
 | Contribuer | [Architecture](docs/architecture.md) · [API](docs/API-V4.md) · [Modèle de données](docs/DATA-MODEL.md) · [Connecteurs](docs/CONNECTORS.md) · [Design system](docs/DESIGN-SYSTEM.md) |

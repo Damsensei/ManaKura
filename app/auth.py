@@ -105,6 +105,26 @@ def revoke_sessions(user_id=registry.OWNER):
     return current + 1
 
 
+def revoke_accesses(user_id=registry.OWNER):
+    """Ferme ce qui s'ouvre sans mot de passe dans les collections de ce compte, archivées comprises : jeton d'API,
+    adresses du calendrier et de la liste cadeaux, téléphones associés. → nombres, et collections illisibles non traitées."""
+    from . import devices  # devices importe ce module
+    count = {"api_token": 0, "calendar": 0, "gift": 0, "devices": 0, "unreadable": 0}
+    for collection in registry.visible(user_id):
+        if collection["role"] != "proprietaire":
+            continue
+        devices.forget_code(collection["id"])
+        try:
+            with db.use(collection["id"]), db.session() as connection:
+                for name, key in (("api_token", "api_token"), ("calendar", "calendar_token"), ("gift", "gift_token")):
+                    count[name] += connection.execute("DELETE FROM meta WHERE key=?", (key,)).rowcount
+                count["devices"] += connection.execute("DELETE FROM devices").rowcount
+        except registry.DAMAGED as error:
+            registry.mark_damaged(collection["id"], error)
+            count["unreadable"] += 1
+    return count
+
+
 def ensure_session_secret():
     """Sans secret monté, la clé de session est générée une fois et gardée dans le volume de données.
 

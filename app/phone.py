@@ -35,13 +35,18 @@ def _listen(directory):
     raise RuntimeError("Aucun port disponible sur le téléphone.")
 
 
-def start(directory, timezone="Europe/Paris"):
+def configure(directory, timezone="Europe/Paris", code=0):
+    """Réglages lus par app/config.py : avant tout autre appel de ce module. `code` : versionCode installé."""
+    Path(directory).mkdir(parents=True, exist_ok=True)
+    os.environ.update(MANGATRACK_PHONE="1", DATA_DIR=str(directory), TZ=timezone, COOKIE_SECURE="false",
+                      SESSION_HOURS=str(24 * 365), MANGATRACK_CODE=str(code))
+
+
+def start(directory, timezone="Europe/Paris", code=0):
     """Lance le moteur (une seule fois par processus). → JSON {origin, cookie}."""
     if not _running:
         directory = Path(directory)
-        directory.mkdir(parents=True, exist_ok=True)
-        os.environ.update(MANGATRACK_PHONE="1", DATA_DIR=str(directory), TZ=timezone, COOKIE_SECURE="false",
-                          SESSION_HOURS=str(24 * 365))
+        configure(directory, timezone, code)
         import uvicorn
 
         from . import main  # lit la configuration ci-dessus : pas avant
@@ -54,6 +59,8 @@ def start(directory, timezone="Europe/Paris"):
                 raise RuntimeError("Le moteur n'a pas démarré.")
             time.sleep(0.02)
         _running.update(server=server, thread=thread, origin=f"http://127.0.0.1:{listener.getsockname()[1]}")
+        from . import releases
+        releases.forget_installed()
         exchange()
     from . import auth
     return json.dumps({"origin": _running["origin"], "cookie": f"{auth.COOKIE}={auth.issue(auth.PHONE_USER)}"})
@@ -70,4 +77,48 @@ def stop():
 def exchange():
     """Application ouverte ou quittée : échange avec le serveur, si une synchronisation est configurée."""
     from . import link
-    link.trigger()
+    link.trigger_all()
+
+
+# ---- appelé par les tâches Android (Jobs.kt), application fermée ou non --------------------------------------
+def _recover():
+    """Sans moteur lancé, personne n'a encore défait une restauration coupée en plein remplacement."""
+    if not _running:
+        from . import vault
+        vault.recover()
+
+
+def save(phrase=None):
+    """Sauvegarde complète vérifiée, à copier par Vault.kt. → JSON {path, name, size, sha256, encrypted, missing}.
+    `missing` : noms des collections illisibles, absentes de cette copie."""
+    _recover()
+    from . import vault
+    made = vault.create(phrase or None)
+    return json.dumps({k: made[k] for k in ("path", "name", "size", "sha256", "encrypted", "missing")})
+
+
+def saved():
+    """Copie faite ou abandonnée : l'archive de travail est effacée."""
+    from . import vault
+    vault.clear()
+
+
+def update_settings():
+    """→ JSON {auto, wifi} : quand la tâche de mise à jour doit tourner."""
+    from . import releases
+    return json.dumps({"auto": releases.enabled(), "wifi": releases.settings()["wifi"]})
+
+
+def update():
+    """Contrôle périodique et téléchargement permis. → JSON {install} : faut-il installer sans attendre ?"""
+    _recover()
+    from . import releases
+    releases.tick()
+    state = releases.status()
+    return json.dumps({"install": bool(state["install"] and state["ready"] and not state["postponed"])})
+
+
+def apk():
+    """Mise à jour prête, relue juste avant l'installation. → JSON {path, code, size, silent} ou « null »."""
+    from . import releases
+    return json.dumps(releases.recheck())

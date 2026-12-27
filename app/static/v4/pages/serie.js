@@ -20,7 +20,7 @@ import { WishButton, followKnown, ownedDialog, purchaseDialog } from "./serie-ac
 import { EditionTools, SeriesEditions, deleteLocalSeries, isLocalSeries } from "./serie-editions.js";
 import { VolumePanel } from "./serie-tome.js";
 import { ConcordanceBadge, Description, ReferenceHead, SourcesBlock, WhereToBuy, buyTarget } from "./serie-reference.js";
-import { Casting, Universe } from "./serie-casting.js";
+import { Casting, Universe, creatorLinks, rememberCreators } from "./serie-casting.js";
 
 const TABS = [{ id: "tomes", label: "Tomes", icon: "books" }, { id: "casting", label: "Casting", icon: "user" },
   { id: "univers", label: "Univers", icon: "shelf" }, { id: "infos", label: "Infos", icon: "info" }];
@@ -61,7 +61,7 @@ function renderCatalog(root, params, ctx) {
     ensureCss("achats");
     ctx.setTitle(series.title);
     host.replaceChildren(...[
-      PageHead({ title: series.title, subtitle: series.authors.map((author) => author.name).join(", "), back }),
+      PageHead({ title: series.title, subtitle: creatorLinks(series.authors), back }),
       h("div", { class: "row serie-catalog-head" }, h("div", { class: "thumb thumb--l" }, Cover({ src: series.cover, title: series.title })),
         h("div", { class: "stack-s grow" }, h("div", { class: "row" }, Tag(removed ? "Retirée de la collection" : "Hors collection", {}),
           progress?.owned ? Tag(`${progress.owned} possédé(s)`, { tone: "owned" }) : null),
@@ -189,6 +189,8 @@ export function render(root, params, ctx) {
     if (!alive) return;
     universe?.refresh(!info);
     if (info?.series) {
+      rememberCreators(s.id, info.series.authors);
+      if (info.series.authors.length) subline.replaceChildren(...[creatorLinks(info.series.authors), s.publishers.length ? ` · ${s.publishers.join(", ")}` : null].flat().filter(Boolean));
       refHead.setDemographic(info.series.demographic, info.series.demographic_label);
       descSlot.replaceChildren(Description({ text: info.series.synopsis, source: synopsisSource(info.series.synopsis_source, info.series.synopsis_lang), lang: info.series.synopsis_lang }) || "");
     }
@@ -367,14 +369,14 @@ export function render(root, params, ctx) {
         h("details", { class: "disclosure serie-legend-box", open: matchMedia("(min-width: 768px)").matches }, h("summary", { text: "Légende" }), legend)),
       hint,
       grids);
-  const subtitle = [s.authors.join(", "), s.publishers.join(", ")].filter(Boolean).join(" · ");
+  const subline = h("p", { class: "serie-sub", text: [s.authors.join(", "), s.publishers.join(", ")].filter(Boolean).join(" · ") });
   root.append(h("div", { class: "page serie-page" },
     h("a", { class: "back-link", href: back.href }, icon("chevron-left"), back.label),
     // En-tête : couverture (96 px sur mobile) à côté du titre, jauge, état, dépenses, actions.
     h("header", { class: "serie-hero" }, h("div", { class: "thumb serie-cover" }, Cover({ src: s.cover, title: s.title })),
       h("div", { class: "serie-hero-main" },
         h("h1", { class: "serie-title", text: s.title, tabindex: "-1" }),
-        subtitle ? h("p", { class: "serie-sub", text: subtitle }) : null,
+        subline,
         refHead,
         gauge, tags, spend, priceTools),
       h("div", { class: "serie-actions" }, missingSlot, favButton, priority, moreBtn)),

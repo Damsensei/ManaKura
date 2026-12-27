@@ -15,7 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, db, devices, diagnostics, exports, features, link, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, connectors, db, devices, diagnostics, exports, features, link, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
@@ -95,6 +95,11 @@ async def readable_validation(_request: Request, error: RequestValidationError):
                         status_code=422)
 
 
+@app.exception_handler(db.Replaced)
+async def data_replaced(_request: Request, error: db.Replaced):
+    return JSONResponse({"detail": str(error)}, status_code=409)
+
+
 @app.exception_handler(sqlite3.OperationalError)
 async def refused_write(request: Request, error: sqlite3.OperationalError):
     refused = access.refused_write(request, error)
@@ -169,7 +174,9 @@ def setup_page():
 
 @app.get("/api/setup")
 def setup_state():
-    return {"needed": auth.setup_needed(), "mangacollec_user": runtime.mangacollec_user(),
+    if not auth.setup_needed():
+        return {"needed": False}  # route publique : rien sur le compte une fois l'installation faite
+    return {"needed": True, "mangacollec_user": runtime.mangacollec_user(),
             "discord_locked": bool(config.DISCORD_WEBHOOK_URL)}
 
 
@@ -186,8 +193,6 @@ def setup(values: SetupInput, request: Request):
         raise HTTPException(status_code=409, detail="Installation déjà effectuée.")
     if not local_client(request):
         raise HTTPException(status_code=403, detail="Première installation possible uniquement depuis le réseau local.")
-    if not (values.mangacollec_user or config.MANGACOLLEC_USER):
-        raise HTTPException(status_code=422, detail="Pseudo MangaCollec requis.")
     if not auth.create_account(values.username, values.password):
         raise HTTPException(status_code=409, detail="Installation déjà effectuée.")
     with db.session() as connection:
@@ -195,7 +200,8 @@ def setup(values: SetupInput, request: Request):
             db.set_meta(connection, "mangacollec_user", values.mangacollec_user)
         if values.discord_webhook:
             db.set_meta(connection, "discord_webhook", values.discord_webhook)
-    sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
+    if connectors.is_enabled("mangacollec"):  # sans source connectée, rien à lire
+        sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
     return auth.with_session(JSONResponse({"status": "ok"}, status_code=201), auth.issue(values.username))
 
 

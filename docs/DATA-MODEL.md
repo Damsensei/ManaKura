@@ -1,7 +1,27 @@
-# Modèle de données (schéma v21)
+# Modèle de données (schéma v22)
 
-SQLite, fichier `DATA_DIR/mangatrack.db`. Version courante : `meta.schema_version`
+SQLite, **un fichier par collection**. Version courante : `meta.schema_version`
 (voir `app/migrations.py`). Montants en euros décimaux (centimes arrondis).
+
+## Fichiers
+| Fichier | Contenu |
+| --- | --- |
+| `DATA_DIR/mangatrack.db` | collection par défaut (identifiant `principale`), celle du compte historique ; jamais déplacée |
+| `DATA_DIR/collections/<16 hex>/` | une autre collection : `mangatrack.db`, `covers/`, `backups/` |
+| `DATA_DIR/comptes.db` | comptes, collections, partages, suivis de créateurs ; aucune donnée de collection (`app/registry.py`) |
+
+Tout ce qui suit, sauf « Comptes et collections », décrit une collection. Chacune est migrée séparément, à sa première ouverture.
+
+## Comptes et collections (`comptes.db`)
+| Table | Rôle |
+| --- | --- |
+| `users` | `kind` : `historique` (identifiants dans la collection par défaut ou le déploiement), `compte` (serveur, mot de passe scrypt), `local` (profil d'un téléphone, sans mot de passe) ; `role` : `admin` \| `membre` ; `disabled_at`, `session_version`, `active_collection` |
+| `collections` | nom, propriétaire, `archived_at` (lecture seule) |
+| `members` | partage : `contributeur` \| `lecteur`. Le propriétaire est dans `collections.owner_id` |
+| `creator_follows`, `creator_works`, `creator_alerts` | suivi de créateurs, par personne |
+
+Version : `PRAGMA user_version` = nombre d'entrées de `registry.MIGRATIONS` appliquées. Ajouter une entrée, ne jamais en modifier une.
+Un nouveau compte reçoit une collection vide. 50 collections au plus par personne. Archiver ne supprime rien ; il n'existe pas de suppression.
 
 ## Identifiants
 - Entités d'une source externe : identifiant de la source (UUID MangaCollec), conservé tel quel.
@@ -39,8 +59,9 @@ dossier avec `DATA_DIR`.
 | `local_box_possessions` | possession locale d'un coffret — **prioritaire** |
 | `source_decisions` | arbitrage d'un écart avec une source (v13) : `source`, `kind` (`volume`/`edition`/`box`), `ref_id`, `choice` (`push` à reporter, `ignore`), `expected` (valeur MangaTrack au moment du choix, JSON), `decided_at` |
 | `volume_notes` | premier exemplaire : prix payé, date d'achat, boutique, état, particularités, emplacement |
-| `copies` | exemplaires supplémentaires : état, emplacement, prix, statut `possede`/`a_vendre`/`vendu`, prix et date de revente |
-| `loans`, `series_personal` | prêts ; note, avis, priorité (1-3) et favori d'une série (v8) ; `wish` : série non possédée en envie (v11, `GET /api/wishlist`) |
+| `copies` | exemplaires **en plus** du premier : état, emplacement, prix, statut `possede`/`a_vendre` (en stock) ou `vendu` (sorti), prix souhaité et canal (`asking_price`, `channel`, v22). `status='vendu'`, `sold_price`, `sold_at` se déduisent de `sales` |
+| `sales` (v22) | ventes, une seule non annulée par exemplaire ; voir « v22 » |
+| `loans`, `series_personal` | prêts (`copy_uid`, v22 : exemplaire prêté, vide = le premier) ; note, avis, priorité (1-3) et favori d'une série (v8) ; `wish` : série non possédée en envie (v11, `GET /api/wishlist`) |
 | `lists`, `list_items` | listes (v8) : `kind` = `favoris` \| `collection` \| `filtre` ; `payload` JSON (filtre sauvegardé) ; éléments `ref_kind` = `series` \| `edition` \| `volume` |
 | `reads`, `reading_queue`, `reading` | tomes lus (date), liste de lecture ordonnée, « lu jusqu'au tome N » (dérivé, compatibilité) |
 
@@ -64,6 +85,7 @@ Règles (app/ledger.py, app/purchases.py) :
 - **Pas de double comptage** : le prix d'un premier exemplaire n'est pas repris quand le tome a une
   ligne d'achat issue de la liste (la réception ne recopie plus le prix dans `volume_notes`) ;
   saisir un prix payé sur un tome acheté via la liste corrige l'achat de la liste.
+- **Vente d'un double** : ligne `revente` = prix − frais, à la date de vente. Le payé ne change pas. Prix inconnu : aucune ligne.
 - Supprimer un article reçu de la liste ne supprime pas la dépense (la ligne reste).
 - **Précommande** (v7) : commande d'un tome non paru (date future, ou annoncé sans date) ; statut
   `precommande` automatique à `/order`. Engagée sans être payée, imputée au mois de sa sortie
@@ -105,27 +127,32 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 17 | `prices.shipping`, `total`, `seller`, `offers`, `marketplace`, `detail` (meilleure offre par boutique et par état). Colonnes seulement, aucun relevé modifié. Liste de boutiques enregistrée : FNAC et Vinted lues, AbeBooks ajoutée, `auto` vrai pour les boutiques neuves déjà relevées (une seule fois, `meta.shops_v17`) ; retour arrière : sauvegarde `pre-migration-v16-*` |
 | 18 | `new_editions` (nouvelles éditions de séries possédées). Création de table seulement ; retour arrière : sauvegarde `pre-migration-v17-*.db` |
 | 9 | `ledger.booked_on` renseigné pour les lignes sans date (prix saisi sans date d'achat : compté dans Stats mais dans aucun mois du Budget) : date d'achat de la source, sinon sa date de saisie, sinon création de la ligne, sinon jour de la reprise. Seule la date change (mêmes lignes, mêmes montants) |
+| 19 à 22 | voir les sections du même nom plus bas |
 
-Procédure : sauvegarde `pre-migration-vN-*.db` dans `BACKUP_DIR` (volume `/backups`, hors du volume
+Procédure : sauvegarde `pre-migration-vN-<date>-<collection>.db` (`principale` pour la collection par défaut, sinon
+l'identifiant du dossier `collections/<id>` ; `-2`, `-3`… si deux copies tombent dans la même seconde) dans `BACKUP_DIR` (volume `/backups`, hors du volume
 de la base) s'il est configuré et inscriptible, sinon dans `DATA_DIR/backups` (avertissement journalisé), avant toute migration
 d'une base contenant des données, puis chaque migration dans un SAVEPOINT. Ces copies sont **sans
-secrets** (voir « Copie complète `.db` ») ; les 5 plus récentes de chaque dossier sont gardées
-(purge après une migration et chaque nuit).
+secrets** (voir « Copie complète `.db` ») ; les 5 plus récentes de chaque collection sont gardées
+dans chaque dossier (purge après une migration et chaque nuit), sans toucher à celles des autres collections. Les copies
+faites avant les collections multiples n'ont pas d'identifiant (`pre-migration-vN-<date>.db`) : elles appartiennent à la
+collection par défaut.
 
 **Base plus récente que le code** : l'application refuse de démarrer, sans rien écrire dans la base
 (`migrations.refuse_newer`, message dans les journaux du conteneur).
 
-**Rollback** :
+**Rollback** (étapes 2 et 3 pour **chaque** collection : la version précédente refuse une base plus récente ; la base est
+`DATA_DIR/mangatrack.db` pour `principale`, `DATA_DIR/collections/<id>/mangatrack.db` pour les autres) :
 1. si l'application répond encore, télécharger la sauvegarde personnelle (.json), qui contient les
    saisies faites depuis la migration ;
 2. arrêter l'application ; mettre de côté `mangatrack.db` avec ses fichiers `-wal` et `-shm` (ne
    pas laisser ces deux derniers à côté de la base restaurée) ;
-3. copier `pre-migration-…` à la place de `mangatrack.db` (lisible et inscriptible par l'UID 10001) ;
+3. copier la `pre-migration-…` de cette collection (identifiant en fin de nom) à la place de `mangatrack.db` (lisible et inscriptible par l'UID 10001) ;
 4. redéployer la version précédente, puis suivre « Après une restauration » ci-dessous ;
 5. restaurer la sauvegarde personnelle de l'étape 1 (colonnes inconnues ignorées).
 
 ## Sauvegarde personnelle (`personal-v3`)
-JSON : tables personnelles (dont `ledger`, `lists`, `list_items`) + catalogue local
+JSON : tables personnelles (dont `ledger`, `lists`, `list_items`, `sales`) + catalogue local
 (`local_series`, `local_editions`, `local_volumes`, `local_boxes`, `local_publishers`,
 `local_types`) + `preferences`. La restauration remplace ces données sans toucher aux lignes des
 sources externes ; rejouable sans doublon. **Un instantané de la base courante est écrit avant
@@ -221,3 +248,22 @@ Rien n'est supprimé ; retour arrière : `pre-migration-v19-*.db` avec la versio
 Ce qui circule et la règle de chaque table sont dans `app/records.py` (`TABLES`) : **une table ajoutée au schéma ne circule que si elle
 y est déclarée**. Un serveur et un téléphone de schémas différents refusent d'échanger. Rien n'est supprimé ; retour arrière :
 `pre-migration-v20-*.db` avec la version précédente.
+
+## v22 — vente des doubles
+
+`sales(uid PK, copy_uid, volume_id, price|NULL, fees, channel, sold_at, request_id, created_at, cancelled_at, previous_status)`, plus
+`copies.asking_price`, `copies.channel` et `loans.copy_uid`.
+
+- **`sales` fait foi** : une ligne non annulée = exemplaire vendu. `sales.settle` en déduit le statut de l'exemplaire et la ligne
+  `revente` du registre, après une vente, une annulation ou un échange entre appareils.
+- Index uniques : `sales_active` (une vente non annulée par exemplaire), `sales_request` (une demande rejouée ne refait rien).
+- Annuler remplit `cancelled_at` et rend à l'exemplaire son statut d'avant (`previous_status`) ; la ligne reste dans l'historique.
+- En stock = premier exemplaire + `copies` au statut `possede` ou `a_vendre`. Le premier n'est pas dans `copies` : il ne se vend jamais.
+- Reprise : chaque exemplaire déjà `vendu` reçoit une vente `reprise-<uid de l'exemplaire>`, avec son prix et sa date ; un prix inconnu
+  reste vide. Montants et registre inchangés. Même identifiant sur le téléphone et le serveur, donc une seule vente après échange.
+  Même reprise pour une sauvegarde personnelle ou un fichier d'avant la v22 (`migrations.adopt_sales`).
+- Synchronisation : deux ventes identiques du même exemplaire n'en font qu'une ; deux ventes différentes donnent un écart à trancher.
+  `request_id` ne circule pas.
+
+Serveur et téléphone doivent passer en v22 ensemble : d'ici là, l'échange est refusé, sans perte. Rien n'est supprimé ; retour arrière :
+`pre-migration-v21-*.db` avec la version précédente (ventes enregistrées depuis perdues).

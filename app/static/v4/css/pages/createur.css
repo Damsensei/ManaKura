@@ -1,0 +1,8 @@
+/* Fiche d'un créateur */
+.creator-work { flex-wrap: wrap; gap: var(--sp-2); }
+.creator-work .list-row-main { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.creator-filter { border: 0; padding: 0; margin: 0; }
+.creator-filter legend { font-weight: var(--fw-bold); padding: 0; }
+/* Seul le nom porte le soulignement du lien, pas la ligne de détail. */
+.creator-row a.list-row-main { text-decoration: none; }
+.creator-row a.list-row-main > span:first-child { text-decoration: underline; text-underline-offset: 3px; }

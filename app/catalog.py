@@ -146,7 +146,7 @@ class Catalog:
                 self.shop_new[r["volume_id"]] = dict(r)
         # Exemplaires supplémentaires possédés (table copies) : chacun compte dans la valeur.
         self.extra_copies = {r[0]: r[1] for r in q(
-            "SELECT volume_id, COUNT(*) FROM copies WHERE status='possede' GROUP BY volume_id")}
+            "SELECT volume_id, COUNT(*) FROM copies WHERE status IN ('possede','a_vendre') GROUP BY volume_id")}
         self._price_info = {}
         # Prix catalogue Google Books d'un tome (par ISBN).
         self.official = {}
@@ -770,9 +770,7 @@ def _shift_month(month, delta):
 def payload(connection):
     catalog = Catalog(connection)
     editions, volumes = catalog.collection()
-    user = db.get_meta(connection, "user")
     return {
-        "user": json.loads(user) if user else None,
         "last_sync": db.get_meta(connection, "last_collection_sync"),
         "last_full_sync": db.get_meta(connection, "last_full_sync"),
         "today": catalog.today,

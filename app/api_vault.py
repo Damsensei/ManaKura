@@ -1,6 +1,7 @@
 """Sauvegarder et restaurer : instantanés vérifiés, copie chiffrée, restauration avec retour arrière (app/vault.py)."""
-import shutil
+import json
 from typing import Optional
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -39,9 +40,15 @@ def _whole(request, whole):
 
 
 def _mine(request, token):
-    """Un dépôt n'est visible que de la personne qui l'a envoyé."""
-    if _guard(vault.owner_of, token) != _user(request):
-        raise HTTPException(status_code=404, detail="Fichier à choisir de nouveau.")
+    if not _guard(vault.belongs, token, _user(request)):
+        raise HTTPException(status_code=404, detail="Ce fichier a été ouvert dans une autre collection : choisissez-le de nouveau.")
+
+
+def _preview(request, found):
+    """L'effet sur les comptes n'est montré qu'à l'administrateur, seul à pouvoir tout restaurer."""
+    if found["encrypted"] or not _is_admin(request):
+        return found
+    return {**found, "accounts": _guard(vault.accounts_effect, found["id"])}
 
 
 @router.get("", dependencies=Auth)
@@ -59,8 +66,9 @@ def vault_archive(values: ArchiveInput, request: Request):
     _whole(request, values.whole)
     made = _guard(vault.create, values.phrase, None if values.whole else db.COLLECTION.get())
     return FileResponse(made["path"], media_type="application/octet-stream" if made["encrypted"] else "application/zip", filename=made["name"],
-                        headers={"X-Backup-SHA256": made["sha256"]},
-                        background=BackgroundTask(shutil.rmtree, vault.home() / "envoi", ignore_errors=True))
+                        headers={"X-Backup-SHA256": made["sha256"],  # noms encodés : un en-tête n'accepte pas les accents
+                                 **({"X-Backup-Missing": quote(json.dumps(made["missing"], ensure_ascii=False))} if made["missing"] else {})},
+                        background=BackgroundTask(vault.clear))
 
 
 @router.post("/depot", dependencies=Auth, status_code=201)
@@ -77,7 +85,7 @@ async def vault_deposit(request: Request):
                 await run_in_threadpool(file.write, chunk)
         if not size:
             raise HTTPException(status_code=422, detail="Fichier vide.")
-        return await run_in_threadpool(_guard, vault.inspect, token)
+        return await run_in_threadpool(lambda: _preview(request, _guard(vault.inspect, token)))
     except BaseException as error:
         await run_in_threadpool(vault.discard, token)
         if isinstance(error, OSError):
@@ -92,7 +100,7 @@ class PhraseInput(BaseModel):
 @router.post("/depot/{token}/ouvrir", dependencies=Auth)
 def vault_open(token: str, values: PhraseInput, request: Request):
     _mine(request, token)
-    return _guard(vault.inspect, token, values.phrase)
+    return _preview(request, _guard(vault.inspect, token, values.phrase))
 
 
 class RestoreInput(BaseModel):

@@ -6,7 +6,7 @@
    Les champs à venir du backend (order_status, ledger, lists, preferences) sont lus s'ils existent,
    jamais exigés. */
 
-import { get, request } from "./api.js";
+import { get, request, setCollection } from "./api.js";
 import * as offline from "./offline.js";
 
 const listeners = new Map(); // sujet → Set(fn)
@@ -149,6 +149,8 @@ export function load({ force = false } = {}) {
   if (state.data && !force) return Promise.resolve(state);
   state.loading = (async () => {
     try {
+      // La collection d'abord : tout ce qui suit, et toute écriture de cette page, la nomme.
+      if (!state.status) await loadStatus().catch((error) => { if (error.network) throw error; });
       const [fresh, todoList] = await Promise.all([fetchData(), get("/api/todos").catch(() => state.todos)]);
       if (fresh) state.data = fresh;
       state.todos = Array.isArray(todoList) ? todoList : [];
@@ -188,12 +190,15 @@ export function revalidate({ delay = 250 } = {}) {
 
 export async function loadStatus({ force = false } = {}) {
   if (state.status && !force) return state.status;
-  state.status = await get("/api/status");
-  const user = state.status?.account?.username;
-  // Première session sur l'appareil : la collection est arrivée avant le nom du compte, donc sans copie.
-  if (user) offline.setUser(user).then(() => {
-    if (state.data && !state.offline) offline.saveSnapshot({ data: state.data, todos: state.todos });
-  }).catch(() => {});
+  state.status = await get("/api/status").catch((error) => {
+    if (error.status !== 404) throw error;
+    setCollection(null); // collection gardée hors ligne, qui n'est plus partagée : celle que le serveur propose
+    return get("/api/status");
+  });
+  setCollection(state.status?.collection?.id);
+  const username = state.status?.account?.username;
+  // Attendu : la copie hors ligne et la file doivent s'ouvrir au nom de ce compte. Sans stockage, tant pis.
+  if (username) await offline.setUser({ id: state.status.me?.id, username }, state.status.collection?.id).catch(() => {});
   emit("status");
   return state.status;
 }

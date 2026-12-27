@@ -58,7 +58,7 @@ export function render(body) {
     }
     let res;
     try {
-      res = await send("/api/plan", "POST", { strategy: view.strategy, include_shipping: view.shipping, discover: view.discover, cart: [] }, { noQueue: true });
+      res = await send("/api/plan", "POST", { strategy: view.strategy, include_shipping: view.shipping, discover: view.discover, cart: [] }, { noQueue: true, reads: true });
     } catch (error) {
       if (mine !== token) return;
       if (!last) releasesEl.replaceChildren(h("h2", { text: "Sorties à venir" }), Notice({ tone: "warn", text: error.message }));

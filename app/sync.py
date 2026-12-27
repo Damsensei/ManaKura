@@ -185,12 +185,13 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
             # Mode 100 % local : pas de profil MangaCollec, seules les pages série publiques
             # des éditions suivies localement sont relues (tomes, dates, ISBN).
             with db.session() as connection:
-                if not has_local_collection(connection):
+                if not has_local_collection(connection) and connectors.is_enabled("mangacollec", connection):
                     raise mangacollec.SourceError("Ni pseudo MangaCollec ni collection locale : rien à synchroniser.")
                 db.set_meta(connection, "last_collection_sync", timeutil.now_iso())
         state["done"] = 1
 
-        if mode in ("complet", "force"):
+        # Source non connectée : ses pages ne sont pas demandées (le refus passerait pour une erreur de lecture).
+        if mode in ("complet", "force") and connectors.is_enabled("mangacollec"):
             with db.session() as connection:
                 series_ids = due_series(connection, force=mode == "force")
             state.update(step="Séries", done=0, total=len(series_ids))

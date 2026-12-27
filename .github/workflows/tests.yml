@@ -34,8 +34,10 @@ jobs:
           python -m pip install --quiet pip-audit
           pip-audit -r requirements.txt --progress-spinner off
           # Starlette 0.50 (la dernière compatible avec Pydantic 1) : failles sans effet ici, voir docs/SECURITY.md.
+          # PyNaCl 1.5 (la dernière compilée pour Android) : CVE-2025-69277, fonction jamais appelée, voir docs/SAUVEGARDES.md.
           pip-audit -r android/requirements.txt --progress-spinner off --ignore-vuln PYSEC-2026-161 --ignore-vuln PYSEC-2026-248 \
-            --ignore-vuln PYSEC-2026-249 --ignore-vuln PYSEC-2026-2280 --ignore-vuln PYSEC-2026-2281
+            --ignore-vuln PYSEC-2026-249 --ignore-vuln PYSEC-2026-2280 --ignore-vuln PYSEC-2026-2281 \
+            --ignore-vuln PYSEC-2026-1448 --ignore-vuln PYSEC-2026-3002
 
   image:
     runs-on: ubuntu-24.04
@@ -87,15 +89,32 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet -r requirements.txt
       - name: Publier la version si elle est nouvelle
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(python3 -c "from app import config; print(config.APP_VERSION)")
+          version=$(python -c "from app import config; print(config.APP_VERSION)")
           if gh release view "v$version" >/dev/null 2>&1; then echo "v$version déjà publiée."; exit 0; fi
+          # L'APK vient du dépôt, jamais d'une version publiée. Refus s'il n'est pas celui de ce code (app/releases.py
+          # refuserait de le proposer) ; sa fiche évite aux serveurs et aux téléphones de le télécharger pour rien.
+          python - <<'PY'
+          import json
+          from app import apkfile, config, migrations, releases
+          found = apkfile.identify("app/apk/MangaTrack.apk")
+          wanted = {"package": releases.PACKAGE, "signer": releases.SIGNER, "version": config.APP_VERSION, "schema": migrations.LATEST}
+          wrong = {k: found[k] for k, v in wanted.items() if found[k] != v}
+          if wrong:
+              raise SystemExit(f"app/apk/MangaTrack.apk à refaire (android/publier.ps1) : {wrong}, attendu {wanted}")
+          with open("MangaTrack.json", "w", encoding="utf-8") as file:
+              json.dump({k: found[k] for k in ("version", "code", "schema")}, file)
+          PY
           (cd app/apk && sha256sum MangaTrack.apk) > MangaTrack.apk.sha256
           printf '%s\n' "Application Android : téléchargez **MangaTrack.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un (0.11 ou plus récent), associez-le dans Paramètres › Synchronisation." \
             "" "Guide : https://github.com/$GITHUB_REPOSITORY/blob/main/docs/MOBILE.md" \
             "Changements : https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md" > notes.md
           gh release create "v$version" --target "$GITHUB_SHA" --title "MangaTrack $version (bêta)" --notes-file notes.md \
-            app/apk/MangaTrack.apk MangaTrack.apk.sha256
+            app/apk/MangaTrack.apk MangaTrack.apk.sha256 MangaTrack.json

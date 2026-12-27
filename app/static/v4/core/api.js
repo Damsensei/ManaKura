@@ -7,14 +7,33 @@
 import { isApp, saveFile } from "./android.js";
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, detail = null, network = false } = {}) {
+  constructor(message, { status = 0, detail = null, network = false, conflicts = [] } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
     this.network = network;
+    this.conflicts = conflicts; // [{ copy, reason }] d'une vente refusée
   }
 }
+
+/* Collection de cette page : nommée dans chaque requête dès que /api/status l'a donnée. Un autre onglet peut
+   ouvrir une autre collection : celle-ci continue d'écrire dans la sienne. */
+export const COLLECTION_HEADER = "X-MangaTrack-Collection";
+let collection = null;
+export function setCollection(id) { collection = id || null; }
+export const collectionId = () => collection;
+/** Adresse ouverte sans script (image, lien) : la collection passe dans l'adresse. */
+export function withCollection(url) {
+  if (!collection || !String(url || "").startsWith("/api/")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}collection=${encodeURIComponent(collection)}`;
+}
+
+/* Compte de cette page. Si un autre s'est connecté depuis dans ce navigateur, le serveur refuse (412) au lieu
+   d'enregistrer sous son nom. */
+export const ACCOUNT_HEADER = "X-MangaTrack-Account";
+let account = null;
+export function setAccount(id) { account = id || null; }
 
 let networkHandler = null;
 /** Branché par core/offline.js : reçoit {path, method, body, error} et renvoie une Response ou lève. */
@@ -68,8 +87,8 @@ export function errorMessage(body, status) {
 }
 
 function buildInit(options) {
-  const { body, headers = {}, noQueue, ...rest } = options; // eslint-disable-line no-unused-vars
-  const init = { credentials: "same-origin", ...rest, headers: { "X-Requested-With": "fetch", ...headers } };
+  const { body, headers = {}, noQueue, patient, reads, ...rest } = options; // eslint-disable-line no-unused-vars
+  const init = { credentials: "same-origin", ...rest, headers: { "X-Requested-With": "fetch", ...(collection ? { [COLLECTION_HEADER]: collection } : {}), ...(account ? { [ACCOUNT_HEADER]: account } : {}), ...headers } };
   const raw = typeof body === "string" || body instanceof ArrayBuffer || body instanceof Blob || body instanceof FormData;
   if (body !== undefined && body !== null && !raw) {
     init.body = JSON.stringify(body);
@@ -80,18 +99,60 @@ function buildInit(options) {
   return init;
 }
 
+/* Lecture sans réponse (serveur figé, Wi-Fi perdu sans coupure) : fetch n'abandonne pas de lui-même et la page resterait
+   sur son squelette. Le délai mesure le silence, pas la durée : chaque morceau reçu le relance, un réseau lent n'est donc
+   pas coupé. Il est plus long quand le serveur interroge lui-même un site. Jamais sur une écriture : on ne saurait pas si
+   elle a été faite. */
+const SILENCE_MS = 30_000;
+const ONLINE_SILENCE_MS = 90_000;
+const ONLINE = /\/(identify|casting|info|reference|prices)(\?|$)|\/(shops\/search|catalog\/anilist|discover\/)/;
+
+function watchSilence(path, signal) {
+  const controller = new AbortController();
+  const stop = () => controller.abort(signal.reason);
+  if (signal?.aborted) stop();
+  else signal?.addEventListener("abort", stop, { once: true });
+  let timer = null;
+  const done = () => { clearTimeout(timer); signal?.removeEventListener("abort", stop); };
+  const heard = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(new ApiError("Le serveur ne répond pas. Vérifiez la connexion, puis réessayez.", { network: true })),
+      ONLINE.test(path) ? ONLINE_SILENCE_MS : SILENCE_MS);
+  };
+  heard();
+  return { signal: controller.signal, done, follow(response) {
+    if (!response.body) { done(); return response; }
+    heard();
+    const body = response.body.pipeThrough(new TransformStream({ transform(chunk, out) { heard(); out.enqueue(chunk); }, flush: done }));
+    const heardResponse = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+    // Coupure pendant la lecture : le navigateur n'en dit que « Failed to fetch » ; rendre la vraie raison.
+    for (const read of ["json", "text"]) {
+      heardResponse[read] = () => Response.prototype[read].call(heardResponse).catch((error) => {
+        done();
+        if (controller.signal.aborted) throw controller.signal.reason;
+        throw error instanceof TypeError ? new ApiError("Serveur injoignable.", { network: true }) : error;
+      });
+    }
+    return heardResponse;
+  } };
+}
+
 /**
  * Appel brut. Renvoie la Response (ok ou 304) ; lève ApiError sinon.
  * options : { method, body (objet → JSON, ou chaîne/ArrayBuffer/Blob), headers, signal,
- *             noQueue (true = jamais mis en file hors ligne) }
+ *             noQueue (true = jamais mis en file hors ligne), patient (true = réponse longue à préparer, sans délai),
+ *             reads (true = POST qui calcule sans rien écrire : même délai qu'une lecture) }
  */
 export async function request(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
+  const watch = (method === "GET" || options.reads) && !options.patient ? watchSilence(path, options.signal) : null;
   let response;
   try {
-    response = await fetch(path, buildInit({ ...options, method }));
+    response = await fetch(path, buildInit({ ...options, method, ...(watch ? { signal: watch.signal } : {}) }));
+    if (watch) response = watch.follow(response);
   } catch (error) {
-    if (error?.name === "AbortError") throw error;
+    watch?.done();
+    if (error?.name === "AbortError" || error instanceof ApiError) throw error;
     if (networkHandler && !options.noQueue) return networkHandler({ path, method, body: options.body, headers: options.headers, error });
     throw new ApiError("Serveur injoignable.", { network: true });
   }
@@ -102,7 +163,7 @@ export async function request(path, options = {}) {
   }
   if (!response.ok && response.status !== 304) {
     const body = await response.json().catch(() => ({}));
-    throw new ApiError(errorMessage(body, response.status), { status: response.status, detail: body?.detail ?? null });
+    throw new ApiError(errorMessage(body, response.status), { status: response.status, detail: body?.detail ?? null, conflicts: body?.conflicts });
   }
   return response;
 }
@@ -118,8 +179,9 @@ export async function send(path, method = "POST", body = {}, options = {}) {
 }
 
 /** Télécharge une réponse binaire (export, sauvegarde) sous le nom donné par le serveur. */
-export async function download(path, fallbackName = "export", options = {}) {
-  const response = await request(path, options);
+export async function download(path, fallbackName = "export", { onResponse, ...options } = {}) {
+  const response = await request(path, { patient: true, ...options });
+  onResponse?.(response);
   const disposition = response.headers.get("Content-Disposition") || "";
   const name = disposition.match(/filename="?([^";]+)"?/)?.[1] || fallbackName;
   const blob = await response.blob();

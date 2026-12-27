@@ -122,13 +122,14 @@ function renderResults() {
   const mine = group("Dans ma collection", "collection");
   const known = group("Suivies ou connues, non possédées", "connues");
   const online = group("Trouvées en ligne", "en-ligne");
+  const people = group("Créateurs", "createurs");
   const footer = h("a", { class: "search-footer", href: href("/ajout", { q: title }), on: { click: closeResults } }, "Voir tous les résultats et créer une série");
   const empty = h("p", { class: "search-footer muted search-empty", text: "Aucun résultat dans votre collection." });
   const unknownMsg = unknownFieldsMessage(res.parsed);
   const decodedMsg = decoded ? `Tome ${res.parsed.volume} de « ${title} »` : null;
   panel.replaceChildren(unknownMsg ? h("p", { class: "search-note", role: "note", text: unknownMsg }) : "",
-    decodedMsg ? h("p", { class: "search-note", role: "note", text: decodedMsg }) : "", mine.el, known.el, online.el, empty, footer);
-  const refreshEmpty = () => { empty.hidden = !mine.el.hidden || !known.el.hidden || !online.el.hidden; };
+    decodedMsg ? h("p", { class: "search-note", role: "note", text: decodedMsg }) : "", mine.el, known.el, people.el, online.el, empty, footer);
+  const refreshEmpty = () => { empty.hidden = !mine.el.hidden || !known.el.hidden || !people.el.hidden || !online.el.hidden; };
 
   if (res.isbn) {
     footer.remove();
@@ -167,6 +168,11 @@ function renderResults() {
   }).catch(() => {});
 
   if (title.length < 3) return;
+  get(`/api/createurs/recherche?q=${encodeURIComponent(title)}`, { signal: controller.signal, noQueue: true }).then((found) => {
+    if (!stillShown(query, controller) || !found.length) return;
+    people.add(...found.slice(0, 5).map((p) => option(href("/createur", p.key), { isbnIcon: "user", title: p.name, sub: [p.followed ? "Suivi" : "Créateur", p.source].join(" · ") })));
+    refreshEmpty();
+  }).catch(() => {});
   activeConnectors().then((c) => {
     if (!stillShown(query, controller)) return;
     if (!c.online) {
@@ -312,10 +318,11 @@ if (isApp) {
     if (!link?.linked) return;
     if (revision !== null && link.revision !== revision) store.revalidate({ delay: 0 });
     revision = link.revision;
-    const waiting = link.blocked ? -1 : link.conflicts;
+    const late = link.outdated === "application";
+    const waiting = late ? -2 : link.blocked ? -1 : link.conflicts;
     if (waiting && waiting !== told && !location.hash.startsWith("#/parametres/synchro")) {
-      toast(link.blocked ? "Synchronisation en pause : une confirmation est nécessaire." : `Synchronisation : ${link.conflicts} écart(s) à trancher.`,
-        { action: { label: "Voir", onClick: () => navigate("/parametres/synchro") } });
+      toast(late ? "Synchronisation en attente : mettez l'application à jour. Vos modifications restent sur ce téléphone." : link.blocked ? "Synchronisation en pause : une confirmation est nécessaire." : `Synchronisation : ${link.conflicts} écart(s) à trancher.`,
+        { action: { label: "Voir", onClick: () => navigate(late ? "/parametres/aide" : "/parametres/synchro") } });
     }
     told = waiting;
   };
@@ -351,6 +358,11 @@ async function boot() {
 async function announceUpdate() {
   const SEEN = "mt4:maj-annoncee";
   try {
+    if (isApp) { // l'application se met à jour elle-même : rappel tant qu'elle est prête et non reportée
+      const { ready, postponed } = await get("/api/versions/application", { noQueue: true });
+      if (ready && !postponed) toast(`MangaTrack ${ready.version} est prête à installer.`, { duration: 10000, action: { label: "Voir", onClick: () => navigate("/parametres/aide") } });
+      return;
+    }
     const state = await get("/api/system/update", { noQueue: true });
     const version = state?.latest?.version;
     if (!state?.update_available || !version || localStorage.getItem(SEEN) === version) return;

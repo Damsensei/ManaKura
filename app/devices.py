@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from . import auth, backup, config, covers, db, migrations, mobile, records, runtime, timeutil
+from . import auth, backup, config, covers, db, migrations, mobile, records, registry, runtime, timeutil
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -24,26 +24,46 @@ ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sans I, L, O, 0, 1
 CODE_SECONDS = 600
 MAX_TRIES = 5
 _lock = threading.Lock()
-_code = {"value": None, "expires": 0.0, "tries": 0}
+_codes = {}  # collection → {value, expires, tries} : le code dit à quelle collection le téléphone s'associe
 
 
 def new_code():
     with _lock:
-        _code.update(value="".join(secrets.choice(ALPHABET) for _ in range(8)), expires=time.time() + CODE_SECONDS, tries=0)
-        return _code["value"]
+        value = "".join(secrets.choice(ALPHABET) for _ in range(8))
+        _codes[db.COLLECTION.get()] = {"value": value, "expires": time.time() + CODE_SECONDS, "tries": 0}
+        return value
+
+
+def forget_code(collection):
+    """Code demandé mais pas encore saisi."""
+    with _lock:
+        _codes.pop(collection, None)
+
+
+def forget_codes(user_id):
+    """Compte désactivé ou mot de passe remplacé : ses codes en attente meurent, même s'il est réactivé ensuite."""
+    owned = {c["id"] for c in registry.visible(user_id) if c["role"] == "proprietaire"}
+    with _lock:
+        for collection in owned:
+            _codes.pop(collection, None)
 
 
 def _use_code(text):
-    """Vrai une seule fois ; le code est annulé après MAX_TRIES erreurs, d'où qu'elles viennent."""
+    """Collection visée, une seule fois ; None sinon. Une erreur compte pour tous les codes en attente : chacun est
+    annulé après MAX_TRIES essais, d'où qu'ils viennent."""
     typed = "".join(c for c in text.upper() if c.isalnum())
     with _lock:
-        if not _code["value"] or time.time() > _code["expires"]:
-            return False
-        good = hmac.compare_digest(typed.encode(), _code["value"].encode())
-        _code["tries"] += 1
-        if good or _code["tries"] >= MAX_TRIES:
-            _code["value"] = None
-        return good
+        for collection, code in list(_codes.items()):
+            if time.time() > code["expires"]:
+                del _codes[collection]
+            elif hmac.compare_digest(typed.encode(), code["value"].encode()):
+                del _codes[collection]
+                return collection
+            else:
+                code["tries"] += 1
+                if code["tries"] >= MAX_TRIES:
+                    del _codes[collection]
+    return None
 
 
 def _hash(token):
@@ -51,6 +71,7 @@ def _hash(token):
 
 
 def require_device(request: Request):
+    """Téléphone de la requête ; sa collection a déjà été trouvée par son jeton (app/access.py)."""
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     with db.session() as connection:
         row = connection.execute("SELECT * FROM devices WHERE token_hash=?", (_hash(token.strip()),)).fetchone()
@@ -66,7 +87,7 @@ Device = Depends(require_device)
 
 def presentation():
     return {"app": "MangaTrack", "version": config.APP_VERSION, "schema": migrations.LATEST, "apk": mobile.apk_info(),
-            "mangacollec_user": runtime.mangacollec_user()}
+            "mangacollec_user": runtime.mangacollec_user(), "collection": registry.collection(db.COLLECTION.get())["name"]}
 
 
 # ---- gestion (session de l'utilisateur) ---------------------------------------------------------
@@ -98,13 +119,15 @@ class PairInput(BaseModel):
 @router.post("/api/appareils/associer", status_code=201)
 def devices_pair(values: PairInput):
     """Public : seul un code valide, demandé par l'utilisateur connecté, donne un jeton."""
-    if not _use_code(values.code):
+    collection = _use_code(values.code)
+    if not collection:
         raise HTTPException(status_code=403, detail="Code inconnu ou expiré : demandez-en un nouveau sur le serveur.")
     token, device_id = "md_" + secrets.token_urlsafe(32), secrets.token_hex(8)
-    with db.session() as connection:
-        connection.execute("INSERT INTO devices(id, name, token_hash, created_at) VALUES(?,?,?,?)",
-                           (device_id, values.name.strip() or "Téléphone", _hash(token), timeutil.now_iso()))
-    return {"token": token, "device": device_id, **presentation()}
+    with db.use(collection):
+        with db.session() as connection:
+            connection.execute("INSERT INTO devices(id, name, token_hash, created_at) VALUES(?,?,?,?)",
+                               (device_id, values.name.strip() or "Téléphone", _hash(token), timeutil.now_iso()))
+        return {"token": token, "device": device_id, **presentation()}
 
 
 # ---- échange (jeton du téléphone) ----------------------------------------------------------------
@@ -119,7 +142,8 @@ def exchange_compare(values: CompareInput, device: dict = Device):
     """Empreintes des fiches, seulement pour les tables qui diffèrent de celles du téléphone."""
     if values.schema_version != migrations.LATEST:
         older = "l'application" if values.schema_version < migrations.LATEST else "le serveur"
-        raise HTTPException(status_code=409, detail=f"Versions différentes : mettez {older} à jour, puis synchronisez.")
+        raise HTTPException(status_code=409, detail=f"Versions différentes : mettez {older} à jour, puis synchronisez. "
+                            "Vos modifications restent sur ce téléphone et partiront au prochain échange.")
     with db.session() as connection:
         connection.execute("UPDATE devices SET version=? WHERE id=? AND version IS NOT ?", (values.version, device["id"], values.version))
     return {**presentation(), "tables": {t: None if values.digests.get(t) == records.digest(keys) else keys

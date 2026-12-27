@@ -6,9 +6,7 @@ port HTTPS **10020**. Toute autre machine Docker convient.
 ## Prérequis
 
 - Docker Engine avec le plugin Compose ;
-- un profil MangaCollec **public** (vérifier que `https://www.mangacollec.com/user/<pseudo>/collection`
-  s'affiche sans être connecté) ;
-- accès sortant HTTPS vers `www.mangacollec.com` (et Discord, boutiques, SMTP si utilisés).
+- accès sortant HTTPS vers les services que vous activerez ([connecteurs](CONNECTORS.md)). Aucun compte externe n'est nécessaire.
 
 ## Emplacements
 
@@ -40,16 +38,18 @@ Semaphore des projets :
 ### Première installation (assistant)
 
 Au premier déploiement, aucun compte n'existe : la première visite de
-`https://192.168.1.162:10020` ouvre l'assistant **Première installation** (utilisateur,
-mot de passe, pseudo MangaCollec, webhook Discord facultatif). Le compte et la clé de
+`https://192.168.1.162:10020` ouvre l'assistant **Première installation** (utilisateur et
+mot de passe ; pseudo d'une source connectée et webhook Discord facultatifs). Le compte et la clé de
 session sont enregistrés dans le volume de données ; l'assistant **disparaît
 définitivement** et ne revient pas aux déploiements suivants (le volume est conservé).
-La première synchronisation démarre aussitôt.
+Si une source connectée est renseignée, la première synchronisation démarre aussitôt. Sinon, MangaTrack
+s'utilise entièrement sans elle : aucune page de cette source n'est lue, et vous pouvez la connecter plus tard
+dans **Paramètres › Services connectés**.
 
 Garde-fous : l'assistant n'accepte que les adresses du réseau local (privées), et un seul
 compte peut être créé (le second essai reçoit 409). Faire la première visite juste après
-le déploiement. Le mot de passe, le pseudo et le webhook se modifient ensuite dans
-**Réglages → Compte et intégrations**.
+le déploiement. Ensuite, le mot de passe se change dans
+**Paramètres › Compte**, le pseudo et le webhook dans **Paramètres › Services connectés**.
 
 Pour réinstaller de zéro (rare) : supprimer le volume `mangatrack_manga_data`, ce
 qui efface aussi la liste d'achats et les réglages.
@@ -57,7 +57,7 @@ qui efface aussi la liste d'achats et les réglages.
 ### Secrets dans l'environnement Semaphore (facultatif)
 
 Utiles seulement pour imposer une valeur depuis Semaphore ; ils **priment** sur
-l'assistant et les Réglages, et y apparaissent comme « défini par le déploiement ».
+l'assistant et les Paramètres, et y apparaissent comme « défini par le déploiement ».
 
 | Variable (secret) | Effet |
 | --- | --- |
@@ -121,9 +121,8 @@ docker run --rm --user root -v /etc/mangatrack:/bootstrap mangatrack:local \
 
 1. Ouvrir `https://192.168.1.162:10020` depuis le réseau local → assistant de première
    installation (ou page de connexion si un mot de passe a été imposé).
-2. La première synchronisation complète démarre automatiquement (quelques minutes :
-   une page par série et par auteur, avec une pause de 2 s entre deux pages). La pastille
-   en haut à droite affiche la progression.
+2. Ajoutez une première série, scannez un tome ou importez un fichier ([Démarrer](utilisation.md#démarrer)). Avec une source
+   connectée, la première synchronisation prend quelques minutes : une page à la fois, 2 s de pause entre deux.
 
 ### Certificat HTTPS
 
@@ -139,7 +138,7 @@ son empreinte (voir [MOBILE.md](MOBILE.md)). Ne jamais exporter la clé privée 
 
 ### Changer le mot de passe
 
-Compte créé par l'assistant : **Réglages → Compte et intégrations**. Mot de passe imposé
+Compte créé par l'assistant : **Paramètres › Compte**. Mot de passe imposé
 par Semaphore : modifier `MANGATRACK_ADMIN_PASSWORD` et redéployer. Mode manuel :
 
 ```sh
@@ -154,14 +153,14 @@ remplacer aussi `session_secret` par une nouvelle valeur aléatoire.
 ## Alertes Discord
 
 1. Discord → salon → *Modifier le salon* → *Intégrations* → *Webhooks* → *Nouveau webhook* → copier l'URL.
-2. La coller dans l'assistant, ou plus tard dans **Réglages → Compte et intégrations**
+2. La coller dans l'assistant, ou plus tard dans **Paramètres › Services connectés › Discord**
    (ou la définir dans Semaphore : `MANGATRACK_DISCORD_WEBHOOK`).
-3. **Réglages → Alertes Discord → Tester**.
+3. Choisir les alertes à envoyer dans **Paramètres › Notifications**.
 
 Envois automatiques, chaque jour à partir de `NOTIFY_HOUR` (9 h par défaut) :
 
 - un rappel *N* jours avant la sortie (par défaut 7 jours, puis le jour J) pour chaque tome
-  **non possédé** d'une édition **suivie**, avec liens Amazon / FNAC / Bazar du Manga ;
+  **non possédé** d'une édition **suivie**, avec des liens vers les boutiques ;
 - un message dès qu'une synchronisation découvre un **nouveau tome annoncé** dans une
   édition suivie.
 
@@ -188,7 +187,7 @@ docker compose build && docker compose up -d && docker compose restart proxy
 (ou relancer la tâche Semaphore en mode *Mettre à jour*). Les données sont conservées : les
 migrations du schéma s'appliquent au démarrage, après une sauvegarde automatique.
 
-Pour être prévenu d'une nouvelle version : **Paramètres › Application et mises à jour**, activer
+Pour être prévenu d'une nouvelle version : **Paramètres › Aide et diagnostic**, activer
 « Vérifier automatiquement » (connecteur `github`, une requête par jour au plus vers l'API publique
 de GitHub). MangaTrack affiche alors un message au démarrage et les notes de version ; il
 n'installe rien lui-même.
@@ -198,7 +197,7 @@ n'installe rien lui-même.
 À sauvegarder ensemble : le volume `mangatrack_manga_data` (compte, clé de
 session, webhook, liste d'achats, prix relevés, réglages, historique des alertes) et
 `/etc/mangatrack`. Les données
-MangaCollec elles-mêmes se reconstruisent par une synchronisation.
+lues chez une source connectée se reconstruisent par une synchronisation.
 
 ```sh
 docker run --rm -v mangatrack_manga_data:/data -v "$PWD":/backup alpine \
@@ -212,14 +211,14 @@ DMS-PROD s'appliquent aussi à ce volume.
 
 - `GET /health` (sans authentification) renvoie `{"status": "ok"}` ; le conteneur
   `app` a un healthcheck Docker.
-- Le journal des 10 dernières synchronisations est visible dans **Réglages**.
+- Le journal des 10 dernières synchronisations est visible dans **Paramètres › Aide et diagnostic**, « Informations techniques ».
 - Logs : `docker compose logs -f app`.
 
 ## Dépannage
 
 | Symptôme | Cause probable |
 | --- | --- |
-| Synchronisation « erreur : Collection publique introuvable » | pseudo erroné ou profil privé |
+| Synchronisation « erreur : Collection publique introuvable » | pseudo erroné ou profil privé : la source doit afficher votre collection sans connexion |
 | « Structure de page MangaCollec inattendue » | le site a changé son format : voir [sources-et-limites](sources-et-limites.md) |
 | Éditeur « ? » | page série pas encore lue : attendre la fin de la synchronisation complète |
 | Aucune idée proposée | les pages auteurs n'ont pas encore été lues (synchronisation complète) |

@@ -73,8 +73,9 @@ function FirstRun() {
   const steps = [
     { n: 1, title: "Ajoutez votre première série", text: "Cherchez un titre, ou créez-le vous-même : seuls le titre et les tomes possédés (ex. 1-5) sont nécessaires.", action: Button({ label: "Ajouter une série", icon: "plus", variant: "primary", href: "#/ajout" }) },
     { n: 2, title: "Ou scannez vos tomes", text: "Le code-barres au dos d'un tome suffit ; en librairie, le mode magasin vous dit si vous l'avez déjà.", action: Button({ label: "Scanner un code-barres", icon: "scan", href: "#/magasin?scan=1" }) },
-    { n: 3, title: "Vous avez déjà une liste ?", text: "Importez un fichier CSV, Excel ou une liste d'ISBN.", action: Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/donnees" }) },
+    { n: 3, title: "Vous avez déjà une liste ?", text: "Importez un fichier CSV, Excel ou une liste d'ISBN.", action: Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/transfert" }) },
     { n: 4, title: "Facultatif : votre budget du mois", text: "MangaTrack vous dira ce qu'il vous reste à dépenser et quoi acheter en priorité.", action: Button({ label: "Définir mon budget", icon: "euro", href: "#/achats/budget" }) },
+    ...(!isApp && !store.status()?.user ? [{ n: 5, title: "Facultatif : connecter une source", text: "Votre collection est déjà suivie sur un autre service ? MangaTrack peut la lire. Sinon, tout fonctionne sans.", action: Button({ label: "Services connectés", icon: "plug", href: "#/parametres/connecteurs" }) }] : []),
     ...(isApp ? [{ n: 5, title: "Vous avez un serveur MangaTrack ?", text: "Associez ce téléphone pour retrouver votre collection et garder les deux à jour. Sinon, tout fonctionne ici.", action: Button({ label: "Synchroniser", icon: "sync", href: "#/parametres/synchro" }) }] : []),
   ];
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },
@@ -103,7 +104,7 @@ export async function render(root, params, ctx) {
   const cache = new Map();
   const loaders = {
     budget: () => get("/api/budget/overview"),
-    plan: () => send("/api/plan", "POST", { strategy: "equilibre", include_shipping: false, cart: [] }, { noQueue: true }),
+    plan: () => send("/api/plan", "POST", { strategy: "equilibre", include_shipping: false, cart: [] }, { noQueue: true, reads: true }),
     reading: () => get("/api/reading"),
     ledger: () => get(`/api/ledger?from=${addDays(today(), -30)}`),
     favorites: async () => {
@@ -116,7 +117,11 @@ export async function render(root, params, ctx) {
     return cache.get(k);
   }]));
 
+  // La disposition vient du serveur : sans ce squelette, l'écran resterait vide tant qu'il ne répond pas.
+  const waiting = Skeleton({ kind: "lines", count: 6 });
+  page.append(waiting);
   let layout = normalizeLayout(await getPref(PREF, null));
+  waiting.remove();
   let editing = false;
   let alive = true;
   const grid = h("div", { class: "home-sections" });

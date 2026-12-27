@@ -8,9 +8,7 @@ import {
   guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, eur, num, plural, relative } from "../core/format.js";
-import { runPool } from "./collection-shared.js";
 import { activeConnectors } from "./serie-actions.js";
-import { getView, setView } from "../core/state.js";
 
 /** Affiche un squelette, charge, puis dessine ; « Réessayer » en cas d'erreur. */
 async function loading(host, load, draw) {
@@ -203,22 +201,12 @@ export function renderLoans(host) {
 }
 
 // ------------------------------------------------------------------ Doublons / à vendre
-const COPY_STATUS = { possede: ["En double", "owned", "copy"], a_vendre: ["À vendre", "loan", "euro"], vendu: ["Vendu", "unreleased", "check"] };
-const COPIES_VIEW = "collection-doublons";
+const COPY_STATUS = { possede: ["En double", "owned", "copy"], a_vendre: ["En vente", "loan", "euro"] };
 export function renderDuplicates(host) {
   async function load() {
-    // Les exemplaires supplémentaires avec un prix payé ou une revente laissent une ligne « copie »
-    // dans le registre ; on lit ensuite le détail des exemplaires de ces tomes. Ceux ajoutés ici sans
-    // prix sont retenus dans l'état de la vue (aucune route ne liste tous les exemplaires).
-    const ledger = await get("/api/ledger");
-    const added = getView(COPIES_VIEW, { volumes: [] }).volumes;
-    const ids = [...new Set([...(ledger.lines || []).filter((l) => l.source === "copie" && l.volume_id).map((l) => l.volume_id), ...added])]
-      .filter((id) => store.volume(id));
-    const details = [];
-    await runPool(ids.map((id) => async () => { details.push(await get(`/api/volumes/${encodeURIComponent(id)}/copies`)); }), 6);
     // Éditions multiples d'une même série (collector + simple) : doublons d'œuvre possibles.
     const multi = store.seriesList().filter((s) => s.editions.filter((e) => (e.owned || 0) > 0).length > 1);
-    return { details: details.filter((d) => d.extra?.length), multi };
+    return { copies: (await get("/api/ventes")).copies, multi };
   }
   const reload = () => loading(host, load, draw);
   const addCopy = () => {
@@ -232,58 +220,33 @@ export function renderDuplicates(host) {
       onSubmit: async ([v], f) => {
         await send("/api/copies", "POST", { volume_id: v.id, condition: f.condition || null, location: f.location || null,
           paid_price: f.paid_price === "" ? null : Number(f.paid_price.replace(",", ".")), status: "possede" });
-        const known = getView(COPIES_VIEW, { volumes: [] }).volumes;
-        setView(COPIES_VIEW, { volumes: [...new Set([...known, v.id])].slice(-200) });
         store.revalidate({ delay: 0 });
         reload();
         return `Exemplaire supplémentaire ajouté : ${v.series} t.${v.number}.`;
       },
     });
   };
-  function draw({ details, multi }) {
-    const copies = details.flatMap((d) => d.extra.map((c) => ({ ...c, volume: store.volume(d.volume_id) })));
+  function draw({ copies, multi }) {
     if (!copies.length && !multi.length) {
       host.replaceChildren(h("div", { class: "stack" }, EmptyState({ icon: "copy", title: "Aucun doublon", text: "Ajoutez ici un exemplaire supplémentaire d'un tome déjà possédé, pour le garder ou le mettre en vente.", action: { label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy } })));
       return;
     }
-    const sale = copies.filter((c) => c.status === "a_vendre");
     const row = (c) => {
-      const v = c.volume;
-      const [label, tone, ico] = COPY_STATUS[c.status] || COPY_STATUS.possede;
-      const link = v ? tomeHref(v.id) : null;
-      const title = v ? `${v.series} t.${v.number}` : c.volume_id;
-      const actions = [];
-      if (c.status === "possede") actions.push(Button({ label: "Mettre en vente", icon: "euro", size: "small", onClick: (e) => guard(e.currentTarget, async () => { await send(`/api/copies/${c.id}`, "PATCH", { status: "a_vendre" }); reload(); }) }));
-      if (c.status === "a_vendre") actions.push(Button({ label: "Vendu…", icon: "check", size: "small", onClick: () => sold(c, title) }));
+      const [label, tone, ico] = COPY_STATUS[c.status];
       return h("li", { class: "list-row" },
-        h("div", { class: "list-row-main" }, link ? h("a", { href: link, text: title }) : h("span", { text: title }),
-          h("small", { text: [c.condition, c.location, c.paid_price != null ? `payé ${eur(c.paid_price)}` : null, c.sold_price != null ? `vendu ${eur(c.sold_price)}` : null].filter(Boolean).join(" · ") || "Exemplaire supplémentaire" })),
-        Tag(label, { tone, icon: ico }), ...actions);
+        h("div", { class: "list-row-main" }, h("a", { href: tomeHref(c.volume_id), text: `${c.series} t.${c.number ?? "?"}` }),
+          h("small", { text: [c.edition, c.condition, c.location, c.paid_price != null ? `payé ${eur(c.paid_price)}` : null].filter(Boolean).join(" · ") || "Exemplaire supplémentaire" })),
+        Tag(label, { tone, icon: ico }));
     };
     host.replaceChildren(h("div", { class: "stack" },
-      h("div", { class: "btn-row" }, Button({ label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy })),
+      h("div", { class: "btn-row" }, Button({ label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy }),
+        copies.length ? Button({ label: "Vendre mes doubles", icon: "euro", href: "#/collection/ventes?liste=doubles" }) : null),
       copies.length ? h("section", { class: "stack-s" }, SectionHead({ title: `Exemplaires en double (${num(copies.length)})` }),
-        h("p", { class: "muted small", text: sale.length ? `${plural(sale.length, "exemplaire")} à vendre.` : "Mettez un exemplaire en vente pour le retrouver ici." }),
         h("ul", { class: "list card" }, copies.map(row))) : null,
       multi.length ? h("section", { class: "stack-s" }, SectionHead({ title: `Séries possédées en plusieurs éditions (${num(multi.length)})` }),
         h("ul", { class: "list card" }, multi.map((s) => h("li", { class: "list-row" },
           h("div", { class: "list-row-main" }, h("a", { href: seriesHref(s.id), text: s.title }),
-            h("small", { text: s.editions.filter((e) => e.owned > 0).map((e) => `${e.edition} (${e.owned})`).join(" · ") })))))) : null,
-      h("p", { class: "muted xs", text: "Sont listés les exemplaires supplémentaires saisis avec un prix payé ou une revente, et ceux ajoutés depuis cet appareil." })));
-  }
-  function sold(c, title) {
-    const price = input({ type: "number", min: "0", step: "0.01", inputmode: "decimal", id: "lib-sold-price", placeholder: "0,00" });
-    const day = input({ type: "date", id: "lib-sold-date", value: new Date().toISOString().slice(0, 10) });
-    Modal({
-      title: `Vendu : ${title}`,
-      content: h("div", { class: "form-grid" }, h("div", { class: "field" }, h("label", { class: "field-label", for: "lib-sold-price", text: "Prix de vente (€)" }), price),
-        h("div", { class: "field" }, h("label", { class: "field-label", for: "lib-sold-date", text: "Date" }), day)),
-      actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Enregistrer la vente", variant: "primary", onClick: (e, modal) => guard(e.currentTarget, async () => {
-        await send(`/api/copies/${c.id}`, "PATCH", { status: "vendu", sold_price: price.value === "" ? null : Number(price.value), sold_at: day.value || null });
-        modal.close(true);
-        reload();
-      }, { success: "Vente enregistrée (registre des dépenses mis à jour)." }) }],
-    });
+            h("small", { text: s.editions.filter((e) => e.owned > 0).map((e) => `${e.edition} (${e.owned})`).join(" · ") })))))) : null));
   }
   reload();
 }

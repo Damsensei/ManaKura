@@ -36,8 +36,8 @@ export function render(root, params, ctx) {
     h("section", { class: "card stack-s ajout-others" }, h("h2", { text: "Autres façons d'ajouter" }),
       h("div", { class: "btn-row" },
         Button({ label: "Scanner un code-barres", icon: "scan", href: href("/magasin", { scan: 1 }) }),
-        Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/donnees" })),
-      h("p", { class: "muted xs", text: "Import : CSV, Excel ou liste d'ISBN, dans Paramètres › Ma collection et données." }),
+        Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/transfert" })),
+      h("p", { class: "muted xs", text: "Import : CSV, Excel ou liste d'ISBN, dans Paramètres › Importer / Exporter." }),
       mcHost)));
 
   // Connecteurs actifs (cache 30 s) : « Chercher sur AniList » et le lien MangaCollec n'apparaissent que s'ils sont actifs.

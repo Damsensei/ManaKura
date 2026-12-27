@@ -12,11 +12,11 @@ import json
 import sqlite3
 from dataclasses import dataclass
 
-from . import config, db, ledger, migrations
+from . import config, db, ledger, mangacollec, migrations, sales
 
 LOCAL = "local-"
 # Dates techniques : transmises, mais une différence sur elles seules n'est pas une modification.
-SOFT = ("created_at", "updated_at", "added_at", "seen_at")
+SOFT = ("created_at", "updated_at", "added_at", "seen_at", "sale")
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,9 @@ TABLES = {
     "budgets": Table(),
     "loans": Table(),
     "copies": Table(),
+    # Une vente valable par exemplaire : sa clé est l'exemplaire, deux appareils ne peuvent pas en garder deux.
+    # Une vente annulée est de l'historique, désignée par son uid.
+    "sales": Table(),
     "todos": Table(),
     "lists": Table(),
     "list_items": Table(("list", "ref_kind", "ref_id"), "server"),
@@ -141,15 +144,24 @@ def rows(connection, table, parents=None):
             if content["list"] is None:
                 continue
             key = "|".join(str(content[c]) for c in spec.key)
+        elif table == "sales":
+            content.pop("request_id")  # ne sert qu'à l'appareil qui a reçu la demande
+            content["sale"] = row["uid"]
+            key = row["uid"] if row["cancelled_at"] else f"copie|{row['copy_uid']}"
         elif spec.key:
             key = "|".join(str(content[c]) for c in spec.key)
         else:
             key = row["uid"]
+        if table == "meta" and key == "user":  # profil enregistré en entier par les versions précédentes
+            content["value"] = json.dumps(mangacollec.public_profile(json.loads(content["value"] or "null")), ensure_ascii=False)
+        if table == "copies":  # déduits de la vente (app/sales.py)
+            content.pop("sold_price")
+            content.pop("sold_at")
         content.pop("uid", None)
         yield key, row["_row"], content
 
 
-_cache = {"version": None, "index": None}
+_cache = db.PerCollection(version=None, index=None)
 
 
 def build(connection):
@@ -193,6 +205,8 @@ def _check(connection, table, key, content):
     allowed = set(columns(connection, table)) - {"id" if table in UID_TABLES else "", "uid"}
     if table == "list_items":
         allowed = allowed - {"list_id"} | {"list"}
+    if table == "sales":
+        allowed = allowed - {"request_id"} | {"sale"}
     if not isinstance(content, dict) or set(content) - allowed:
         raise ValueError(f"Fiche illisible ({table}).")
     if any(isinstance(v, (dict, list)) for v in content.values()):
@@ -200,6 +214,8 @@ def _check(connection, table, key, content):
     spec = TABLES[table]
     if spec.key and "|".join(str(content.get(c)) for c in spec.key) != key:
         raise ValueError(f"Fiche mal désignée ({table}).")
+    if table == "sales" and key != (content.get("sale") if content.get("cancelled_at") else f"copie|{content.get('copy_uid')}"):
+        raise ValueError("Fiche mal désignée (sales).")
     if table == "meta" and f"'{key}'" not in spec.where or table == "connectors" and f"'{key}'" in spec.where:
         raise ValueError("Fiche non synchronisée.")
 
@@ -221,12 +237,14 @@ def apply(connection, changes, expected):
             found = current[table].get(key)
             if (fingerprint(found[1]) if found else None) != expected.get(table, {}).get(key):
                 raise Stale(table)
-    touched = {"todos": set(), "copies": set(), "volume_notes": set(), "local_box_possessions": set()}
+    touched = {"todos": set(), "copies": set(), "sales": set(), "volume_notes": set(), "local_box_possessions": set()}
     for table in reversed(TABLES):
         gone = [k for k, content in changes.get(table, {}).items() if content is None and k in current[table]]
         connection.executemany(f"DELETE FROM {table} WHERE rowid=?", [(current[table][k][0],) for k in gone])  # noqa: S608
         if table in ("volume_notes", "local_box_possessions"):
             touched[table].update(gone)
+        elif table == "sales":
+            touched[table].update(current[table][k][1]["copy_uid"] for k in gone)
     skipped = []
     for table in TABLES:
         items = {k: c for k, c in changes.get(table, {}).items() if c is not None}
@@ -249,6 +267,12 @@ def apply(connection, changes, expected):
             if missing:
                 skipped.append([table, key])
                 continue
+            if table == "sales":
+                values["uid"] = values.pop("sale", None) or key
+                touched[table].add(values["copy_uid"])
+                # Vente modifiée ici, annulée là-bas : l'uid part avec l'annulation, celle d'ici en reçoit un autre.
+                connection.execute("UPDATE sales SET uid=lower(hex(randomblob(16))) WHERE uid=? AND rowid IS NOT ?",
+                                   (values["uid"], found[0] if found else None))
             if found:
                 connection.execute(f"UPDATE {table} SET {', '.join(f'{c}=?' for c in values)} WHERE rowid=?",  # noqa: S608 - colonnes vérifiées
                                    [*values.values(), found[0]])
@@ -261,7 +285,7 @@ def apply(connection, changes, expected):
                 verb = "INSERT OR REPLACE" if table == "connectors" else "INSERT"
                 connection.execute(f"{verb} INTO {table}({', '.join(values)}) VALUES({','.join('?' * len(values))})",  # noqa: S608
                                    list(values.values()))
-            if table in touched:
+            if table in touched and table != "sales":
                 touched[table].add(key)
     _recompute(connection, touched)
     return skipped
@@ -274,10 +298,11 @@ def _recompute(connection, touched):
         ledger.sync_volume_note(connection, key)
     for key in touched["local_box_possessions"]:
         ledger.sync_box(connection, key)
-    for table, update in (("copies", ledger.sync_copy), ("todos", ledger.sync_todo)):
-        for key in touched[table]:
-            if key in numbers[table]:
-                update(connection, numbers[table][key])
+    for key in touched["copies"] | touched["sales"]:
+        sales.settle(connection, key)
+    for key in touched["todos"]:
+        if key in numbers["todos"]:
+            ledger.sync_todo(connection, numbers["todos"][key])
 
 
 def adopt_twins(connection, remote):
@@ -314,7 +339,7 @@ def merge(base, mine, theirs):
 
 
 # ---- présentation d'un écart -----------------------------------------------------------------
-NAMES = {"todos": "Liste d'achats", "loans": "Prêt", "copies": "Exemplaire", "budgets": "Budget", "lists": "Liste",
+NAMES = {"todos": "Liste d'achats", "loans": "Prêt", "copies": "Exemplaire", "sales": "Vente", "budgets": "Budget", "lists": "Liste",
          "settings": "Réglage", "series_personal": "Avis sur la série", "volume_notes": "Fiche du tome",
          "local_possessions": "Possession", "local_box_possessions": "Coffret possédé", "local_follows": "Suivi",
          "reads": "Lecture", "edition_prices": "Prix de l'édition", "overrides": "Correction", "series": "Série",

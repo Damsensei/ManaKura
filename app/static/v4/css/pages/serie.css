@@ -72,7 +72,8 @@
 .tome-tools .btn[aria-expanded="true"] { background: var(--brand-soft); color: var(--text); }
 .tome-pane { min-width: 0; }
 .tome-pane > .h3 { margin: 0; }
-.tome-copy .select { width: auto; }
+.tome-copy { flex-wrap: wrap; }
+.tome-copy .list-row-main { flex: 1 1 200px; }
 .tome-panel .form-grid--compact { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
 
 /* ---- couvertures des tomes (option « Couvertures des tomes », besoin D5) */
@@ -148,6 +149,7 @@
 .person-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .person-name { font-weight: var(--fw-semi); font-size: var(--fs-s); overflow-wrap: anywhere; }
 .person-link { color: var(--text); }
+@media (max-width: 1023px) { .person-link { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: calc((1.5em - var(--tap)) / 2); } }
 .person-native, .person-role { color: var(--muted); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .cast-credit { margin: 0; }
 

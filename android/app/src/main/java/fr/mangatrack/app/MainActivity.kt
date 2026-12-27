@@ -24,11 +24,13 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.FileProvider
-import java.io.File
+import android.provider.DocumentsContract
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /** L'interface de MangaTrack, servie par le moteur du téléphone (Engine) dans une WebView limitée à lui. */
@@ -39,6 +41,8 @@ class MainActivity : Activity() {
     private val executor = Executors.newFixedThreadPool(3)
     private var filePicker: ValueCallback<Array<Uri>>? = null
     private var cameraRequest: PermissionRequest? = null
+    private var folderChosen: ((Boolean) -> Unit)? = null
+    private var documentCreated: ((Uri?) -> Unit)? = null
 
     /** Adresse et code reçus par un lien `mangatrack://synchro`, remis une seule fois à la page. */
     private var link: Uri? = null
@@ -62,9 +66,11 @@ class MainActivity : Activity() {
             try {
                 val started = Engine.start(this)
                 runOnUiThread { if (!isDestroyed) open(started, state) }
+                Vault.schedule(this) // Android oublie les tâches d'une application arrêtée de force
+                Jobs.update(this)
             } catch (error: Exception) {
                 Log.e("MangaTrack", "Démarrage du moteur impossible", error)
-                runOnUiThread { showError(error.message?.lineSequence()?.first().orEmpty()) }
+                runOnUiThread { showError(readable(error)) }
             }
         }
     }
@@ -182,19 +188,49 @@ class MainActivity : Activity() {
 
     @Deprecated("Activity sans AppCompat")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        if (code != FILE) return
-        filePicker?.onReceiveValue(data?.data?.takeIf { result == RESULT_OK }?.let { arrayOf(it) })
-        filePicker = null
+        val uri = data?.data?.takeIf { result == RESULT_OK }
+        when (code) {
+            FILE -> {
+                filePicker?.onReceiveValue(uri?.let { arrayOf(it) })
+                filePicker = null
+            }
+            FOLDER -> {
+                uri?.let { Vault.setFolder(this, it) } // gardé même si l'application a été relancée pendant le choix
+                folderChosen?.invoke(uri != null)
+                folderChosen = null
+            }
+            DOCUMENT -> {
+                val created = documentCreated
+                documentCreated = null
+                if (created != null) created(uri)
+                else if (uri != null) runCatching { DocumentsContract.deleteDocument(contentResolver, uri) } // demande perdue : pas de fichier vide
+            }
+        }
     }
 
-    /** APK déjà téléchargé et contrôlé par le moteur ; Android vérifie la signature et demande confirmation. */
-    fun installUpdate() {
-        val file = File(filesDir, "mangatrack/maj/MangaTrack.apk")
-        if (!file.isFile) throw IOException("Mise à jour à télécharger d'abord.")
-        val uri = FileProvider.getUriForFile(this, "fr.mangatrack.app.files", file)
-        runOnUiThread {
-            openOutside(Intent(Intent.ACTION_VIEW).setDataAndType(uri, APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        }
+    fun chooseFolder(done: (Boolean) -> Unit) {
+        folderChosen?.invoke(false)
+        folderChosen = done
+        if (!launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), FOLDER)) { folderChosen = null; done(false) }
+    }
+
+    fun createDocument(done: (Uri?) -> Unit) {
+        documentCreated?.invoke(null)
+        documentCreated = done
+        val encrypted = Vault.isEncrypted(this)
+        val name = "mangatrack-sauvegarde-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date())}.zip" + if (encrypted) ".chiffre" else ""
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(if (encrypted) "application/octet-stream" else "application/zip").putExtra(Intent.EXTRA_TITLE, name)
+        if (!launch(intent, DOCUMENT)) { documentCreated = null; done(null) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun launch(intent: Intent, code: Int) = try {
+        startActivityForResult(intent, code)
+        true
+    } catch (_: ActivityNotFoundException) {
+        toast("Ce téléphone n'a pas de sélecteur de documents.")
+        false
     }
 
     private fun download(uri: Uri, disposition: String?, mime: String?) {
@@ -211,7 +247,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openOutside(intent: Intent) {
+    fun openOutside(intent: Intent) {
         try { startActivity(intent) } catch (_: ActivityNotFoundException) { toast("Aucune application pour ouvrir ce lien.") }
     }
 
@@ -232,16 +268,25 @@ class MainActivity : Activity() {
     /** Arrivée et départ : occasion d'échanger avec le serveur, si une synchronisation est configurée. */
     override fun onStart() {
         super.onStart()
+        visible = this
+        Updates.present(this)
         exchange()
+    }
+
+    /** Retour d'un écran d'Android posé par-dessus : la page relit son état (une WebView ne reçoit pas toujours « focus »). */
+    override fun onWindowFocusChanged(focused: Boolean) {
+        super.onWindowFocusChanged(focused)
+        if (focused && engine != null) web.evaluateJavascript("window.dispatchEvent(new Event('mt4:retour'))", null)
     }
 
     override fun onStop() {
         super.onStop()
+        if (visible === this) visible = null
         exchange()
     }
 
     private fun exchange() {
-        if (engine != null) background { Engine.phone().callAttr("exchange") }
+        if (engine != null) background { Engine.phone(this).callAttr("exchange") }
     }
 
     override fun onDestroy() {
@@ -250,10 +295,15 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val FILE = 1
-        const val CAMERA = 2
-        const val SYNC_PAGE = "#/parametres/synchro"
-        const val APK = "application/vnd.android.package-archive"
+    companion object {
+        /** Écran affiché, s'il y en a un (remis à null dès qu'il est quitté : pas de fuite). */
+        @SuppressLint("StaticFieldLeak")
+        @Volatile var visible: MainActivity? = null
+            private set
+        private const val FILE = 1
+        private const val CAMERA = 2
+        private const val FOLDER = 3
+        private const val DOCUMENT = 4
+        private const val SYNC_PAGE = "#/parametres/synchro"
     }
 }

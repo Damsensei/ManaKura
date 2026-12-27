@@ -7,7 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import auth, config, db, registry, timeutil
+from . import auth, config, db, devices, registry, timeutil
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -33,11 +33,16 @@ def collections_list(request: Request):
     active = registry.current_collection(registry.user(user["id"]))
     result = []
     for item in registry.visible(user["id"]):
-        with db.use(item["id"]), db.session() as connection:
-            volumes = connection.execute(_OWNED).fetchone()[0]
+        try:
+            with db.use(item["id"]), db.session() as connection:
+                volumes = connection.execute(_OWNED).fetchone()[0]
+        except registry.DAMAGED as error:
+            registry.mark_damaged(item["id"], error)
+            volumes = None
         owner = user["username"] if item["owner_id"] == user["id"] else auth.public_user(registry.user(item["owner_id"]))["username"]
         result.append({"id": item["id"], "name": item["name"], "role": item["role"], "owner": owner,
-                       "archived_at": item["archived_at"], "active": item["id"] == active["id"], "volumes": volumes})
+                       "archived_at": item["archived_at"], "active": item["id"] == active["id"], "volumes": volumes,
+                       "unavailable": volumes is None})
     return result
 
 
@@ -177,6 +182,7 @@ class AccountPatch(BaseModel):
     password: Optional[str] = Field(default=None, min_length=10, max_length=200)
     role: Optional[Literal["admin", "membre"]] = None
     disabled: Optional[bool] = None
+    revoke_accesses: bool = False  # avec un nouveau mot de passe : ferme aussi auth.revoke_accesses
     color: Optional[str] = Field(default=None, pattern=_COLOR)
 
 
@@ -236,7 +242,11 @@ def accounts_update(user_id: str, values: AccountPatch, request: Request):
         raise HTTPException(status_code=409, detail="Ce nom est déjà pris.") from error
     if {"hash", "disabled_at"} & set(changes) and row["kind"] == "compte":
         auth.revoke_sessions(user_id)  # mot de passe remplacé ou accès retiré : appareils connectés compris
-    return _account(registry.user(user_id), me)
+        devices.forget_codes(user_id)
+    result = _account(registry.user(user_id), me)
+    if "hash" in changes and values.revoke_accesses:
+        result["revoked"] = auth.revoke_accesses(user_id)
+    return result
 
 
 @router.post("/api/profils/{user_id}/ouvrir", dependencies=Auth)

@@ -1,0 +1,70 @@
+"""Première installation, puis serveur d'envoi d'un compte ajouté, navigateur réel.
+
+Lancement : E2E=1 python -m unittest tests.e2e.test_v4_installation -v
+"""
+import unittest
+from unittest import mock
+
+from tests.e2e import test_e2e as base
+
+H = {"X-Requested-With": "fetch"}
+
+
+@unittest.skipUnless(base.os.getenv("E2E") == "1" and base.sync_playwright, "E2E=1 et Playwright requis")
+class InstallationBrowserTests(unittest.TestCase):
+    tearDownClass = classmethod(base.BrowserTests.tearDownClass.__func__)
+    settle = base.BrowserTests.settle
+
+    @classmethod
+    def setUpClass(cls):
+        real = base.subprocess.Popen
+
+        def without_account(command, env=None, **kwargs):  # serveur neuf : aucun compte fourni par le déploiement
+            return real(command, env={**env, "ADMIN_USER": "", "ADMIN_PASSWORD": ""}, **kwargs)
+        with mock.patch.object(base.subprocess, "Popen", without_account):
+            base.BrowserTests.setUpClass.__func__(cls)
+
+    @classmethod
+    def seed(cls):
+        """Rien : l'installation se fait dans le navigateur."""
+
+    def test_install_then_the_page_is_closed_and_a_member_cannot_use_a_local_relay(self):
+        context = self.browser.new_context(base_url=self.base, viewport={"width": 390, "height": 844}, service_workers="block")
+        page = context.new_page()
+        page.goto("/")
+        page.wait_for_url("**/setup")
+        self.assertTrue(context.request.get("/api/setup").json()["needed"])
+        page.get_by_label("Utilisateur").fill("principal")
+        page.get_by_label("Mot de passe (10").fill(base.PASSWORD)
+        page.get_by_label("Confirmation").fill(base.PASSWORD)
+        source = page.get_by_label("Source connectée (facultatif)")
+        self.assertEqual((source.input_value(), source.get_attribute("required")), ("", None))  # laissée vide
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+        page.get_by_role("button", name="Terminer l'installation").click()
+        page.wait_for_url(lambda url: "/setup" not in url)
+        self.settle(page)
+        self.assertEqual(context.request.get("/api/setup").json(), {"needed": False})
+        status = context.request.get("/api/status").json()
+        self.assertEqual((status["user"], status["log"], status["sync"]["error"]), ("", [], None))
+        page.get_by_role("link", name="Services connectés").click()
+        page.locator("[data-connector=mangacollec] summary").click()
+        page.get_by_label("Pseudo MangaCollec").wait_for()
+        made = context.request.post("/api/comptes", headers=H, data={"username": "lea", "password": base.PASSWORD})
+        self.assertEqual(made.status, 201, made.text())
+        context.close()
+
+        context = self.browser.new_context(base_url=self.base, viewport={"width": 390, "height": 844}, service_workers="block")
+        page = context.new_page()
+        page.goto("/setup")
+        page.wait_for_url("**/login")
+        self.assertTrue(context.request.post("/api/login", headers=H, data={"username": "lea", "password": base.PASSWORD}).ok)
+        page.goto("/#/parametres/connecteurs")
+        self.settle(page)
+        row = page.locator("[data-connector=smtp]")
+        row.locator("summary").click()
+        row.get_by_label("Serveur", exact=True).fill("127.0.0.1")
+        row.get_by_label("Adresse d'expédition").fill("lea@example.org")
+        row.get_by_role("button", name="Enregistrer").click()
+        page.get_by_text("Serveur local ou privé refusé").first.wait_for()
+        self.assertFalse(context.request.get("/api/account/smtp").json()["configured"])
+        context.close()

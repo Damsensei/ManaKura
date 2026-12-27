@@ -18,7 +18,7 @@
 | Imports / restauration | taille bornée (413), 50 000 lignes max, aperçu sans écriture | ✅ corrigé |
 | Restauration personnelle | n'insère jamais de ligne de source externe ; colonnes filtrées | ✅ |
 | Service worker | coquille seulement (`/`, `/assets/*`), jamais `/api/*` ; pas de réponse redirigée (login) mise en cache | ✅ |
-| Données hors ligne | IndexedDB nommée par compte ; purge (bases, file, caches, service worker, clé locale) à la déconnexion — test E2E | ✅ |
+| Données hors ligne | IndexedDB par compte ; purge (base, caches, service worker, clé locale) à la déconnexion ; écritures non envoyées : gardées ou effacées, au choix de la personne — tests E2E | ✅ |
 | Dépendances | `pip-audit -r requirements.txt` le 2026-11-28 : aucune vulnérabilité connue | ✅ |
 | Connecteurs | désactivés par défaut sans configuration ; erreurs stockées tronquées (300 car.), sans secret ; pseudo MangaCollec retiré des messages d'erreur (`/user/[pseudo]`) | ✅ |
 | Secrets | table unique `runtime.SECRETS` : `/api/status` ne renvoie que « configuré / imposé par le déploiement », jamais la valeur ; saisie refusée si le déploiement impose la valeur ; tous retirés de la base téléchargée (`dbcopy.strip_secrets`) — tests `test_settings_lot4` | ✅ (lot 4) |
@@ -29,18 +29,59 @@
 | Proxy | `X-Forwarded-For` cru seulement depuis une adresse privée (`FORWARDED_ALLOW_IPS`, Dockerfile). Port 8000 publié directement : le régler sur l'IP du proxy | ✅ (lot 6) |
 | Redirections des API | `net.ApiRedirect` : autre hôte seulement en https et public, jamais si la requête porte un jeton (urllib le transmettrait) — `test_net_lot7` | ✅ (lot 7) |
 
+## Comptes, collections et droits (2026-12-27)
+
+**Contrôle central** (`app/access.py`), avant toute route : personne, collection, rôle. Chaque route est classée dans une table ; une route
+absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit l'effet, pas le verbe.
+
+| Niveau | Qui | Exemples |
+| --- | --- | --- |
+| public | sans session | connexion, page, adresses secrètes (calendrier, cadeaux : elles vérifient leur secret), association d'un téléphone |
+| appareil | jeton d'un téléphone associé | échange avec la collection de ce jeton |
+| session | personne connectée, hors collection | ses collections, leur partage, son mot de passe |
+| admin | administrateur du serveur | comptes, version de l'application |
+| lecture | lecteur et au-dessus | consulter, chercher, exporter la collection en CSV ou Excel |
+| écriture | contributeur et au-dessus | tomes, achats, ventes, prêts, imports |
+| propriétaire | propriétaire seulement | réglages, clés, connecteurs, sauvegardes, appareils, jetons, envois |
+
+- **Collection** : en-tête `X-MangaTrack-Collection`, sinon `?collection=`, sinon la dernière choisie. L'en-tête ne donne aucun droit :
+  collection inconnue ou fermée → 404 identique ; rôle insuffisant → 403 ; archivée → 423 en écriture.
+- **Isolation** : un fichier SQLite par collection. Une route qui oublie un filtre ne peut pas lire celle d'un autre.
+- **Second verrou** : pour un lecteur ou une collection archivée, SQLite refuse les écritures et les connecteurs restent muets.
+- **Secrets du déploiement** (Discord, clés, jeton GitHub…) : collection par défaut seulement (`runtime.deployed`).
+- **Administrateur** : gère les comptes, n'ouvre pas les collections d'autrui. Il a toutefois accès aux fichiers du serveur.
+- **Sessions** : révoquées par compte (déconnexion, mot de passe changé, compte désactivé). Désactiver un compte ferme aussi les jetons,
+  téléphones et adresses secrètes de ses collections. Les anciens cookies du compte historique restent valides.
+- **Nouveau mot de passe** : ferme les sessions, pas les accès sans mot de passe (jeton d'API, calendrier, liste cadeaux, téléphones associés).
+  La case « Révoquer aussi ces accès » les coupe dans toutes les collections du compte ; l'écran dit ce qui reste ouvert sans elle.
+- **Collection illisible** : ignorée par les recherches de jeton et les tâches, journalisée une fois (identifiant et type d'erreur), signalée
+  dans la liste ; 503 si on l'ouvre. Son fichier n'est ni modifié ni recréé vide. Les autres comptes ne sont pas touchés.
+- **Compte désactivé** : ses tâches de fond s'arrêtent, et reprennent à la réactivation.
+- **Partage** : un lecteur voit aussi dépenses, budget, prêts et notes ; l'écran le dit avant de partager.
+- **Navigateur** : base hors ligne par compte, instantané par collection, vidée au changement de compte ; une écriture en attente
+  repart vers la collection où elle a été faite, jamais vers celle affichée.
+- **Téléphone** : les profils sont un choix d'affichage, **pas une protection**. Qui tient le téléphone déverrouillé les ouvre tous.
+- **Ventes** : dernier exemplaire, exemplaire prêté et double vente refusés par le serveur (409), anciennes routes comprises ; index unique en base.
+- **Serveur d'envoi (SMTP)** : celui d'un compte non administrateur doit être sur Internet. Adresses locales, privées et réservées
+  refusées après résolution du nom, à la saisie et à chaque connexion. Un administrateur peut utiliser un relais local.
+- **Essais de mot de passe** : changer son mot de passe est limité comme la connexion (5 essais par 15 minutes), par compte.
+- **Code d'association** : annulé quand le compte est désactivé ou reçoit un nouveau mot de passe, même s'il est réactivé ensuite.
+
+Risque accepté : changer de compte sans se déconnecter efface les écritures non envoyées du compte précédent.
+
 ## Jeton d'API personnel (2026-12-26)
 
 - 256 bits aléatoires, affiché une fois ; la base ne garde que l'empreinte SHA-256, comparée en temps constant.
 - Lecture seule sur une liste fermée d'adresses : ni exports, ni sauvegardes, ni diagnostic, ni adresses secrètes,
   ni réglages du compte, ni requête vers l'extérieur. Il ne peut ni se renouveler ni en créer un autre.
-- Un seul jeton à la fois. Se déconnecter ou changer le mot de passe **ne le révoque pas** : bouton « Révoquer ».
+- Il ouvre une seule collection, celle où il a été créé. Un seul jeton à la fois par collection. Se déconnecter ou changer le mot de passe **ne le révoque pas** : bouton « Révoquer ».
 - Retiré des copies sans secrets (`runtime.SECRETS`).
 
 ## Limites connues
 - Les couvertures sont chargées par le navigateur depuis le CDN de la source (`img-src https:`) :
-  requête externe côté navigateur pour les séries MangaCollec (aucune pour les séries locales sans couverture). Backlog B-07.
-- La file hors ligne conserve le corps des requêtes en attente dans IndexedDB jusqu'à l'envoi ou la déconnexion.
+  requête externe côté navigateur pour les séries venues d'une source (aucune pour une série locale sans couverture). Backlog B-07.
+- La file hors ligne conserve le corps des requêtes en attente dans IndexedDB, sans chiffrement, jusqu'à l'envoi ou à l'effacement par leur auteur :
+  une personne qui ouvre les outils du navigateur sur cet appareil peut les lire.
 
 ## Application Android
 

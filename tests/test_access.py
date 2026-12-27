@@ -9,7 +9,7 @@ os.environ.setdefault("SCHEDULER_ENABLED", "false")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import access, auth, config, db, library, main, registry  # noqa: E402
+from app import access, auth, config, db, library, main, migrations, registry, scheduler  # noqa: E402
 
 H = {"X-Requested-With": "fetch"}
 PASSWORD = "un-long-mot-de-passe"
@@ -262,6 +262,14 @@ class AccountTests(AccessBase):
             self.assertEqual(self.admin.patch(f"/api/comptes/{registry.OWNER}", json=body).status_code, 409)
         self.assertNotIn("hash", self.admin.get("/api/comptes").text)
 
+    def test_page_opened_for_another_account_is_refused(self):
+        """Onglet ou file hors ligne d'un compte, cookie d'un autre : rien n'est lu ni écrit sous le mauvais nom."""
+        client, user_id = self.account("lea")
+        for method, path in (("GET", "/api/data"), ("POST", "/api/todos"), ("POST", "/api/collections"), ("GET", "/api/comptes")):
+            answer = client.request(method, path, headers={"X-MangaTrack-Account": registry.OWNER}, json={"name": "x", "label": "x"})
+            self.assertEqual((answer.status_code, answer.json()["detail"]), (412, access.OTHER_ACCOUNT), path)
+        self.assertEqual(client.get("/api/data", headers={"X-MangaTrack-Account": user_id}).status_code, 200)
+
     def test_logout_closes_only_that_account(self):
         client, _ = self.account("lea")
         stolen = client.cookies.get(auth.COOKIE)
@@ -280,6 +288,93 @@ class AccountTests(AccessBase):
         self.assertEqual(client.get("/api/data").status_code, 401)
         self.assertEqual(client.post("/api/login", json={"username": "lea", "password": "y" * 12}).status_code, 200)
 
+    def opened(self, client):
+        """Un accès de chaque sorte dans la collection de ce compte. → fonction qui rend leurs codes HTTP."""
+        api = client.post("/api/account/api-token", json={}).json()["token"]
+        calendar, gift = (client.post(path, json={}).json()["token"] for path in ("/api/calendar", "/api/gift"))
+        code = client.post("/api/appareils/code", json={}).json()["code"]
+        phone = self.connect().post("/api/appareils/associer", json={"code": code, "name": "Tél"}).json()["token"]
+        anonymous = self.connect()
+        body = {"schema_version": migrations.LATEST, "version": "x", "digests": {}}
+        return lambda: [anonymous.get("/api/data", headers={"Authorization": f"Bearer {api}"}).status_code,
+                        anonymous.get(f"/calendar/{calendar}.ics").status_code, anonymous.get(f"/gift/{gift}").status_code,
+                        anonymous.post("/api/appareils/echange/comparer", headers={"Authorization": f"Bearer {phone}"}, json=body).status_code]
+
+    def test_password_change_can_also_revoke_other_accesses(self):
+        client, user_id = self.account("lea")
+        other, codes = self.opened(self.admin), self.opened(client)
+        self.assertEqual(codes(), [200] * 4)
+        changed = client.post("/api/account/password", json={"current": PASSWORD, "new": "x" * 12})
+        self.assertNotIn("revoked", changed.json())
+        self.assertEqual(codes(), [200] * 4)  # case non cochée : ils restent ouverts, l'écran le dit
+        pending = client.post("/api/appareils/code", json={}).json()["code"]
+        everything = {"api_token": 1, "calendar": 1, "gift": 1, "devices": 1, "unreadable": 0}
+        changed = client.post("/api/account/password", json={"current": "x" * 12, "new": "y" * 12, "revoke_accesses": True})
+        self.assertEqual(changed.json()["revoked"], everything)
+        self.assertEqual(codes(), [401, 404, 404, 401])
+        self.assertEqual(self.connect().post("/api/appareils/associer", json={"code": pending, "name": "T"}).status_code, 403)
+        codes = self.opened(client)
+        reset = self.admin.patch(f"/api/comptes/{user_id}", json={"password": "z" * 12, "revoke_accesses": True})
+        self.assertEqual(reset.json()["revoked"], everything)
+        self.assertEqual(codes(), [401, 404, 404, 401])
+        self.assertEqual(other(), [200] * 4)  # ceux des autres comptes ne bougent pas
+        # Compte historique, avec une collection illisible : elle est signalée, pas passée sous silence.
+        second = self.new_collection(self.admin, "Deux")
+        self.damage(second)
+        changed = self.admin.post("/api/account/password", json={"current": PASSWORD, "new": "x" * 12, "revoke_accesses": True})
+        self.assertEqual(changed.json()["revoked"], {**everything, "unreadable": 1})
+        self.assertEqual(other(), [401, 404, 404, 503])  # téléphone : 503 et non 401 tant qu'une base est illisible
+
+    def damage(self, collection, content=b"abime" * 2000):
+        db.close(collection)
+        path = db.path(collection)
+        for suffix in ("-wal", "-shm"):
+            Path(f"{path}{suffix}").unlink(missing_ok=True)
+        path.unlink() if content is None else path.write_bytes(content)
+        return path
+
+    def test_a_damaged_collection_does_not_cut_the_others(self):
+        second = self.new_collection(self.admin, "Deux")
+        client, _ = self.account("lea")
+        codes = self.opened(client)
+        for content in (b"abime" * 2000, b"", None):  # abîmée, vidée, disparue
+            with self.subTest(content=content and content[:5]):
+                registry.damaged.clear()
+                with self.assertLogs("mangatrack.registry", "ERROR") as logs:
+                    path = self.damage(second, content)
+                    self.assertEqual(codes(), [200] * 4)
+                    self.assertEqual(self.connect().get("/calendar/inconnu.ics").status_code, 404)
+                self.assertEqual(len(logs.output), 1)  # une ligne par panne
+                listed = {c["id"]: (c["unavailable"], c["volumes"]) for c in self.admin.get("/api/collections").json()}
+                self.assertEqual(listed, {db.DEFAULT: (False, 0), second: (True, None)})
+                self.assertEqual(self.admin.get("/api/data", headers=on(db.DEFAULT)).status_code, 200)
+                answer = self.admin.get("/api/data", headers=on(second))
+                self.assertEqual((answer.status_code, answer.json()["detail"]), (503, access.UNAVAILABLE))
+                self.assertNotIn(second, registry.active_collections())
+                self.assertEqual(path.read_bytes() if path.exists() else None, content)  # ni réparée, ni recréée vide
+
+    def test_only_database_errors_are_skipped(self):
+        def broken(_connection):
+            raise KeyError("erreur de programme")
+        with self.assertRaises(KeyError):
+            registry.find(broken)
+
+    def test_background_tasks_skip_disabled_owners_until_reactivated(self):
+        client, user_id = self.account("lea")
+        mine = client.get("/api/collections").json()[0]["id"]
+
+        def visited():
+            seen = []
+            with mock.patch.object(scheduler, "_tick", lambda: seen.append(db.COLLECTION.get())), \
+                 mock.patch.object(scheduler.creators, "tick"), mock.patch.object(scheduler, "_nightly_backup"):
+                scheduler.tick()
+            return seen
+        self.assertEqual(visited(), [db.DEFAULT, mine])
+        self.admin.patch(f"/api/comptes/{user_id}", json={"disabled": True})
+        self.assertEqual(visited(), [db.DEFAULT])
+        self.admin.patch(f"/api/comptes/{user_id}", json={"disabled": False})
+        self.assertEqual(visited(), [db.DEFAULT, mine])
+
     def test_existing_base_keeps_everything(self):
         """Base d'avant les comptes : mêmes identifiants, même cookie, même jeton, mêmes adresses."""
         token = auth.create_token()
@@ -293,6 +388,68 @@ class AccountTests(AccessBase):
         self.assertEqual(anonymous.get("/api/data", headers={"Authorization": f"Bearer {token}"}).status_code, 200)
         self.assertEqual(anonymous.get("/calendar/ancienne-adresse.ics").status_code, 200)
         self.assertEqual(anonymous.post("/api/login", json={"username": "damien", "password": PASSWORD}).status_code, 200)
+
+
+class SharedProcessTests(AccessBase):
+    """Un seul processus pour toutes les collections : codes, tâches et états en mémoire restent séparés."""
+
+    def setUp(self):
+        super().setUp()
+        self.second = self.new_collection(self.admin, "Collectors")
+        self.ids = {c: self.fill(c, f"Série {c}") for c in (db.DEFAULT, self.second)}
+
+    def test_statistics_search_and_export(self):
+        self.admin.put(f"/api/volumes/{self.ids[self.second][0]}/owned", headers=on(self.second), json={"owned": False})
+        for collection, owned in ((db.DEFAULT, 3), (self.second, 2)):
+            with self.subTest(collection):
+                other = self.second if collection == db.DEFAULT else db.DEFAULT
+                self.assertEqual(len([v for v in self.admin.get("/api/data", headers=on(collection)).json()["volumes"] if v["state"] == "possede"]), owned)
+                self.assertEqual(self.admin.get("/api/data", headers=on(collection)).json()["stats"]["totals"]["volumes"], owned)
+                for path in ("/api/stats", "/api/export/collection.csv", "/api/backup/personal.json"):
+                    answer = self.admin.get(path, headers=on(collection))
+                    self.assertEqual(answer.status_code, 200, path)
+                    self.assertNotIn(f"Série {other}", answer.text, path)
+                self.assertIn(f"Série {collection}", self.admin.get("/api/export/collection.csv", headers=on(collection)).text)
+
+    def test_pairing_code_opens_the_collection_that_asked(self):
+        from app import devices
+        devices._codes.clear()
+        codes = {c: self.admin.post("/api/appareils/code", headers=on(c), json={}).json()["code"] for c in (db.DEFAULT, self.second)}
+        paired = self.connect().post("/api/appareils/associer", json={"code": codes[self.second], "name": "Téléphone"})
+        self.assertEqual((paired.status_code, paired.json()["collection"]), (201, "Collectors"))
+        self.assertEqual(len(self.admin.get("/api/appareils", headers=on(self.second)).json()), 1)
+        self.assertEqual(self.admin.get("/api/appareils", headers=on(db.DEFAULT)).json(), [])
+        phone = self.connect()
+        phone.headers["Authorization"] = f"Bearer {paired.json()['token']}"
+        found = phone.post("/api/appareils/echange/lire", headers=on(db.DEFAULT), json={"keys": {"series": []}})
+        self.assertEqual(found.status_code, 200)
+        volumes = phone.post("/api/appareils/echange/lire", headers=on(db.DEFAULT), json={"keys": {"volumes": self.ids[db.DEFAULT] + self.ids[self.second]}}).json()
+        self.assertEqual(set(volumes["volumes"]), set(self.ids[self.second]))  # l'en-tête n'ouvre rien d'autre
+
+    def test_scheduler_visits_every_open_collection(self):
+        from app import scheduler
+        archived = self.new_collection(self.admin, "Ancienne")
+        self.admin.post(f"/api/collections/{archived}/archiver")
+        seen = []
+
+        def tick():
+            seen.append(db.COLLECTION.get())
+            if len(seen) == 1:
+                raise RuntimeError("panne")  # une collection en erreur n'arrête pas les suivantes
+        with mock.patch.object(scheduler, "_tick", tick), mock.patch.object(scheduler, "_nightly_backup"), self.assertLogs("mangatrack.scheduler", "ERROR"):
+            scheduler.tick()
+        self.assertEqual(set(seen), {db.DEFAULT, self.second})
+
+    def test_progress_of_one_collection_is_not_shown_in_another(self):
+        from app import sync
+        with db.use(self.second):
+            sync.state["running"] = True
+        try:
+            self.assertTrue(self.admin.get("/api/status", headers=on(self.second)).json()["sync"]["running"])
+            self.assertFalse(self.admin.get("/api/status", headers=on(db.DEFAULT)).json()["sync"]["running"])
+        finally:
+            with db.use(self.second):
+                sync.state["running"] = False
 
 
 class PhoneProfileTests(AccessBase):

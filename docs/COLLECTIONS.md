@@ -1,0 +1,85 @@
+# Comptes, collections et partage
+
+Séparer plusieurs collections, donner un compte à quelqu'un, partager sans tout donner. Avec une seule collection, rien de tout cela
+n'apparaît hors des réglages.
+
+Tout se règle dans **Paramètres › Collections et comptes**.
+
+## Plusieurs collections
+
+Chaque collection a ses propres tomes, achats, budget, prêts, ventes et réglages. Une nouvelle collection est vide et privée.
+
+1. **Nouvelle collection** : donnez un nom, puis **Créer la collection**.
+2. **Ouvrir** l'affiche.
+
+Dès la deuxième, un sélecteur apparaît en haut de l'écran sur téléphone et tablette, au-dessus de « Ajouter » sur ordinateur. Avant une
+vente ou un import, l'écran rappelle dans quelle collection vous êtes.
+
+### Archiver
+
+**Archiver** rend une collection consultable mais plus modifiable. Ses liens publics, alertes et relevés de prix s'arrêtent. **Restaurer** la
+rouvre à tout moment. Il faut garder au moins une collection ouverte.
+
+Une collection **ne se supprime pas** dans l'application.
+
+## Donner un compte à quelqu'un
+
+Sur un serveur, un administrateur ajoute un compte : nom sans espace, mot de passe provisoire d'au moins 10 caractères, rôle. La
+personne change ensuite son mot de passe dans Paramètres › Compte. Son compte commence avec une collection vide, qu'elle seule voit.
+
+| Rôle sur le serveur | Peut |
+| --- | --- |
+| Membre | gérer ses collections et les partager |
+| Administrateur | en plus, gérer les comptes et les sauvegardes du serveur |
+
+**Un administrateur n'ouvre pas les collections des autres dans l'application. Il a toutefois accès aux fichiers du serveur**, donc à leur
+contenu : n'ouvrez un compte que chez quelqu'un de confiance.
+
+**Désactiver** un compte le déconnecte et ferme aussi son jeton d'API, son calendrier, sa liste cadeaux et ses téléphones. Ses collections sont
+conservées, et le compte peut être réactivé.
+
+## Partager une collection
+
+**Partager**, puis le nom exact d'un compte du même serveur et un droit. Seul le propriétaire partage ; il change le droit ou retire l'accès
+quand il veut.
+
+| | Lecteur | Contributeur | Propriétaire |
+| --- | --- | --- | --- |
+| Voir les tomes et chercher | oui | oui | oui |
+| **Voir les dépenses, prix payés, budget, prêts et notes** | **oui** | oui | oui |
+| **Exporter la liste des tomes (CSV, Excel)** | **oui** | oui | oui |
+| Modifier : tomes, achats, prêts, ventes, imports | non | oui | oui |
+| Réglages, clés, sauvegardes, téléphones, partage | non | non | oui |
+
+**Il n'existe pas de partage qui cache les dépenses.** Pour montrer seulement ce que vous aimeriez recevoir, utilisez plutôt la
+[liste cadeaux](utilisation.md#envies).
+
+La personne retrouve la collection dans son sélecteur, avec votre nom. **Quitter** la retire de sa liste sans rien modifier.
+
+## Changer un mot de passe
+
+Paramètres › Compte. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de
+passe :
+
+- le jeton d'API ;
+- l'adresse du calendrier ;
+- l'adresse de la liste cadeaux ;
+- les téléphones associés.
+
+Si vous pensez que quelqu'un a eu accès à votre compte, cochez **Révoquer aussi ces accès** : ils sont coupés dans toutes vos
+collections. Il faut ensuite associer de nouveau vos téléphones et redonner les adresses. La même case existe quand un administrateur
+remplace le mot de passe d'un compte.
+
+Un mot de passe fixé par le déploiement se change sur le serveur ([configuration](configuration.md)).
+
+## Sur le téléphone, sans serveur
+
+L'application Android a des **profils** au lieu de comptes, chacun avec ses collections. **Un profil n'est pas une protection** : toute
+personne qui tient le téléphone déverrouillé peut les ouvrir tous. Le partage demande un serveur.
+
+## Serveur et application Android
+
+Mettez-les à jour **ensemble**. Ils n'échangent que s'ils ont la même version de données ; sinon la synchronisation attend, sans rien
+perdre, et un message dit lequel mettre à jour ([sur téléphone](MOBILE.md#mises-à-jour)).
+
+Pour l'administrateur du serveur : [sécurité](SECURITY.md#comptes-collections-et-droits-2026-12-27).

@@ -116,6 +116,7 @@ Aucune police ni image de marque n'est chargée depuis un CDN.
 | `--fs-2xl` | 1.73rem | h1 mobile, grands chiffres |
 | `--fs-3xl` | 2.07rem | h1 ≥ 1024 px |
 
+Aucun texte sous 12 px. Titres : `word-spacing: .08em`, l'espace de Plus Jakarta Sans étant trop étroit (« Àlire »).
 Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Titres :
 `letter-spacing -.01em` à `-.02em`. Montants, compteurs, numéros de tome :
 `font-variant-numeric: tabular-nums` (classe `.num`).
@@ -127,6 +128,8 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 - Ombres : `--sh-1` repos · `--sh-2` survol, menus, modales.
 - Cibles : `--tap` 44 px ; `--control-h` 44 px (mobile) / 40 px (≥ 1024 px) ; `--control-h-s` 36 px (dense desktop).
 - Case de tome `--tile` 44 px.
+- Sous 1024 px, liens-titres, légendes, tris et onglets font aussi 44 px de haut (bloc « Cibles tactiles » de `base.css`) ; les jours du
+  mini-calendrier gardent 35 px de large sur tablette.
 
 ## 5. Navigation (coquille)
 
@@ -141,6 +144,10 @@ Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre l
 Les fiches s'ouvrent en pleine page. Détail d'un tome (≥ 768 px) : carte `.tome-inline` insérée
 sous la grille de son édition, case du tome encadrée (`.is-current`) ; < 768 px : `Sheet` du bas.
 (Un volet latéral de fiche a été essayé puis retiré le 26/12/2026 à la demande de l'utilisateur.)
+
+**Sélecteur de collection** (`CollectionSwitch`) : dans l'en-tête, et au-dessus de « Ajouter » dans la barre latérale ; invisible tant
+qu'il n'existe qu'une collection. Avant un scan, un import ou une vente, `CollectionTarget` rappelle la collection visée, avec
+« Lecture seule » le cas échéant.
 
 Recherche globale : titres, auteurs, éditeurs, **ISBN** (tome ouvert directement, ou mode magasin
 si absent), syntaxe avancée (`core/search.js`). Raccourci `/`. Le menu ＋ propose : Ajouter une
@@ -204,9 +211,10 @@ Pour Sakura, voir les tests de contraste dédiés ; les palettes d’état et de
 
 ## 10. Déclinaison Sakura web, PWA et Android
 - Logo horizontal approuvé en clair ; symbole et lettrage adapté au fond en sombre.
-- Nouvelle icône PWA (192, 512 et maskable), favicon, icône adaptative Android et splash natif.
+- Nouvelle icône PWA (192, 512 et maskable), `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
 - Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
   `--brand-hero-end` sont réservés à l’identité, non aux états métier.
+- Connexion, première installation et liste cadeaux publique : `style.css` et `auth.css`, fondés sur les mêmes jetons.
 - L'accueil met en évidence les cinq chiffres clés et conserve tous les widgets personnalisables.
   Les couvertures, la navigation et les interactions existantes sont conservées.
 - Nouveau design responsive commun à la WebView Android autonome et au navigateur :

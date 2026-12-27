@@ -40,11 +40,18 @@ dans Paramètres › Services connectés (ou secret de déploiement, prioritaire
 - Navigateur : toute requête hors `127.0.0.1` est bloquée et comptée → 0 — `tests/e2e`.
 - Un connecteur en panne n'interrompt ni la synchro (statut « partiel »), ni les sauvegardes, ni les notifications.
 
+## Suivi des créateurs
+`app/creators.py` lit la page d'une personne suivie chez `mangacollec` (page auteur publique) et `anilist` (API publique, 25 œuvres les plus
+récentes), si le connecteur est actif dans une collection dont la personne est propriétaire. Une lecture par créateur et par jour au plus. Guide :
+[CREATEURS.md](CREATEURS.md).
+
 ## Imports (sources fichiers)
-CSV / Excel / liste d'ISBN : **aperçu** (`?preview=true`, aucune écriture), puis application.
-Idempotent (réimport sans doublon). Une ligne « non possédé » sur un tome possédé est un
-**conflit** affiché, appliqué seulement avec `allow_unown=true` (case explicite).
-Limites : 10 Mo CSV, 20 Mo Excel, 50 000 lignes, 50 Mo restauration.
+Un fichier n'est pas un connecteur : aucun réseau, rien à activer. Écran Paramètres › Importer / Exporter, routes `/api/transfert/*` : aperçu sans
+écriture, confirmation, annulation. Règles et limites : [FORMAT-CSV.md](FORMAT-CSV.md). État service par service, sans essai réel à ce
+jour : [INTEROPERABILITE.md](INTEROPERABILITE.md).
+
+Les anciennes routes `POST /api/import/csv|xlsx|isbn` (`?preview=true`, `allow_unown=true`) et `GET /api/export/collection.csv` restent disponibles pour
+les scripts ; l'interface ne les utilise plus.
 
 ## Ajouter un connecteur
 Voir le skill `.claude/skills/connecteurs/SKILL.md`.

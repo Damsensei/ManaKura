@@ -43,16 +43,11 @@ def visitor_headers(user_agent, accept_language=None):
 
 
 def bound(fn):
-    """Emporte les en-têtes du visiteur courant dans un autre fil (pool, tâche de fond)."""
-    value = VISITOR.get()
-
-    def run(*args, **kwargs):
-        token = VISITOR.set(value)
-        try:
-            return fn(*args, **kwargs)
-        finally:
-            VISITOR.reset(token)
-    return run
+    """Emporte tout le contexte de l'appelant dans un autre fil (pool, tâche de fond) : en-têtes du visiteur, mais aussi
+    collection et lecture seule. Un fil de pool part sinon d'un contexte neuf : collection par défaut, écriture permise.
+    À appeler une fois par tâche : deux fils ne peuvent pas partager la même copie."""
+    context = contextvars.copy_context()
+    return lambda *args, **kwargs: context.run(fn, *args, **kwargs)
 
 
 def request_headers(browser_ua=False):

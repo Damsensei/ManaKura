@@ -4,7 +4,7 @@
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `MANGACOLLEC_USER` | vide | pseudo MangaCollec **de départ** (facultatif) ; il se change dans Paramètres › Services connectés, et la saisie l'emporte toujours |
+| `MANGACOLLEC_USER` | vide | pseudo MangaCollec **de départ** (facultatif) ; il se change dans Paramètres › Services connectés, et la saisie l'emporte toujours. Sans pseudo, cette source n'est jamais lue et le reste de l'application fonctionne |
 | `MANGATRACK_SECRETS_DIR` | `./secrets` | répertoire des secrets facultatifs, monté en lecture seule |
 | `SITE_ADDRESS` | `192.168.1.162` | adresse servie par Caddy (certificat interne) |
 | `HTTPS_PORT` | `10020` | port publié |
@@ -13,10 +13,9 @@
 | `TZ` | `Europe/Paris` | fuseau des dates et des tâches planifiées |
 | `SYNC_HOUR` | `4` | heure de la synchronisation complète quotidienne |
 | `NOTIFY_HOUR` | `9` | heure des alertes de sortie |
-| `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages MangaCollec |
+| `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages d'une source synchronisée |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails ; facultatif, se règle aussi dans l'interface. `SMTP_HOST` défini : le déploiement l'emporte en bloc et verrouille la saisie. Port 465 : SSL direct |
 | `MAIL_DEFAULT_TO` | vide | destinataire(s) proposé(s) par défaut |
-
 | `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001) ; Ansible : `mangatrack_backup_dir` |
 | `BACKUP_KEEP` | `14` | nombre de sauvegardes conservées ; Ansible : `mangatrack_backup_keep` |
 
@@ -25,13 +24,13 @@ Variables avancées (lues par l'application, non exposées dans `compose.yml`) :
 `AUTHOR_REFRESH_DAYS` (14), `SESSION_HOURS` (336), `COOKIE_SECURE` (`true`),
 `SCHEDULER_ENABLED` (`true`), `HTTP_USER_AGENT`.
 
-Mises à jour : `UPDATE_REPO` (défaut `Damsensei/MangaTrack`) = dépôt GitHub dont les versions publiées sont annoncées dans Paramètres › Application et mises à jour (connecteur `github`).
+Mises à jour : `UPDATE_REPO` (défaut `Damsensei/MangaTrack`) = dépôt GitHub dont les versions publiées sont annoncées dans Paramètres › Aide et diagnostic (connecteur `github`).
 
 ## Secrets (`MANGATRACK_SECRETS_DIR`) — tous facultatifs
 
 Sans aucun secret, l'assistant de première installation crée le compte ; la clé de
 session est alors générée et conservée dans la base (volume de données). Un secret
-présent **prime** sur l'assistant et les Réglages.
+présent **prime** sur l'assistant et les Paramètres.
 
 | Fichier | Contenu |
 | --- | --- |
@@ -49,13 +48,13 @@ Propriétaire UID `10001` (utilisateur du conteneur), mode `600`. Chaque `*_FILE
 hors Docker ; le fichier est prioritaire.
 
 Webhook Discord, clé Google Books, jeton GitHub et serveur d'envoi (SMTP) peuvent aussi être saisis dans l'interface
-(Paramètres › Notifications, Paramètres › Services connectés) : gardés dans la base, jamais
+(Paramètres › Services connectés) : gardés dans la base, jamais
 réaffichés. Une valeur fournie par le déploiement prime et verrouille la saisie. Liste unique des
 secrets : `app/runtime.py` (`SECRETS`) ; tous sont retirés de la base téléchargée.
 
 ## Réglages dans l'interface
 
-Stockés en base (table `settings`), modifiables dans **Réglages** :
+Stockés en base (table `settings`), modifiables dans **Paramètres** :
 
 | Réglage | Défaut |
 | --- | --- |

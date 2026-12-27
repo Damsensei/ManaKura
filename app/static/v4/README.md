@@ -12,6 +12,7 @@ v4/
     api.js           fetch unique (X-Requested-With, 401 → /login, erreurs lisibles, hors ligne)
     store.js         données /api/data + /api/todos, index, états de tome, mutate optimiste, abonnements
     router.js        routes #/…, anciennes ancres, cycle de vie des pages, défilement
+    collections.js   liste des collections, collection ouverte, changement de collection
     nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts
     diagnostics.js   erreurs JS récentes et contexte du navigateur pour les rapports de bug
     search.js        recherche unifiée (une seule implémentation)
@@ -44,6 +45,7 @@ les modules par `import` relatif (revalidés à chaque chargement, `Cache-Contro
 | `#/achats`, `#/achats/<onglet>` (`liste`, `envies`, `budget`, `plan`) | achats | `tab` |
 | `#/stats`, `#/stats/<section>` | stats | `section` |
 | `#/parametres`, `#/parametres/<rubrique>` | parametres | `section` |
+| `#/createur/<clé>` | createur | `key` |
 | `#/decouverte/<anilist_id>` (`?q=`) | decouverte (fiche découverte en ligne) | `id` |
 | `#/magasin` (`?scan=1`, `?isbn=`) | magasin | |
 | `#/ajout` (`?q=`, `?creer=1` ouvre le formulaire de création) | ajout | |
@@ -80,6 +82,8 @@ export function update(params, ctx) { … return true; }
 - **Écrire** : `store.mutate({ apply: () => store.patchVolume(id, {…}), run: () => send(…) })`
   (mise à jour locale immédiate, retour arrière si refus, revalidation en arrière-plan).
 - Une page ne lit jamais `fetch` directement : `get`, `send`, `request`, `download` de `api.js`.
+- **Serveur muet** : une lecture est abandonnée après 30 s de silence (90 s si le serveur interroge un site), avec une erreur à afficher par
+  `ErrorState` et « Réessayer ». Une écriture n'est jamais abandonnée. Un POST qui ne fait que calculer se déclare avec `{ reads: true }`.
 
 ## Store (`core/store.js`)
 
@@ -131,7 +135,9 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 | `confirmDialog` | `await confirmDialog({ title, text, confirmLabel, danger })` → booléen |
 | `Tabs` | `Tabs({ items: [{ id, label, href?, count?, icon? }], current, onChange, label })` |
 | `Segmented` | `Segmented({ options: [{ value, label, icon, iconOnly }], value, onChange, label })` |
-| `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger } \| "sep"])` |
+| `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger, current } \| "sep"])` ; `current` : choix en cours |
+| `CollectionSwitch` | `CollectionSwitch()` — sélecteur de la coquille, masqué s'il n'y a qu'une collection |
+| `CollectionTarget` | `CollectionTarget({ label, collection })` — « Collection : X », à placer avant une écriture |
 | `Field` | `Field({ label, control, help, error, full })` + `input()`, `select(attrs, [[v, l]])`, `textarea()` |
 | `Switch` / `Check` | `Switch({ label, checked, name, onChange })`, `Check({ label, checked, name, onChange })` |
 | `Notice` | `Notice({ tone: "info"\|"warn"\|"ok", text, children }, ...enfants)` |
@@ -141,6 +147,20 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 
 Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})`, `dateNum`,
 `dateTime`, `month`, `relative`, `plural(n, sing, plur)`, `percent`, `ranges`, `bytes`.
+
+## Plusieurs collections (`core/collections.js`)
+
+`collections()`, `hasSeveral()`, `currentCollection()`, `isReadOnly(c)`, `onCollections(fn)` → désabonnement, `loadCollections()`,
+`openCollection(id)`. La liste vient de `GET /api/collections` ; route absente ou en erreur = une seule collection, rien ne s'affiche.
+
+- **Sélecteur** : déjà placé par `main.js`, ne pas en ajouter dans une page. `openCollection` active la collection, revient à l'accueil et
+  recharge, pour qu'aucune donnée de l'ancienne ne reste en mémoire.
+- **Collection visée** : au-dessus de toute action qui écrit en lot (scan, import, vente) :
+  `CollectionTarget({ label: "Importer dans" })`. Par défaut, la collection ouverte ; passer `collection` si l'action en vise une
+  autre. Invisible avec une seule collection : le placer sans condition. Il est lu une fois, à la création.
+- **Lecture seule** : `isReadOnly(currentCollection())` pour masquer une action d'écriture. Le serveur refuse de toute façon.
+- **Après avoir créé, renommé, archivé ou partagé** une collection : `window.dispatchEvent(new Event("mt4:collections"))` met le
+  sélecteur à jour.
 
 ## Règles CSP
 
@@ -201,6 +221,8 @@ Tous ces appels partent **après** le premier affichage (squelettes) : la grille
 (`cached`) pour que l'en-tête et l'onglet Infos partagent la même requête.
 
 **Capture de prix** : retirée (audit 2026-12, D2) ; `GET /capture` redirige vers l'accueil.
+
+**Importer / Exporter** : `pages/parametres-transfert.js`, seul écran d'échange (`/api/transfert`) ; y renvoyer par `#/parametres/transfert`.
 
 **Paramètres** : `pages/parametres.js` (rubriques, `SECTIONS` + `HIDDEN` + `ALIASES`), `pages/parametres-aide.js` (Aide et diagnostic : rapports, ticket GitHub, diagnostic .zip, mises à jour, informations techniques), `pages/parametres-common.js` (briques communes).
 

@@ -24,6 +24,41 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 - Synchronisation, dans l'application seulement (`app/link.py`, 404 sur un serveur) : `GET|POST|DELETE /api/liaison`, `POST /api/liaison/verifier {url}`, `POST /api/liaison/echanger {answer?: garder|suivre}`, `GET|POST /api/liaison/conflits`, `GET|POST /api/liaison/maj`.
 - Hors ligne : `/sw.js` contient la version des fichiers (nom du cache) et la liste à pré-cacher (page, ressources, tous les modules et feuilles v4) ; au retour du réseau, un écran en erreur est relancé automatiquement.
 
+## Collection visée et droits (app/access.py)
+
+- En-tête `X-MangaTrack-Collection: <id>` sur chaque appel, ou `?collection=<id>` pour une adresse ouverte sans script. Absent : dernière
+  collection choisie (anciens clients inchangés).
+- 404 collection inconnue ou fermée ; 403 rôle insuffisant ; 423 écriture dans une collection archivée ; 503 collection illisible.
+- `GET /api/status` → `me: {id, username, role, kind}` et `collection: {id, name, role, archived}`.
+
+## Collections, partage et comptes (app/api_collections.py)
+
+- `GET /api/collections` → `[{id, name, role: proprietaire|contributeur|lecteur, owner, archived_at, active, volumes, unavailable}]` (`unavailable` : fichier illisible, `volumes` null).
+- `POST /api/collections {name}` → **201** (ne change pas la collection affichée ; 409 au-delà de 50) ; `PATCH /api/collections/{id} {name}`.
+- `POST /api/collections/{id}/activer|archiver|restaurer` → la collection ; 409 en archivant sa dernière collection ouverte.
+- `GET /api/collections/{id}/membres` → `[{id, username, role, added_at}]` ; `PUT …/membres/{identifiant ou nom exact} {role: contributeur|lecteur}` ;
+  `DELETE …/membres/{user_id}` (retrait par le propriétaire, ou départ du membre).
+- `GET /api/comptes` ; `POST /api/comptes {username, password (10 min.), role: admin|membre, color?}` → **201** ;
+  `PATCH /api/comptes/{id} {username?, password?, role?, disabled?, color?}`. Administrateur seulement. Mot de passe changé ou compte désactivé :
+  sessions fermées. 409 : nom pris, ses propres droits, compte principal.
+- `revoke_accesses: true`, avec `password` ci-dessus ou dans `POST /api/account/password {current, new, revoke_accesses?}` : coupe aussi jeton d'API,
+  calendrier, liste cadeaux et téléphones du compte → `revoked {api_token, calendar, gift, devices, unreadable}`. Faux par défaut.
+- Téléphone : mêmes routes pour les profils, sans mot de passe ; `POST /api/profils/{id}/ouvrir` change de profil (404 sur un serveur).
+
+## Vente des doubles (app/api_sales.py, app/sales.py)
+
+Un exemplaire est désigné par `copy`, son `uid`. Tout ou rien : au premier refus, **409** `{detail, conflicts: [{copy, reason}]}` et rien n'est écrit.
+
+- `GET /api/ventes` → `{copies[…, uid, status, asking_price, channel, stock, blocked], sales[…, uid, copy, price, fees, net, channel, sold_at, cancelled_at, copy_exists, lent], summary{doubles, listed, asking, sold, revenue, fees, net, unknown_price}}`.
+  `blocked` : raison qui empêche la vente, sinon null.
+- `PUT /api/ventes/annonces {copies[1-500], asking_price?, channel?}` → `{listed}` ; `DELETE /api/ventes/annonces {copies}` → `{withdrawn}`. L'exemplaire reste en stock.
+- `POST /api/ventes {request_id (8-80), items[{copy, price?, sold_at?, fees?, channel?}]}` → `{sales[]}`. Même `request_id` : même réponse, sans nouvel effet.
+  `price` absent : inconnu, aucune recette au registre.
+- `POST /api/ventes/{uid}/annuler` → `{copy, volume_id, stock}` ; répétable. 404 vente inconnue.
+- `GET /api/volumes/{id}/copies` : chaque exemplaire porte `uid`, `sale` et `lent`. `PATCH /api/copies/{id} {status: "vendu"}` passe par les mêmes contrôles ;
+  `DELETE /api/copies/{id}` : 409 si l'exemplaire est vendu ou prêté.
+- `POST /api/loans {…, copy_uid?}` : exemplaire prêté ; absent = le premier.
+
 ## Payé réel et valeur estimée (app/valuation.py, app/pricing.py)
 
 Deux montants **distincts, jamais additionnés** : « Payé réel » = registre `ledger` (inchangé) ; « Valeur actuelle estimée »

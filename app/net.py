@@ -48,16 +48,22 @@ def public_url(url, resolver=socket.getaddrinfo):
     if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
         return False
     try:
-        infos = resolver(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+        return bool(public_addresses(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), resolver))
     except (OSError, UnicodeError):
         return True
+
+
+def public_addresses(host, port, resolver=socket.getaddrinfo):
+    """Adresses de l'hôte, ou [] si l'une d'elles est locale, privée ou réservée. OSError si le nom ne se résout pas."""
+    found = [info[4][0].split("%", 1)[0] for info in resolver(host, port, type=socket.SOCK_STREAM)]
     try:
-        return all(ipaddress.ip_address(info[4][0].split("%", 1)[0]).is_global for info in infos)
+        public = all(ip.is_global and not ip.is_multicast for ip in map(ipaddress.ip_address, found))
     except ValueError:
-        return False
+        return []
+    return list(dict.fromkeys(found)) if public else []
 
 
-_PRIVATE_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
+PRIVATE_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
 
 
 def shop_url_problem(url):
@@ -68,7 +74,7 @@ def shop_url_problem(url):
         return "Adresse https:// attendue."
     if parsed.username or parsed.password:
         return "Identifiants interdits dans l'adresse."
-    if host == "localhost" or host.endswith(_PRIVATE_SUFFIXES) or "." not in host:
+    if host == "localhost" or host.endswith(PRIVATE_SUFFIXES) or "." not in host:
         return "Hôte local ou interne refusé."
     try:
         if not ipaddress.ip_address(host).is_global:

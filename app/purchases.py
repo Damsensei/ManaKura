@@ -14,9 +14,10 @@ annulation (retour à a_acheter) avant réception ; remboursement après récept
 """
 import json
 import re
+import secrets
 from collections import defaultdict
 
-from . import catalog as catalog_module, db, ledger, library, timeutil, valuation
+from . import catalog as catalog_module, db, ledger, library, sales, timeutil, valuation
 
 COPY_FIELDS = ("condition", "location", "paid_price", "purchase_date", "shop", "special", "note",
                "status", "sold_price", "sold_at")
@@ -35,7 +36,11 @@ def _owned(connection, volume_id):
 def copies(volume_id):
     with db.session() as connection:
         first = connection.execute("SELECT * FROM volume_notes WHERE volume_id=?", (volume_id,)).fetchone()
-        extra = [dict(r) for r in connection.execute("SELECT * FROM copies WHERE volume_id=? ORDER BY id", (volume_id,))]
+        extra = [dict(r) for r in connection.execute(
+            """SELECT c.*, s.uid AS sale, l.borrower AS lent FROM copies c
+               LEFT JOIN sales s ON s.copy_uid=c.uid AND s.cancelled_at IS NULL
+               LEFT JOIN loans l ON l.copy_uid=c.uid AND l.returned_at IS NULL
+               WHERE c.volume_id=? GROUP BY c.id ORDER BY c.id""", (volume_id,))]
         owned = _owned(connection, volume_id)
         paid = ledger.paid_by_volume_one(connection, volume_id)
     return {"volume_id": volume_id, "owned": owned, "first": dict(first) if first else None, "extra": extra,
@@ -62,34 +67,69 @@ def add_copy(volume_id, **values):
             ledger.sync_volume_note(connection, volume_id)
             mode, copy_id = "premier", None
         else:
+            fields = [f for f in COPY_FIELDS if f not in ("status", "sold_price", "sold_at")]
             cursor = connection.execute(
-                f"INSERT INTO copies(volume_id, {', '.join(COPY_FIELDS)}, created_at) VALUES(?,{','.join('?' * len(COPY_FIELDS))},?)",  # noqa: S608
-                (volume_id, *[values.get(f) if f != "status" else values.get(f) or "possede" for f in COPY_FIELDS], now))
+                f"INSERT INTO copies(volume_id, {', '.join(fields)}, status, created_at) VALUES(?,{','.join('?' * len(fields))},'possede',?)",  # noqa: S608
+                (volume_id, *[values.get(f) for f in fields], now))
             mode, copy_id = "supplementaire", cursor.lastrowid
+            if (values.get("status") or "possede") != "possede":
+                _change_status(connection, _copy(connection, copy_id), values["status"], values)
             ledger.sync_copy(connection, copy_id)
     library.record("possede", row["series_id"], f"t.{row['number']}" + (" (exemplaire supplémentaire)" if mode != "premier" else ""))
     return {"mode": mode, "copy_id": copy_id}
+
+
+def _copy(connection, copy_id):
+    row = connection.execute("SELECT * FROM copies WHERE id=?", (copy_id,)).fetchone()
+    if row is None:
+        raise ValueError("Exemplaire inconnu.")
+    return row
+
+
+def _change_status(connection, copy, status, sale):
+    """Changement de statut depuis la fiche : mêmes contrôles et mêmes effets que l'écran des ventes."""
+    uid = copy["uid"]
+    if status == "vendu":
+        if copy["status"] == "vendu":
+            sales.amend(connection, uid, sale)
+        else:
+            sales.sell(connection, secrets.token_hex(16), [{"copy": uid, "price": sale.get("sold_price"), "sold_at": sale.get("sold_at")}])
+        return
+    if copy["status"] == "vendu":
+        sales.cancel(connection, sales.active(connection, uid)["uid"])
+    if status == "a_vendre":
+        sales.announce(connection, [uid], copy["asking_price"], copy["channel"])
+    else:
+        sales.withdraw(connection, [uid])
 
 
 def update_copy(copy_id, changes):
     changes = {k: v for k, v in changes.items() if k in COPY_FIELDS}
     if not changes:
         return {"status": "inchangé"}
-    if changes.get("status") == "vendu" and "sold_at" not in changes:
-        changes["sold_at"] = timeutil.today()
+    sale = {k: changes.pop(k) for k in ("sold_price", "sold_at") if k in changes}
+    status = changes.pop("status", None)
     with db.session() as connection:
-        cursor = connection.execute(f"UPDATE copies SET {', '.join(f'{k}=?' for k in changes)} WHERE id=?",  # noqa: S608 - liste blanche
-                                    [*changes.values(), copy_id])
-        if not cursor.rowcount:
-            raise ValueError("Exemplaire inconnu.")
+        copy = _copy(connection, copy_id)
+        if status or sale and copy["status"] == "vendu":
+            _change_status(connection, copy, status or "vendu", sale)
+        if changes:
+            connection.execute(f"UPDATE copies SET {', '.join(f'{k}=?' for k in changes)} WHERE id=?",  # noqa: S608 - liste blanche
+                               [*changes.values(), copy_id])
         ledger.sync_copy(connection, copy_id)
     return {"status": "ok"}
 
 
 def delete_copy(copy_id):
+    """Retire un exemplaire en plus, saisi par erreur ou sorti sans vente. Le premier n'est pas concerné."""
     with db.session() as connection:
-        if not connection.execute("DELETE FROM copies WHERE id=?", (copy_id,)).rowcount:
-            raise ValueError("Exemplaire inconnu.")
+        copy = _copy(connection, copy_id)
+        if copy["status"] == "vendu":
+            raise sales.Conflict("Exemplaire vendu : annulez d'abord la vente.")
+        lent = sales.borrower(connection, copy["uid"])
+        if lent:
+            raise sales.Conflict(f"Exemplaire prêté à {lent} : enregistrez d'abord son retour.")
+        connection.execute("DELETE FROM copies WHERE id=?", (copy_id,))
         ledger.sync_copy(connection, copy_id)
     return {"status": "ok"}
 

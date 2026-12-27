@@ -42,6 +42,11 @@ def records(store, name):
     return list(data.values()) if isinstance(data, dict) else []
 
 
+def public_profile(user):
+    """Seul le pseudo du profil source est gardé et transmis : le reste peut contenir une adresse e-mail."""
+    return {k: user[k] for k in ("username",) if isinstance(user, dict) and isinstance(user.get(k), str)}
+
+
 def parse_collection(store, username):
     """Décode publicCollection[user] = [[suivis, possessions], [coffrets suivis, coffrets], [lectures]]."""
     public = store.get("publicCollection") or {}
@@ -61,7 +66,7 @@ def parse_collection(store, username):
         "possessions": part(0, 1),
         "box_follows": part(1, 0),
         "box_possessions": part(1, 1),
-        "user": user,
+        "user": public_profile(user),
     }
 
 

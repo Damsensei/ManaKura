@@ -1,9 +1,7 @@
 (async () => {
   const state = await fetch("/api/setup").then((r) => r.json()).catch(() => ({ needed: true }));
   if (!state.needed) { location.href = "/login"; return; }
-  const user = document.getElementById("mc-user");
-  user.value = state.mangacollec_user || "";
-  user.required = true;
+  document.getElementById("mc-user").value = state.mangacollec_user || "";
   if (state.discord_locked) {
     const discord = document.getElementById("discord");
     discord.disabled = true;

@@ -1,6 +1,6 @@
 /* Mode magasin › Inventaire : rattraper une étagère en scannant les tomes à la suite. Chaque code connu
    et pas encore possédé est marqué possédé (PUT /api/volumes/{id}/owned), avec compteur et « Annuler »
-   par tome. Un tome commandé n'est pas marqué : sa réception s'enregistre dans Achats (dépense). */
+   par tome. Un second scan n'ajoute rien : il propose « Ajouter un exemplaire » pour un vrai double. Un tome commandé n'est pas marqué : sa réception s'enregistre dans Achats (dépense). */
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
@@ -42,12 +42,23 @@ export function Inventory({ onToggle }) {
   function row(entry) {
     const { label, tone, icon } = KIND[entry.kind];
     return h("li", { class: "list-row", dataset: { kind: entry.kind } },
-      h("span", { class: "list-row-main" }, h("span", { text: entry.title }), h("small", { text: `ISBN ${entry.isbn}` })),
+      h("span", { class: "list-row-main" }, h("span", { text: entry.title }), h("small", { text: [entry.edition, entry.copies ? plural(entry.copies, "exemplaire") : null, `ISBN ${entry.isbn}`].filter(Boolean).join(" · ") })),
       Tag(label, { tone, icon }),
-      entry.kind === "ajoute" ? Button({ label: "Annuler", size: "small", variant: "ghost", attrs: { "aria-label": `Annuler ${entry.title}` },
+      // Un exemplaire ajouté ensuite resterait seul, sans tome possédé : le retour se fait alors depuis la fiche.
+      entry.kind === "ajoute" && !entry.extra ? Button({ label: "Annuler", size: "small", variant: "ghost", attrs: { "aria-label": `Annuler ${entry.title}` },
         onClick: (e) => guard(e.currentTarget, async () => {
           await undoOwned([entry.result]);
           entry.kind = "annule";
+          store.revalidate();
+          draw();
+        }) }) : null,
+      ["ajoute", "deja"].includes(entry.kind) && (entry.kind === "deja" || entry.again) ? Button({ label: "Ajouter un exemplaire", size: "small", variant: "ghost", attrs: { "aria-label": `Ajouter un exemplaire de ${entry.title}` },
+        onClick: (e) => guard(e.currentTarget, async () => {
+          await send("/api/copies", "POST", { volume_id: entry.id }, { noQueue: true });
+          entry.copies += 1;
+          entry.extra = true;
+          entry.again = false;
+          message = `${entry.title} : exemplaire ajouté.`;
           store.revalidate();
           draw();
         }) }) : null,
@@ -67,14 +78,19 @@ export function Inventory({ onToggle }) {
 
   async function process(isbn) {
     const before = entries.find((e) => e.isbn === isbn && e.kind !== "annule" && e.kind !== "inconnu");
-    if (before) return `${before.title} : déjà compté.`;
+    if (before) {
+      before.again = true;
+      return `${before.title} : second scan, rien d'ajouté.`;
+    }
     const found = await find(isbn);
-    const entry = { isbn, kind: "inconnu", title: found ? `${found.v.series} — t. ${found.v.number}` : "Tome inconnu de votre catalogue", result: null };
+    const entry = { isbn, kind: "inconnu", title: found ? `${found.v.series} — t. ${found.v.number}` : "Tome inconnu de votre catalogue", result: null,
+      id: found?.v.id, edition: found?.v.edition || null, copies: found?.owned ? 1 + (found.v.copies || 0) : 0, again: false };
     if (found?.owned) entry.kind = "deja";
     else if (found?.ordered) entry.kind = "commande";
     else if (found) {
       entry.result = await send(`/api/volumes/${encodeURIComponent(found.v.id)}/owned`, "PUT", { owned: true }, { noQueue: true });
       entry.kind = "ajoute";
+      entry.copies = 1;
       store.revalidate();
     }
     // Un code inconnu rescanné ne compte qu'une fois.

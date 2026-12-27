@@ -27,7 +27,10 @@ try {
         throw "versionCode $($built.versionCode) déjà publié : l'augmenter dans app/build.gradle.kts."
     }
     Copy-Item "$out\app-release.apk" "$target\MangaTrack.apk" -Force
-    [ordered]@{ version = $built.versionName; code = $built.versionCode; sha256 = $sha } |
+    # Même lecture que dans app/build.gradle.kts : version des données attendue par cet APK.
+    $list = ((Get-Content "..\app\migrations.py" -Raw) -split "\nMIGRATIONS = \[", 2)[1] -split "LATEST", 2 | Select-Object -First 1
+    $schema = ([regex]::Matches($list, "\((\d+), _v") | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Maximum).Maximum
+    [ordered]@{ version = $built.versionName; code = $built.versionCode; schema = [int]$schema; sha256 = $sha } |
         ConvertTo-Json | Set-Content "$target\MangaTrack.json" -Encoding utf8NoBOM
     Write-Host "app/apk/MangaTrack.apk : version $($built.versionName) ($($built.versionCode)), SHA-256 $sha"
 } finally { Pop-Location }

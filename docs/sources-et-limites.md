@@ -1,8 +1,16 @@
 # Sources de données et limites
 
-## MangaCollec
+Votre collection est la référence. Les sites et services sont des **connecteurs** : facultatifs, activables un par un, et jamais
+modifiés par MangaTrack. Liste et conditions de chacun : [CONNECTORS.md](CONNECTORS.md).
 
-MangaCollec n'offre pas d'API publique documentée. L'addon lit **les mêmes pages publiques
+## Sources synchronisées
+
+Une source synchronisée lit une collection publique tenue ailleurs. Un seul connecteur de ce type existe aujourd'hui :
+MangaCollec.
+
+### Lecture de MangaCollec
+
+MangaCollec n'offre pas d'API publique documentée. MangaTrack lit **les mêmes pages publiques
 qu'un navigateur non connecté** : chaque page contient l'état de l'application sérialisé
 dans `globalThis.APP$SERVERDATA.DATA_STORE` (catalogue normalisé + collection publique).
 
@@ -22,11 +30,11 @@ précédentes restent consultables. L'adaptation se fait dans `app/mangacollec.p
 Usage strictement personnel : respecter les conditions d'utilisation de MangaCollec et
 ne pas réduire `SYNC_DELAY_SECONDS`.
 
-### Écarts et report vers MangaCollec
+### Écarts et report vers une source
 
 Paramètres › Écarts entre sources compare la collection MangaTrack à la dernière copie lue de
-MangaCollec (`app/sources_diff.py`) ; aucune requête n'est faite pour cela. **MangaTrack n'écrit
-jamais sur MangaCollec** : le site n'a pas d'API d'écriture officielle, et l'API de son application
+la source (`app/sources_diff.py`) ; aucune requête n'est faite pour cela. **MangaTrack n'écrit
+jamais sur une source.** Pour MangaCollec : le site n'a pas d'API d'écriture officielle, et l'API de son application
 refuse les clients tiers (en-têtes d'application signés, jeton et épreuve de calcul anti-robot,
 constat du projet Librarius en décembre 2026). La reproduire reviendrait à contourner cette
 protection, ce que le projet exclut. Les changements « à reporter » sont donc faits par
@@ -36,13 +44,15 @@ session, qui appliquerait la liste via le client du site (voir `docs/BACKLOG.md`
 
 ## Valeur de la collection
 
-MangaCollec ne publie **aucun prix**. La valeur est une **estimation** :
+La valeur est une **estimation**. Pour chaque tome, MangaTrack prend le premier prix disponible :
 
-1. prix neuf relevé en boutique pour ce tome (le plus bas, s'il existe) ;
-2. sinon prix unitaire saisi pour l'édition ;
-3. sinon prix « édition spéciale » si le titre d'édition contient un mot-clé ;
-4. sinon prix moyen du type (manga, manhwa, roman…) ;
-5. la valeur d'occasion applique un coefficient (0,55 par défaut) faute de relevé.
+1. dernier prix neuf relevé en boutique ;
+2. prix unitaire saisi pour l'édition ;
+3. prix Google Books, si ce service est actif ;
+4. tarif de l'éditeur pour sa catégorie, lu au catalogue de la Bibliothèque nationale de France ;
+5. barème fixe de sa catégorie.
+
+La valeur d'occasion applique un coefficient (0,55 par défaut) faute de relevé.
 
 C'est un ordre de grandeur pour l'assurance ou le budget, pas une cote : les éditions
 épuisées, collectors ou premières impressions peuvent valoir bien plus.
@@ -118,7 +128,7 @@ n'est jamais réessayé autrement.
 - **AniList** (API GraphQL publique, sans clé) : note moyenne, popularité, statut et tomes
   au Japon, genres, thèmes (hors spoilers), résumé anglais, **recommandations votées par
   la communauté**. Une requête toutes les 1,2 s au plus (limite publique ≈ 90/min), cache 30 jours.
-- **Correspondance** : AniList connaît surtout les titres japonais/anglais. L'addon essaie
+- **Correspondance** : AniList connaît surtout les titres japonais/anglais. MangaTrack essaie
   le titre, le titre sans accents puis le nom de franchise, et calcule un score ; sous
   0,75 il signale « incertaine », sous 0,6 la série n'alimente pas les recommandations.
   Si le nom de franchise n'apparaît dans aucun titre AniList, le score est divisé par deux
@@ -133,11 +143,11 @@ n'est jamais réessayé autrement.
   l'ouverture d'une fiche, jamais en lot, et retenté plus tard en cas de refus.
 - « Recommandé par les fans de… » reflète les goûts de la communauté AniList (surtout
   internationale), pas forcément la disponibilité en France : d'où « Édité en France »
-  (catalogue MangaCollec connu localement) ou « Chercher en France ».
+  (catalogue connu localement) ou « Chercher en France ».
 
 ## Suggestions
 
-Les idées viennent du catalogue MangaCollec déjà lu : auteurs (via les rôles « auteur »,
+Les suggestions viennent du catalogue déjà connu de MangaTrack : auteurs (via les rôles « auteur »,
 « scénario », « dessin », « auteur original »…) et titres d'une même franchise. Une série
 sans lien d'auteur ni titre commun (suite par un autre auteur sous un autre nom) ne sera
-pas trouvée. L'idée peut être écartée ou ajoutée à la main dans À faire.
+pas trouvée. L'idée peut être écartée ou ajoutée aux envies.

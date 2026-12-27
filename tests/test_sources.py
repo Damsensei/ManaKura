@@ -225,7 +225,7 @@ class AniListTests(SourcesBase):
 
     def test_casting_local_authors_and_anilist_limited_to_25(self):
         without = self.client.get("/api/series/s-naruto/casting").json()
-        self.assertEqual(without["authors"], [{"name": "Masashi Kishimoto", "role": "Auteur"}])
+        self.assertEqual(without["authors"], [{"name": "Masashi Kishimoto", "role": "Auteur", "key": "mangacollec:a-kishi"}])
         self.assertEqual((without["staff"], without["characters"], without["source"]), ([], [], None))
         connectors.set_enabled("anilist", True)
         result = references.casting("s-naruto", opener=FakeApi())

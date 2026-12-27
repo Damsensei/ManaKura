@@ -3,16 +3,16 @@
    blanche, aperçu avant téléchargement), mises à jour, et les
    informations techniques (système, journal) repliées.
    Routes : GET|POST /api/reports, POST /api/reports/{id}/github, POST /api/diagnostics/preview,
-   POST /api/diagnostics.zip, GET /api/system/update, GET /api/system/schema, GET /api/status. */
+   POST /api/diagnostics.zip, /api/versions/application, GET /api/system/update, GET /api/system/schema, GET /api/status. */
 
 import * as store from "../core/store.js";
 import { download, get, send } from "../core/api.js";
-import { installUpdate, isApp } from "../core/android.js";
+import { isApp, updates } from "../core/android.js";
 import { href } from "../core/router.js";
 import {
-  Button, Check, EmptyState, Field, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
+  Button, Check, EmptyState, Field, Meter, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
 } from "../core/ui.js";
-import { dateTime, num, plural } from "../core/format.js";
+import { bytes, dateTime, num, plural } from "../core/format.js";
 import { clientContext } from "../core/diagnostics.js";
 import { card, form, submit } from "./parametres-common.js";
 
@@ -165,7 +165,7 @@ function relativeDate(value) {
 
 function updateCard(state, redraw) {
   const latest = state.latest;
-  const intro = `Version installée : ${state.current}. MangaTrack consulte les versions publiées sur GitHub (${state.repo}) ; rien n'est téléchargé ni installé automatiquement.`;
+  const intro = `Version installée : ${state.current}. MangaTrack consulte les versions publiées sur GitHub (${state.repo}) ; le serveur n'est jamais mis à jour automatiquement.`;
   const check = Button({ label: "Vérifier maintenant", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => {
     const r = await send("/api/system/update/check", "POST", {});
     toast(r.update_available ? `Nouvelle version disponible : ${r.latest.version}.` : r.error ? `Vérification impossible : ${r.error}.` : "MangaTrack est à jour.", { tone: r.update_available ? "success" : "info" });
@@ -192,20 +192,78 @@ function updateCard(state, redraw) {
     Button({ label: "Toutes les versions", icon: "external", variant: "ghost", href: state.releases_url, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
 }
 
-/** Dans l'application Android : version et mise à jour (serveur associé, sinon GitHub). */
-function androidAppCard() {
-  const status = h("div", { "aria-live": "polite" });
-  const install = (e) => guard(e.currentTarget, async () => { await send("/api/liaison/maj", "POST", {}); await installUpdate(); });
+// Application Android : /api/versions/application (app/releases.py). Même carte dans l'application, où elle met à jour
+// ce téléphone, et sur un serveur, où elle met à jour le fichier qu'il propose aux téléphones.
+const APP = "/api/versions/application";
+
+async function appCard(redraw) {
+  const [state, phone] = await Promise.all([get(APP, { noQueue: true }).catch(() => null), isApp ? updates.state() : null]);
+  if (!state || (!isApp && !state.admin)) return null;
+  const { latest, ready, progress } = state;
+  const act = (path, body = {}) => send(`${APP}${path}`, path ? "POST" : "PUT", body, { noQueue: true });
+  const set = async (values) => {
+    await guard(null, async () => { await act("", values); if (isApp) await updates.plan(); });
+    redraw();
+  };
   const check = (e) => guard(e.currentTarget, async () => {
-    const { found } = await get("/api/liaison/maj");
-    status.replaceChildren(found
-      ? Notice({ tone: "ok", text: `Version ${found.version.replace(/^v/, "")} disponible ${found.source === "serveur" ? "sur votre serveur" : "sur GitHub"}. Votre collection est conservée.` },
-        h("div", { class: "btn-row" }, Button({ label: "Télécharger et installer", icon: "download", variant: "primary", onClick: install })))
-      : Tag("À jour", { tone: "read", icon: "check" }));
+    const after = await act("/verifier");
+    toast(after.error || (after.latest?.newer ? `Version ${after.latest.version} disponible.` : "Aucune version plus récente."), { tone: after.error ? "error" : "info" });
+    redraw();
   });
-  const version = document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || "?";
-  return card("Application Android", `Version ${version}. La recherche interroge votre serveur s'il est associé, sinon GitHub.`,
-    status, h("div", { class: "btn-row" }, Button({ label: "Chercher une mise à jour", icon: "refresh", onClick: check })));
+  const fetchIt = async (e) => {
+    const button = e.currentTarget;
+    if (phone?.metered && state.wifi && !await confirmDialog({ title: "Télécharger sans Wi-Fi ?", text: `${bytes(latest.size)} sur votre forfait mobile.`, confirmLabel: "Télécharger" })) return;
+    if (latest.problem && !await confirmDialog({ title: "Mettre à jour quand même ?", text: latest.problem, confirmLabel: "Télécharger" })) return;
+    if (await guard(button, () => act("/telecharger", { force: Boolean(latest.problem) }))) redraw();
+  };
+  const install = (e) => guard(e.currentTarget, async () => {
+    if (!phone.allowed) { await updates.allow(); return; }
+    try { await updates.install(); } finally { setTimeout(redraw, 1500); }
+  });
+
+  const bar = h("div", { class: "stack-s", "aria-live": "polite" });
+  if (progress.running) {
+    const follow = (p) => {
+      bar.replaceChildren(h("p", { class: "small", text: `Téléchargement : ${bytes(p.done)} sur ${bytes(p.total || latest?.size)}` }), Meter({ value: p.done, max: p.total || 1, label: "Téléchargement de l'application" }));
+      setTimeout(async () => {
+        if (!bar.isConnected) return;
+        const next = await get(APP, { noQueue: true }).catch(() => null);
+        if (next?.progress.running) follow(next.progress); else redraw();
+      }, 1000);
+    };
+    follow(progress);
+  }
+  // Retour du réglage ou de la confirmation d'Android : l'état a changé pendant que la page n'avait plus la main.
+  if (isApp) window.addEventListener("mt4:retour", () => setTimeout(() => { if (bar.isConnected) redraw(); }, 800), { once: true });
+  const waiting = isApp ? ready : null;
+  const offered = latest?.newer && !waiting;
+  const served = state.served;
+  return card("Application Android", isApp ? "Vos collections sont conservées. Android vérifie que la mise à jour vient du même éditeur et vous demande de confirmer."
+    : "Fichier proposé aux téléphones par ce serveur. Chaque version est vérifiée (éditeur, empreinte, compatibilité) avant de remplacer la précédente.",
+  phone?.installed ? Notice({ tone: "ok", text: `Version ${state.installed.version} installée.` }) : null,
+  phone?.result && waiting ? Notice({ tone: "warn", text: phone.result }) : null,
+  progress.error || state.error ? Notice({ tone: "warn", text: progress.error || state.error }) : null,
+  latest?.problem && offered ? Notice({ tone: "warn", text: latest.problem }) : null,
+  h("dl", { class: "kv" },
+    h("dt", { text: isApp ? "Installée" : "Proposée" }), h("dd", { text: isApp ? `${state.installed.version} (${state.installed.code || "?"})` : served ? `${served.version} (${served.code}) · ${bytes(served.size)}` : "Aucune" }),
+    h("dt", { text: "Dernière publiée" }), h("dd", {}, latest ? `${latest.version}${latest.published_at ? `, ${relativeDate(latest.published_at)}` : ""} · ${bytes(latest.size)}${latest.source === "serveur" ? " · depuis votre serveur" : ""} ` : "Pas encore cherchée ",
+      latest ? (latest.newer ? Tag(waiting ? "Prête à installer" : "Nouvelle", { tone: "brand", icon: "download" }) : Tag("À jour", { tone: "read", icon: "check" })) : null),
+    h("dt", { text: "Dernière vérification" }), h("dd", { text: state.checked_at ? dateTime(state.checked_at) : "Jamais" })),
+  latest?.notes && latest.newer ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
+  bar,
+  waiting && !phone.allowed ? h("p", { class: "small", text: "Android doit d'abord autoriser MangaTrack à installer des applications : activez l'option, revenez ici, puis installez." }) : null,
+  h("div", { class: "btn-row" },
+    waiting ? Button({ label: phone.allowed ? `Installer la version ${waiting.version}` : "Ouvrir le réglage d'Android", icon: "download", variant: "primary", onClick: install }) : null,
+    offered && !progress.running ? Button({ label: progress.error ? "Reprendre le téléchargement" : `Télécharger (${bytes(latest.size)})`, icon: "download", variant: "primary", onClick: fetchIt }) : null,
+    Button({ label: "Vérifier maintenant", icon: "refresh", attrs: { disabled: progress.running }, onClick: check }),
+    isApp && (waiting || offered) && !state.postponed ? Button({ label: "Plus tard", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: () => set({ postpone: 7 }) }) : null),
+  state.postponed ? h("p", { class: "small muted", text: "Rappel reporté d'une semaine." }) : null,
+  isApp ? h("div", { class: "stack-s" },
+    Switch({ label: "Vérifier automatiquement (une fois par jour)", checked: state.auto, onChange: (on) => set({ auto: on }) }),
+    Switch({ label: "Télécharger automatiquement", checked: state.download, disabled: !state.auto, onChange: (on) => set({ download: on }) }),
+    Switch({ label: "Seulement en Wi-Fi", checked: state.wifi, onChange: (on) => set({ wifi: on }) }),
+    phone.silent ? Switch({ label: "Installer sans me demander, quand Android l'accepte", checked: state.install, disabled: !state.auto, onChange: (on) => set({ install: on }) }) : null)
+    : h("p", { class: "small muted", text: state.auto ? "Vérifiée et téléchargée une fois par jour, comme les mises à jour ci-dessus." : "Vérification automatique coupée (réglage ci-dessus)." }));
 }
 
 // ------------------------------------------------------------------ informations techniques (repliées)
@@ -237,12 +295,13 @@ async function technicalCard() {
 }
 
 export async function renderHelp(redraw) {
-  const [reports, update, technical] = await Promise.all([
-    get("/api/reports"), isApp ? null : get("/api/system/update").catch(() => null), technicalCard(),
+  const [reports, update, technical, app] = await Promise.all([
+    get("/api/reports"), isApp ? null : get("/api/system/update").catch(() => null), technicalCard(), appCard(redraw),
   ]);
   return [
     ReportForm(reports, redraw), ReportList(reports, redraw), DiagnosticCard(),
-    isApp ? androidAppCard() : update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
+    isApp ? null : update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
+    app,
     technical,
   ];
 }

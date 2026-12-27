@@ -79,15 +79,6 @@ def _cell(value):
 
 
 # ---- écriture ---------------------------------------------------------------------------------
-def columns_of(connection, table):
-    """Colonnes d'une table ; vide si elle n'existe pas (base d'une version antérieure aux ventes)."""
-    return {r["name"] for r in connection.execute(f"PRAGMA table_info({table})")}  # noqa: S608 - noms internes
-
-
-def _column(row, name):
-    return row[name] if name in row.keys() else None
-
-
 def _day(value):
     return value[:10] if value else None
 
@@ -111,7 +102,7 @@ class Export:
         self.notes = {r["volume_id"]: r for r in q("SELECT * FROM volume_notes")}
         self.copies = _group(q("SELECT * FROM copies ORDER BY id"), "volume_id")
         self.loans = _group(q("SELECT * FROM loans ORDER BY id"), "volume_id")
-        self.sales = _group(q("SELECT * FROM sales ORDER BY created_at, uid"), "volume_id") if columns_of(connection, "sales") else {}
+        self.sales = _group(q("SELECT * FROM sales ORDER BY created_at, uid"), "volume_id")
         self.todos = q("SELECT * FROM todos ORDER BY id")
         self.box_notes = {r["box_id"]: r for r in q("SELECT * FROM local_box_possessions WHERE owned=1")}
         self.booked = {(r["source"], r["source_id"]): r["booked_on"] for r in q("SELECT * FROM ledger WHERE kind='achat'")}
@@ -182,25 +173,20 @@ class Export:
                                                ("shop", "shop"), ("bought", "purchase_date"), ("note", "note"))} if note else {}
             self.add("exemplaire", common, id=FIRST + vid, quantity=1, status="possede", added=_day(cat.possessions[vid]), paid=paid,
                      booked=self.booked.get(("exemplaire", vid)), currency=CURRENCY if paid is not None else None, **details)
-        sales = self.sales.get(vid, [])
         for copy in self.copies.get(vid, []):
-            paid, asking = _sum(copy["paid_price"]), _sum(_column(copy, "asking_price"))
+            paid, asking = _sum(copy["paid_price"]), _sum(copy["asking_price"])
             self.add("exemplaire", common, id=copy["uid"], quantity=0 if copy["status"] == "vendu" else 1, status=copy["status"],
                      added=_day(copy["created_at"]), condition=copy["condition"], special=copy["special"], location=copy["location"],
                      shop=copy["shop"], paid=paid, bought=copy["purchase_date"], booked=self.booked.get(("copie", str(copy["id"]))),
-                     asking=asking, channel=_column(copy, "channel"), note=copy["note"],
+                     asking=asking, channel=copy["channel"], note=copy["note"],
                      currency=CURRENCY if paid is not None or asking is not None else None)
-            if copy["status"] == "vendu" and not any(s["copy_uid"] == copy["uid"] and not s["cancelled_at"] for s in sales):
-                # Vente enregistrée avant l'existence de la table des ventes : portée par l'exemplaire.
-                self.add("vente", common, id="copie:" + copy["uid"], copy_id=copy["uid"], sold=_sum(copy["sold_price"]),
-                         sold_at=copy["sold_at"], currency=CURRENCY)
         for loan in self.loans.get(vid, []):
-            self.add("pret", common, id=loan["uid"], copy_id=_column(loan, "copy_uid"), borrower=loan["borrower"],
+            self.add("pret", common, id=loan["uid"], copy_id=loan["copy_uid"], borrower=loan["borrower"],
                      lent=_day(loan["lent_at"]), returned=_day(loan["returned_at"]))
         for todo in todos.get(vid, []):
             done.add(todo["id"])
             self.todo(todo, common)
-        for sale in sales:
+        for sale in self.sales.get(vid, []):
             self.add("vente", common, id=sale["uid"], copy_id=sale["copy_uid"], sold=_sum(sale["price"]), fees=_sum(sale["fees"]),
                      channel=sale["channel"], sold_at=_day(sale["sold_at"]), added=_day(sale["created_at"]),
                      cancelled=_day(sale["cancelled_at"]), currency=CURRENCY)
@@ -306,12 +292,17 @@ def read(content):
     for line, cells in rows:
         if any(len(c) > MAX_CELL for c in cells):
             raise ValueError(f"Ligne {line} : texte trop long ({MAX_CELL} caractères au maximum par cellule).")
+    first = rows[0][1]
+    kept = [i for i, cell in enumerate(first) if cell.strip()]
+    if not str(first[0]).startswith("Ligne MangaTrack"):
+        # Sans en-tête mais avec des valeurs : à montrer. Sans l'un ni l'autre : simple mise en forme du tableur.
+        kept = sorted({*kept, *(i for _, cells in rows[1:] for i, cell in enumerate(cells) if cell.strip())})
     headers, seen = [], {}
-    for index, cell in enumerate(rows[0][1], start=1):
-        label = cell.strip()[:200] or f"Colonne {index}"
+    for index in kept:
+        label = (first[index].strip()[:200] if index < len(first) else "") or f"Colonne {index + 1}"  # rang dans le fichier
         seen[label] = seen.get(label, 0) + 1
         headers.append(label if seen[label] == 1 else f"{label} ({seen[label]})")
-    return headers, rows[1:], warnings
+    return headers, [(line, [cells[i] for i in kept if i < len(cells)]) for line, cells in rows[1:]], warnings
 
 
 def is_ours(headers):
@@ -331,7 +322,8 @@ def parse(headers, rows):
         if len(cells) < len(headers) and cells[0].strip() != END:
             errors.append((line, f"ligne incomplète ({len(cells)} colonnes sur {len(headers)}), non importée"))
             continue
-        row = {keys[label]: unprotect(cell).strip() for label, cell in zip(headers, cells) if label in keys}
+        # Un tableur ou git peut changer les fins de ligne à l'intérieur d'une cellule.
+        row = {keys[label]: unprotect(cell).replace("\r\n", "\n").strip() for label, cell in zip(headers, cells) if label in keys}
         level = catalog_module.normalize(row.get("level"))
         if level == END:
             expected = row.get("id")
@@ -376,7 +368,7 @@ def isbn(text):
     digits = catalog_module.isbn_key(re.sub(r"\.0$", "", (text or "").strip()))
     if digits and len(digits) not in (8, 10, 12, 13):
         raise Invalid(f"ISBN/EAN illisible « {text} »")
-    return digits
+    return digits or None
 
 
 _NUMBER = re.compile(r"(?:tome|t|vol|volume|n°|no|#)?\.?\s*0*(\d{1,4})(?:[.,]0+)?", re.I)

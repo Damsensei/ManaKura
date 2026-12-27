@@ -1,0 +1,29 @@
+/* Collection › À vendre, et fenêtre de vente (docs/DESIGN-SYSTEM.md). */
+
+.sale-summary { display: grid; gap: var(--sp-3) var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin: 0; }
+.sale-summary dt { color: var(--muted); font-size: var(--fs-xs); }
+.sale-summary dd { margin: 0; }
+.sale-summary dd.num { font-size: var(--fs-l); font-weight: var(--fw-bold); }
+
+.sale-tools { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
+.sale-tools .segmented { max-width: 100%; overflow-x: auto; }
+.sale-tools .grow { min-width: min(100%, 200px); }
+
+.sale-row { flex-wrap: wrap; }
+.sale-row .list-row-main { flex: 1 1 200px; }
+.sale-check { min-width: var(--tap); justify-content: center; }
+
+.sale-bar {
+  position: sticky; bottom: calc(var(--bottombar-h) + var(--sp-2)); z-index: 5;
+  display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; padding: var(--sp-3);
+  background: var(--surface); border: 1px solid var(--brand); border-radius: var(--r-l); box-shadow: var(--sh-2);
+}
+.sale-bar[hidden] { display: none; }
+.sale-bar strong { flex: 1 0 100%; }
+@media (min-width: 768px) { .sale-bar { bottom: var(--sp-3); } }
+@media (min-width: 1024px) { .sale-bar strong { flex: 1 1 auto; } }
+
+.sale-lines { max-height: 45vh; overflow-y: auto; }
+.sale-lines .list-row { flex-wrap: wrap; align-items: flex-start; }
+.sale-lines .list-row-main { flex: 1 1 200px; }
+.sale-money { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); flex: 1 1 220px; }

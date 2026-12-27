@@ -61,7 +61,7 @@ class OfflineBrowserTests(base.BrowserTests):
             context.set_offline(False)
             page.evaluate("window.dispatchEvent(new Event('online'))")  # set_offline ne l'émet pas toujours
             page.locator("#view .error-state").wait_for(state="detached")
-            page.get_by_text("Sauvegardes").first.wait_for()
+            page.locator("#view .settings-content").get_by_text("Sauvegardes").first.wait_for()
         finally:
             context.close()
         self.assertEqual([e for e in errors if "Failed to fetch" not in e], [])

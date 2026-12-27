@@ -23,7 +23,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from . import auth, backup, config, covers, db, migrations, mobile, net, records, runtime, timeutil, updates
+from . import auth, backup, config, covers, db, migrations, net, records, registry, runtime, timeutil, updates
 from .schemas import BaseModel, Field
 
 log = logging.getLogger("mangatrack.link")
@@ -33,18 +33,28 @@ CHECK_SECONDS = 300
 MAX_REPLY = 200_000_000
 # Au-delà, une vague de suppressions ressemble plus à une base restaurée qu'à un tri : confirmation demandée.
 MASS_COUNT, MASS_SHARE = 20, 0.10
-state = {"running": False, "error": None, "last_ok": None, "sent": 0, "received": 0, "blocked": None, "apk": None, "revision": 0}
-_run_lock = threading.Lock()
-_again = threading.Event()
-_last = {"version": None, "at": 0.0, "saved": 0.0, "covers": False}
+# Chaque collection du téléphone a sa propre association : même serveur ou non, elles ne se mélangent jamais.
+state = db.PerCollection(running=False, error=None, last_ok=None, sent=0, received=0, blocked=None, outdated=None, apk=None, revision=0)
+_last = db.PerCollection(version=None, at=0.0, saved=0.0, covers=False)
+_again = db.PerCollection(wanted=False)
+_locks = {}
 
 
 class LinkError(Exception):
     """Échange impossible ; message affiché tel quel."""
 
 
+class Outdated(LinkError):
+    """Le serveur refuse l'échange (409) : les deux côtés n'ont pas la même version de données. Rien n'a été échangé."""
+
+
 class Untrusted(LinkError):
     """Certificat du serveur non reconnu."""
+
+
+def _run_lock():
+    """Un échange à la fois par collection."""
+    return _locks.setdefault(db.COLLECTION.get(), threading.Lock())
 
 
 # ---- serveur associé ------------------------------------------------------------------------------
@@ -116,7 +126,8 @@ def _call(link, method, path, values=None):
         if error.code == 401:
             raise LinkError("Le serveur ne reconnaît plus ce téléphone : associez-le de nouveau.") from error
         detail = getattr(error, "detail", None)
-        raise LinkError(detail if isinstance(detail, str) else f"Refus du serveur (HTTP {error.code}).") from error
+        kind = Outdated if error.code == 409 and path.endswith("/comparer") else LinkError
+        raise kind(detail if isinstance(detail, str) else f"Refus du serveur (HTTP {error.code}).") from error
     except (OSError, ValueError, http.client.HTTPException) as error:
         raise LinkError("Connexion interrompue pendant l'échange : il reprendra.") from error
 
@@ -171,7 +182,7 @@ def _forget(connection):
     connection.execute("DELETE FROM meta WHERE key=?", (KEY,))
     connection.execute("DELETE FROM sync_base")
     connection.execute("DELETE FROM sync_conflicts")
-    state.update(error=None, last_ok=None, blocked=None, sent=0, received=0, apk=None)
+    state.update(error=None, last_ok=None, blocked=None, outdated=None, sent=0, received=0, apk=None)
 
 
 def pair(url, code, confirmed=None, name="Téléphone Android"):
@@ -179,11 +190,12 @@ def pair(url, code, confirmed=None, name="Téléphone Android"):
     if ca and fingerprint(ca) != confirmed:
         raise LinkError("Confirmez d'abord l'empreinte du certificat.")
     answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/associer", {"code": code, "name": name})
-    with _run_lock:
+    with _run_lock():
         backup.snapshot("avant-association", keep=2)
         with db.session() as connection:
             _forget(connection)
-            db.set_meta(connection, KEY, json.dumps({"origin": origin, "ca": ca, "token": answer["token"], "linked_at": timeutil.now_iso()}))
+            db.set_meta(connection, KEY, json.dumps({
+                "origin": origin, "ca": ca, "token": answer["token"], "collection": answer.get("collection"), "linked_at": timeutil.now_iso()}))
     trigger()
 
 
@@ -192,7 +204,7 @@ def leave():
     if link:
         with contextlib.suppress(LinkError, records.Stale):  # serveur absent : le jeton se révoque aussi depuis le serveur
             _call(link, "DELETE", "/api/appareils/echange/moi")
-        with _run_lock, db.session() as connection:
+        with _run_lock(), db.session() as connection:
             _forget(connection)
 
 
@@ -382,10 +394,19 @@ def _exchange_covers(link):
                 pass
 
 
+def _late_side(link):
+    """Qui mettre à jour : « application » ou « serveur » ; None si le serveur ne le dit pas."""
+    with contextlib.suppress(LinkError):
+        schema = _presented(link["origin"], link.get("ca")).get("schema")
+        if isinstance(schema, int) and schema != migrations.LATEST:
+            return "application" if schema > migrations.LATEST else "serveur"
+    return None
+
+
 def run(answer=None):
     """Échange complet ; True si tout est à jour. Un seul à la fois. Ne lève pas : l'erreur est dans `state`."""
     link = current()
-    if not link or not _run_lock.acquire(blocking=False):
+    if not link or not _run_lock().acquire(blocking=False):
         return False
     state.update(running=True, sent=0, received=0)
     try:
@@ -405,14 +426,14 @@ def run(answer=None):
             _exchange_covers(link)
             _last["covers"] = True
         now = time.monotonic()
-        state.update(error=None, last_ok=timeutil.now_iso(), revision=state["revision"] + bool(moved))
+        state.update(error=None, outdated=None, last_ok=timeutil.now_iso(), revision=state["revision"] + bool(moved))
         if moved or not _last["saved"] or now - _last["saved"] > 1800:
             _last["saved"] = now
             with db.session() as connection:
                 db.set_meta(connection, "server_link_ok", state["last_ok"])
         return True
     except (LinkError, urllib.error.HTTPError) as error:
-        state["error"] = str(error)
+        state.update(error=str(error), outdated=_late_side(link) if isinstance(error, Outdated) else None)
     except Exception:  # noqa: BLE001 - un échange raté ne doit jamais arrêter l'application
         log.exception("Synchronisation interrompue")
         state["error"] = "Synchronisation interrompue par une erreur (détail dans le diagnostic)."
@@ -420,13 +441,13 @@ def run(answer=None):
         with db.session() as connection:
             _last.update(version=db.data_version(connection), at=time.monotonic())
         state["running"] = False
-        _run_lock.release()
+        _run_lock().release()
     return False
 
 
 def _worker():
-    while _again.is_set():
-        _again.clear()
+    while _again["wanted"]:
+        _again["wanted"] = False
         run()
 
 
@@ -434,10 +455,17 @@ def trigger():
     """Échange en arrière-plan ; demandé pendant un échange, un autre suivra."""
     if not linked():
         return
-    waiting = _again.is_set()
-    _again.set()
+    waiting = _again["wanted"]
+    _again["wanted"] = True
     if not waiting and not state["running"]:
         db.spawn(_worker, "synchro")
+
+
+def trigger_all():
+    """Application ouverte ou quittée : chaque collection associée échange avec son serveur."""
+    for collection in registry.active_collections():
+        with db.use(collection):
+            trigger()
 
 
 def tick():
@@ -495,7 +523,7 @@ router = APIRouter(prefix="/api/liaison", dependencies=[Depends(phone_only), Dep
 def _guard(function, *args):
     try:
         return function(*args)
-    except (LinkError, updates.UpdateError) as error:
+    except LinkError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
@@ -508,8 +536,8 @@ def link_state():
         count = connection.execute("SELECT COUNT(*) FROM sync_conflicts").fetchone()[0]
         saved = db.get_meta(connection, "server_link_ok")
     apk = state["apk"]
-    return {"linked": bool(link), "origin": link and link["origin"], "conflicts": count, "version": config.APP_VERSION,
-            **{k: state[k] for k in ("running", "error", "sent", "received", "blocked", "revision")},
+    return {"linked": bool(link), "origin": link and link["origin"], "server_collection": link and link.get("collection"), "conflicts": count, "version": config.APP_VERSION,
+            **{k: state[k] for k in ("running", "error", "sent", "received", "blocked", "outdated", "revision")},
             "last_ok": (state["last_ok"] or saved) if link else None,
             "update": apk["version"] if apk and updates.is_newer(apk["version"], config.APP_VERSION) else None}
 

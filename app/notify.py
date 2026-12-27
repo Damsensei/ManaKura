@@ -196,6 +196,13 @@ def notify_new_editions(opener=None):
         return len(items)
 
 
+def notify_creators(works, opener=None):
+    """Nouvelles œuvres de créateurs suivis, dans le Discord de la collection courante (choisie par creators.py)."""
+    post({"username": "MangaTrack", "embeds": [{
+        "title": w["title"][:250], "color": COLOR,
+        "description": ("✍️ **Nouvelle œuvre** de " + ", ".join(w["creators"]))[:4000]} for w in works[:10]]}, opener)
+
+
 def send_test(opener=None):
     post({"username": "MangaTrack", "embeds": [{
         "title": "Test de notification", "color": COLOR,

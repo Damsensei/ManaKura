@@ -23,7 +23,8 @@
       <label>Utilisateur <input name="username" autocomplete="username" required value="admin" pattern="[\w.@\-]+"></label>
       <label>Mot de passe (10 caractères minimum) <input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
       <label>Confirmation <input name="confirm" type="password" autocomplete="new-password" minlength="10" required></label>
-      <label>Pseudo MangaCollec <input name="mangacollec_user" id="mc-user" placeholder="Votre pseudo, modifiable ensuite" pattern="[\w.\-]*"></label>
+      <label>Source connectée (facultatif) <input name="mangacollec_user" id="mc-user" placeholder="Pseudo MangaCollec public" pattern="[\w.\-]*" aria-describedby="mc-help"></label>
+      <p class="muted" id="mc-help">Laissez vide pour tout gérer ici. Une source se connecte quand vous voulez dans Paramètres › Services connectés.</p>
       <label>Webhook Discord (facultatif) <input name="discord_webhook" id="discord" type="url" placeholder="https://discord.com/api/webhooks/…"></label>
       <button class="btn primary" type="submit">Terminer l'installation</button>
       <p id="setup-error" class="error" role="alert"></p>

@@ -9,6 +9,13 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
     body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
   });
   if (response.ok) {
+    // Le compte qui s'ouvre n'est pas forcément celui d'avant : rien de l'ancien ne doit s'afficher avant que
+    // le serveur ait dit qui est là (v4/core/offline.js).
+    try {
+      const before = localStorage.getItem("manga-offline-user");
+      if (before) localStorage.setItem("manga-offline-before", before);
+      localStorage.removeItem("manga-offline-user");
+    } catch { /* stockage indisponible */ }
     location.href = "/";
   } else {
     const body = await response.json().catch(() => ({}));

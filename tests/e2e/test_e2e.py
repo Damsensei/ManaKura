@@ -286,10 +286,10 @@ class BrowserTests(unittest.TestCase):
             page.goto("/#/magasin?isbn=9782723492607")
             page.get_by_text("Déjà possédé", exact=True).first.wait_for()
             self.assert_no_overflow(page, "verdict magasin")
-            page.goto("/#/parametres/donnees")
+            page.goto("/#/parametres/transfert")
             with page.expect_download() as download:
-                page.get_by_role("button", name="Collection (CSV)").click()
-            self.assertRegex(download.value.suggested_filename, r"^ma-collection-manga-\d{4}-\d{2}-\d{2}\.csv$")
+                page.get_by_role("button", name="Toute la collection (CSV)").click()
+            self.assertRegex(download.value.suggested_filename, r"^mangatrack-collection-\d{4}-\d{2}-\d{2}\.csv$")
         finally:
             context.close()
         self.assertEqual(external, [])
@@ -548,7 +548,8 @@ class BrowserTests(unittest.TestCase):
             page.locator("#offline-banner", has_text="1 modification").wait_for()
             context.set_offline(False)
             page.evaluate("async () => { const off = await import('/assets/v4/core/offline.js'); await off.replay(); }")
-            page.locator(".toast", has_text="envoyée").first.wait_for()
+            # Pas « envoyée » seul : le message de mise en file (« elle sera envoyée… ») y répondrait déjà.
+            page.locator(".toast", has_text="hors ligne envoyée").first.wait_for()
             state = {v["id"]: v["state"] for v in context.request.get("/api/data").json()["volumes"]}
             self.assertEqual(state[self.offline_volume], "possede")
             # Déconnexion (Paramètres › Compte) : bases locales, cache et service worker purgés.
@@ -578,16 +579,16 @@ class BrowserTests(unittest.TestCase):
         context, page, external, errors = self.open(1280, 900)
         page.set_default_timeout(15000)
         try:
-            page.goto("/#/parametres/donnees")
+            page.goto("/#/parametres/transfert")
             self.settle(page)
-            page.set_input_files("#import-file", str(path))
-            dialog = page.get_by_role("dialog", name="Aperçu de l'import — collection.xlsx")
-            dialog.get_by_text("Import Excel Démo").wait_for()
-            self.assertIn("1 série créée : Import Excel Démo", dialog.inner_text())
+            page.set_input_files("#transfer-file", str(path))
+            report = page.get_by_test_id("transfert-apercu")
+            report.get_by_text("1 série créée").wait_for()
+            self.assertIn("2 tomes ajoutés à la collection", report.inner_text())
             page.screenshot(path=str(SHOTS / "desktop-import-apercu.png"))
             titles = {e["series"] for e in context.request.get("/api/data").json()["editions"]}
             self.assertNotIn("Import Excel Démo", titles)  # aperçu : rien d'écrit
-            dialog.get_by_role("button", name="Importer").click()
+            report.get_by_role("button", name="Importer dans").click()
             page.locator(".toast", has_text="Import terminé").first.wait_for()
             editions = {e["series"]: e for e in context.request.get("/api/data").json()["editions"]}
             self.assertEqual(editions["Import Excel Démo"]["owned"], 2)

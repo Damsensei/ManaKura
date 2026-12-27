@@ -176,6 +176,7 @@ def series_reference(series_row, refresh=False, offline=False, opener=None):
 
 # ---- casting --------------------------------------------------------------------------------------
 def casting(series_id, refresh=False, offline=False, opener=None):
+    from . import creators  # import local : creators dépend de notify et des connecteurs
     with db.session() as connection:
         data = catalog_module.Catalog(connection)
         if series_id not in data.series:
@@ -185,7 +186,7 @@ def casting(series_id, refresh=False, offline=False, opener=None):
             name = data.authors.get(author_id)
             if name and (name, job) not in seen:
                 seen.add((name, job))
-                authors.append({"name": name, "role": job or None})
+                authors.append({"name": name, "role": job or None, "key": creators.key_of(author_id)})
     result = {"authors": authors, "staff": [], "characters": [], "source": None, "credit": None, "url": None,
               "errors": []}
     if connectors.is_enabled(ANILIST_SOURCE):
@@ -195,7 +196,7 @@ def casting(series_id, refresh=False, offline=False, opener=None):
             result["errors"].append(f"AniList : {error}")
             info = anilist_details(series_id, offline=True)
         if info:
-            result.update(staff=info["staff"], characters=info["characters"], source=ANILIST_SOURCE,
+            result.update(staff=[{**p, "key": creators.staff_key(p.get("url"))} for p in info["staff"]], characters=info["characters"], source=ANILIST_SOURCE,
                           credit=ANILIST_CREDIT, url=info.get("url"))
     return result
 

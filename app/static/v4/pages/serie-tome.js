@@ -6,7 +6,7 @@
    Les libellés « Prêter » et « Exemplaires » sont cités par Collection › Prêts / Doublons.
    Contrats : POST /api/volumes/{id}/read|read-until, PUT /api/volumes/{id}/owned,
    GET|PUT /api/volumes/{id}/personal, POST /api/loans, POST /api/loans/{id}/return,
-   GET /api/volumes/{id}/copies, POST /api/copies, PATCH|DELETE /api/copies/{id},
+   GET /api/volumes/{id}/copies, POST /api/copies, DELETE /api/copies/{id}, ventes : collection-ventes.js,
    POST /api/volumes/{id}/buy, POST /api/todos,
    PUT /api/catalog/volume/{id} {field,value}, DELETE /api/catalog/volume/{id}/corrections,
    couverture du tome : PUT …/volume/{id} {field:"image"}, POST|DELETE /api/volumes/{id}/cover (fichier brut). */
@@ -16,11 +16,13 @@ import { undoToast } from "../core/undo.js";
 import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, input, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
 import { date, eur, ranges } from "../core/format.js";
 import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, targetLabel, today } from "./achats-common.js";
+import { announceDialog, cancelSale, saleDialog, withdraw } from "./collection-ventes.js";
 import { PriceSummary } from "./prix-tome.js";
+import { CreatorsLine } from "./serie-casting.js";
 
 const enc = encodeURIComponent;
 const CONDITIONS = [["", "—"], ["neuf", "Neuf"], ["très bon", "Très bon"], ["bon", "Bon"], ["moyen", "Moyen"], ["abîmé", "Abîmé"]];
-const COPY_STATUS = [["possede", "Possédé"], ["a_vendre", "À vendre"], ["vendu", "Vendu"]];
+const COPY_STATUS = { possede: ["En double", "owned", "copy"], a_vendre: ["En vente", "loan", "euro"], vendu: ["Vendu", "unreleased", "check"] };
 const TODO_STATUS = { a_acheter: "dans votre liste d'achats", commande: "commandé", precommande: "précommandé" };
 const text = (value) => String(value ?? "").trim() || null;
 /** État du tome en Tag icône + texte (design system §6) ; le prêt a son propre Tag. */
@@ -159,7 +161,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   const st2 = st.loaned ? Tag(`Prêté à ${v.loaned_to}`, { tone: "loan", icon: "arrow-out" }) : null;
   return h("div", { class: "stack tome-panel", dataset: { volumeId: v.id, state: st.state } },
     h("div", { class: "row tome-head" }, h("div", { class: "thumb thumb--m" }, Cover({ src: v.image || store.edition(v.edition_id)?.cover || null, title: v.series, number: v.number })),
-      h("div", { class: "stack-s grow" }, h("div", { class: "row tome-state" }, stateTag(v, st)), h("p", { class: "muted small", text: `${v.edition} · ${v.publisher}` }),
+      h("div", { class: "stack-s grow" }, h("div", { class: "row tome-state" }, stateTag(v, st)), h("p", { class: "muted small", text: `${v.edition} · ${v.publisher}` }), CreatorsLine(store.seriesOfVolume(v)?.id || ""),
         v.title ? h("p", { class: "small", text: v.title }) : null, st2)),
     h("dl", { class: "kv" }, h("dt", { text: "Sortie" }), h("dd", { dataset: { testid: "tome-sortie" }, text: v.release_date ? date(v.release_date) : "date inconnue" }),
       v.isbn ? [h("dt", { text: "ISBN" }), h("dd", { class: "tome-isbn" }, h("span", { class: "num", dataset: { testid: "tome-isbn" }, text: v.isbn }), copyButton(v.isbn, "ISBN"))] : null,
@@ -253,19 +255,24 @@ async function personalPane(v, refresh) {
 }
 
 // ------------------------------------------------------------------ prêt
-function loanPane(v, refresh) {
+async function loanPane(v, refresh) {
   const who = input({ name: "borrower", maxlength: "100", required: true, autocomplete: "off", placeholder: "Prénom" });
+  // Un double peut être prêté à la place du premier exemplaire : il est alors bloqué à la vente.
+  const doubles = v.copies ? (await get(`/api/volumes/${enc(v.id)}/copies`, { noQueue: true })).extra.filter((c) => c.status === "possede" && !c.lent) : [];
+  const which = select({ name: "copy", value: "" }, [["", "Premier exemplaire"], ...doubles.map((c) => [c.uid, `Double n° ${c.id}${c.condition ? ` · ${c.condition}` : ""}`])]);
   const others = store.volumesOf(v.edition_id).filter((x) => x.id !== v.id && x.state === "possede" && !x.loaned_to);
   let whole = false;
   return form([
     Field({ label: "Prêté à", control: who }),
+    doubles.length ? Field({ label: "Exemplaire prêté", control: which }) : null,
     others.length ? Check({ label: `Toute l'édition (${others.length + 1} tomes possédés)`, name: "whole", onChange: (on) => { whole = on; } }) : null,
     h("div", { class: "btn-row" }, Button({ label: "Enregistrer le prêt", icon: "arrow-out", variant: "primary", type: "submit" })),
   ], (el, button) => guard(button, async () => {
     const borrower = who.value.trim();
     if (!borrower) { who.setAttribute("aria-invalid", "true"); who.focus(); throw new Error("Prêté à : indiquez un nom."); }
+    if (whole && which.value) throw new Error("Toute l'édition : seuls les premiers exemplaires se prêtent ensemble.");
     const ids = [v.id, ...(whole ? others.map((x) => x.id) : [])];
-    const result = await send("/api/loans", "POST", { borrower, volume_ids: ids }, { noQueue: true });
+    const result = await send("/api/loans", "POST", { borrower, volume_ids: ids, copy_uid: which.value || null }, { noQueue: true });
     toast(`Prêté à ${borrower} : ${result.added} tome(s)${result.already_lent ? ` (${result.already_lent} déjà prêté(s))` : ""}.`, { tone: "success" });
     await refresh(null);
   }), { "aria-label": "Prêter ce tome" });
@@ -274,28 +281,32 @@ function loanPane(v, refresh) {
 // ------------------------------------------------------------------ exemplaires supplémentaires, revente
 async function copiesPane(v, refresh) {
   const data = await get(`/api/volumes/${enc(v.id)}/copies`, { noQueue: true });
+  const reload = () => refresh("copies");
   const rows = data.extra.map((c) => {
-    const status = select({ name: "status", value: c.status, "aria-label": "Statut de l'exemplaire" }, COPY_STATUS);
-    status.addEventListener("change", () => {
-      if (status.value === "vendu") return soldDialog(c, refresh, () => { status.value = c.status; });
-      guard(status, async () => {
-        await send(`/api/copies/${enc(c.id)}`, "PATCH", { status: status.value }, { noQueue: true });
-        await refresh("copies");
-      }, { success: status.value === "a_vendre" ? "Exemplaire mis en vente." : "Statut mis à jour." });
-    });
+    const item = { ...c, series: v.series, edition: v.edition, number: v.number, stock: data.count };
     const describe = [c.condition || "état ?", c.location, c.paid_price != null ? `payé ${eur(c.paid_price)}` : null, c.shop,
-      c.status === "vendu" && c.sold_price != null ? `vendu ${eur(c.sold_price)}` : null].filter(Boolean).join(" · ");
-    return h("li", { class: "list-row tome-copy", dataset: { copyId: String(c.id) } },
-      h("div", { class: "list-row-main" }, h("span", { text: `Exemplaire n° ${c.id}` }), h("small", { text: describe })),
-      status,
-      Button({ label: "Supprimer l'exemplaire", icon: "trash", variant: "ghost", iconOnly: true, onClick: async (event) => {
-        const button = event.currentTarget;
-        if (!await confirmDialog({ title: "Supprimer cet exemplaire ?", text: "Son prix payé est retiré du registre.", confirmLabel: "Supprimer", danger: true })) return;
-        await guard(button, async () => {
-          await send(`/api/copies/${enc(c.id)}`, "DELETE", {}, { noQueue: true });
-          await refresh("copies");
-        }, { success: "Exemplaire supprimé." });
-      } }));
+      c.sold_at && c.status === "vendu" ? `vendu le ${date(c.sold_at)}` : null, c.sold_price != null ? `vendu ${eur(c.sold_price)}` : null].filter(Boolean).join(" · ");
+    const actions = c.status === "vendu"
+      ? [Button({ label: "Annuler la vente", size: "small", variant: "ghost", onClick: async (e) => { if (await cancelSale(c.sale, `${v.series} t.${v.number ?? "?"}`, e.currentTarget)) await reload(); } })]
+      : c.lent ? []
+        : [c.status === "a_vendre"
+          ? Button({ label: "Retirer de la liste", size: "small", variant: "ghost", onClick: (e) => guard(e.currentTarget, async () => { await withdraw([c]); await reload(); }) })
+          : Button({ label: "Mettre en vente…", icon: "euro", size: "small", onClick: () => announceDialog([item], reload) }),
+        Button({ label: "Vendu…", icon: "check", size: "small", variant: "ghost", onClick: () => saleDialog([item], reload) }),
+        Button({ label: "Supprimer l'exemplaire", icon: "trash", variant: "ghost", iconOnly: true, onClick: async (event) => {
+          const button = event.currentTarget;
+          if (!await confirmDialog({ title: "Supprimer cet exemplaire ?", text: "Pour une saisie faite par erreur : son prix payé est retiré du registre. Un exemplaire vendu s'enregistre avec « Vendu… ».", confirmLabel: "Supprimer", danger: true })) return;
+          await guard(button, async () => {
+            await send(`/api/copies/${enc(c.id)}`, "DELETE", {}, { noQueue: true });
+            await reload();
+          }, { success: "Exemplaire supprimé." });
+        } })];
+    const [label, tone, ico] = COPY_STATUS[c.status] || COPY_STATUS.possede;
+    return h("li", { class: "list-row tome-copy", dataset: { copyId: String(c.id), status: c.status } },
+      h("div", { class: "list-row-main" }, h("span", { text: `Exemplaire en plus n° ${c.id}` }), h("small", { text: describe })),
+      Tag(c.status === "a_vendre" && c.asking_price != null ? `${label} ${eur(c.asking_price)}` : label, { tone, icon: ico }),
+      c.lent ? Tag(`Prêté à ${c.lent}`, { tone: "loan", icon: "arrow-out" }) : null,
+      actions.length ? h("div", { class: "btn-row" }, actions) : null);
   });
   const f = {
     condition: select({ name: "condition", value: "" }, CONDITIONS),
@@ -306,7 +317,7 @@ async function copiesPane(v, refresh) {
   };
   return h("div", { class: "stack-s" },
     h("p", { class: "small", text: `${data.count} exemplaire(s) en votre possession${data.extra.length ? `, dont ${data.extra.filter((c) => c.status !== "vendu").length} supplémentaire(s)` : ""}.` }),
-    rows.length ? h("ul", { class: "list card" }, rows) : h("p", { class: "muted small", text: "Aucun exemplaire supplémentaire. Le premier exemplaire se décrit dans « Mon exemplaire »." }),
+    rows.length ? h("ul", { class: "list card" }, rows) : h("p", { class: "muted small", text: "Aucun exemplaire supplémentaire. Le premier se décrit dans « Mon exemplaire » et ne se vend pas : seuls les doubles peuvent être mis en vente." }),
     form([
       h("h4", { class: "small", text: "Ajouter un exemplaire (doublon, lecture, revente…)" }),
       h("div", { class: "form-grid form-grid--compact" },
@@ -322,30 +333,6 @@ async function copiesPane(v, refresh) {
       toast(result.mode === "premier" ? "Ajouté à la collection." : "Exemplaire supplémentaire ajouté.", { tone: "success" });
       await refresh("copies");
     }), { "aria-label": "Ajouter un exemplaire" }));
-}
-
-function soldDialog(copy, refresh, cancel) {
-  const price = moneyInput("sold_price", copy.sold_price != null ? String(copy.sold_price).replace(".", ",") : "");
-  let modal;
-  let saved = false;
-  const submit = () => guard(modal.foot.querySelector(".btn--primary"), async () => {
-    const el = modal.body.querySelector("form");
-    await send(`/api/copies/${enc(copy.id)}`, "PATCH", { status: "vendu", sold_price: readMoney(el, "sold_price", "Prix de vente"),
-      sold_at: el.elements.sold_at.value || null }, { noQueue: true });
-    saved = true;
-    modal.close(true);
-    toast("Vente enregistrée (revente au registre).", { tone: "success" });
-    await refresh("copies");
-  });
-  modal = Modal({
-    title: "Exemplaire vendu",
-    content: form(h("div", { class: "form-grid form-grid--compact" },
-      Field({ label: "Prix de vente (€)", control: price }),
-      Field({ label: "Date de vente", control: input({ name: "sold_at", type: "date", value: today(), max: today() }) })), () => submit()),
-    actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Enregistrer la vente", variant: "primary", onClick: () => submit() }],
-    onClose: () => { if (!saved) cancel?.(); },
-  });
-  price.focus();
 }
 
 // ------------------------------------------------------------------ couverture du tome (besoin D5)

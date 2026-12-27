@@ -44,6 +44,17 @@ class MobileApiTests(Base):
         self.assertEqual(anonymous.get("/assets/v4/fonts/unknown.woff").status_code, 404)
         self.assertEqual(anonymous.get("/assets/v4/main.js").status_code, 401)
 
+    def test_browser_and_ios_icons_are_public_and_precached(self):
+        anonymous = TestClient(main.app)
+        for url, magic in (("/assets/favicon.ico", b"\x00\x00\x01\x00"), ("/assets/apple-touch-icon.png", b"\x89PNG")):
+            response = anonymous.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertTrue(response.headers["content-type"].startswith("image/"), url)
+            self.assertTrue(response.content.startswith(magic), url)
+            self.assertIn(url, main.shell_urls())
+            for name in ("index.html", "login.html", "setup.html"):
+                self.assertIn(url, (main.STATIC / name).read_text(encoding="utf-8"))
+
     def test_apk_download_without_session(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(mobile, "DIRECTORY", Path(folder)):
             anonymous = TestClient(main.app)

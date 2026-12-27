@@ -4,8 +4,9 @@ import re
 import secrets
 import sqlite3
 import threading
+import weakref
 from collections.abc import MutableMapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar, copy_context
 from pathlib import Path
 
@@ -212,10 +213,85 @@ def use(collection):
         COLLECTION.reset(token)
 
 
-def spawn(target, name=None, **kwargs):
-    """Fil d'arrière-plan qui garde la collection de l'appelant (un fil nu reviendrait à celle par défaut)."""
+# Travail de fond et remplacement des fichiers (app/vault.py) s'excluent : une tâche lit, attend le réseau, puis écrit ;
+# à cheval sur une restauration, elle écrirait dans la base restaurée ce qu'elle a lu de l'ancienne.
+_gate = threading.Condition()
+_tasks = 0
+_replacing = False
+
+
+@contextmanager
+def working():
+    """Entoure tout travail de fond, quelle que soit sa collection. Attend la fin d'un remplacement en cours."""
+    global _tasks
+    with _gate:
+        _gate.wait_for(lambda: not _replacing)
+        _tasks += 1
+    token = SINCE.set(_replacements)
+    try:
+        yield
+    finally:
+        SINCE.reset(token)
+        with _gate:
+            _tasks -= 1
+
+
+@contextmanager
+def replacing():
+    """Rend vrai si aucune tâche ne tourne, dans aucune collection ; aucune ne démarre alors avant la fin du bloc."""
+    global _replacing
+    with _gate:
+        free = not (_replacing or _tasks or PerCollection.any_running())
+        _replacing = _replacing or free
+    try:
+        yield free
+    finally:
+        if free:
+            with _gate:
+                _replacing = False
+                _gate.notify_all()
+
+
+# Une requête, elle, n'est pas attendue : elle retient le nombre de remplacements à son début (app/access.py). Partie
+# d'une base remplacée depuis, elle ne touche plus à la nouvelle ; de même un fil qui survit à sa tâche.
+SINCE = ContextVar("since", default=None)
+_replacements = 0
+_replaced = {}  # collection, ou REGISTRY → numéro de son dernier remplacement
+REGISTRY = "comptes"
+
+
+class Replaced(RuntimeError):
+    """Travail commencé sur une base restaurée entre-temps : rien n'est lu ni écrit dans la nouvelle."""
+
+
+def begin():
+    """Début d'une requête."""
+    SINCE.set(_replacements)
+
+
+def replaced(names):
+    """Ces bases vont être remplacées, par le fil appelant, qui continue seul à y accéder. Appelé sous LOCK."""
+    global _replacements
+    _replacements += 1
+    _replaced.update(dict.fromkeys(names, _replacements))
+    if SINCE.get() is not None:
+        SINCE.set(_replacements)
+
+
+def refuse_replaced(name):
+    since = SINCE.get()
+    if since is not None and _replaced.get(name, 0) > since:
+        raise Replaced("Vos données viennent d'être restaurées pendant cette action : rechargez la page, puis recommencez.")
+
+
+def spawn(target, name=None, collections=True, **kwargs):
+    """Fil d'arrière-plan qui garde la collection de l'appelant (un fil nu reviendrait à celle par défaut).
+    `collections=False` : ce travail ne lit ni n'écrit aucune collection, il n'empêche pas une restauration."""
+    def run():
+        with working() if collections else nullcontext():
+            target(**kwargs)
     context = copy_context()
-    thread = threading.Thread(target=lambda: context.run(target, **kwargs), name=name, daemon=True)
+    thread = threading.Thread(target=lambda: context.run(run), name=name, daemon=True)
     thread.start()
     return thread
 
@@ -223,8 +299,16 @@ def spawn(target, name=None, **kwargs):
 class PerCollection(MutableMapping):
     """État gardé en mémoire (tâche en cours, cache) : un dictionnaire par collection, celui du contexte courant."""
 
+    _known = weakref.WeakValueDictionary()
+
     def __init__(self, **initial):
         self._initial, self._all = initial, {}
+        self._known[id(self)] = self
+
+    @classmethod
+    def any_running(cls):
+        """Une tâche est annoncée « en cours », dans n'importe quelle collection (tâches de app/jobs.py comprises)."""
+        return any(own.get("running") is True for state in list(cls._known.values()) for own in list(state._all.values()))
 
     def _own(self):
         return self._all.setdefault(COLLECTION.get(), dict(self._initial))
@@ -263,15 +347,28 @@ def adopt_legacy_db(path):
     return True
 
 
+class Unavailable(sqlite3.OperationalError):
+    """Base illisible ou disparue : rien n'est écrit, le fichier reste tel quel."""
+
+
 def connect():
     target = path()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if COLLECTION.get() == DEFAULT:
+    collection = COLLECTION.get()
+    if collection == DEFAULT:
         adopt_legacy_db(target)
+    elif not target.exists() or not target.stat().st_size:
+        from . import registry
+        if registry.collection(collection):  # SQLite créerait une base vide à la place de celle qui manque
+            raise Unavailable("Fichier de la collection absent ou vide.")
+    target.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(target, timeout=30, check_same_thread=False)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA journal_mode=WAL")
-    connection.execute("PRAGMA foreign_keys=ON")
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("PRAGMA foreign_keys=ON")
+    except sqlite3.DatabaseError:
+        connection.close()  # sinon le fichier abîmé reste ouvert, donc impossible à remplacer sous Windows
+        raise
     return connection
 
 
@@ -290,15 +387,19 @@ def session():
     """Connexion partagée de la collection courante, protégée par un verrou commun."""
     with LOCK:
         collection = COLLECTION.get()
+        refuse_replaced(collection)
         if collection not in _connections:
-            connection = connect()
             try:
-                migrations.refuse_newer(connection)
-                connection.executescript(SCHEMA)
-                migrations.apply(connection, path())
-            except Exception:
-                connection.close()  # pas de connexion à moitié migrée : nouvel essai au prochain accès
-                raise
+                connection = connect()
+                try:
+                    migrations.refuse_newer(connection)
+                    connection.executescript(SCHEMA)
+                    migrations.apply(connection, path())
+                except Exception:
+                    connection.close()  # pas de connexion à moitié migrée : nouvel essai au prochain accès
+                    raise
+            except sqlite3.DatabaseError as error:
+                raise Unavailable(str(error)) from error
             _connections[collection], _generations[collection] = connection, secrets.randbits(32)
         connection = _connections[collection]
         locked = READ_ONLY.get() and not connection.execute("PRAGMA query_only").fetchone()[0]

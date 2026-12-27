@@ -1,0 +1,74 @@
+# Mises à jour de l'application Android
+
+Le serveur se met à jour autrement : [installation](installation.md#mise-à-jour). MangaTrack ne le fait jamais à votre place.
+
+## Sur le téléphone
+
+Paramètres › Aide et diagnostic › **Application Android**.
+
+| Réglage | Au départ | Effet |
+| --- | --- | --- |
+| Vérifier automatiquement (une fois par jour) | non | cherche une version, même application fermée |
+| Télécharger automatiquement | oui | si la vérification automatique est active |
+| Seulement en Wi-Fi | oui | sinon, le forfait mobile peut servir ; un téléchargement demandé à la main pose la question |
+| Installer sans me demander, quand Android l'accepte | non | visible à partir d'Android 12 |
+
+**Vérifier maintenant** marche sans aucun de ces réglages. **Plus tard** masque le rappel pendant une semaine. Un téléchargement
+interrompu reprend où il s'est arrêté.
+
+La première fois, Android demande d'autoriser MangaTrack à installer des applications, puis de confirmer chaque installation. **Android a
+toujours le dernier mot** : même avec le dernier réglage actif, il peut exiger une confirmation, et l'installation n'est jamais garantie
+silencieuse. Refuser ne perd rien : le fichier vérifié reste prêt.
+
+Collections, réglages et association au serveur sont conservés. Désinstaller l'application, en revanche, efface la collection :
+[sauvegardez](SAUVEGARDES.md) d'abord.
+
+### D'où vient le fichier
+
+De la version stable publiée sur GitHub, ou de votre serveur s'il est associé et propose une version au moins aussi récente. Brouillons et
+préversions sont ignorés. Aucune donnée de votre collection n'est envoyée.
+
+### Ce qui est vérifié avant toute installation
+
+1. Taille et empreinte SHA-256 annoncées.
+2. Nom du paquet, `fr.mangatrack.app`.
+3. `versionCode` supérieur à celui installé.
+4. Signature : la même que l'application installée. Un serveur la compare au certificat de publication inscrit dans son code.
+
+Android contrôle de nouveau la signature à l'installation.
+
+### Version de données
+
+Un téléphone et son serveur n'échangent que s'ils ont la même version de données (schéma). Si une version de l'application prend de
+l'avance sur votre serveur, l'écran l'explique avant de télécharger. L'installer reste possible : la synchronisation attend alors la mise
+à jour du serveur, et rien n'est perdu.
+
+Dans l'autre sens, un serveur plus récent refuse l'échange avant toute écriture. L'application le signale, propose de se mettre à jour et
+garde vos modifications : elles partent au premier échange suivant.
+
+## Sur un serveur
+
+L'image Docker contient un APK. Si le connecteur « GitHub » est actif, le serveur cherche aussi chaque jour une version plus récente, la
+vérifie et la garde dans `DATA_DIR/apk/` (volume de données, donc conservée quand l'image change). L'administrateur peut lancer la recherche
+depuis Aide et diagnostic › Application Android. Le serveur propose le plus récent des deux fichiers ; une panne ou un fichier refusé laisse le
+précédent en place. Limite de GitHub atteinte : nouvel essai à la date qu'il indique.
+
+Une version dont les données ne correspondent pas à celles du serveur n'est pas prise automatiquement.
+
+`GET /api/mobile` décrit le fichier proposé : `version`, `code`, `schema`, `size`, `sha256`, `url`. `code` et `schema` valent `null` pour un
+APK qui ne les annonce pas.
+
+## Publier une version
+
+Étapes : [android/README.md](../android/README.md#publier-une-version). La fiche `MangaTrack.json` accompagne l'APK et porte `code` et `schema`.
+La CI relit l'APK et refuse de publier si le nom, la version, la signature ou l'empreinte ne correspondent pas.
+
+Changer le schéma de la base impose un nouvel APK : sinon le serveur propose une application qui ne peut pas échanger avec lui.
+
+## Ce qui a été essayé
+
+- **Tests automatiques, avec de fausses versions GitHub** : limites, reprise, fichier tronqué ou modifié, mauvais paquet, mauvais signataire,
+  version plus ancienne, préversion, schéma différent, stockage plein, cache du serveur.
+- **Émulateur Android 15, avec des clés de signature jetables** : signature étrangère refusée, autorisation, annulation puis nouvel essai,
+  installation avec données conservées, installation application fermée, version optimisée (R8).
+- **Pas essayé** : téléphone réel, autres versions d'Android, APK signé par la clé de publication, publication complète par la CI.

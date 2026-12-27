@@ -20,6 +20,7 @@ from fastapi.concurrency import run_in_threadpool
 from . import auth, db, registry
 
 HEADER = "x-mangatrack-collection"
+ACCOUNT_HEADER = "x-mangatrack-account"  # facultatif : compte pour lequel la page a été ouverte
 
 # Sans session. Celles qui portent un secret dans leur adresse (`/calendar`, `/gift`) le vérifient elles-mêmes.
 PUBLIC = "public"
@@ -83,6 +84,9 @@ _TABLE = {
         GET /api/comptes
         POST /api/comptes
         PATCH /api/comptes/{user_id}
+        PUT /api/versions/application
+        POST /api/versions/application/verifier
+        POST /api/versions/application/telecharger
     """,
     READ: """
         GET /api/data
@@ -95,6 +99,7 @@ _TABLE = {
         PUT /api/preferences
         GET /api/todos
         GET /api/ledger
+        GET /api/ventes
         GET /api/lists
         GET /api/lists/{list_id}
         GET /api/valuation
@@ -135,6 +140,14 @@ _TABLE = {
         POST /api/export
         GET /api/export/workbook.xlsx
         GET /api/export/collection.csv
+        GET /api/transfert
+        GET /api/transfert/export.csv
+        GET /api/createurs
+        GET /api/createurs/recherche
+        GET /api/createurs/fiche/{key}
+        PUT /api/createurs/fiche/{key}/suivi
+        DELETE /api/createurs/fiche/{key}/suivi
+        POST /api/createurs/alertes/lues
         GET /api/gift/export.{kind}
     """,
     WRITE: """
@@ -179,6 +192,10 @@ _TABLE = {
         POST /api/copies
         PATCH /api/copies/{copy_id}
         DELETE /api/copies/{copy_id}
+        PUT /api/ventes/annonces
+        DELETE /api/ventes/annonces
+        POST /api/ventes
+        POST /api/ventes/{uid}/annuler
         POST /api/loans
         POST /api/loans/{loan_id}/return
         POST /api/reading/queue/{edition_id}
@@ -206,6 +223,14 @@ _TABLE = {
         POST /api/import/csv
         POST /api/import/xlsx
         POST /api/import/isbn
+        POST /api/transfert/import
+        POST /api/transfert/import/{token}/apercu
+        POST /api/transfert/import/{token}/confirmer
+        DELETE /api/transfert/import/{token}
+        POST /api/transfert/annuler/{import_id}
+        POST /api/transfert/profils
+        DELETE /api/transfert/profils
+        POST /api/createurs/fiche/{key}/actualiser
         POST /api/outbox/{item_id}/done
     """,
     OWNER_READ: """
@@ -261,14 +286,13 @@ _TABLE = {
         POST /api/coffre/depot/{token}/restaurer
         DELETE /api/coffre/depot/{token}
         POST /api/coffre/retour/{name}
-        PUT /api/versions/application
-        POST /api/versions/application/verifier
-        POST /api/versions/application/telecharger
     """,
 }
 ROUTES = {line.strip(): level for level, lines in _TABLE.items() for line in lines.strip().splitlines()}
 
 ARCHIVED = "Collection archivée : lecture seule. Restaurez-la pour la modifier."
+UNAVAILABLE = "Cette collection est illisible pour le moment. Son fichier n'a pas été modifié ; vos autres collections restent ouvertes."
+OTHER_ACCOUNT = "Un autre compte est maintenant connecté dans ce navigateur : rechargez la page."
 READER = "Vous pouvez consulter cette collection, pas la modifier."
 
 
@@ -303,6 +327,8 @@ def _resolve(request, level):
     """(collection, lecture seule), ou None hors de toute collection."""
     if level == DEVICE:
         found = _device_collection(request)
+        if not found and _bearer(request) and registry.damaged:  # un 401 ferait croire au téléphone qu'il doit être associé de nouveau
+            raise HTTPException(status_code=503, detail="Une collection du serveur est illisible : échange suspendu, rien n'est perdu sur ce téléphone.")
         if not found:
             raise HTTPException(status_code=401, detail="Téléphone inconnu ou révoqué.")
         if registry.collection(found)["archived_at"]:
@@ -313,6 +339,8 @@ def _resolve(request, level):
         if _bearer(request):
             return _by_token(request)
         raise HTTPException(status_code=401, detail="Connexion requise.")
+    if request.headers.get(ACCOUNT_HEADER, user["id"]) != user["id"]:  # autre session ouverte depuis dans ce navigateur
+        raise HTTPException(status_code=412, detail=OTHER_ACCOUNT)
     if level == ADMIN and user["role"] != "admin":
         raise HTTPException(status_code=403, detail="Réservé à l'administrateur du serveur.")
     if level in (SESSION, ADMIN):
@@ -334,6 +362,7 @@ def _resolve(request, level):
 
 
 async def enforce(request: Request):
+    db.begin()  # avant toute lecture : une restauration survenue ensuite arrêtera cette requête (db.Replaced)
     level = level_of(request)
     if level is None:
         raise HTTPException(status_code=403, detail="Adresse non classée dans app/access.py : accès refusé.")
@@ -348,6 +377,8 @@ async def enforce(request: Request):
 
 def refused_write(request, error: sqlite3.OperationalError):
     """Écriture arrêtée par la base (second verrou) : (code, message), ou None pour une autre erreur."""
+    if isinstance(error, db.Unavailable):
+        return 503, UNAVAILABLE
     if "readonly" not in str(error):
         return None
     found = getattr(request.state, "collection", None) or {}

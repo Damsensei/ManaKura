@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 
-from . import backup, catalog as catalog_module, db, library, timeutil, transfer_apply, transfer_csv as fmt
+from . import backup, catalog as catalog_module, db, library, sales, timeutil, transfer_apply, transfer_csv as fmt
 
 KEEP_PENDING, PENDING_SECONDS = 8, 3600
 KEEP_JOURNALS = 5
@@ -262,31 +262,41 @@ def confirm(token, accept_incomplete=False):
             "import_id": import_id, "summary": summary, "snapshot": snapshot.name}
 
 
-LABELS = {"series": "séries créées", "editions": "éditions créées", "volumes": "tomes créés", "owned": "tomes ajoutés à la collection",
-          "copies": "exemplaires de plus", "boxes": "coffrets créés", "owned_boxes": "coffrets possédés", "reads": "lectures", "loans": "prêts",
-          "todos": "achats et commandes", "sales": "ventes", "expenses": "dépenses", "follows": "suivis", "creators": "créateurs",
-          "completed": "fiches complétées", "unowned": "tomes retirés"}
+LABELS = {"series": ("série créée", "séries créées"), "editions": ("édition créée", "éditions créées"), "volumes": ("tome créé", "tomes créés"),
+          "owned": ("tome ajouté à la collection", "tomes ajoutés à la collection"), "copies": ("exemplaire de plus", "exemplaires de plus"),
+          "boxes": ("coffret créé", "coffrets créés"), "owned_boxes": ("coffret possédé", "coffrets possédés"), "reads": ("lecture", "lectures"),
+          "loans": ("prêt", "prêts"), "todos": ("achat ou commande", "achats et commandes"), "sales": ("vente", "ventes"),
+          "expenses": ("dépense", "dépenses"), "follows": ("suivi", "suivis"), "creators": ("créateur", "créateurs"),
+          "completed": ("fiche complétée", "fiches complétées"), "unowned": ("tome retiré", "tomes retirés")}
+ISSUES = {"conflicts_count": ("conflit non appliqué", "conflits non appliqués"), "errors_count": ("erreur", "erreurs"),
+          "unmatched_count": ("ligne non importée", "lignes non importées"), "groups_count": ("édition non confirmée", "éditions non confirmées")}
 
 
 def summarize(report):
-    parts = [f"{report['counts'][k]} {label}" for k, label in LABELS.items() if report["counts"].get(k)]
-    parts += [f"{report[k]} {label}" for k, label in (("conflicts_count", "conflits non appliqués"), ("errors_count", "erreurs"),
-                                                     ("unmatched_count", "lignes non importées"), ("groups_count", "éditions non confirmées")) if report[k]]
-    return ", ".join(parts) or "aucun changement"
+    counted = [(report["counts"].get(k), names) for k, names in LABELS.items()] + [(report[k], names) for k, names in ISSUES.items()]
+    return ", ".join(f"{n} {names[n > 1]}" for n, names in counted if n) or "aucun changement"
 
 
 # ---- annulation -------------------------------------------------------------------------------
 TRACKED = ("types", "publishers", "jobs", "authors", "series", "tasks", "editions", "volumes", "boxes", "local_follows", "local_possessions",
            "local_box_possessions", "volume_notes", "copies", "sales", "reads", "reading", "todos", "loans", "ledger")
-# Ce qui peut s'être attaché depuis à une série, une édition ou un tome créé par l'import.
+# Ce qui peut s'être attaché depuis à une fiche créée par l'import. Les caches (prix relevés, fiches lues en ligne)
+# n'y sont pas : ils se refont.
 REFERENCES = {
+    "types": (("series", "type_id"),),
+    "publishers": (("editions", "publisher_id"),),
+    "jobs": (("tasks", "job_id"),),
+    "authors": (("tasks", "author_id"),),
+    "copies": (("loans", "copy_uid"), ("sales", "copy_uid")),
     "volumes": (("local_possessions", "volume_id"), ("volume_notes", "volume_id"), ("copies", "volume_id"), ("sales", "volume_id"),
-                ("reads", "volume_id"), ("loans", "volume_id"), ("todos", "ref_id"), ("ledger", "volume_id"), ("list_items", "ref_id")),
+                ("reads", "volume_id"), ("loans", "volume_id"), ("todos", "ref_id"), ("ledger", "volume_id"), ("list_items", "ref_id"),
+                ("overrides", "entity_id")),
     "editions": (("volumes", "edition_id"), ("boxes", "edition_id"), ("local_follows", "edition_id"), ("reading", "edition_id"),
-                 ("reading_queue", "edition_id"), ("todos", "ref_id"), ("list_items", "ref_id")),
-    "series": (("editions", "series_id"), ("tasks", "series_id"), ("series_personal", "series_id"), ("list_items", "ref_id")),
+                 ("reading_queue", "edition_id"), ("todos", "ref_id"), ("list_items", "ref_id"), ("edition_prices", "edition_id"),
+                 ("overrides", "entity_id"), ("dismissed", "ref_id")),
+    "series": (("editions", "series_id"), ("tasks", "series_id"), ("series_personal", "series_id"), ("list_items", "ref_id"),
+               ("budgets", "scope_id"), ("overrides", "entity_id"), ("dismissed", "ref_id")),
     "boxes": (("local_box_possessions", "box_id"), ("ledger", "box_id")),
-    "copies": (),
 }
 
 
@@ -296,8 +306,7 @@ def _dump(connection):
     for table in TRACKED:
         info = connection.execute(f"PRAGMA table_info({table})").fetchall()  # noqa: S608 - liste fixe
         keys = [r["name"] for r in sorted(info, key=lambda r: r["pk"]) if r["pk"]]
-        if info:
-            result[table] = {json.dumps([row[k] for k in keys]): dict(row) for row in connection.execute(f"SELECT * FROM {table}")}  # noqa: S608
+        result[table] = {json.dumps([row[k] for k in keys]): dict(row) for row in connection.execute(f"SELECT * FROM {table}")}  # noqa: S608
     return result
 
 
@@ -319,6 +328,24 @@ def _write_journal(connection, import_id, before, snapshot):
         old.unlink(missing_ok=True)
 
 
+def _sold_since(connection, import_id):
+    """Tomes dont un exemplaire a été vendu depuis cet import, vente non annulée."""
+    return [r[0] for r in connection.execute("""SELECT DISTINCT volume_id FROM sales WHERE cancelled_at IS NULL
+        AND created_at >= (SELECT at FROM imports WHERE id=?)""", (import_id,))]
+
+
+def _keep_one(connection, import_id, stock):
+    """Un double ne se vend que s'il en reste un : retirer ensuite celui qui restait contournerait cette règle."""
+    sold = _sold_since(connection, import_id)  # sans les ventes venues de l'import, déjà retirées
+    empty = [v for v, left in sales.stock(connection, sold).items() if stock.get(v) and not left]
+    if empty:
+        title, number = connection.execute("""SELECT s.title, v.number FROM volumes v JOIN editions e ON e.id=v.edition_id
+            JOIN series s ON s.id=e.series_id WHERE v.id=?""", (empty[0],)).fetchone() or ("Tome retiré du catalogue", "?")
+        more = f" (et {len(empty) - 1} autre{'s' if len(empty) > 2 else ''})" if len(empty) > 1 else ""
+        raise Conflict(f"{title} t.{number}{more} : un double a été vendu depuis cet import, et l'exemplaire qui reste vient de lui. "
+                       "Annulez d'abord la vente (Collection › À vendre › Vendus), puis l'import.")
+
+
 def undo(import_id):
     """Retire exactement ce qu'un import a écrit. Refusé si une de ces données a servi depuis."""
     path = _journals() / f"import-{int(import_id)}.json"
@@ -334,14 +361,13 @@ def undo(import_id):
             if any(current.get(table, {}).get(k) != after for k, (_, after) in rows.items()):
                 raise refused
         for table, references in REFERENCES.items():
-            created = {after["id"] for before, after in changes.get(table, {}).values() if before is None}
+            created = {after["uid" if table == "copies" else "id"] for before, after in changes.get(table, {}).values() if before is None}
             for other, column in references if created else ():
                 mine = {json.dumps(after, sort_keys=True) for _, after in changes.get(other, {}).values() if after}
-                if not fmt.columns_of(connection, other):
-                    continue
                 for row in connection.execute(f"SELECT * FROM {other} WHERE {column} IS NOT NULL"):  # noqa: S608 - noms internes
                     if row[column] in created and json.dumps(dict(row), sort_keys=True) not in mine:
                         raise refused
+        stock = sales.stock(connection, _sold_since(connection, import_id))
         for table, rows in changes.items():
             keys = [r["name"] for r in sorted(connection.execute(f"PRAGMA table_info({table})"), key=lambda r: r["pk"]) if r["pk"]]  # noqa: S608
             where = " AND ".join(f"{k}=?" for k in keys)
@@ -349,6 +375,7 @@ def undo(import_id):
                 connection.execute(f"DELETE FROM {table} WHERE {where}", json.loads(key))  # noqa: S608
                 if before is not None:
                     connection.execute(f"INSERT INTO {table}({','.join(before)}) VALUES({','.join('?' * len(before))})", tuple(before.values()))  # noqa: S608
+        _keep_one(connection, import_id, stock)
         connection.execute("UPDATE imports SET summary='Annulé — ' || summary WHERE id=?", (import_id,))
         connection.execute("INSERT INTO imports(kind, label, at, summary) SELECT 'annulation', label, ?, 'Import annulé' FROM imports WHERE id=?",
                            (timeutil.now_iso(), import_id))

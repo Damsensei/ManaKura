@@ -1,7 +1,8 @@
 /* Pont avec l'application Android (android/, classe Bridge). `window.MangaTrackApp` est injecté par
    l'application, seulement pour son moteur embarqué ; absent dans un navigateur.
    Protocole : un message JSON { t, id, … }, suivi d'un ArrayBuffer si `bytes` vaut true ;
-   réponse JSON { id, value } ou { id, error }. */
+   réponse JSON { id, value } ou { id, error }.
+   Événement `mt4:retour` : la fenêtre reprend la main après un écran d'Android (réglage, confirmation). */
 
 const bridge = window.MangaTrackApp;
 export const isApp = Boolean(bridge);
@@ -30,8 +31,25 @@ function call(t, values = {}, buffer = null) {
 export const appInfo = () => call("info");
 /** { url, code } d'un lien mangatrack://synchro, remis une seule fois ; null sinon. */
 export const pendingLink = () => call("link");
-/** Ouvre l'installateur Android sur l'APK déjà téléchargé par le moteur (POST /api/liaison/maj). */
-export const installUpdate = () => call("install");
+/** Mise à jour déjà téléchargée et vérifiée par le moteur (/api/versions/application) : Updates.kt, Jobs.kt. */
+export const updates = {
+  /** { code, allowed, silent, metered, installed, result } */
+  state: () => call("update"),
+  /** Ouvre le réglage Android qui autorise MangaTrack à installer. */
+  allow: () => call("update-allow"),
+  /** À appeler après un changement de réglage : la tâche périodique suit. */
+  plan: () => call("update-plan"),
+  install: () => call("install"),
+};
+/** Copies de sauvegarde hors de l'application (Vault.kt). `folder` et `copy` rendent null si le choix est abandonné. */
+export const vault = {
+  state: () => call("vault"),
+  folder: () => call("vault-folder"),
+  config: (hours, keep) => call("vault-config", { hours, keep }),
+  phrase: (phrase) => call("vault-phrase", { phrase }),
+  save: () => call("vault-save"),
+  copy: () => call("vault-copy"),
+};
 /** Enregistre un fichier dans Téléchargements (une WebView ne sait pas télécharger un blob). */
 export const saveFile = async (name, blob) => call("save", { name, mime: blob.type }, await blob.arrayBuffer());
 

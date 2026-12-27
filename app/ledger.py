@@ -3,7 +3,7 @@
 Chaque somme réellement débitée ou encaissée est une ligne, rattachée à sa source :
 - `todo`       : article de la liste reçu (achat = prix, port = frais, remboursement < 0) ;
 - `exemplaire` : prix payé saisi sur le premier exemplaire d'un tome (volume_notes) ;
-- `copie`      : exemplaire supplémentaire (achat ; revente > 0 si vendu) ;
+- `copie`      : exemplaire supplémentaire (achat ; revente = prix de vente moins les frais si vendu) ;
 - `coffret`    : coffret acheté avec un prix payé ;
 - `manuel`     : ligne saisie à la main (frais de port groupés, achat hors catalogue…).
 
@@ -132,6 +132,15 @@ def sync_volume_note(connection, volume_id):
          shop=note["shop"], fallback=note["updated_at"])
 
 
+def _fees(connection, row):
+    """Frais de la vente en cours de cet exemplaire."""
+    try:
+        sale = connection.execute("SELECT fees FROM sales WHERE copy_uid=? AND cancelled_at IS NULL", (_column(row, "uid"),)).fetchone()
+    except sqlite3.OperationalError:  # base en cours de migration, avant la v22
+        return 0
+    return sale[0] or 0 if sale else 0
+
+
 def sync_copy(connection, copy_id):
     row = connection.execute("SELECT * FROM copies WHERE id=?", (copy_id,)).fetchone()
     if row is None:
@@ -139,7 +148,7 @@ def sync_copy(connection, copy_id):
         return
     common = {"volume_id": row["volume_id"], "shop": row["shop"]}
     _put(connection, "copie", copy_id, "achat", row["paid_price"], row["purchase_date"], fallback=row["created_at"], **common)
-    sold = row["sold_price"] if row["status"] == "vendu" else None
+    sold = row["sold_price"] - _fees(connection, row) if row["status"] == "vendu" and row["sold_price"] is not None else None
     _put(connection, "copie", copy_id, "revente", sold, row["sold_at"], **common)
 
 

@@ -49,7 +49,7 @@ class Bridge(private val activity: MainActivity) : WebViewCompat.WebMessageListe
             try {
                 reply("value", work())
             } catch (error: Exception) {
-                reply("error", error.message ?: "Action impossible.")
+                reply("error", readable(error))
             }
         }
         when (request.getString("t")) {
@@ -58,7 +58,17 @@ class Bridge(private val activity: MainActivity) : WebViewCompat.WebMessageListe
             "link" -> reply("value", activity.takeLink()?.let {
                 JSONObject().put("url", it.getQueryParameter("url").orEmpty()).put("code", it.getQueryParameter("code").orEmpty())
             })
-            "install" -> background { activity.installUpdate(); true }
+            "update" -> background { Updates.state(activity) }
+            "update-allow" -> { activity.openOutside(Updates.permissionScreen(activity)); reply("value", true) }
+            "update-plan" -> background { Jobs.update(activity); true }
+            "install" -> background { Updates.install(activity); true }
+            "vault" -> background { Vault.state(activity) }
+            "vault-config" -> background { Vault.configure(activity, request.getInt("hours"), request.getInt("keep")); Vault.state(activity) }
+            "vault-phrase" -> background { Vault.setPhrase(activity, request.getString("phrase")); Vault.state(activity) }
+            "vault-save" -> background { Vault.save(activity); Vault.state(activity) }
+            // Réponse « null » si l'utilisateur referme le sélecteur.
+            "vault-folder" -> activity.chooseFolder { chosen -> background { if (chosen) Vault.state(activity) else null } }
+            "vault-copy" -> activity.createDocument { uri -> background { uri?.let { Vault.copyTo(activity, it) } } }
             "scan" -> background { decode(bytes, request.getInt("width"), request.getInt("height")) }
             "save" -> background { save(request.getString("name"), request.getString("mime"), bytes); true }
             else -> reply("error", "Application à mettre à jour.")

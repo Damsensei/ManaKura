@@ -200,9 +200,12 @@ def _newer(offer):
     return offer["code"] > served["code"] if offer.get("code") else updates.is_newer(offer["version"], served["version"])
 
 
-def problem(offer, server=None):
-    """Pourquoi cette version ne s'accorderait pas avec le serveur (données de versions différentes), ou None."""
+def problem(offer, server=None, verified=False):
+    """Pourquoi cette version ne s'accorderait pas avec le serveur (données de versions différentes), ou None.
+    `verified` : fiche lue dans l'APK. Avant, une version de données inconnue n'empêche pas de télécharger pour la lire."""
     schema = offer.get("schema")
+    if schema is None and not verified:
+        return None
     if not config.PHONE:
         if schema == migrations.LATEST or (schema is None and offer["version"] == config.APP_VERSION):
             return None
@@ -228,6 +231,8 @@ def check(opener=None):
         if best:
             best["problem"] = problem(best, server)
         _update(checked_at=now, attempted_at=now, error=None, retry_at=None, latest=best)
+        if not progress["running"]:
+            progress["error"] = None  # l'échec d'avant concernait peut-être un autre fichier
     except ReleaseError as error:
         _update(attempted_at=now, error=str(error), retry_at=error.retry)
     return status()
@@ -300,6 +305,26 @@ def _verify(offer, path):
     return {"code": found["code"], "version": found["version"], "schema": found["schema"], "size": offer["size"], "sha256": digest}
 
 
+def forget_installed():
+    """Au démarrage du téléphone : le fichier d'une mise à jour faite ne sert plus."""
+    kept = ready()
+    if kept and kept["code"] <= installed():
+        kept["path"].unlink(missing_ok=True)
+
+
+def recheck():
+    """Fichier prêt, relu en entier juste avant l'installation. → {path, code, size, silent}, ou None (abîmé : effacé)."""
+    kept = ready()
+    if not kept:
+        return None
+    with open(kept["path"], "rb") as file:
+        if hashlib.file_digest(file, "sha256").hexdigest() != kept["sha256"]:
+            file.close()
+            kept["path"].unlink(missing_ok=True)
+            return None
+    return {"path": str(kept["path"]), "code": kept["code"], "size": kept["size"], "silent": settings()["install"]}
+
+
 def fetch(force=False, opener=None):
     """Télécharge la version trouvée par `check`, la vérifie, puis en fait le fichier proposé. → fiche."""
     if not _lock.acquire(blocking=False):
@@ -327,8 +352,9 @@ def fetch(force=False, opener=None):
             sheet = _verify(offer, partial)
             # Le code et la version de données lus dans l'APK signé font foi, pas ceux de la fiche publiée.
             real = {**offer, **{k: sheet[k] for k in ("code", "version", "schema")}}
-            real["problem"] = problem(real, _linked()[1]) if offer["source"] == "github" else None
+            real["problem"] = problem(real, _linked()[1], verified=True) if offer["source"] == "github" else None
             if real["problem"] and not (force and config.PHONE):
+                _update(latest=real)
                 raise ReleaseError(real["problem"])
             if not config.PHONE and not _newer(real):
                 raise ReleaseError("Cette version n'est pas plus récente que celle déjà proposée.")
@@ -366,7 +392,7 @@ def start_fetch(force=False):
             progress["error"] = "Téléchargement impossible."
         finally:
             progress["running"] = False
-    db.spawn(work, "application")
+    db.spawn(work, "application", collections=False)
 
 
 # ---- périodique ----------------------------------------------------------------------------------------------------

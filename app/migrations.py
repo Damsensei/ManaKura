@@ -396,9 +396,40 @@ def _v21(connection):
     """)
 
 
+def adopt_sales(connection):
+    """Exemplaire « vendu » sans vente enregistrée (avant la v22, sauvegarde ou fichier importé) : la vente est
+    créée avec le montant et la date déjà connus ; un prix inconnu reste vide. L'identifiant se déduit de celui
+    de l'exemplaire : un téléphone et son serveur créent la même vente, pas deux."""
+    return connection.execute("""INSERT INTO sales(uid, copy_uid, volume_id, price, fees, sold_at, created_at, previous_status)
+        SELECT 'reprise-' || c.uid || COALESCE('-' || (SELECT NULLIF(COUNT(*), 0) FROM sales s WHERE s.copy_uid=c.uid), ''),
+               c.uid, c.volume_id, c.sold_price, 0, c.sold_at, COALESCE(c.sold_at, c.created_at), 'possede'
+        FROM copies c WHERE c.status='vendu'
+          AND NOT EXISTS (SELECT 1 FROM sales s WHERE s.copy_uid=c.uid AND s.cancelled_at IS NULL)""").rowcount
+
+
+def _v22(connection):
+    """Vente des doubles (app/sales.py) : prix souhaité et canal d'un exemplaire en vente, exemplaire prêté
+    (`loans.copy_uid`, vide = premier exemplaire), table `sales` avec une seule vente valable par exemplaire.
+    Les ventes déjà notées sur les exemplaires y sont reprises ; ni inventaire ni registre ne changent.
+    Retour arrière : sauvegarde pre-migration-v21 (une version antérieure refuse cette base)."""
+    _add(connection, "copies", "asking_price", "REAL")
+    _add(connection, "copies", "channel", "TEXT")
+    _add(connection, "loans", "copy_uid", "TEXT")
+    _script(connection, """
+    CREATE TABLE IF NOT EXISTS sales (
+        uid TEXT PRIMARY KEY, copy_uid TEXT NOT NULL, volume_id TEXT NOT NULL, price REAL, fees REAL NOT NULL DEFAULT 0,
+        channel TEXT, sold_at TEXT, request_id TEXT, created_at TEXT NOT NULL, cancelled_at TEXT, previous_status TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS sales_active ON sales(copy_uid) WHERE cancelled_at IS NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS sales_request ON sales(request_id, copy_uid) WHERE request_id IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS sales_volume ON sales(volume_id);
+    """)
+    adopt_sales(connection)
+
+
 MIGRATIONS = [(1, _v1), (2, _v2), (3, _v3), (4, _v4), (5, _v5), (6, _v6), (7, _v7), (8, _v8), (9, _v9), (10, _v10),
               (11, _v11), (12, _v12), (13, _v13), (14, _v14), (15, _v15), (16, _v16), (17, _v17), (18, _v18), (19, _v19), (20, _v20),
-              (21, _v21)]
+              (21, _v21), (22, _v22)]
 LATEST = MIGRATIONS[-1][0]
 
 
@@ -462,12 +493,14 @@ def backup_before(connection, db_path, version):
     (décision D3) : préparée à côté de la base, puis seulement déposée dans le dossier de sauvegarde."""
     if not db_path or str(db_path) == ":memory:":
         return None
-    name = f"pre-migration-v{version}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.db"
+    from . import db  # import tardif : db dépend de ce module
+    # Dossier commun à toutes les collections : leur identifiant est dans le nom, et chacune purge les siennes.
+    collection, stamp = db.COLLECTION.get(), timeutil.now().strftime("%Y%m%d-%H%M%S")
     connection.commit()
     directory = _backup_directory(db_path)
     local = Path(db_path).parent / "backups"
     for candidate in dict.fromkeys((directory, local)):
-        target = candidate / name
+        target = dbcopy.pre_migration_target(candidate, version, stamp, collection)
         try:
             candidate.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=Path(db_path).parent, prefix="copie-") as staging:
@@ -482,7 +515,7 @@ def backup_before(connection, db_path, version):
             Path(target).unlink(missing_ok=True)
             continue
         try:
-            dbcopy.purge_pre_migration(candidate)
+            dbcopy.purge_pre_migration(candidate, collection)
         except OSError:  # la sauvegarde est faite : une purge en échec ne bloque pas la migration
             log.warning("Purge des sauvegardes d'avant migration impossible dans %s", candidate, exc_info=True)
         return target

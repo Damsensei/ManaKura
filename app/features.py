@@ -152,15 +152,22 @@ def save_volume_personal(volume_id: str, values: VolumeNotesInput):
 class LoanInput(BaseModel):
     borrower: str = Field(min_length=1, max_length=100)
     volume_ids: list[str] = Field(min_length=1, max_length=200)
+    copy_uid: Optional[str] = Field(default=None, max_length=80)  # vide : premier exemplaire
 
 
 @router.post("/api/loans", dependencies=Auth, status_code=201)
 def lend(values: LoanInput):
     with db.session() as connection:
-        busy = {r[0] for r in connection.execute("SELECT volume_id FROM loans WHERE returned_at IS NULL")}
+        if values.copy_uid:
+            copy = connection.execute("SELECT volume_id, status FROM copies WHERE uid=?", (values.copy_uid,)).fetchone()
+            if copy is None or [copy["volume_id"]] != values.volume_ids:
+                raise HTTPException(status_code=422, detail="Exemplaire inconnu pour ce tome.")
+            if copy["status"] != "possede":
+                raise HTTPException(status_code=409, detail="Exemplaire vendu ou en vente : retirez-le d'abord de la vente.")
+        busy = {r[0] for r in connection.execute("SELECT volume_id FROM loans WHERE returned_at IS NULL AND copy_uid IS ?", (values.copy_uid,))}
         added = [v for v in dict.fromkeys(values.volume_ids) if v not in busy]
-        connection.executemany("INSERT INTO loans(volume_id, borrower, lent_at) VALUES(?,?,?)",
-                               [(v, values.borrower.strip(), timeutil.today()) for v in added])
+        connection.executemany("INSERT INTO loans(volume_id, borrower, lent_at, copy_uid) VALUES(?,?,?,?)",
+                               [(v, values.borrower.strip(), timeutil.today(), values.copy_uid) for v in added])
     return {"added": len(added), "already_lent": len(values.volume_ids) - len(added)}
 
 

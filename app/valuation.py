@@ -11,7 +11,7 @@
      témoins, relevés une seule fois (`editeur:bnf`, app/bnf.py, catalog.bnf_tariff) ;
   5. prix de référence de sa catégorie, barème fixe daté, non modifiable (`bareme:<catégorie>`).
   MangaCollec n'est jamais une source de prix. Les exemplaires supplémentaires possédés
-  (table `copies`, statut « possede ») comptent chacun pour la même valeur.
+  (table `copies`, en stock : « possede » ou « a_vendre ») comptent chacun pour la même valeur.
 
 Lecture seule, sans réseau (les relevés sont faits par app/pricing.py)."""
 from collections import defaultdict
@@ -130,7 +130,7 @@ def compute(connection, cat=None, group="categorie", volume_ids=None, lines=None
     cat = cat or catalog_module.Catalog(connection)
     prices = Prices(connection, cat)
     copies = defaultdict(int)
-    for r in connection.execute("SELECT volume_id, COUNT(*) FROM copies WHERE status='possede' GROUP BY volume_id"):
+    for r in connection.execute("SELECT volume_id, COUNT(*) FROM copies WHERE status IN ('possede','a_vendre') GROUP BY volume_id"):
         copies[r[0]] = r[1]
     volumes = owned_volumes(cat, volume_ids)
     by_source = _empty_sources()

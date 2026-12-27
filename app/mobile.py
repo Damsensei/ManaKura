@@ -23,7 +23,7 @@ def _bundled():
 def _best():
     from . import releases  # import tardif : releases compare avec ce qui est servi ici
     cached = releases.ready()
-    if cached and releases.problem({**cached, "source": "github"}):
+    if cached and releases.problem({**cached, "source": "github"}, verified=True):
         cached = None  # serveur revenu en arrière : cet APK n'échangerait plus avec lui
     return max((a for a in (_bundled(), cached) if a), key=lambda a: a["code"], default=None)
 

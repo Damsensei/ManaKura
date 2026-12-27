@@ -1,0 +1,121 @@
+"""Coquille Sakura, navigateur réel : cibles tactiles, onglet ouvert visible, thème système, sélecteur de collection.
+
+Lancement : E2E=1 python -m unittest tests.e2e.test_v4_coquille -v
+"""
+import unittest
+
+from tests.e2e import test_e2e as base
+
+COLLECTIONS = [
+    {"id": "maison", "name": "Maison", "role": "proprietaire", "owner": "admin", "archived_at": None, "active": True, "volumes": 31},
+    {"id": "bureau", "name": "Bureau", "role": "lecteur", "owner": "lea", "archived_at": None, "active": False, "volumes": 3},
+    {"id": "grenier", "name": "Grenier", "role": "proprietaire", "owner": "admin", "archived_at": "2026-12-01", "active": False, "volumes": 0},
+]
+
+
+@unittest.skipUnless(base.os.getenv("E2E") == "1" and base.sync_playwright, "E2E=1 et Playwright requis")
+class ShellBrowserTests(unittest.TestCase):
+    setUpClass = classmethod(base.BrowserTests.setUpClass.__func__)
+    tearDownClass = classmethod(base.BrowserTests.tearDownClass.__func__)
+    seed = classmethod(base.BrowserTests.seed.__func__)
+    open = base.BrowserTests.open
+    settle = base.BrowserTests.settle
+
+    def go(self, page, route):
+        page.goto(f"/#/{route}")
+        self.settle(page)
+
+    def mock_collections(self, page, items):
+        """Liste simulée : la coquille est testée ici, les droits et le stockage le sont côté serveur."""
+        state = {"active": items[0]["id"], "opened": []}
+
+        def status(route):
+            body = route.fetch(headers={k: v for k, v in route.request.headers.items() if k != "x-mangatrack-collection"}).json()
+            chosen = next(c for c in items if c["id"] == state["active"])
+            route.fulfill(json={**body, "collection": {"id": chosen["id"], "name": chosen["name"], "role": chosen["role"], "archived": False}})
+
+        def activate(route):
+            state["active"] = route.request.url.split("/")[-2]
+            state["opened"].append(state["active"])
+            route.fulfill(json={})
+
+        # Collections inventées : le vrai serveur ne les connaît pas, leur nom est retiré des requêtes.
+        page.route("**/api/**", lambda r: r.continue_(headers={k: v for k, v in r.request.headers.items() if k != "x-mangatrack-collection"}))
+        page.route("**/api/collections", lambda r: r.fulfill(json=[{**c, "active": c["id"] == state["active"]} for c in items]))
+        page.route("**/api/collections/*/activer", activate)
+        page.route("**/api/status", status)
+        page.reload()
+        self.settle(page)
+        return state
+
+    def test_text_links_are_real_touch_targets_on_a_phone(self):
+        context, page, _, errors = self.open(390, 844)
+        small = """() => [...document.querySelectorAll('#view a, #view button')].filter(e => e.getClientRects().length
+            && getComputedStyle(e).display !== 'inline' && !e.matches('.lib-thumb') && e.getBoundingClientRect().height < 43.5)
+            .map(e => e.className + ' ' + e.textContent.slice(0, 30))"""
+        for route in ("", "collection/lecture", "achats", "achats/envies", "stats", "stats/auteurs", "stats/temps"):
+            with self.subTest(route=route):
+                self.go(page, route)
+                self.assertEqual(page.evaluate(small), [])
+        self.assertEqual(errors, [])
+        context.close()
+
+    def test_open_tab_is_scrolled_into_view(self):
+        context, page, _, _ = self.open(390, 844)
+        self.go(page, "stats/progression")
+        page.wait_for_timeout(200)
+        box = page.locator(".tabs [aria-current=page]").bounding_box()
+        self.assertGreaterEqual(box["x"], 0)
+        self.assertLessEqual(box["x"] + box["width"], 390)
+        context.close()
+
+    def test_unknown_page_has_a_title(self):
+        context, page, _, _ = self.open(390, 844)
+        page.goto("/#/nulle-part")
+        page.locator("#view h1", has_text="Page introuvable").wait_for()  # l'ancien écran reste affiché un instant
+        context.close()
+
+    def test_login_follows_the_system_theme_with_brand_colors(self):
+        for scheme, color in (("light", "rgb(113, 52, 164)"), ("dark", "rgb(221, 182, 252)")):
+            with self.subTest(scheme=scheme):
+                context = self.browser.new_context(base_url=self.base, color_scheme=scheme)
+                page = context.new_page()
+                page.goto("/login")
+                self.assertEqual(page.locator("button[type=submit]").evaluate("e => getComputedStyle(e).backgroundColor"), color)
+                context.close()
+
+    def test_selector_is_hidden_with_a_single_collection(self):
+        context, page, _, _ = self.open(390, 844)
+        self.mock_collections(page, COLLECTIONS[:1])
+        self.assertEqual(page.locator(".collection-switch:visible").count(), 0)
+        context.close()
+
+    def test_selector_opens_another_collection(self):
+        for width in (390, 768, 1440):
+            with self.subTest(width=width):
+                context, page, _, errors = self.open(width, 900)
+                state = self.mock_collections(page, COLLECTIONS)
+                switch = page.locator(".collection-switch:visible")
+                switch.wait_for()
+                self.assertEqual(switch.count(), 1)
+                self.assertIn("Maison", switch.inner_text())
+                self.go(page, "stats")
+                switch.click()
+                self.assertEqual(page.get_by_role("menuitem", name="Grenier").count(), 0)  # archivée : pas proposée
+                page.get_by_role("menuitem", name="Bureau").click()
+                page.locator(".collection-switch:visible", has_text="Bureau").wait_for()
+                self.assertEqual(state["opened"], ["bureau"])
+                self.assertTrue(page.url.endswith("/#/"))
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                self.assertEqual(errors, [])
+                context.close()
+
+    def test_target_names_the_collection_and_its_read_only_state(self):
+        context, page, _, _ = self.open(390, 844)
+        self.mock_collections(page, COLLECTIONS)
+        page.locator(".collection-switch:visible").wait_for()
+        text = page.evaluate("""async () => { const { CollectionTarget } = await import('/assets/v4/core/ui.js');
+            const { collections } = await import('/assets/v4/core/collections.js');
+            return [CollectionTarget({ label: 'Ajout dans' }), CollectionTarget({ collection: collections()[1] })].map(e => e.textContent); }""")
+        self.assertEqual(text, ["Ajout dans : Maison", "Collection : BureauLecture seule"])
+        context.close()

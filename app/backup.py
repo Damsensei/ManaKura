@@ -10,7 +10,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from . import db, dbcopy, ledger, timeutil, vault
+from . import db, dbcopy, ledger, migrations, registry, timeutil, vault
 
 log = logging.getLogger("mangatrack.backup")
 FORMAT = "mangatrack/personal-v3"
@@ -23,7 +23,7 @@ PERSONAL_TABLES = ["todos", "series_personal", "volume_notes", "loans", "local_f
                    "edition_prices", "reading", "dismissed", "settings", "prices", "price_history", "series_info",
                    "outbox", "imports", "overrides", "external_ids", "local_box_possessions", "copies",
                    "connectors", "budgets", "reads", "reading_queue", "ledger", "lists", "list_items",
-                   "source_decisions", "bug_reports"]
+                   "source_decisions", "bug_reports", "sales"]
 SNAPSHOTS_KEEP = 10
 # Catalogue créé dans l'application (identifiants local-…) : seule source de ces lignes,
 # donc indispensable à la restauration ; les lignes des sources externes ne sont pas touchées.
@@ -114,6 +114,10 @@ def restore_personal(data, snapshot_first=True):
                     connection.execute(f"INSERT OR REPLACE INTO {table}({','.join(keys)}) VALUES({','.join('?' * len(keys))})",  # noqa: S608
                                        [row[k] for k in keys])
             restored[table] = len(rows)
+        if tables_data.get("copies") is not None:
+            if tables_data.get("sales") is None:  # sauvegarde d'avant la v22 : ventes notées sur les exemplaires
+                connection.execute("DELETE FROM sales")
+            migrations.adopt_sales(connection)
         if tables_data.get("ledger") is None:
             ledger.rebuild(connection)
             restored["ledger"] = "reconstruit"
@@ -130,7 +134,7 @@ def run_scheduled():
     directory = os.getenv("BACKUP_DIR")
     for folder in filter(None, (directory, db.path().parent / "backups")):
         try:
-            dbcopy.purge_pre_migration(folder)
+            dbcopy.purge_pre_migration(folder, db.COLLECTION.get())
         except OSError:
             log.warning("Purge des sauvegardes d'avant migration impossible dans %s", folder, exc_info=True)
     if not directory or not Path(directory).is_dir() or db.COLLECTION.get() != db.DEFAULT:
@@ -138,15 +142,21 @@ def run_scheduled():
     stamp = timeutil.now().strftime("%Y%m%d-%H%M")
     target = Path(directory)
     try:
-        (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
-        (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
-        vault.nightly(directory, KEEP)
+        try:
+            (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
+            (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
+        except registry.DAMAGED:  # collection par défaut abîmée : les autres sont tout de même sauvegardées
+            log.exception("Collection principale illisible : ses fichiers .db et .json ne sont pas faits")
+        else:
+            for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
+                for old in sorted(target.glob(pattern))[:-KEEP]:
+                    old.unlink(missing_ok=True)
+        missing = vault.nightly(directory, KEEP)
     except (OSError, vault.VaultError):
         log.exception("Sauvegarde vers %s impossible", directory)
         return None
-    for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
-        for old in sorted(target.glob(pattern))[:-KEEP]:
-            old.unlink(missing_ok=True)
-    with db.session() as connection:
-        db.set_meta(connection, "last_backup", timeutil.now_iso())
+    registry.set_meta("nightly_missing", json.dumps(missing, ensure_ascii=False))
+    if not missing:  # « dernière sauvegarde » = dernière complète
+        with db.session() as connection:
+            db.set_meta(connection, "last_backup", timeutil.now_iso())
     return stamp

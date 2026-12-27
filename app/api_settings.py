@@ -88,24 +88,40 @@ def put_settings(values: SettingsInput):
 class PasswordInput(BaseModel):
     current: str = Field(max_length=200)
     new: str = Field(min_length=10, max_length=200)
+    revoke_accesses: bool = False  # jeton d'API, calendrier, liste cadeaux, téléphones associés
+
+
+def _changed(user_id, values):
+    return {"status": "ok", **({"revoked": auth.revoke_accesses(user_id)} if values.revoke_accesses else {})}
+
+
+def _wrong_password(attempts):
+    auth.record_failure(attempts)
+    raise HTTPException(status_code=403, detail="Mot de passe actuel incorrect.")
 
 
 @router.post("/api/account/password", dependencies=Auth)
 def account_password(values: PasswordInput, request: Request):
     user = auth.current_user(request)
+    # Même limite que la connexion, mais comptée par compte : une session volée ne la contourne pas en changeant d'adresse.
+    attempts = f"mot de passe:{user['id']}"
+    if auth.throttled(attempts):
+        raise HTTPException(status_code=429, detail="Trop d'essais : réessayer dans 15 minutes.")
     if user["kind"] == "compte":
         cookie = auth.change_own_password(user["id"], values.current, values.new)
         if not cookie:
-            raise HTTPException(status_code=403, detail="Mot de passe actuel incorrect.")
-        return auth.with_session(JSONResponse({"status": "ok"}), cookie)
+            _wrong_password(attempts)
+        auth.clear_failures(attempts)
+        return auth.with_session(JSONResponse(_changed(user["id"], values)), cookie)
     found = auth.credentials()
     if found[2] != "assistant":
         raise HTTPException(status_code=400, detail="Mot de passe géré par un secret de déploiement (MANGATRACK_ADMIN_PASSWORD).")
     if not auth.verify_password(found[0], values.current):
-        raise HTTPException(status_code=403, detail="Mot de passe actuel incorrect.")
+        _wrong_password(attempts)
+    auth.clear_failures(attempts)
     auth.change_password(values.new)  # révoque toutes les sessions existantes
     # Cet appareil reste connecté avec un cookie de la nouvelle version ; les autres sont déconnectés.
-    return auth.with_session(JSONResponse({"status": "ok"}), auth.issue(found[0]))
+    return auth.with_session(JSONResponse(_changed(user["id"], values)), auth.issue(found[0]))
 
 
 class IntegrationsInput(BaseModel):
@@ -189,6 +205,8 @@ def smtp_settings():
 @router.put("/api/account/smtp", dependencies=Auth)
 def smtp_save(values: SmtpInput):
     _smtp_editable()
+    if exports.public_server_only() and exports.private_server(values.host, values.port):
+        raise HTTPException(status_code=422, detail=exports.PRIVATE_SERVER[0].upper() + exports.PRIVATE_SERVER[1:])
     current = runtime.smtp()
     password = values.password or None
     if values.user and not password:

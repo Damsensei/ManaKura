@@ -206,7 +206,7 @@ class SerieBrowserTests(base.BrowserTests):
             row.wait_for()
             copies = context.request.get(f"/api/volumes/{vols[2]['id']}/copies").json()
             self.assertEqual(len(copies["extra"]), 1)
-            row.get_by_label("Statut de l'exemplaire").select_option("vendu")
+            row.get_by_role("button", name="Vendu…").click()
             dialog = page.get_by_role("dialog", name="Exemplaire vendu")
             dialog.get_by_label("Prix de vente (€)").fill("4,50")
             dialog.get_by_role("button", name="Enregistrer la vente").click()
@@ -214,7 +214,12 @@ class SerieBrowserTests(base.BrowserTests):
             extra = context.request.get(f"/api/volumes/{vols[2]['id']}/copies").json()["extra"][0]
             self.assertEqual((extra["status"], extra["sold_price"]), ("vendu", 4.5))
             self.shot(page, "390-exemplaires")
-            page.locator(".sheet .tome-copy").first.get_by_role("button", name="Supprimer l'exemplaire").click()
+            # Un exemplaire vendu ne se supprime plus : la vente s'annule d'abord, le même exemplaire revient.
+            row = page.locator(".sheet .tome-copy[data-status=vendu]")
+            self.assertEqual(row.get_by_role("button", name="Supprimer l'exemplaire").count(), 0)
+            row.get_by_role("button", name="Annuler la vente").click()
+            page.get_by_role("dialog", name="Annuler cette vente ?").get_by_role("button", name="Annuler la vente").click()
+            page.locator(".sheet .tome-copy[data-status=possede]").get_by_role("button", name="Supprimer l'exemplaire").click()
             page.get_by_role("dialog", name="Supprimer cet exemplaire ?").get_by_role("button", name="Supprimer").click()
             page.get_by_text("Exemplaire supprimé.").wait_for()
             self.assertEqual(context.request.get(f"/api/volumes/{vols[2]['id']}/copies").json()["extra"], [])

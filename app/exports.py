@@ -11,7 +11,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from . import connectors, runtime
+from . import config, connectors, db, net, registry, runtime
 from .schemas import BaseModel, Field, field_validator
 
 HEADER_FILL = PatternFill("solid", fgColor="2B2D42")
@@ -109,6 +109,50 @@ def mail_error(error):
     return str(error)
 
 
+PRIVATE_SERVER = "serveur local ou privé refusé : seul un administrateur peut utiliser un relais du réseau interne."
+
+
+def public_server_only():
+    """Vrai si la collection courante appartient à un compte non administrateur : son serveur d'envoi doit être sur
+    Internet, sinon il ferait ouvrir au serveur des connexions vers son réseau interne."""
+    if config.PHONE or runtime.smtp()["locked"]:
+        return False
+    found = registry.collection(db.COLLECTION.get())
+    owner = registry.user(found["owner_id"]) if found else None
+    return not owner or owner["role"] != "admin"
+
+
+def private_server(host, port):
+    """Contrôle à la saisie ; un nom introuvable passe, la connexion le revérifie."""
+    try:
+        return host.lower().endswith(("localhost", *net.PRIVATE_SUFFIXES)) or not net.public_addresses(host, port, socket.getaddrinfo)
+    except (OSError, UnicodeError):
+        return False
+
+
+class _PublicOnly:
+    """Se connecte à l'adresse vérifiée, pas au nom : une seconde résolution pourrait répondre autre chose.
+    smtplib garde le nom demandé pour contrôler le certificat."""
+    def _get_socket(self, host, port, timeout):
+        addresses = net.public_addresses(host, port, socket.getaddrinfo)
+        if not addresses:
+            raise RuntimeError(PRIVATE_SERVER)
+        for address in addresses[:-1]:
+            try:
+                return super()._get_socket(address, port, timeout)
+            except (TimeoutError, ConnectionError):
+                continue
+        return super()._get_socket(addresses[-1], port, timeout)
+
+
+class _PublicSMTP(_PublicOnly, smtplib.SMTP):
+    pass
+
+
+class _PublicSMTPSSL(_PublicOnly, smtplib.SMTP_SSL):
+    pass
+
+
 def send_mail(recipients, subject, body, filename=None, content=None, sender=None, mimetype=XLSX):
     """Envoie un message, avec une pièce jointe si `filename` est donné."""
     server = runtime.smtp()
@@ -126,11 +170,12 @@ def send_mail(recipients, subject, body, filename=None, content=None, sender=Non
         message.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
     # Certificat vérifié pour un serveur saisi ; un déploiement existant (serveur local) garde son comportement.
     context = None if server["locked"] else ssl.create_default_context()
+    plain, secure = (_PublicSMTP, _PublicSMTPSSL) if public_server_only() else (smtplib.SMTP, smtplib.SMTP_SSL)
     try:
         if server["security"] == "ssl":
-            connection = (sender or smtplib.SMTP_SSL)(server["host"], server["port"], timeout=30, context=context)
+            connection = (sender or secure)(server["host"], server["port"], timeout=30, context=context)
         else:
-            connection = (sender or smtplib.SMTP)(server["host"], server["port"], timeout=30)
+            connection = (sender or plain)(server["host"], server["port"], timeout=30)
         with connection as smtp:
             if server["security"] == "starttls":
                 smtp.starttls(context=context)

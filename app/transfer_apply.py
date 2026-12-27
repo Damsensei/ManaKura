@@ -9,9 +9,8 @@ import hashlib
 import re
 from collections import Counter
 
-from . import catalog as catalog_module, ledger, library, reading, timeutil, transfer_csv as fmt
+from . import catalog as catalog_module, ledger, library, migrations, reading, sales, timeutil, transfer_csv as fmt
 
-normalize = catalog_module.normalize
 NEW, SKIP = "nouvelle", "ignorer"
 _SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
 _NOT_OWNED = {"non", "no", "0", "false", "faux", "manquant", "a acheter", "souhait", "envie", "wishlist"}
@@ -20,6 +19,17 @@ TODO_STATUSES = ("a_acheter", "commande", "precommande", "achete", "abandonne")
 EDITION_STATUSES = {"terminee": "terminee", "en cours": "en_cours", "arret": "arret", "inachevee": "inachevee"}
 
 OPTIONS = {"create": True, "duplicates": False, "unown": False, "overwrite": False, "default_owned": True}
+
+
+def normalize(text):
+    """Clé de comparaison ; un titre sans aucune lettre latine (« 進撃の巨人 ») garde ses caractères."""
+    text = str(text or "").replace("’", "'")
+    return catalog_module.normalize(text) or text.strip().casefold()
+
+
+def edition_name(title):
+    key = normalize(title)
+    return "" if key in ("edition simple", "simple", "standard") else key
 
 
 class Skip(Exception):
@@ -48,9 +58,8 @@ class Import:
         self.seen = Counter()       # exemplaires sans identifiant déjà vus, par tome
         self.owned_now = set()      # possessions ajoutées par cet import
         self.new_editions, self.reads_changed = set(), set()
-        self.has_sales = bool(fmt.columns_of(connection, "sales"))
-        self.copy_columns = fmt.columns_of(connection, "copies")
-        self.loan_columns = fmt.columns_of(connection, "loans")
+        self.personal = Counter()   # détail affiché des fiches complétées
+        self.waiting, self.ignored = set(), set()   # lignes à confirmer, lignes écartées par choix
         self.by_isbn = {}
         for volume in self.cat.volumes.values():
             key = catalog_module.isbn_key(volume["isbn"])
@@ -89,9 +98,12 @@ class Import:
 
     def report(self):
         limit = 200
+        # Une ligne d'un autre tableau se lit en plusieurs temps (tome, exemplaire, prêt) : son motif n'est dit qu'une fois.
+        self.unmatched, self.errors, self.conflicts = (list(dict.fromkeys(rows)) for rows in (self.unmatched, self.errors, self.conflicts))
+        self.counts["waiting"], self.counts["ignored"] = len(self.waiting), len(self.ignored)
         shown = lambda rows: [{"line": line, "text": text} for line, text in rows[:limit]]  # noqa: E731
-        return {"counts": dict(sorted(self.counts.items())), "changes": sum(v for k, v in self.counts.items() if k not in ("same", "waiting", "ignored")),
-                "created": self.created[:limit], "created_count": len(self.created),
+        return {"counts": {k: v for k, v in sorted(self.counts.items()) if v}, "changes": sum(v for k, v in self.counts.items() if k not in ("same", "waiting", "ignored")),
+                "personal": dict(sorted(self.personal.items())), "created": self.created[:limit], "created_count": len(self.created),
                 "conflicts": shown(self.conflicts), "conflicts_count": len(self.conflicts),
                 "errors": shown(sorted(self.errors)), "errors_count": len(self.errors),
                 "unmatched": shown(self.unmatched), "unmatched_count": len(self.unmatched),
@@ -104,7 +116,7 @@ class Import:
         for row in self.rows:
             key = catalog_module.isbn_key(row.get("isbn"))
             if key and row["level"] != "coffret":
-                name = (normalize(row.get("series")), library.edition_key(row.get("edition")), normalize(row.get("number")))
+                name = (normalize(row.get("series")), edition_name(row.get("edition")), normalize(row.get("number")))
                 seen.setdefault(key, {}).setdefault(name, row)
         repeated = {key: names for key, names in seen.items() if len({n for n in names if any(n)}) > 1}
         for key, names in repeated.items():
@@ -115,7 +127,7 @@ class Import:
         if row.get("edition_id"):
             return row["edition_id"]
         # Sans colonne Édition, l'édition est inconnue : ce n'est pas « l'édition simple ».
-        edition = library.edition_key(row["edition"]) if "edition" in row else "?"
+        edition = edition_name(row["edition"]) if "edition" in row else "?"
         return "|".join((normalize(row.get("series")), edition, normalize(row.get("publisher"))))
 
     def edition(self, row):
@@ -125,10 +137,10 @@ class Import:
             self.editions[key] = self._find_edition(key, row)
         found = self.editions[key]
         if found == SKIP:
-            self.counts["ignored"] += 1
+            self.ignored.add(row["_line"])
             raise Skip
         if found is None:
-            self.counts["waiting"] += 1
+            self.waiting.add(row["_line"])
             raise Skip
         return found
 
@@ -149,8 +161,8 @@ class Import:
             raise Skip(f"{self.label(row)} : série absente")
         candidates = [e for s in self.series_by_title.get(title, []) for e in cat.editions_by_series.get(s, [])]
         if "edition" in row:
-            wanted = library.edition_key(row["edition"])
-            candidates = [e for e in candidates if library.edition_key(e.get("title")) == wanted]
+            wanted = edition_name(row["edition"])
+            candidates = [e for e in candidates if edition_name(e.get("title")) == wanted]
         publisher = normalize(row.get("publisher"))
         same = [e for e in candidates if not publisher or normalize(cat.publishers.get(e["publisher_id"])) in ("", publisher)]
         if len(same) == 1:
@@ -201,7 +213,7 @@ class Import:
         edition_title, publisher = (row.get("edition") or "").strip() or None, (row.get("publisher") or "").strip()
         edition_id = self._free_id(row.get("edition_id"), cat.editions)
         if not edition_id:
-            edition_id = stable_id("edition", series_id, library.edition_key(edition_title), normalize(publisher), "nouvelle" if forced else "")
+            edition_id = stable_id("edition", series_id, edition_name(edition_title), normalize(publisher), "nouvelle" if forced else "")
             if edition_id in cat.editions:
                 return edition_id
         status = EDITION_STATUSES.get(normalize(row.get("edition_status")), "en_cours")
@@ -309,6 +321,7 @@ class Import:
         return self.report()
 
     def _finish(self):
+        migrations.adopt_sales(self.c)  # exemplaire vendu dont le fichier n'a pas la ligne de vente
         for edition_id in self.reads_changed:
             reading._sync_upto(self.c, edition_id)
         for edition_id in self.new_editions:
@@ -322,7 +335,7 @@ class Import:
                            "last_volume_number=CASE WHEN last_volume_number IS NULL THEN NULL ELSE MAX(last_volume_number, ?) END WHERE id=?",
                            (top, top, edition_id))
 
-    def fill(self, row, table, where, current, values, locked=False):
+    def fill(self, row, table, where, current, values):
         """Complète les colonnes vides ; une valeur différente est un conflit (ou remplacée si demandé)."""
         changes = {}
         for column, value in values.items():
@@ -331,8 +344,8 @@ class Import:
             here = current[column] if current is not None and column in current.keys() else None
             if here in (None, ""):
                 changes[column] = value
-            elif here != value:
-                if self.options["overwrite"] and not locked:
+            elif here != value and not (isinstance(here, str) and here.replace("\r\n", "\n") == value):
+                if self.options["overwrite"]:
                     changes[column] = value
                 else:
                     self.conflict(row, f"{self.label(row)} : « {_show(here)} » ici, « {_show(value)} » dans le fichier (conservé)")
@@ -340,6 +353,7 @@ class Import:
             self.c.execute(f"UPDATE {table} SET {', '.join(c + '=?' for c in changes)} WHERE {where[0]}=?",  # noqa: S608 - noms internes
                            (*changes.values(), where[1]))
             self.counts["completed"] += 1
+            self.personal.update(changes.keys() & {"paid_price", "location", "note"})
         else:
             self.counts["same"] += 1
         return changes
@@ -500,9 +514,8 @@ class Import:
         status = row.get("status") or "possede"
         if status not in COPY_STATUSES:
             raise Skip(f"{self.label(row)} : statut d'exemplaire « {status} » inconnu")
-        values = {**self._details(row), "paid_price": self.money(row, "paid"), "purchase_date": self.value(row, "bought", fmt.day)}
-        if "asking_price" in self.copy_columns:
-            values.update(asking_price=self.money(row, "asking"), channel=(row.get("channel") or "")[:120] or None)
+        values = {**self._details(row), "paid_price": self.money(row, "paid"), "purchase_date": self.value(row, "bought", fmt.day),
+                  "asking_price": self.money(row, "asking"), "channel": (row.get("channel") or "")[:120] or None}
         copy = self.c.execute("SELECT * FROM copies WHERE uid=?", (uid,)).fetchone()
         if copy is not None:
             if copy["volume_id"] != volume_id:
@@ -588,10 +601,17 @@ class Import:
         if found is not None:
             self.fill(row, "loans", ("id", found["id"]), {"returned_at": (found["returned_at"] or "")[:10]}, {"returned_at": returned})
             return
+        copy_uid = row.get("copy_id") or None
+        if copy_uid:
+            copy = self.c.execute("SELECT volume_id, status FROM copies WHERE uid=?", (copy_uid,)).fetchone()
+            # Un prêt rendu est de l'historique : l'exemplaire a pu être vendu ou retiré depuis.
+            if copy is not None and copy["volume_id"] != volume_id or copy is None and not returned:
+                raise Skip(f"{self.label(row)} : prêt d'un exemplaire inconnu pour ce tome")
+            if not returned and copy["status"] != "possede":
+                raise Skip(f"{self.label(row)} : prêt d'un exemplaire « {_show(copy['status'])} »")
         columns = {"uid": row.get("id") if _SAFE_ID.fullmatch(row.get("id") or "") else None, "volume_id": volume_id, "borrower": borrower,
-                   "lent_at": lent or self.today, "returned_at": returned}
-        if "copy_uid" in self.loan_columns:
-            columns["copy_uid"] = row.get("copy_id") or None
+                   "lent_at": lent or self.today, "returned_at": returned,
+                   "copy_uid": copy_uid}
         self._insert("loans", columns)
         self.counts["loans"] += 1
 
@@ -643,32 +663,26 @@ class Import:
         cancelled = self.value(row, "cancelled", fmt.day)
         if copy is None or copy["volume_id"] != volume_id:
             raise Skip(f"{self.label(row)} : vente sans son exemplaire")
-        if self.has_sales and not uid.startswith("copie:"):
-            known = self.c.execute("SELECT * FROM sales WHERE uid=?", (uid,)).fetchone()
-            if known is not None:
-                if price is not None and abs((known["price"] or 0) - price) >= 0.005:
-                    self.conflict(row, f"{self.label(row)} : prix de vente différent ici (conservé)")
-                else:
-                    self.counts["same"] += 1
-                return
-            if not _SAFE_ID.fullmatch(uid):
-                raise Skip(f"{self.label(row)} : vente sans identifiant")
-            if not cancelled and (copy["status"] != "vendu" or self.c.execute(
-                    "SELECT 1 FROM sales WHERE copy_uid=? AND cancelled_at IS NULL", (copy_uid,)).fetchone()):
-                self.conflict(row, f"{self.label(row)} : exemplaire en stock ou déjà vendu autrement ici (vente non importée)")
-                return
-            # request_id propre à l'import : jamais confondu avec une demande de vente faite dans l'application.
-            self._insert("sales", {"uid": uid, "copy_uid": copy_uid, "volume_id": volume_id, "price": price or 0, "fees": self.money(row, "fees") or 0,
-                                   "channel": row.get("channel") or None, "sold_at": sold_at or self.today, "request_id": "import-" + uid,
-                                   "created_at": self.value(row, "added", fmt.day) or self.now, "cancelled_at": cancelled})
-            self.counts["sales"] += 1
-        if cancelled:
+        known = self.c.execute("SELECT * FROM sales WHERE uid=?", (uid,)).fetchone()
+        if known is not None:
+            if (known["price"] is None) != (price is None) or abs((known["price"] or 0) - (price or 0)) >= 0.005:
+                self.conflict(row, f"{self.label(row)} : prix de vente différent ici (conservé)")
+            elif bool(known["cancelled_at"]) != bool(cancelled):
+                self.conflict(row, f"{self.label(row)} : vente annulée d'un seul côté (conservée telle quelle ici)")
+            else:
+                self.counts["same"] += 1
             return
-        if copy["status"] != "vendu":
-            self.conflict(row, f"{self.label(row)} : exemplaire encore en stock ici (vente non importée)")
+        if not _SAFE_ID.fullmatch(uid):
+            raise Skip(f"{self.label(row)} : vente sans identifiant")
+        if not cancelled and (copy["status"] != "vendu" or sales.active(self.c, copy_uid)):
+            self.conflict(row, f"{self.label(row)} : exemplaire en stock ou déjà vendu autrement ici (vente non importée)")
             return
-        if self.fill(row, "copies", ("id", copy["id"]), copy, {"sold_price": price, "sold_at": sold_at}, locked=True):
-            ledger.sync_copy(self.c, copy["id"])
+        self._insert("sales", {"uid": uid, "copy_uid": copy_uid, "volume_id": volume_id, "price": price, "fees": self.money(row, "fees") or 0,
+                               "channel": row.get("channel") or None, "sold_at": sold_at, "previous_status": "possede",
+                               "created_at": self.value(row, "added", fmt.day) or self.now, "cancelled_at": cancelled})
+        self.counts["sales"] += 1
+        if not cancelled:  # une vente annulée ne dit rien de l'état actuel de l'exemplaire
+            sales.settle(self.c, copy_uid)
 
     def do_expense(self, row):
         kind, amount = row.get("nature") or "achat", self.money(row, "amount", signed=True)

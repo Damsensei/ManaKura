@@ -35,11 +35,12 @@ def build(series_id):
     anilist = json.loads(info["anilist_json"]) if info and info["anilist_json"] else None
     wiki = json.loads(info["wiki_json"]) if info and info["wiki_json"] else None
     chosen = enrich.synopsis(wiki, anilist, language)
+    from . import creators  # import local : creators dépend des connecteurs
     authors = []
     for author_id, job in cat.series_authors.get(series_id, []):
         name = cat.authors.get(author_id)
         if name and not any(a["name"] == name and a["role"] == (job or None) for a in authors):
-            authors.append({"id": author_id, "name": name, "role": job or None})
+            authors.append({"id": author_id, "key": creators.key_of(author_id), "name": name, "role": job or None})
     labels = {}
     editions = []
     for edition_id in sorted(edition_ids, key=lambda e: (e not in cat.collection_editions, -(cat.editions[e]["follow_count"] or 0))):

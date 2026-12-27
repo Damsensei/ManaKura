@@ -3,12 +3,15 @@
 Une collection = un fichier SQLite (app/db.py). La base historique `mangatrack.db` reste à sa place : c'est
 la collection par défaut, rattachée au propriétaire existant. Ici, seulement ce qui appartient à une
 personne ou relie personnes et collections ; aucune donnée de collection."""
+import logging
 import secrets
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import config, db, timeutil
+from . import config, db, migrations, timeutil
+
+log = logging.getLogger("mangatrack.registry")
 
 OWNER = "proprietaire"  # compte historique : ses identifiants restent gérés par app/auth.py
 FILE = "comptes.db"
@@ -88,6 +91,7 @@ def session():
     """Même verrou que les collections : pas d'interblocage si les deux sont ouverts ensemble."""
     global _connection, _opened
     with db.LOCK:
+        db.refuse_replaced(db.REGISTRY)
         if _connection is None or _opened != path():
             close()
             _connection, _opened = _open(), path()
@@ -104,12 +108,43 @@ def close():
     if _connection is not None:
         _connection.close()
     _connection = None
+    damaged.clear()  # fichiers peut-être remplacés : à revérifier
 
 
 def active_collections():
-    """Identifiants des collections non archivées (tâches périodiques)."""
+    """Collections visitées par les tâches de fond : ni archivées, ni illisibles, ni celles d'un compte désactivé
+    (elles reprennent à la réactivation)."""
+    return [c for c in _open_ids() if readable(c)]
+
+
+def _open_ids(archived=False):
     with session() as connection:
-        return [r["id"] for r in connection.execute("SELECT id FROM collections WHERE archived_at IS NULL ORDER BY position, created_at")]
+        return [r[0] for r in connection.execute(
+            """SELECT c.id FROM collections c JOIN users u ON u.id=c.owner_id
+               WHERE u.disabled_at IS NULL AND (? OR c.archived_at IS NULL) ORDER BY c.position, c.created_at""", (archived,))]
+
+
+# ---- collection illisible ------------------------------------------------------------------------
+# Une base abîmée ne doit pas couper les autres : on la saute. Seules ces erreurs-là sont écartées.
+DAMAGED = (sqlite3.DatabaseError, migrations.DatabaseTooRecent)
+damaged = set()  # collections illisibles au dernier passage
+
+
+def mark_damaged(collection_id, error):
+    if collection_id not in damaged:  # une ligne par panne, pas une par requête
+        log.error("Collection %s illisible (%s) : ignorée, fichier non modifié", collection_id, type(error).__name__)
+    damaged.add(collection_id)
+
+
+def readable(collection_id):
+    try:
+        with db.use(collection_id), db.session() as connection:
+            connection.execute("SELECT 1 FROM meta LIMIT 1").fetchone()
+    except DAMAGED as error:
+        mark_damaged(collection_id, error)
+        return False
+    damaged.discard(collection_id)
+    return True
 
 
 # ---- comptes et droits ---------------------------------------------------------------------------
@@ -158,7 +193,7 @@ def visible(user_id):
         return [dict(r) for r in connection.execute(
             """SELECT c.*, CASE WHEN c.owner_id=? THEN 'proprietaire' ELSE m.role END AS role
                FROM collections c LEFT JOIN members m ON m.collection_id=c.id AND m.user_id=?
-               WHERE c.owner_id=? OR m.user_id IS NOT NULL ORDER BY c.owner_id<>?, c.position, c.created_at, c.id""", (user_id,) * 4)]
+               WHERE c.owner_id=? OR m.user_id IS NOT NULL ORDER BY c.owner_id<>?, c.position, c.created_at, c.rowid""", (user_id,) * 4)]
 
 
 def role_of(user_id, collection_id):
@@ -195,13 +230,14 @@ def create_user(username, hash_=None, kind="compte", role="membre", color=None):
 
 def find(accept, archived=False):
     """Première collection où `accept(connexion)` est vrai, sinon None : jeton d'API, téléphone associé, adresse secrète.
-    Un compte désactivé ferme aussi ces accès."""
-    with session() as connection:
-        ids = [r[0] for r in connection.execute(
-            """SELECT c.id FROM collections c JOIN users u ON u.id=c.owner_id
-               WHERE u.disabled_at IS NULL AND (? OR c.archived_at IS NULL) ORDER BY c.position, c.created_at""", (archived,))]
-    for collection_id in ids:
-        with db.use(collection_id), db.session() as connection:
-            if accept(connection):
-                return collection_id
+    Un compte désactivé ferme aussi ces accès ; une collection illisible est sautée."""
+    for collection_id in _open_ids(archived):
+        try:
+            with db.use(collection_id), db.session() as connection:
+                if accept(connection):
+                    return collection_id
+        except DAMAGED as error:
+            mark_damaged(collection_id, error)
+        else:
+            damaged.discard(collection_id)
     return None

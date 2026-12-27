@@ -155,6 +155,11 @@ def create(phrase=None, collection=None):
             shutil.rmtree(work, ignore_errors=True)
 
 
+def clear():
+    """Efface l'archive de travail, une fois copiée ailleurs."""
+    shutil.rmtree(home() / "envoi", ignore_errors=True)
+
+
 def _create(out, work, phrase, collection):
     chosen = [c for c in _collections() if collection in (None, c["id"])]
     if not chosen:
@@ -165,7 +170,15 @@ def _create(out, work, phrase, collection):
             size += db.path().stat().st_size if db.path().exists() else 0
             size += sum(p.stat().st_size for p in covers.directory().glob("*") if p.is_file())
     _need(size * 3)
-    files = {}
+    files, missing = {}, []
+
+    def skip(item, error):  # une base abîmée ne prive pas les autres de sauvegarde ; elle est nommée partout
+        if collection:
+            raise VaultError(f"La collection « {item['name']} » est illisible : sauvegarde impossible.") from error
+        log.error("Collection %s illisible : absente de cette sauvegarde", item["id"])
+        missing.append({"id": item["id"], "name": item["name"]})
+        files.pop(f"collections/{item['id']}/base.db", None)
+
     with db.LOCK:  # un seul instant pour toutes les bases : elles se répondent (suivis, collections)
         if collection is None:
             with registry.session() as connection:
@@ -173,26 +186,38 @@ def _create(out, work, phrase, collection):
             files["comptes.db"] = work / "comptes.db"
         for item in chosen:
             copied = work / f"{item['id']}.db"
-            with db.use(item["id"]), db.session() as connection:
-                dbcopy.copy(connection, copied)
-            files[f"collections/{item['id']}/base.db"] = copied
+            try:
+                with db.use(item["id"]), db.session() as connection:
+                    dbcopy.copy(connection, copied)
+                files[f"collections/{item['id']}/base.db"] = copied
+            except registry.DAMAGED as error:
+                skip(item, error)
     if "comptes.db" in files:
         _strip_registry(files["comptes.db"])
         _check(files["comptes.db"])
-    for item in chosen:
+    for item in [c for c in chosen if f"collections/{c['id']}/base.db" in files]:
         copied = files[f"collections/{item['id']}/base.db"]
-        dbcopy.strip_secrets(copied)
-        _check(copied)
-        with closing(sqlite3.connect(copied)) as connection:
-            item.update(_counts(connection), schema=migrations.LATEST)
+        try:  # une page abîmée peut ne se voir qu'ici
+            _check(copied)
+            dbcopy.strip_secrets(copied)
+            with closing(sqlite3.connect(copied)) as connection:
+                item.update(_counts(connection), schema=migrations.LATEST)
+        except (VaultError, *registry.DAMAGED) as error:
+            skip(item, error)
+            continue
         with db.use(item["id"]):
             kept = [p for p in sorted(covers.directory().glob("*")) if covers.NAME.match(p.name)]
         files.update({f"collections/{item['id']}/covers/{p.name}": p for p in kept})
         item["covers"] = len(kept)
+    chosen = [c for c in chosen if f"collections/{c['id']}/base.db" in files]
+    if not chosen:
+        raise VaultError("Aucune collection n'est lisible : sauvegarde impossible.")
+    # Un autre nom de contenu et de fichier : une archive partielle ne passe jamais pour complète.
+    scope = "collection" if collection else "partiel" if missing else "complet"
     manifest = {"format": FORMAT, "version": VERSION, "created_at": timeutil.now_iso(), "app_version": config.APP_VERSION,
-                "schema": migrations.LATEST, "scope": "collection" if collection else "complet", "origin": "telephone" if config.PHONE else "serveur",
-                "collections": chosen, "files": {n: {"size": p.stat().st_size, "sha256": _digest(p)} for n, p in files.items()}}
-    name = f"mangatrack-{'collection' if collection else 'complet'}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"
+                "schema": migrations.LATEST, "scope": scope, "origin": "telephone" if config.PHONE else "serveur",
+                "collections": chosen, **({"missing": missing} if missing else {}), "files": {n: {"size": p.stat().st_size, "sha256": _digest(p)} for n, p in files.items()}}
+    name = f"mangatrack-{scope}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"
     target = out / name
     _write(target, files, manifest)
     if phrase:
@@ -203,11 +228,13 @@ def _create(out, work, phrase, collection):
             raise VaultError("La sauvegarde chiffrée relue ne correspond pas à l'original : recommencez.")
         clear.unlink()
     return {"path": str(target), "name": target.name, "size": target.stat().st_size, "sha256": _digest(target),
-            "encrypted": bool(phrase), "manifest": {k: v for k, v in manifest.items() if k != "files"}}
+            "encrypted": bool(phrase), "missing": [c["name"] for c in missing], "manifest": {k: v for k, v in manifest.items() if k != "files"}}
 
 
 def nightly(directory, keep):
-    """Archive complète dans le dossier de sauvegarde monté, à côté des formats historiques (app/backup.py)."""
+    """Archive de tout le serveur dans le dossier de sauvegarde monté, à côté des formats historiques (app/backup.py).
+    → noms des collections illisibles, donc absentes. Chaque sorte d'archive ne remplace que les siennes : une suite de
+    nuits partielles n'efface pas la dernière complète."""
     made = create()
     try:
         partial = Path(directory) / f".{made['name']}.part"
@@ -219,9 +246,10 @@ def nightly(directory, keep):
         finally:
             partial.unlink(missing_ok=True)
     finally:
-        shutil.rmtree(home() / "envoi", ignore_errors=True)
-    for old in sorted(Path(directory).glob("mangatrack-complet-*.zip"))[:-keep]:
+        clear()
+    for old in sorted(Path(directory).glob(f"mangatrack-{made['manifest']['scope']}-*.zip"))[:-keep]:
         old.unlink(missing_ok=True)
+    return made["missing"]
 
 
 # ---- déposer et contrôler ------------------------------------------------------------------------------
@@ -252,12 +280,15 @@ def new_deposit(user):
             shutil.rmtree(folder, ignore_errors=True)
     token = secrets.token_hex(16)
     (root / token).mkdir()
-    _save(root / token, {"user": user, "at": time.time()})
+    _save(root / token, {"user": user, "collection": db.COLLECTION.get(), "at": time.time()})
     return token, root / token / "recu"
 
 
-def owner_of(token):
-    return _deposit(token)[1].get("user")
+def belongs(token, user):
+    """Un dépôt ne sert qu'à la personne et dans la collection où il a été fait : changer de collection entre l'aperçu
+    et la confirmation ne redirige pas la restauration."""
+    state = _deposit(token)[1]
+    return state.get("user") == user and state.get("collection") == db.COLLECTION.get()
 
 
 def discard(token):
@@ -291,7 +322,7 @@ def inspect(token, phrase=None):
                 with closing(sqlite3.connect(base)) as connection:
                     item.update(_counts(connection))
             if (zone / "comptes.db").exists():
-                _check_registry(zone / "comptes.db", manifest["collections"])
+                _check_registry(zone / "comptes.db", manifest["collections"], manifest["missing"])
         except BaseException:
             shutil.rmtree(zone, ignore_errors=True)
             raise
@@ -355,9 +386,10 @@ def _manifest(data):
         files = {str(n): {"size": int(f["size"]), "sha256": str(f["sha256"])} for n, f in data["files"].items()}
         listed = [{"id": str(c["id"]), "name": str(c["name"])[:80], "archived": bool(c.get("archived")), "covers": int(c.get("covers", 0))}
                   for c in data["collections"]]
-        scope = {"complet": "complet", "collection": "collection"}[data["scope"]]
+        missing = [{"id": str(c["id"]), "name": str(c["name"])[:80]} for c in data.get("missing", [])]
+        scope = {"complet": "complet", "partiel": "partiel", "collection": "collection"}[data["scope"]]
         result = {"format": FORMAT, "version": data["version"], "schema": data["schema"], "scope": scope, "created_at": str(data["created_at"])[:40],
-                  "app_version": str(data["app_version"])[:20], "origin": str(data.get("origin", ""))[:20], "collections": listed, "files": files}
+                  "app_version": str(data["app_version"])[:20], "origin": str(data.get("origin", ""))[:20], "collections": listed, "missing": missing, "files": files}
     except (KeyError, TypeError, ValueError, AttributeError) as error:
         raise VaultError("Sauvegarde refusée : manifeste incomplet.") from error
     if any(not MEMBER.fullmatch(n) or f["size"] < 0 for n, f in files.items()):
@@ -365,7 +397,8 @@ def _manifest(data):
     bases = {m.group(1) for n in files if (m := MEMBER.fullmatch(n)) and n.endswith("/base.db")}
     owners = {m.group(1) for n in files if (m := MEMBER.fullmatch(n)) and m.group(1)}
     ids = [c["id"] for c in listed]
-    if not ids or len(ids) != len(set(ids)) or bases != set(ids) or owners != bases or ("comptes.db" in files) != (scope == "complet"):
+    if not ids or len(ids) != len(set(ids)) or bases != set(ids) or owners != bases or ("comptes.db" in files) != (scope != "collection") \
+            or bool(missing) != (scope == "partiel") or len({*ids, *(c["id"] for c in missing)}) != len(ids) + len(missing):
         raise VaultError("Sauvegarde refusée : manifeste incohérent.")
     return result
 
@@ -384,7 +417,7 @@ def _legacy(source, zone):
             raise VaultError("Cette base n'est pas celle de MangaTrack.")
         schema = migrations.current_version(connection)
     return {"format": "base", "version": 0, "schema": schema, "scope": "collection", "created_at": None, "app_version": None, "origin": "",
-            "collections": [{"id": db.DEFAULT, "name": "Base complète (.db)", "archived": False, "covers": 0}], "files": {}}
+            "collections": [{"id": db.DEFAULT, "name": "Base complète (.db)", "archived": False, "covers": 0}], "missing": [], "files": {}}
 
 
 def _code(connection):
@@ -395,8 +428,11 @@ def _code(connection):
 
 def _upgrade(path):
     """Amène une base extraite au schéma courant, sans secret, avant tout remplacement. → schéma d'origine."""
-    with db.session() as connection:
-        expected = _code(connection)
+    with closing(sqlite3.connect(":memory:")) as model:  # et non la collection affichée : c'est peut-être elle, abîmée, qu'on restaure
+        model.row_factory = sqlite3.Row
+        model.executescript(db.SCHEMA)
+        migrations.apply(model)
+        expected = _code(model)
     try:
         with closing(sqlite3.connect(path)) as connection:
             connection.row_factory = sqlite3.Row
@@ -418,7 +454,7 @@ def _upgrade(path):
     return version
 
 
-def _check_registry(path, listed):
+def _check_registry(path, listed, missing):
     try:
         with closing(sqlite3.connect(path)) as connection:
             if connection.execute("PRAGMA user_version").fetchone()[0] > len(registry.MIGRATIONS):
@@ -427,9 +463,9 @@ def _check_registry(path, listed):
                 if _code(connection) - _code(current):
                     raise VaultError("Sauvegarde refusée : une base contient du code inconnu.")
             names = dict(connection.execute("SELECT id, name FROM collections").fetchall())
-            if set(names) != {c["id"] for c in listed}:
+            if set(names) != {c["id"] for c in [*listed, *missing]}:
                 raise VaultError("Sauvegarde refusée : manifeste incohérent.")
-            for item in listed:
+            for item in [*listed, *missing]:
                 item["name"] = names[item["id"]]
     except sqlite3.Error as error:
         raise VaultError("Une base de cette sauvegarde est abîmée.") from error
@@ -446,10 +482,15 @@ def _items(collection):
 REGISTRY_ITEMS = [registry.FILE, registry.FILE + "-wal", registry.FILE + "-shm"]
 
 
-def _working():
-    """Une tâche de fond en cours écrirait dans les nouvelles données ce qu'elle a lu des anciennes."""
-    from . import link, sync
-    return any(running() if callable(running := getattr(module, "running", None)) else module.state.get("running") for module in (sync, link))
+@contextlib.contextmanager
+def _alone():
+    """Aucune tâche de fond, d'aucune collection, pendant le remplacement : elle écrirait dans les nouvelles données ce
+    qu'elle a lu des anciennes. Une tâche demandée entre-temps attend, puis travaille sur les données restaurées."""
+    with db.replacing() as free:
+        if not free:
+            raise Busy("Une synchronisation ou un relevé est en cours : réessayez dans un instant.")
+        with _exclusive():
+            yield
 
 
 def restore(token, target=None, source=None):
@@ -459,16 +500,14 @@ def restore(token, target=None, source=None):
     preview = state.get("preview")
     if not preview or not (folder / "zone").is_dir():
         raise VaultError("Contrôlez d'abord le fichier.")
-    if _working():
-        raise Busy("Une synchronisation est en cours : réessayez dans un instant.")
     archived = {c["id"]: c for c in preview["collections"]}
-    if target is None and preview["scope"] != "complet":
+    if target is None and preview["scope"] == "collection":
         raise VaultError("Cette sauvegarde contient une seule collection : choisissez celle à remplacer.")
     if target is not None:
         source = source or (next(iter(archived)) if len(archived) == 1 else None)
         if source not in archived:
             raise VaultError("Choisissez la collection à reprendre dans cette sauvegarde.")
-    with _exclusive():
+    with _alone():
         ready = folder / "pret"
         shutil.rmtree(ready, ignore_errors=True)
         ready.mkdir()
@@ -482,8 +521,8 @@ def restore(token, target=None, source=None):
         if target is None:
             shutil.copyfile(folder / "zone" / "comptes.db", ready / registry.FILE)
         label = {"scope": "collection" if target is not None else "complet", "target": target,
-                 "reason": f"Avant la restauration du {timeutil.today()}"}
-        _switch(ready, target, list(pairs.values()), label)
+                 "reason": "Avant une restauration"}
+        _switch(ready, target, list(pairs.values()), label, untouched=[c["id"] for c in preview.get("missing", [])] if target is None else [])
     discard(token)
     chosen = [archived[i] for i in pairs]
     return {"scope": label["scope"], "collections": [{k: c[k] for k in ("name", "volumes", "copies", "read", "purchases")} for c in chosen]}
@@ -503,20 +542,77 @@ def go_back(name):
     point = next((p for p in returns() if p["name"] == name), None) if RETURN.fullmatch(name or "") else None
     if not point:
         raise LookupError("Ce point de retour n'existe plus.")
-    if _working():
-        raise Busy("Une synchronisation est en cours : réessayez dans un instant.")
-    with _exclusive():
+    with _alone():
         ready = home() / "pret"
         shutil.rmtree(ready, ignore_errors=True)
         shutil.copytree(home() / name, ready, ignore=shutil.ignore_patterns("retour.json"))
         try:
-            _switch(ready, point["target"], point["collections"], {"scope": point["scope"], "target": point["target"], "reason": f"Avant le retour arrière du {timeutil.today()}"})
+            _switch(ready, point["target"], point["collections"],
+                    {"scope": point["scope"], "target": point["target"], "reason": "Avant le retour arrière"},
+                    own_point=True, untouched=point.get("untouched", []))
         finally:
             shutil.rmtree(ready, ignore_errors=True)
     return {"scope": point["scope"], "reason": point["reason"]}
 
 
-def _graft(ready, collections, complete):
+def _rights(staged, live, own_point=False):
+    """Une restauration n'augmente jamais les droits d'un compte existant, et ne les réduit pas non plus : rôle,
+    désactivation, mot de passe et partages d'aujourd'hui restent. Un compte absent d'aujourd'hui revient désactivé :
+    l'administrateur le réactive (et lui donne un mot de passe). Sur un téléphone, les profils ne protègent rien et
+    reviennent ouverts. `own_point` : point de retour écrit ici, ses mots de passe sont ceux de cette instance."""
+    now = timeutil.now_iso()
+    today = {r["id"]: r for r in live.execute("SELECT id, hash, role, disabled_at, session_version FROM users")}
+    restored = staged.execute("SELECT id, hash, role, kind, disabled_at, session_version FROM users").fetchall()
+    for user, password, role, kind, disabled, version in restored:
+        current = today.get(user)
+        if user == registry.OWNER:  # toujours un administrateur
+            kind, role, disabled, password = "historique", "admin", None, None
+        elif config.PHONE:  # profil : un choix d'affichage
+            kind, role, disabled, password = "local", "admin", current["disabled_at"] if current else disabled, None
+        elif current:
+            kind, role, disabled, password = "compte", current["role"], current["disabled_at"], current["hash"]
+        else:
+            role = role if kind == "compte" else "membre"  # tout profil de téléphone est administrateur chez lui
+            kind, disabled, password = "compte", disabled or now, password if own_point else None
+        version = max(version, current["session_version"] if current else 0) + 1
+        staged.execute("UPDATE users SET kind=?, role=?, disabled_at=?, hash=?, session_version=? WHERE id=?", (kind, role, disabled, password, version, user))
+    kept = {r[0] for r in restored}
+    for collection, owner in live.execute("SELECT id, owner_id FROM collections").fetchall():
+        staged.execute("UPDATE collections SET owner_id=? WHERE id=?", (owner if owner in kept else registry.OWNER, collection))
+        if not staged.execute("SELECT 1 FROM collections WHERE id=?", (collection,)).fetchone():
+            continue
+        for user in today:
+            staged.execute("DELETE FROM members WHERE collection_id=? AND user_id=?", (collection, user))
+        staged.executemany("INSERT INTO members(collection_id, user_id, role, added_at) VALUES(?,?,?,?)",
+                           [tuple(r) for r in live.execute("SELECT collection_id, user_id, role, added_at FROM members WHERE collection_id=?", (collection,))
+                            if r["user_id"] in kept])
+
+
+def accounts_effect(token):
+    """Ce qu'une restauration complète ferait des comptes, pour l'aperçu : ceux qui reviennent désactivés, ceux qui
+    disparaissent (créés depuis la sauvegarde). None sans objet : téléphone, ou sauvegarde d'une seule collection."""
+    path = _deposit(token)[0] / "zone" / registry.FILE
+    if config.PHONE or not path.exists():
+        return None
+    with closing(sqlite3.connect(path)) as staged, registry.session() as live:
+        saved, today = (dict(c.execute("SELECT id, username FROM users ORDER BY username").fetchall()) for c in (staged, live))
+    return {"disabled": [n for i, n in saved.items() if i not in today and i != registry.OWNER],
+            "removed": [n for i, n in today.items() if i not in saved and i != registry.OWNER]}
+
+
+def _leave(staged, live, untouched):
+    """Collections absentes d'une archive partielle : leur inscription d'aujourd'hui reste, comme leur fichier. Inconnue
+    ici, une telle collection est retirée du registre : elle n'aurait pas de fichier."""
+    for collection in untouched:
+        row = live.execute("SELECT name, archived_at, position FROM collections WHERE id=?", (collection,)).fetchone()
+        if row:
+            staged.execute("UPDATE collections SET name=?, archived_at=?, position=? WHERE id=?", (*row, collection))
+        else:
+            staged.execute("DELETE FROM members WHERE collection_id=?", (collection,))
+            staged.execute("DELETE FROM collections WHERE id=?", (collection,))
+
+
+def _graft(ready, collections, complete, own_point=False, untouched=()):
     """Reprend de l'instance en place ce qu'une sauvegarde ne contient pas : comptes, session et clés. Sans cela,
     restaurer un serveur ouvrirait l'assistant de première installation au premier venu."""
     keep = [k for k in runtime.SECRET_KEYS if k != "server_link"]
@@ -525,29 +621,30 @@ def _graft(ready, collections, complete):
         base = ready / _items(collection)[0]
         if not base.exists():  # collection créée mais jamais ouverte
             continue
-        live_exists = db.path(collection).exists()
+        private, account = [], []
+        if db.path(collection).exists():
+            try:
+                with db.use(collection), db.session() as live:
+                    private = [tuple(r) for r in live.execute(f"SELECT key, value FROM meta WHERE key IN ({marks})", keep)]  # noqa: S608
+                    account = [tuple(r) for r in live.execute("SELECT * FROM account")]
+            except registry.DAMAGED as error:  # base abîmée : la restaurer est justement le remède
+                if collection == db.DEFAULT and not config.PHONE:  # elle porte le compte principal
+                    raise VaultError("La base principale est illisible : arrêtez le serveur et remettez-la depuis une sauvegarde (docs/SAUVEGARDES.md).") from error
         with closing(sqlite3.connect(base)) as staged:
             staged.execute(f"DELETE FROM meta WHERE key IN ({marks},'server_link',?)", (*keep, dbcopy.RESTORED_MARK))  # noqa: S608
             staged.execute("DELETE FROM account")
             staged.execute("DELETE FROM devices")
-            if live_exists:
-                with db.use(collection), db.session() as live:
-                    staged.executemany("INSERT INTO meta(key, value) VALUES(?,?)", [tuple(r) for r in live.execute(f"SELECT key, value FROM meta WHERE key IN ({marks})", keep)])  # noqa: S608
-                    staged.executemany("INSERT INTO account VALUES(?,?,?,?)", [tuple(r) for r in live.execute("SELECT * FROM account")])
+            staged.executemany("INSERT INTO meta(key, value) VALUES(?,?)", private)
+            staged.executemany("INSERT INTO account VALUES(?,?,?,?)", account)
             staged.commit()
     if complete:
         with registry.session() as live:
-            known = {r["id"]: (r["hash"], r["session_version"]) for r in live.execute("SELECT id, hash, session_version FROM users")}
-            meta = [tuple(r) for r in live.execute("SELECT key, value FROM meta")]
-        with closing(sqlite3.connect(ready / registry.FILE)) as staged:
-            staged.execute("DELETE FROM meta")
-            staged.executemany("INSERT INTO meta(key, value) VALUES(?,?)", meta)
-            for (user, version) in staged.execute("SELECT id, session_version FROM users").fetchall():
-                password, current = known.get(user, (None, 0))
-                staged.execute("UPDATE users SET hash=?, session_version=? WHERE id=?", (password, max(version, current) + 1, user))
-            # Un compte de serveur devient un profil sur un téléphone, et inversement (sans mot de passe : à définir).
-            staged.execute("UPDATE users SET kind=? WHERE kind IN ('compte','local')", ("local" if config.PHONE else "compte",))
-            staged.commit()
+            with closing(sqlite3.connect(ready / registry.FILE)) as staged:
+                staged.execute("DELETE FROM meta")
+                staged.executemany("INSERT INTO meta(key, value) VALUES(?,?)", [tuple(r) for r in live.execute("SELECT key, value FROM meta")])
+                _rights(staged, live, own_point)
+                _leave(staged, live, untouched)
+                staged.commit()
 
 
 def _close_all():
@@ -556,18 +653,22 @@ def _close_all():
     registry.close()
 
 
-def _switch(ready, target, collections, label):
-    """Remplace les fichiers en place par ceux de `ready`. Toute erreur remet l'état d'avant."""
+def _switch(ready, target, collections, label, own_point=False, untouched=()):
+    """Remplace les fichiers en place par ceux de `ready`. Toute erreur remet l'état d'avant. `untouched` : collections
+    absentes d'une archive partielle, inconnues d'ici comprises (elles quittent le registre restauré)."""
     complete = target is None
     root = Path(config.DATA_DIR)
     with db.LOCK:
-        involved = list(dict.fromkeys([*collections, *([c["id"] for c in _collections()] if complete else [])]))
+        here = [c["id"] for c in _collections()]
+        kept = [c for c in here if c in untouched]
+        involved = [c for c in dict.fromkeys([*collections, *(here if complete else [])]) if c not in kept]
         items = [i for c in involved for i in _items(c)] + (REGISTRY_ITEMS if complete else [])
-        _graft(ready, collections, complete)
+        _graft(ready, collections, complete, own_point, untouched)
         point = home() / f"retour-{timeutil.now().strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
         point.mkdir(parents=True)
         present = [c["id"] for c in _collections() if c["id"] in involved] if complete else [target]
-        (point / "retour.json").write_text(json.dumps({**label, "at": timeutil.now_iso(), "collections": present}, ensure_ascii=False), encoding="utf-8")
+        (point / "retour.json").write_text(json.dumps({**label, "at": timeutil.now_iso(), "collections": present, "untouched": kept}, ensure_ascii=False), encoding="utf-8")
+        db.replaced([*involved, *([db.REGISTRY] if complete else [])])
         _close_all()  # vide aussi les journaux -wal dans les bases
         journal = home() / "bascule.json"
         plan = {"point": point.name, "items": items, "absent": [i for i in items if not (root / i).exists()]}
@@ -586,7 +687,7 @@ def _switch(ready, target, collections, label):
                 _check(db.path(collection))
                 with db.use(collection), db.session() as connection:
                     _counts(connection)
-            if complete and {c["id"] for c in _collections()} != set(collections):
+            if complete and {c["id"] for c in _collections()} != {*collections, *kept}:
                 raise VaultError("Le registre restauré ne correspond pas aux collections.")
         except BaseException as error:
             log.exception("Restauration abandonnée : état précédent remis en place")
@@ -626,11 +727,13 @@ def recover():
 
 # ---- état ------------------------------------------------------------------------------------------------
 def status(admin):
-    with db.session() as connection:
+    last = None
+    with contextlib.suppress(*registry.DAMAGED), db.session() as connection:  # une collection abîmée doit rester restaurable
         last = db.get_meta(connection, "last_backup")
     points = [p for p in returns() if admin or (p["scope"] == "collection" and p["target"] == db.COLLECTION.get())]
     directory = os.getenv("BACKUP_DIR")
     return {"phone": config.PHONE, "admin": admin, "included": INCLUDED, "excluded": EXCLUDED, "free": shutil.disk_usage(Path(config.DATA_DIR)).free,
             "min_phrase": sealed.MIN_PHRASE, "returns": points,
-            "collections": _collections() if admin else [], "nightly": bool(directory and Path(directory).is_dir()), "last_nightly": last}
+            "collections": _collections() if admin else [], "nightly_missing": json.loads(registry.get_meta("nightly_missing") or "[]") if admin else [],
+            "unreadable": [c["name"] for c in _collections() if not registry.readable(c["id"])] if admin else [], "nightly": bool(directory and Path(directory).is_dir()), "last_nightly": last}
 

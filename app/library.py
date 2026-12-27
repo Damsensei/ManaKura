@@ -729,6 +729,7 @@ def _apply_records(records, create_missing, label, preview=False, allow_unown=Fa
     Idempotent : un tome déjà possédé n'est pas réécrit. Jamais d'écrasement silencieux :
     une ligne « non possédé » sur un tome possédé est un conflit, appliqué seulement si
     allow_unown est demandé explicitement."""
+    from .transfer_csv import number as read_number  # import local : ce module dépend de celui-ci
     with db.session() as connection:
         cat = catalog_module.Catalog(connection)
     by_isbn = {v["isbn"]: v for v in cat.volumes.values() if v["isbn"]}
@@ -746,7 +747,7 @@ def _apply_records(records, create_missing, label, preview=False, allow_unown=Fa
     with db.session() as connection:
         for rec in records:
             isbn = re.sub(r"[^0-9Xx]", "", rec.get("isbn", ""))
-            number = int(re.sub(r"\D", "", rec["number"])) if re.search(r"\d", rec.get("number", "")) else None
+            number = read_number(rec.get("number"))[0]  # « HS 1 » ou « 3,5 » n'est ni le tome 1 ni le tome 35
             volume = by_isbn.get(isbn) if isbn else None
             with_edition = "edition" in rec
             if not volume and rec.get("series") and number is not None:

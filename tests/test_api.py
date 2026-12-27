@@ -11,7 +11,7 @@ os.environ.setdefault("SCHEDULER_ENABLED", "false")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, config, connectors, db, jobs, main, mangacollec, pricing, runtime, shops, sync, timeutil  # noqa: E402
+from app import auth, config, connectors, db, jobs, main, mangacollec, pricing, runtime, scheduler, shops, sync, timeutil  # noqa: E402
 from tests import fixtures as fx  # noqa: E402
 
 H = {"X-Requested-With": "fetch"}
@@ -358,7 +358,37 @@ class SetupTests(unittest.TestCase):
         with self.client("10.0.0.5") as client:
             self.assertEqual(client.post("/api/setup", json=self.body(password="court"), headers=H).status_code, 422)
             self.assertEqual(client.post("/api/setup", json=self.body(discord_webhook="https://evil.example/x"), headers=H).status_code, 422)
-            self.assertEqual(client.post("/api/setup", json=self.body(mangacollec_user=""), headers=H).status_code, 422)
+
+    def test_setup_without_source_works_and_reads_nothing(self):
+        with self.client("10.0.0.5") as client, mock.patch("urllib.request.urlopen", side_effect=AssertionError("aucun réseau attendu")) as network:
+            self.assertEqual(client.post("/api/setup", json=self.body(mangacollec_user="", discord_webhook=""), headers=H).status_code, 201)
+            self.run_async.assert_not_called()
+            scheduler.tick()
+            sync.run("force")  # demandée à la main : rien à lire n'est pas une panne
+            made = client.post("/api/local/series/create", headers=H, json={"title": "Sans source", "released": 3, "owned": "1-2"})
+            self.assertEqual(made.status_code, 201, made.text)
+            with db.session() as connection:  # série venue d'un fichier, avec l'identifiant d'une source
+                connection.execute("UPDATE editions SET id='ed-source', series_id='serie-source'")
+                connection.execute("UPDATE series SET id='serie-source'")
+                connection.execute("UPDATE volumes SET edition_id='ed-source'")
+            sync.run("complet")
+            status = client.get("/api/status").json()
+            self.assertEqual((status["user"], status["sync"]["error"], {row["status"] for row in status["log"]}), ("", None, {"ok"}))
+            self.assertEqual(client.get("/api/data").json()["stats"]["totals"]["volumes"], 2)
+            network.assert_not_called()
+            # Connectée plus tard : la lecture part comme avant.
+            self.run_async.reset_mock()
+            changed = client.put("/api/account/integrations", json={"mangacollec_user": "lecteur"}, headers=H)
+            self.assertEqual((changed.status_code, changed.json()["sync_started"]), (200, True))
+            self.run_async.assert_called_once()
+
+    def test_setup_keeps_the_source_of_the_deployment(self):
+        config.MANGACOLLEC_USER = "deploiement"
+        self.addCleanup(setattr, config, "MANGACOLLEC_USER", "")
+        with self.client("10.0.0.5") as client:
+            self.assertEqual(client.get("/api/setup").json()["mangacollec_user"], "deploiement")
+            self.assertEqual(client.post("/api/setup", json=self.body(mangacollec_user=""), headers=H).status_code, 201)
+            self.run_async.assert_called_once()
 
     def test_deployment_secret_takes_precedence(self):
         config.ADMIN_PASSWORD = "secret-de-semaphore"

@@ -4,8 +4,8 @@
 Navigateur ──HTTPS──► Caddy (proxy, CA interne) ──► app : FastAPI + uvicorn (1 worker)
                                                       ├─ SQLite (/data, volume Docker)
                                                       ├─ planificateur (thread)
-                                                      └─► www.mangacollec.com (pages publiques)
-                                                          Discord (webhook) · boutiques · SMTP
+                                                      └─► connecteurs actifs (CONNECTORS.md)
+                                                          sources · boutiques · Discord · SMTP
 ```
 
 Un seul processus : le planificateur et le verrou de synchronisation vivent en mémoire,
@@ -37,7 +37,7 @@ sans capacités Linux, utilisateur non root `10001`.
 
 ## Principe : la base locale fait foi
 
-Collection effective = sources actives (MangaCollec : `follows`, `possessions`), puis
+Collection effective = sources synchronisées actives (aujourd'hui MangaCollec : `follows`, `possessions`), puis
 **saisies locales prioritaires** : `local_follows` (1 suivi, 0 abandonné, −1 retiré) et
 `local_possessions` (1 possédé, 0 non possédé). Désactiver MangaCollec
 (`meta.mangacollec_disabled`) ignore ses tables ; « Adopter » les copie en local.
