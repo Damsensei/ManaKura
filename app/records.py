@@ -62,7 +62,8 @@ TABLES = {
     "todos": Table(),
     "lists": Table(),
     "list_items": Table(("list", "ref_kind", "ref_id"), "server"),
-    "ledger": Table((), "server"),
+    # Recette d'une vente dont l'exemplaire n'existe plus : chaque appareil la déduit de la vente (ledger.sync_sale).
+    "ledger": Table((), "server", where="source <> 'vente'"),
     "settings": Table(("key",)),
     "prices": Table(("volume_id", "shop", "condition"), "latest", "fetched_at"),
     "price_history": Table(("volume_id", "shop", "condition", "fetched_at"), "server"),
@@ -245,6 +246,10 @@ def apply(connection, changes, expected):
             touched[table].update(gone)
         elif table == "sales":
             touched[table].update(current[table][k][1]["copy_uid"] for k in gone)
+        elif table == "copies":  # comme purchases.delete_copy ; une vente encore valable garde sa recette
+            for key in gone:
+                ledger.sync_copy(connection, current[table][key][0])
+            touched["sales"].update(gone)
     skipped = []
     for table in TABLES:
         items = {k: c for k, c in changes.get(table, {}).items() if c is not None}

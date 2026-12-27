@@ -4,8 +4,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
-from . import auth, sales
-from .schemas import BaseModel, Field
+from . import auth, sales, timeutil
+from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter(prefix="/api/ventes")
 Auth = [Depends(auth.require_user)]
@@ -37,6 +37,8 @@ class SaleItem(BaseModel):
     sold_at: Optional[str] = Field(default=None, pattern=DAY)
     fees: float = Field(default=0, ge=0, le=100000)
     channel: Optional[str] = Field(default=None, max_length=120)
+
+    _day = field_validator("sold_at")(timeutil.real_day)
 
 
 class SaleInput(BaseModel):

@@ -41,8 +41,9 @@ function dialog({ name, copies, after, fields, line, confirm, run, done }) {
   function submit() {
     return guard(modal.foot.querySelector(".btn--primary"), async () => {
       refused.replaceChildren();
+      let result;
       try {
-        await run(el);
+        result = await run(el);
       } catch (error) {
         if (error.conflicts?.length) {
           const byUid = new Map(copies.map((c) => [c.uid, c]));
@@ -52,7 +53,7 @@ function dialog({ name, copies, after, fields, line, confirm, run, done }) {
         throw error;
       }
       modal.close(true);
-      await done();
+      await done(result);
     });
   }
   el.querySelector("input")?.focus();
@@ -76,7 +77,13 @@ export function saleDialog(copies, done) {
     run: (el) => send("/api/ventes", "POST", { request_id: request, items: copies.map((c, i) => ({
       copy: c.uid, price: readMoney(el, `price-${i}`, "Prix de vente"), fees: readMoney(el, `fees-${i}`, "Frais") || 0,
       sold_at: el.elements.sold_at.value || null, channel: el.elements.channel.value.trim() || null })) }, { noQueue: true }),
-    done: async () => { toast("Vente enregistrée : la recette est au registre, à part des dépenses.", { tone: "success" }); await done(); },
+    done: async (result) => {
+      // Demande renvoyée après une coupure : la vente a pu être annulée entre-temps depuis un autre écran.
+      if (result.sales.some((s) => s.cancelled_at)) toast("Cette vente avait déjà été enregistrée, puis annulée : rien n'a été vendu de nouveau.", { tone: "info" });
+      else if (result.sales.every((s) => s.price == null)) toast("Vente enregistrée, prix inconnu : aucune recette n'est comptée.", { tone: "success" });
+      else toast("Vente enregistrée : la recette est au registre, à part des dépenses.", { tone: "success" });
+      await done();
+    },
   });
 }
 
@@ -102,9 +109,10 @@ export async function withdraw(copies) {
 }
 
 /** Annulation confirmée. → true si la vente est annulée. */
-export async function cancelSale(uid, name, button) {
+export async function cancelSale(uid, name, button, copyExists = true) {
   if (!await confirmDialog({ title: "Annuler cette vente ?", confirmLabel: "Annuler la vente", cancelLabel: "Garder la vente",
-    text: `${name} : le même exemplaire revient dans votre stock et sa recette est retirée du registre.` })) return false;
+    text: copyExists ? `${name} : le même exemplaire revient dans votre stock, sa recette et ses frais sont retirés du registre.`
+      : `${name} : l'exemplaire a été supprimé, il ne reviendra pas dans votre stock. La recette et les frais sont retirés du registre.` })) return false;
   const result = await guard(button, () => send(`/api/ventes/${encodeURIComponent(uid)}/annuler`, "POST", {}, { noQueue: true }));
   if (!result) return false;
   toast(`Vente annulée : ${plural(result.stock, "exemplaire")} en stock.`, { tone: "success" });
@@ -146,8 +154,8 @@ export function renderSales(host, params) {
     host.replaceChildren(
       CollectionTarget({ label: "Ventes de la collection" }),
       h("dl", { class: "card sale-summary" }, [
-        ["En vente", num(s.listed), s.asking ? `${eur(s.asking)} demandés` : ""], ["Vendus", num(s.sold), s.unknown_price ? `${num(s.unknown_price)} sans prix` : ""],
-        ["Recette", eur(s.revenue), s.fees ? `${eur(s.fees)} de frais` : ""], ["Net reçu", eur(s.net), "à part des dépenses"],
+        ["En vente", num(s.listed), s.asking ? `${eur(s.asking)} demandés` : ""], ["Vendus", num(s.sold), [s.unknown_price ? `${num(s.unknown_price)} sans prix` : "", s.to_check ? `${num(s.to_check)} à vérifier` : ""].filter(Boolean).join(" · ")],
+        ["Recette", s.revenue == null ? "inconnue" : eur(s.revenue), s.fees ? `${eur(s.fees)} de frais` : ""], ["Net reçu", s.net == null ? "inconnu" : eur(s.net), s.unknown_price ? "sans les prix inconnus" : "à part des dépenses"],
       ].map(([label, value, hint]) => h("div", {}, h("dt", { text: label }), h("dd", { class: "num", text: value }), h("dd", { class: "muted xs", text: hint })))),
       h("div", { class: "sale-tools" },
         Segmented({ label: "Exemplaires affichés", value: view, options: [
@@ -209,14 +217,14 @@ export function renderSales(host, params) {
   }
 
   function saleRow(x, readOnly) {
-    const money = [x.price == null ? "prix inconnu" : eur(x.price), x.fees ? `${eur(x.fees)} de frais, net ${eur(x.net)}` : null];
+    const money = [x.price == null ? "prix inconnu" : eur(x.price), x.fees ? `${eur(x.fees)} de frais${x.price == null ? " en dépense" : `, net ${eur(x.net)}`}` : null];
     const row = h("li", { class: "list-row sale-row", dataset: { sale: x.uid } },
       h("div", { class: "list-row-main" }, x.series_id ? h("a", { href: href("/serie", x.series_id, "tome", x.volume_id), text: title(x) }) : h("span", { text: title(x) }),
         h("small", { text: [x.edition, x.sold_at ? `vendu le ${date(x.sold_at)}` : "date inconnue", x.channel, ...money].filter(Boolean).join(" · ") }),
-        x.lent ? h("small", { text: `Noté prêté à ${x.lent} sur un autre appareil : à vérifier.` }) : null));
+        x.check ? h("small", { text: x.check }) : null));
     append(row, [x.cancelled_at ? Tag("Vente annulée", { tone: "unreleased", icon: "x" }) : null,
-      !readOnly && !x.cancelled_at && x.copy_exists ? Button({ label: "Annuler la vente", size: "small", variant: "ghost",
-        onClick: async (e) => { if (await cancelSale(x.uid, title(x), e.currentTarget)) await reload(); } }) : null]);
+      !readOnly && !x.cancelled_at ? Button({ label: "Annuler la vente", size: "small", variant: "ghost",
+        onClick: async (e) => { if (await cancelSale(x.uid, title(x), e.currentTarget, x.copy_exists)) await reload(); } }) : null]);
     return row;
   }
 

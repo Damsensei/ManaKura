@@ -23,7 +23,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from . import auth, backup, config, covers, db, migrations, net, records, registry, runtime, timeutil, updates
+from . import auth, backup, config, covers, db, migrations, net, records, registry, runtime, sales, timeutil, updates
 from .schemas import BaseModel, Field
 
 log = logging.getLogger("mangatrack.link")
@@ -274,6 +274,76 @@ def _mass(removed, base):
     return lost if len(lost) > MASS_COUNT and len(lost) > known * MASS_SHARE else []
 
 
+# ---- ventes que l'autre côté contredit --------------------------------------------------------------
+DOUBT = "a-verifier|"  # clé d'un écart né de deux fiches différentes, chacune valable de son côté
+
+
+def _reducing(connection, changes, other):
+    """Ce qu'un côté a fait sortir du stock : {tome: [(action, clé, texte)]}. Une fiche fusionnée n'est d'aucun côté."""
+    found = {}
+    for table in ("sales", "local_possessions", "possessions", "copies"):
+        for key, content in changes.get(table, {}).items():
+            if key in other.get(table, {}):
+                continue
+            if table == "sales" and content and not content["cancelled_at"]:
+                found.setdefault(content["volume_id"], []).append(("vente", content["copy_uid"], "exemplaire vendu"))
+            elif table == "local_possessions" and not (content and content["owned"]) or table == "possessions" and content is None:
+                found.setdefault(key, []).append(("possession", key, "premier exemplaire retiré"))
+            elif table == "copies" and content is None:
+                row = connection.execute("SELECT content FROM sync_base WHERE tbl='copies' AND key=?", (key,)).fetchone()
+                if row and row[0]:
+                    found.setdefault(json.loads(row[0])["volume_id"], []).append((None, key, "exemplaire supprimé"))
+    return found
+
+
+def _doubts(connection, outgoing, incoming):
+    """Écarts entre fiches différentes, après échange : tome vidé par une vente d'un côté et un retrait de l'autre ;
+    exemplaire vendu d'un côté, prêté de l'autre. Rien n'est défait : l'utilisateur tranche (`resolve`)."""
+    ours, theirs = _reducing(connection, outgoing, incoming), _reducing(connection, incoming, outgoing)
+    result = []
+
+    def add(key, volume_id, why, mine, other):
+        def side(actions):
+            return {"volume_id": volume_id, "Modification": ", ".join(dict.fromkeys(a[2] for a in actions))}
+        result.append(("sales", DOUBT + key, ["Modification"], side(mine), side(other), {
+            "why": why, "undo": {"telephone": [a[:2] for a in mine], "serveur": [a[:2] for a in other]}}))
+    for volume_id in ours.keys() & theirs.keys():
+        actions = ours[volume_id] + theirs[volume_id]
+        if any(a[0] == "vente" for a in actions) and not sales.stock(connection, [volume_id])[volume_id]:
+            add(volume_id, volume_id, "plus aucun exemplaire", ours[volume_id], theirs[volume_id])
+    for side in (ours, theirs):
+        for volume_id, actions in side.items():
+            for action in actions:
+                who = action[0] == "vente" and sales.active(connection, action[1]) and sales.borrower(connection, action[1])
+                if who:
+                    pair = [action], [("pret", action[1], f"exemplaire prêté à {who}")]
+                    add(action[1], volume_id, "exemplaire prêté", *(pair if side is ours else pair[::-1]))
+    return result
+
+
+def _still_doubtful(connection, row):
+    """L'écart en attente existe-t-il encore ? La vente a pu être annulée ou le prêt rendu entre-temps."""
+    undo = json.loads(row["merged"])["undo"]
+    actions = undo["telephone"] + undo["serveur"]
+    sold = [uid for kind, uid in actions if kind == "vente" and sales.active(connection, uid)]
+    if any(kind == "pret" for kind, _ in actions):
+        return any(sales.borrower(connection, uid) for uid in sold)
+    volume_id = json.loads(row["mine"])["volume_id"]
+    return bool(sold) and not sales.stock(connection, [volume_id])[volume_id]
+
+
+def _undo(connection, actions):
+    for kind, key in actions:
+        if kind == "vente":
+            sale = sales.active(connection, key)
+            if sale:
+                sales.cancel(connection, sale["uid"])
+        elif kind == "possession":
+            connection.execute("INSERT OR REPLACE INTO local_possessions VALUES(?,1,?)", (key, timeutil.now_iso()))
+        elif kind == "pret":
+            connection.execute("UPDATE loans SET returned_at=? WHERE copy_uid=? AND returned_at IS NULL", (timeutil.today(), key))
+
+
 def _pass(link, answer=None):
     """Un aller-retour. → nombre de fiches échangées."""
     mine = records.index()
@@ -349,6 +419,7 @@ def _pass(link, answer=None):
         backup.snapshot("pre-synchro", keep=2)
     with db.session() as connection:
         left |= {tuple(x) for x in records.apply(connection, incoming, expected(incoming, mine))}
+        doubts = _doubts(connection, outgoing, incoming)
         for table, key in agreed:
             _set_base(connection, table, key, own.get(table, {}).get(key))
         for changes in (outgoing, incoming):
@@ -357,10 +428,11 @@ def _pass(link, answer=None):
                     if (table, key) not in left:
                         _set_base(connection, table, key, content)
         kept = {(t, k) for t, k, *_ in conflicts}
-        for row in connection.execute("SELECT tbl, key FROM sync_conflicts").fetchall():
-            if tuple(row) not in kept:
-                connection.execute("DELETE FROM sync_conflicts WHERE tbl=? AND key=?", tuple(row))
-        for table, key, fields, a, b, merged in conflicts:
+        for row in connection.execute("SELECT * FROM sync_conflicts").fetchall():
+            pair = row["tbl"], row["key"]
+            if pair not in kept and not (row["key"].startswith(DOUBT) and _still_doubtful(connection, row)):
+                connection.execute("DELETE FROM sync_conflicts WHERE tbl=? AND key=?", pair)
+        for table, key, fields, a, b, merged in conflicts + doubts:
             connection.execute(
                 """INSERT INTO sync_conflicts(tbl, key, fields, mine, theirs, merged, found_at) VALUES(?,?,?,?,?,?,?)
                    ON CONFLICT(tbl, key) DO UPDATE SET fields=excluded.fields, mine=excluded.mine, theirs=excluded.theirs, merged=excluded.merged""",
@@ -483,7 +555,10 @@ def conflicts():
         result = []
         for row in connection.execute("SELECT * FROM sync_conflicts ORDER BY found_at, tbl, key").fetchall():
             mine, theirs = json.loads(row["mine"]), json.loads(row["theirs"])
-            result.append({"table": row["tbl"], "key": row["key"], "label": records.describe(connection, row["tbl"], row["key"], mine or theirs),
+            label = records.describe(connection, row["tbl"], row["key"], mine or theirs)
+            if row["key"].startswith(DOUBT):
+                label = label.replace("Vente", f"Vente à vérifier, {json.loads(row['merged'])['why']}", 1)
+            result.append({"table": row["tbl"], "key": row["key"], "label": label,
                            "deleted": "telephone" if mine is None else "serveur" if theirs is None else None,
                            "fields": [{"name": f, "mine": mine.get(f), "theirs": theirs.get(f)} for f in json.loads(row["fields"])]})
         return result
@@ -498,7 +573,9 @@ def resolve(choice, table=None, key=None):
         for row in rows:
             name, ref = row["tbl"], row["key"]
             mine, theirs, merged = (json.loads(row[c]) for c in ("mine", "theirs", "merged"))
-            if mine is not None and theirs is not None:
+            if ref.startswith(DOUBT):  # garder un côté = défaire ce que l'autre a fait
+                _undo(connection, merged["undo"]["serveur" if choice == "telephone" else "telephone"])
+            elif mine is not None and theirs is not None:
                 chosen = {**merged, **{f: (mine if choice == "telephone" else theirs).get(f) for f in json.loads(row["fields"])}}
                 records.apply(connection, {name: {ref: chosen}}, {name: {ref: records.fingerprint(mine)}})
                 _set_base(connection, name, ref, theirs)  # seul le choix diffère encore du serveur : il sera envoyé

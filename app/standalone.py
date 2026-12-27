@@ -4,8 +4,8 @@ from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from . import auth, bnf, connectors, db, enrich, library, migrations, overrides, purchases, reading, sales, stats, updates
-from .schemas import BaseModel, Field
+from . import auth, bnf, connectors, db, enrich, library, migrations, overrides, purchases, reading, sales, stats, timeutil, updates
+from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
@@ -89,6 +89,8 @@ class CopyInput(BaseModel):
     sold_price: Optional[float] = Field(default=None, ge=0, le=100000)
     sold_at: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
+    _day = field_validator("sold_at", "purchase_date")(timeutil.real_day)
+
 
 class CopyPatch(BaseModel):
     condition: Optional[str] = Field(default=None, max_length=40)
@@ -101,6 +103,8 @@ class CopyPatch(BaseModel):
     status: Optional[Literal["possede", "a_vendre", "vendu"]] = None
     sold_price: Optional[float] = Field(default=None, ge=0, le=100000)
     sold_at: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    _day = field_validator("sold_at", "purchase_date")(timeutil.real_day)
 
 
 @router.get("/api/volumes/{volume_id}/copies", dependencies=Auth)

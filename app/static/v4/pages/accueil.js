@@ -42,7 +42,8 @@ export function normalizeLayout(raw) {
 /** « Bonjour » + dernière synchronisation (les compteurs sont dans la bande de chiffres clés). */
 function greeting() {
   const hour = new Date().getHours();
-  const sync = store.status()?.sync?.finished_at;
+  const status = store.status();
+  const sync = (isApp || status?.user) && status?.sync?.finished_at;  // sans source connectée, rien n'a été synchronisé
   return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} ! Voici votre bibliothèque manga.`, sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
 }
 

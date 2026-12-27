@@ -25,7 +25,7 @@ Un exemplaire en vente **reste dans votre collection** et compte toujours dans v
 - L'exemplaire quitte le stock.
 - Le résumé affiche la **recette**, puis le **net reçu** une fois les frais retirés.
 - La recette va au registre, à part des dépenses : elle n'augmente pas votre budget.
-- Un prix laissé vide reste « prix inconnu » ; il n'est jamais inventé.
+- Un prix laissé vide reste « prix inconnu » ; il n'est jamais inventé. Ses frais, eux, comptent comme une dépense.
 
 Si un seul exemplaire de la demande est refusé, rien n'est enregistré, et chaque refus est expliqué.
 
@@ -43,11 +43,14 @@ Si un seul exemplaire de la demande est refusé, rien n'est enregistré, et chaq
 
 ## Annuler une vente
 
-**À vendre › Vendus › Annuler la vente** : le même exemplaire revient dans votre stock et sa recette quitte le registre. La vente
+**À vendre › Vendus › Annuler la vente** : le même exemplaire revient dans votre stock, sa recette et ses frais quittent le registre. La vente
 reste visible, marquée « Vente annulée ».
 
 ## Avec plusieurs personnes ou appareils
 
 - Dans une collection partagée, un contributeur peut vendre ; un lecteur voit les ventes sans pouvoir agir ([droits](COLLECTIONS.md#partager-une-collection)).
 - Mettre en vente, vendre et annuler demandent une connexion au serveur. Dans l'application Android, tout se fait sur le téléphone.
-- Un exemplaire vendu sur un appareil et prêté sur un autre avant la synchronisation est signalé « à vérifier » dans Vendus.
+- Un exemplaire vendu sur un appareil et prêté sur un autre avant la synchronisation est signalé « à vérifier » dans Vendus. Sur le
+  téléphone, **Paramètres › Synchronisation** demande quel côté garder. De même si un double est vendu d'un côté et le premier
+  exemplaire retiré de l'autre : il n'en resterait aucun.
+- Une vente dont l'exemplaire a été supprimé sur un autre appareil reste comptée, marquée « à vérifier ». Vous pouvez l'annuler.

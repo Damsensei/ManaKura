@@ -10,7 +10,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from . import db, dbcopy, ledger, migrations, registry, timeutil, vault
+from . import db, dbcopy, ledger, migrations, registry, sales, timeutil, vault
 
 log = logging.getLogger("mangatrack.backup")
 FORMAT = "mangatrack/personal-v3"
@@ -74,6 +74,28 @@ def personal_json():
             "preferences": json.loads(preferences) if preferences else None}
 
 
+def _check_sales(tables):
+    """Ventes et exemplaires du fichier : refus avant toute écriture de ce que la base ne pourrait pas garder."""
+    def twice(values):
+        values = [v for v in values if v is not None]
+        return len(values) != len(set(values))
+    rows, copies = tables.get("sales") or [], tables.get("copies") or []
+    if any(not isinstance(r, dict) for r in [*rows, *copies]):
+        problem = "exemplaires ou ventes illisibles"
+    elif any(not isinstance(r.get(k), str) for r in rows for k in ("uid", "copy_uid", "volume_id", "created_at")) or any(
+            isinstance(v, bool) or not isinstance(v, (int, float)) for r in rows for v in (r.get("fees", 0), r.get("price") or 0)):
+        problem = "une vente est incomplète"
+    elif twice(r["uid"] for r in rows) or twice((r["request_id"], r["copy_uid"]) if r.get("request_id") else None for r in rows):
+        problem = "la même vente y figure deux fois"
+    elif twice(None if r.get("cancelled_at") else r["copy_uid"] for r in rows):
+        problem = "un exemplaire y est vendu deux fois"
+    elif twice(r.get("uid") for r in copies):
+        problem = "le même exemplaire y figure deux fois"
+    else:
+        return
+    raise ValueError(f"Sauvegarde incohérente : {problem}. Rien n'a été modifié.")
+
+
 def restore_personal(data, snapshot_first=True):
     """Remplace les données personnelles par celles du fichier (le catalogue n'est pas touché).
 
@@ -86,6 +108,7 @@ def restore_personal(data, snapshot_first=True):
     tables_data = data.get("tables")
     if not isinstance(tables_data, dict):
         raise ValueError("Fichier incomplet : aucune table.")
+    _check_sales(tables_data)
     if snapshot_first:
         restored["_snapshot"] = snapshot().name
     with db.session() as connection:
@@ -117,6 +140,10 @@ def restore_personal(data, snapshot_first=True):
         if tables_data.get("copies") is not None:
             if tables_data.get("sales") is None:  # sauvegarde d'avant la v22 : ventes notées sur les exemplaires
                 connection.execute("DELETE FROM sales")
+        if tables_data.get("copies") is not None or tables_data.get("sales") is not None:
+            # Les ventes font foi : un exemplaire du fichier qui les contredit est réaccordé, son registre aussi.
+            for row in connection.execute("SELECT DISTINCT copy_uid FROM sales").fetchall():
+                sales.settle(connection, row[0])
             migrations.adopt_sales(connection)
         if tables_data.get("ledger") is None:
             ledger.rebuild(connection)

@@ -21,7 +21,7 @@ v4/
     calendar.js      calendrier mensuel (MonthCalendar) et bouton Masquer / Afficher (CalendarToggle)
     format.js        euros, dates, pluriels, intervalles
     undo.js          « Annuler » après possédé / retiré (undoToast)
-    offline.js       service worker, instantané IndexedDB, file d'écritures, purge à la déconnexion
+    offline.js       service worker, instantané IndexedDB et file d'écritures par compte, choix à la déconnexion
   pages/<nom>.js     une page par module
   css/tokens.css     jetons (couleurs clair/sombre, typo, espaces, rayons, ombres)
   css/base.css       remise à zéro, typographie, coquille

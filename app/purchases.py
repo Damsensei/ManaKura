@@ -89,6 +89,9 @@ def _copy(connection, copy_id):
 def _change_status(connection, copy, status, sale):
     """Changement de statut depuis la fiche : mêmes contrôles et mêmes effets que l'écran des ventes."""
     uid = copy["uid"]
+    if copy["status"] == "vendu" and sales.active(connection, uid) is None:
+        raise sales.Conflict("Exemplaire noté vendu, mais aucune vente ne lui correspond. Synchronisez vos appareils, "
+                             "ou supprimez cet exemplaire si vous ne l'avez plus.")
     if status == "vendu":
         if copy["status"] == "vendu":
             sales.amend(connection, uid, sale)
@@ -124,7 +127,7 @@ def delete_copy(copy_id):
     """Retire un exemplaire en plus, saisi par erreur ou sorti sans vente. Le premier n'est pas concerné."""
     with db.session() as connection:
         copy = _copy(connection, copy_id)
-        if copy["status"] == "vendu":
+        if sales.active(connection, copy["uid"]):
             raise sales.Conflict("Exemplaire vendu : annulez d'abord la vente.")
         lent = sales.borrower(connection, copy["uid"])
         if lent:

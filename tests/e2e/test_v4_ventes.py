@@ -99,6 +99,52 @@ class SalesBrowserTests(base.BrowserTests):
         finally:
             context.close()
 
+    def test_unknown_price_and_repeated_request_say_what_happened(self):
+        context, page, _, _ = self.open(390, 844)
+        page.set_default_timeout(8000)
+        try:
+            volume = self.series(context, "Rejeu Test")[0]
+            self.api(context, "POST", "/api/copies", {"volume_id": volume})
+            self.go(page, "collection/ventes?liste=doubles")
+            page.locator(".sale-row", has_text="Rejeu Test").get_by_role("button", name="Mettre en vente…").click()
+            page.get_by_role("dialog", name="Mettre en vente").get_by_role("button", name="Mettre en vente").click()
+            page.get_by_role("button", name="En vente (").click()
+            page.locator(".sale-row", has_text="Rejeu Test").get_by_role("button", name="Vendu…").click()
+            dialog = page.get_by_role("dialog", name="Exemplaire vendu")
+            dialog.get_by_label("Prix de vente (€)").fill("")
+            dialog.get_by_label("Frais (€)").fill("3")
+            confirm = dialog.get_by_role("button", name="Enregistrer la vente")
+
+            def lost(route):  # le serveur enregistre, la réponse n'arrive pas
+                if route.request.method == "POST":
+                    route.fetch()
+                    route.abort()
+                else:
+                    route.continue_()
+            page.route("**/api/ventes", lost)
+            confirm.click()
+            page.locator(".toast--error").first.wait_for()
+            page.unroute("**/api/ventes")
+            sale = next(s for s in self.api(context, "GET", "/api/ventes")["sales"] if s["series"] == "Rejeu Test")
+            dialog.get_by_label("Prix de vente (€)").fill("8")  # contenu changé : refusé, la fenêtre reste
+            confirm.click()
+            page.get_by_text("Cette vente est déjà enregistrée avec un autre prix").first.wait_for()
+            self.api(context, "POST", f"/api/ventes/{sale['uid']}/annuler", {})
+            dialog.get_by_label("Prix de vente (€)").fill("")
+            confirm.click()
+            page.get_by_text("puis annulée : rien n'a été vendu de nouveau").wait_for()
+            self.assertEqual(page.get_by_text("Vente enregistrée").count(), 0)
+            page.locator(".sale-row", has_text="Rejeu Test").get_by_role("button", name="Vendu…").click()
+            dialog.get_by_label("Prix de vente (€)").fill("")
+            dialog.get_by_label("Frais (€)").fill("3")
+            confirm.click()
+            page.get_by_text("prix inconnu : aucune recette n'est comptée").wait_for()
+            page.get_by_role("button", name="Vendus (").click()
+            page.locator(".sale-row", has_text="Rejeu Test").get_by_text("prix inconnu · 3,00\u00a0€ de frais en dépense").first.wait_for()
+            page.screenshot(path=str(base.SHOTS / "ventes-prix-inconnu-390.png"), full_page=True)
+        finally:
+            context.close()
+
     # ------------------------------------------------------------------ doublon au scan
     def test_owned_volume_offers_three_choices(self):
         context, page, external, errors = self.open(390, 844)

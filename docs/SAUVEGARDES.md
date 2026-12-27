@@ -145,7 +145,7 @@ contient un déclencheur ou une vue inconnus est refusée. Code : `app/vault.py`
 
 Chiffrement : clé dérivée par Argon2id, contenu en XChaCha20-Poly1305 par blocs (*secretstream* de libsodium, par PyNaCl). Un fichier
 tronqué, réordonné ou modifié est refusé. PyNaCl est la seule bibliothèque de ce type disponible pour le serveur et pour Android ; la
-version Android la plus récente chez Chaquopy est la 1.5.0, concernée par CVE-2025-69277. La faille touche
+version Android la plus récente chez Chaquopy est la 1.5.0, concernée par CVE-2025-69277 (alertes PYSEC-2026-1448 et PYSEC-2026-3002). La faille touche
 `crypto_core_ed25519_is_valid_point`, que MangaTrack n'appelle pas. Le serveur utilise une version corrigée.
 
 ## Ce qui a été essayé

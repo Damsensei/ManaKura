@@ -7,7 +7,11 @@ Seuls les exemplaires « en plus » se vendent : le premier exemplaire d'un tome
 `copies.status`, `sold_price`, `sold_at` et la ligne « revente » du registre s'en déduisent (`settle`), après
 une vente, une annulation ou un échange entre deux appareils.
 
-Une demande est acceptée ou refusée en entier. Rejouée avec le même `request_id`, elle ne refait rien."""
+Une demande est acceptée ou refusée en entier. Rejouée avec le même `request_id`, elle ne refait rien ; avec un autre
+contenu, elle est refusée.
+
+Une vente reste valable, comptée et annulable même si son exemplaire a été supprimé sur un autre appareil : elle est
+alors signalée « à vérifier »."""
 import secrets
 from collections import defaultdict
 
@@ -73,6 +77,7 @@ def settle(connection, copy_uid):
     """Accorde l'exemplaire et le registre avec la vente."""
     copy = connection.execute("SELECT id, status FROM copies WHERE uid=?", (copy_uid,)).fetchone()
     if copy is None:
+        ledger.sync_sale(connection, copy_uid)
         return
     sale = active(connection, copy_uid)
     if sale:
@@ -108,11 +113,19 @@ def withdraw(connection, uids):
 # ---- vente -------------------------------------------------------------------------------------
 def _answer(rows):
     return {"sales": [{"uid": r["uid"], "copy": r["copy_uid"], "volume_id": r["volume_id"], "price": r["price"], "fees": r["fees"],
-                       "channel": r["channel"], "sold_at": r["sold_at"]} for r in rows]}
+                       "channel": r["channel"], "sold_at": r["sold_at"], "cancelled_at": r["cancelled_at"]} for r in rows]}
 
 
 def _done(connection, request_id):
     return connection.execute("SELECT * FROM sales WHERE request_id=? ORDER BY rowid", (request_id,)).fetchall()
+
+
+def _same(row, item):
+    """La vente enregistrée correspond-elle à la demande ? Date et canal absents de la demande : choisis ici, donc admis."""
+    price = item.get("price")
+    return ((row["price"] is None) == (price is None) and abs((row["price"] or 0) - (price or 0)) < 0.005
+            and abs((row["fees"] or 0) - (item.get("fees") or 0)) < 0.005
+            and all(not item.get(name) or item[name] == row[name] for name in ("sold_at", "channel")))
 
 
 def sell(connection, request_id, items):
@@ -124,6 +137,10 @@ def sell(connection, request_id, items):
     if done:
         if {r["copy_uid"] for r in done} != set(uids):
             raise Conflict("Cette demande a déjà servi pour d'autres exemplaires.")
+        asked = {item["copy"]: item for item in items}
+        if not all(_same(r, asked[r["copy_uid"]]) for r in done):
+            raise Conflict("Cette vente est déjà enregistrée avec un autre prix, d'autres frais, une autre date ou un autre canal. "
+                           "Rien n'a été modifié : vérifiez-la dans « Vendus ».")
         return _answer(done)
     copies = _checked(connection, uids, listing=False)
     now = timeutil.now_iso()
@@ -139,14 +156,12 @@ def sell(connection, request_id, items):
 
 
 def cancel(connection, uid):
-    """Annule une vente : le même exemplaire revient dans son état précédent, sa recette quitte le registre."""
+    """Annule une vente : le même exemplaire revient dans son état précédent, sa recette et ses frais quittent le
+    registre. Exemplaire supprimé entre-temps : la vente s'annule quand même, rien ne revient en stock."""
     sale = connection.execute("SELECT * FROM sales WHERE uid=?", (uid,)).fetchone()
     if sale is None:
         raise LookupError("Vente introuvable.")
-    copy = connection.execute("SELECT id FROM copies WHERE uid=?", (sale["copy_uid"],)).fetchone()
     if not sale["cancelled_at"]:
-        if copy is None:
-            raise Conflict("L'exemplaire vendu a été supprimé : cette vente ne peut plus être annulée.")
         connection.execute("UPDATE sales SET cancelled_at=? WHERE uid=?", (timeutil.now_iso(), uid))
         settle(connection, sale["copy_uid"])
     return {"copy": sale["copy_uid"], "volume_id": sale["volume_id"], "stock": stock(connection, [sale["volume_id"]])[sale["volume_id"]]}
@@ -193,17 +208,30 @@ def overview(connection):
                        "purchase_date": row["purchase_date"], "asking_price": row["asking_price"], "channel": row["channel"],
                        "stock": counts[row["volume_id"]], "blocked": reason})
     known = {row["uid"] for row in rows}
+
+    def check(sale):
+        if sale["cancelled_at"]:
+            return None
+        if sale["copy_uid"] not in known:
+            return "Exemplaire supprimé sur un autre appareil : vente à vérifier."
+        borrowed = lent.get(sale["copy_uid"])
+        return f"Noté prêté à {borrowed} sur un autre appareil : à vérifier." if borrowed else None
     sales = [{**place(r["volume_id"]), "uid": r["uid"], "copy": r["copy_uid"], "price": r["price"], "fees": r["fees"], "channel": r["channel"],
               "net": None if r["price"] is None else _money(r["price"] - (r["fees"] or 0)), "sold_at": r["sold_at"], "cancelled_at": r["cancelled_at"],
-              "copy_exists": r["copy_uid"] in known, "lent": None if r["cancelled_at"] else lent.get(r["copy_uid"])}
+              "copy_exists": r["copy_uid"] in known, "lent": None if r["cancelled_at"] else lent.get(r["copy_uid"]), "check": check(r)}
              for r in connection.execute("SELECT * FROM sales ORDER BY COALESCE(sold_at, created_at) DESC, created_at DESC, uid")]
     valid = [s for s in sales if not s["cancelled_at"]]
     listed = [c for c in copies if c["status"] == "a_vendre"]
+    unknown = [s for s in valid if s["price"] is None]
+    # Même compte que le registre : les frais d'une vente au prix inconnu sont dépensés. Aucun prix connu : recette inconnue, pas zéro.
+    lost = _money(sum(s["fees"] or 0 for s in unknown))
+    silent = len(unknown) == len(valid) > 0
     copies.sort(key=lambda c: (c["series"].casefold(), c["edition"] or "", c["number"] or 0))
     return {"copies": copies, "sales": sales, "summary": {
         "doubles": len(copies), "listed": len(listed), "asking": _money(sum(c["asking_price"] or 0 for c in listed)),
-        "sold": len(valid), "revenue": _money(sum(s["price"] or 0 for s in valid)), "fees": _money(sum(s["fees"] or 0 for s in valid)),
-        "net": _money(sum(s["net"] or 0 for s in valid)), "unknown_price": sum(1 for s in valid if s["price"] is None)}}
+        "sold": len(valid), "revenue": None if silent else _money(sum(s["price"] or 0 for s in valid)), "fees": _money(sum(s["fees"] or 0 for s in valid)),
+        "net": None if silent and not lost else _money(sum(s["net"] or 0 for s in valid) - lost), "unknown_price": len(unknown),
+        "to_check": sum(1 for s in valid if s["check"])}}
 
 
 def with_session(function, *args):

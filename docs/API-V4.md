@@ -49,12 +49,14 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 
 Un exemplaire est désigné par `copy`, son `uid`. Tout ou rien : au premier refus, **409** `{detail, conflicts: [{copy, reason}]}` et rien n'est écrit.
 
-- `GET /api/ventes` → `{copies[…, uid, status, asking_price, channel, stock, blocked], sales[…, uid, copy, price, fees, net, channel, sold_at, cancelled_at, copy_exists, lent], summary{doubles, listed, asking, sold, revenue, fees, net, unknown_price}}`.
-  `blocked` : raison qui empêche la vente, sinon null.
+- `GET /api/ventes` → `{copies[…, uid, status, asking_price, channel, stock, blocked], sales[…, uid, copy, price, fees, net, channel, sold_at, cancelled_at, copy_exists, lent, check], summary{doubles, listed, asking, sold, revenue, fees, net, unknown_price, to_check}}`.
+  `blocked` : raison qui empêche la vente, sinon null. `check` : raison de vérifier une vente (exemplaire supprimé ou prêté ailleurs), sinon null.
+  `revenue` null : aucun prix connu. `net` retire les frais des ventes au prix inconnu, comme le registre ; null si rien n'est connu.
 - `PUT /api/ventes/annonces {copies[1-500], asking_price?, channel?}` → `{listed}` ; `DELETE /api/ventes/annonces {copies}` → `{withdrawn}`. L'exemplaire reste en stock.
-- `POST /api/ventes {request_id (8-80), items[{copy, price?, sold_at?, fees?, channel?}]}` → `{sales[]}`. Même `request_id` : même réponse, sans nouvel effet.
-  `price` absent : inconnu, aucune recette au registre.
-- `POST /api/ventes/{uid}/annuler` → `{copy, volume_id, stock}` ; répétable. 404 vente inconnue.
+- `POST /api/ventes {request_id (8-80), items[{copy, price?, sold_at?, fees?, channel?}]}` → `{sales[]}`. Même `request_id` et même contenu : même réponse, sans nouvel
+  effet ; `cancelled_at` est rempli si la vente a été annulée depuis. Même `request_id`, contenu différent : 409. Date qui n'existe pas : 422.
+  `price` absent : inconnu, aucune recette au registre ; ses frais y sont une dépense (`port`, « Frais de vente »).
+- `POST /api/ventes/{uid}/annuler` → `{copy, volume_id, stock}` ; répétable, même si l'exemplaire n'existe plus. 404 vente inconnue.
 - `GET /api/volumes/{id}/copies` : chaque exemplaire porte `uid`, `sale` et `lent`. `PATCH /api/copies/{id} {status: "vendu"}` passe par les mêmes contrôles ;
   `DELETE /api/copies/{id}` : 409 si l'exemplaire est vendu ou prêté.
 - `POST /api/loans {…, copy_uid?}` : exemplaire prêté ; absent = le premier.

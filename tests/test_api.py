@@ -371,7 +371,9 @@ class SetupTests(unittest.TestCase):
                 connection.execute("UPDATE editions SET id='ed-source', series_id='serie-source'")
                 connection.execute("UPDATE series SET id='serie-source'")
                 connection.execute("UPDATE volumes SET edition_id='ed-source'")
-            sync.run("complet")
+                connection.execute("UPDATE follows SET edition_id='ed-source'")
+                self.assertEqual(sync.due_series(connection, force=True), ["serie-source"])  # serait lue si la source était active
+            sync.run("force")
             status = client.get("/api/status").json()
             self.assertEqual((status["user"], status["sync"]["error"], {row["status"] for row in status["log"]}), ("", None, {"ok"}))
             self.assertEqual(client.get("/api/data").json()["stats"]["totals"]["volumes"], 2)

@@ -58,8 +58,9 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
   dans la liste ; 503 si on l'ouvre. Son fichier n'est ni modifié ni recréé vide. Les autres comptes ne sont pas touchés.
 - **Compte désactivé** : ses tâches de fond s'arrêtent, et reprennent à la réactivation.
 - **Partage** : un lecteur voit aussi dépenses, budget, prêts et notes ; l'écran le dit avant de partager.
-- **Navigateur** : base hors ligne par compte, instantané par collection, vidée au changement de compte ; une écriture en attente
-  repart vers la collection où elle a été faite, jamais vers celle affichée.
+- **Navigateur** : base hors ligne par compte, instantané par collection. Au changement de compte, les lectures sont effacées ; les écritures en
+  attente restent sur l'appareil, rangées par compte et par collection, et ne partent qu'au retour de leur auteur. Chaque page annonce
+  son compte (`X-MangaTrack-Account`) : 412 si la session est celle d'un autre. À la déconnexion, l'écran propose de les envoyer, garder ou effacer.
 - **Téléphone** : les profils sont un choix d'affichage, **pas une protection**. Qui tient le téléphone déverrouillé les ouvre tous.
 - **Ventes** : dernier exemplaire, exemplaire prêté et double vente refusés par le serveur (409), anciennes routes comprises ; index unique en base.
 - **Serveur d'envoi (SMTP)** : celui d'un compte non administrateur doit être sur Internet. Adresses locales, privées et réservées
@@ -67,7 +68,7 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
 - **Essais de mot de passe** : changer son mot de passe est limité comme la connexion (5 essais par 15 minutes), par compte.
 - **Code d'association** : annulé quand le compte est désactivé ou reçoit un nouveau mot de passe, même s'il est réactivé ensuite.
 
-Risque accepté : changer de compte sans se déconnecter efface les écritures non envoyées du compte précédent.
+Risque accepté : une écriture gardée après déconnexion reste lisible dans le navigateur par qui a accès à l'appareil.
 
 ## Jeton d'API personnel (2026-12-26)
 

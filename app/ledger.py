@@ -22,6 +22,7 @@ Règles :
 Les fonctions prennent une connexion ouverte (appelées dans la transaction de l'écriture
 d'origine ou d'une migration) et n'ouvrent jamais de session.
 """
+import contextlib
 import re
 import secrets
 import sqlite3
@@ -132,13 +133,29 @@ def sync_volume_note(connection, volume_id):
          shop=note["shop"], fallback=note["updated_at"])
 
 
-def _fees(connection, row):
-    """Frais de la vente en cours de cet exemplaire."""
+def _sale(connection, copy_uid):
+    """Vente en cours de cet exemplaire."""
     try:
-        sale = connection.execute("SELECT fees FROM sales WHERE copy_uid=? AND cancelled_at IS NULL", (_column(row, "uid"),)).fetchone()
+        return connection.execute("SELECT * FROM sales WHERE copy_uid=? AND cancelled_at IS NULL", (copy_uid,)).fetchone()
     except sqlite3.OperationalError:  # base en cours de migration, avant la v22
-        return 0
-    return sale[0] or 0 if sale else 0
+        return None
+
+
+def _put_sale(connection, source, source_id, price, fees, sold_at, **common):
+    """Recette nette d'une vente. Prix inconnu : pas de recette (ce n'est pas zéro), mais ses frais sont une dépense."""
+    _put(connection, source, source_id, "revente", None if price is None else price - fees, sold_at, **common)
+    _put(connection, source, source_id, "port", fees if price is None else None, sold_at, **{**common, "label": "Frais de vente"})
+
+
+def sync_sale(connection, copy_uid):
+    """Vente valable dont l'exemplaire n'existe plus (supprimé sur un autre appareil) : sa recette ne tient plus
+    qu'à elle. Dès que l'exemplaire existe, c'est `sync_copy` qui écrit la ligne."""
+    sale = _sale(connection, copy_uid)
+    if sale is None or connection.execute("SELECT 1 FROM copies WHERE uid=?", (copy_uid,)).fetchone():
+        _drop(connection, "vente", copy_uid)
+        return
+    _put_sale(connection, "vente", copy_uid, sale["price"], sale["fees"] or 0, sale["sold_at"], volume_id=sale["volume_id"],
+              fallback=sale["created_at"])
 
 
 def sync_copy(connection, copy_id):
@@ -148,8 +165,10 @@ def sync_copy(connection, copy_id):
         return
     common = {"volume_id": row["volume_id"], "shop": row["shop"]}
     _put(connection, "copie", copy_id, "achat", row["paid_price"], row["purchase_date"], fallback=row["created_at"], **common)
-    sold = row["sold_price"] - _fees(connection, row) if row["status"] == "vendu" and row["sold_price"] is not None else None
-    _put(connection, "copie", copy_id, "revente", sold, row["sold_at"], **common)
+    sold = row["status"] == "vendu"
+    sale = _sale(connection, _column(row, "uid")) if sold else None
+    _put_sale(connection, "copie", copy_id, row["sold_price"] if sold else None, sale["fees"] or 0 if sale else 0, row["sold_at"], **common)
+    _drop(connection, "vente", _column(row, "uid"))
 
 
 def sync_box(connection, box_id):
@@ -174,6 +193,9 @@ def rebuild(connection):
         sync_volume_note(connection, row[0])
     for row in connection.execute("SELECT id FROM copies").fetchall():
         sync_copy(connection, row[0])
+    with contextlib.suppress(sqlite3.OperationalError):  # avant la v22 : pas de table des ventes
+        for row in connection.execute("SELECT copy_uid FROM sales WHERE cancelled_at IS NULL").fetchall():
+            sync_sale(connection, row[0])
     for row in connection.execute("SELECT box_id FROM local_box_possessions").fetchall():
         sync_box(connection, row[0])
 

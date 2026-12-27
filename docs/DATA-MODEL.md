@@ -85,7 +85,8 @@ Règles (app/ledger.py, app/purchases.py) :
 - **Pas de double comptage** : le prix d'un premier exemplaire n'est pas repris quand le tome a une
   ligne d'achat issue de la liste (la réception ne recopie plus le prix dans `volume_notes`) ;
   saisir un prix payé sur un tome acheté via la liste corrige l'achat de la liste.
-- **Vente d'un double** : ligne `revente` = prix − frais, à la date de vente. Le payé ne change pas. Prix inconnu : aucune ligne.
+- **Vente d'un double** : ligne `revente` = prix − frais, à la date de vente. Le payé ne change pas. Prix inconnu : aucune ligne
+  `revente`, et les frais connus sont une dépense (`port`, « Frais de vente »). L'annulation retire l'une et l'autre.
 - Supprimer un article reçu de la liste ne supprime pas la dépense (la ligne reste).
 - **Précommande** (v7) : commande d'un tome non paru (date future, ou annoncé sans date) ; statut
   `precommande` automatique à `/order`. Engagée sans être payée, imputée au mois de sa sortie
@@ -263,7 +264,13 @@ y est déclarée**. Un serveur et un téléphone de schémas différents refusen
   reste vide. Montants et registre inchangés. Même identifiant sur le téléphone et le serveur, donc une seule vente après échange.
   Même reprise pour une sauvegarde personnelle ou un fichier d'avant la v22 (`migrations.adopt_sales`).
 - Synchronisation : deux ventes identiques du même exemplaire n'en font qu'une ; deux ventes différentes donnent un écart à trancher.
-  `request_id` ne circule pas.
+  `request_id` ne circule pas. Deux fiches différentes peuvent aussi se contredire : tome vidé par une vente d'un côté et un retrait
+  de l'autre, exemplaire vendu ici et prêté là. L'écart (`sync_conflicts`, clé `a-verifier|…`) attend un choix ; rien n'est défait avant.
+  Garder un côté défait ce que l'autre a fait : vente annulée, premier exemplaire remis, ou prêt clos.
+- Vente dont l'exemplaire a été supprimé ailleurs : toujours valable, signalée « à vérifier », annulable. Sa recette est une ligne
+  `vente` du registre, déduite sur chaque appareil et jamais échangée.
+- Sauvegarde personnelle : un exemplaire qui contredit sa vente est réaccordé ; deux ventes valables du même exemplaire, une vente en
+  double ou incomplète font refuser le fichier avant toute écriture.
 
 Serveur et téléphone doivent passer en v22 ensemble : d'ici là, l'échange est refusé, sans perte. Rien n'est supprimé ; retour arrière :
 `pre-migration-v21-*.db` avec la version précédente (ventes enregistrées depuis perdues).
