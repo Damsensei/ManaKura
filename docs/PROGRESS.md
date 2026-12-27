@@ -234,7 +234,7 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 
 ## Mission Sakura, fin du code — 27 décembre 2026 (Claude)
 
-- Livré dans `main`, non publié : identité finie, comptes et collections, ventes, échanges, créateurs suivis, sauvegardes, mises à jour depuis
+- Livré dans `main`, publié ensuite en 0.12.0 : identité finie, comptes et collections, ventes, échanges, créateurs suivis, sauvegardes, mises à jour depuis
   GitHub. Matrice, limites et essais : [BILAN-SAKURA](BILAN-SAKURA.md).
 - Dernier lot, après `597456b` : essai de la mise à jour avec le vrai GitHub, puis quatre corrections dans `releases.py` et
   `parametres-aide.js` (réseau relu au clic, fichier refusé non repris chaque jour, libellé « Reprendre », ancienne erreur effacée).
@@ -250,3 +250,10 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : 761 tests serveur, 735 sous Pydantic 1, 155 parcours navigateur, aucun échec.
 - Non testé : vrai NAS, conteneur Docker en usage réel, vrai téléphone.
 - En attente : licence, notification Android en cas d'échec de sauvegarde, demande d'accès à MangaCollec, export Bubble.
+
+## Publication 0.12.0 — 27 décembre 2026 (Claude)
+
+- APK 0.12.0 (1200), schéma v22, signé par la clé habituelle ; version, signataire et empreinte contrôlés avant le push.
+- Preuves : 761 tests serveur et 155 parcours navigateur sur le code publié, aucun échec.
+- Non testé : installation de cet APK sur un vrai téléphone (la mise à jour a été essayée sur émulateur avec une autre signature).
+- Reste : déploiement Semaphore, sur accord. Un téléphone en 0.12.0 ne se synchronise qu'avec un serveur en 0.12.0.

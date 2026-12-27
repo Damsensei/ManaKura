@@ -111,8 +111,8 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | Prio | Élément | Critère d'acceptation | État |
 | --- | --- | --- | --- |
 | ✅ | Refonte visuelle web/PWA/Android source | logo bibliothèque de mangas et sakura, palette prune/corail/rose, DM Sans + Plus Jakarta Sans, clair/sombre, navigation et fonctions conservées | implémenté dans la copie de main ; contrôles API, contraste, navigateur et hors-ligne réussis |
-| P1 | Construire le nouvel APK release et le valider sur téléphone | augmenter versionCode/versionName et APP_VERSION ensemble à la publication, signer avec la clé existante, tester mise à jour et mode autonome | SDK Android 36 et clé de publication indisponibles ici ; APK 0.11.0 du dépôt inchangé |
-| P1 | Valider le rendu puis publier la refonte | validation utilisateur, commit/push et éventuel Semaphore explicitement autorisés | en attente de validation ; aucune modification distante |
+| P1 | Valider l'APK 0.12.0 sur téléphone | augmenter versionCode/versionName et APP_VERSION ensemble à la publication, signer avec la clé existante, tester mise à jour et mode autonome | APK 0.12.0 (1200) signé et publié le 27/12/2026 ; essai sur un vrai téléphone à faire |
+| ✅ | Valider le rendu puis publier la refonte | validation utilisateur, commit/push et éventuel Semaphore explicitement autorisés | publiée en 0.12.0 ; déploiement Semaphore séparé, sur accord |
 
 ## Suite de la mission Sakura — 27 décembre 2026 (Claude)
 
@@ -120,7 +120,7 @@ Détail des propositions : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tab
 
 | Prio | Élément | Critère d'acceptation | État |
 | --- | --- | --- | --- |
-| P1 | Publier la prochaine version | mêmes `APP_VERSION` et `versionName`, `versionCode` > 1100, APK signé avec la clé existante, essai par-dessus la 0.11.0 sur un vrai téléphone | accord du propriétaire attendu |
+| ✅ | Publier la 0.12.0 | mêmes `APP_VERSION` et `versionName`, `versionCode` > 1100, APK signé avec la clé existante, essai par-dessus la 0.11.0 sur un vrai téléphone | publiée le 27/12/2026 sur accord du propriétaire ; essai sur téléphone à faire |
 | P1 | Lecture de MangaCollec | accès ou export officiel ; synchronisation de nouveau complète | le site ne fournit plus les données publiques (constaté le 27/12/2026) ; la collection locale n'est pas touchée |
 | P1 | Choisir la licence | fichier `LICENSE` et conditions de marque publiés | cinq questions dans [LICENCE-ETUDE](LICENCE-ETUDE.md) |
 | P2 | Essai réel des échanges avec Bubble | export anonymisé relu sans perte par l'assistant | fichier à fournir |

@@ -207,8 +207,8 @@ Demande : résumés en français, sauf choix « EN » dans les réglages. Fichie
 
 ## Mission Sakura terminée dans le code (Claude, 27 décembre 2026)
 
-- Point de départ : `main`, `597456b`. Schéma **v22**. `APP_VERSION` 0.11.0 et APK du dépôt inchangés : l'APK porte
-  encore l'ancienne identité et ne doit pas être présenté comme le nouveau.
+- Point de départ : `main`, `597456b`. Schéma **v22**. Publiée en 0.12.0 (`versionCode` 1200) : l'APK du dépôt
+  porte la nouvelle identité. Il n'a pas encore été essayé sur un vrai téléphone.
 - À lire avant de modifier : [CONTRATS-SAKURA](CONTRATS-SAKURA.md), puis le document du domaine
   ([COLLECTIONS](COLLECTIONS.md), [VENTES](VENTES.md), [ECHANGES](ECHANGES.md), [CREATEURS](CREATEURS.md),
   [SAUVEGARDES](SAUVEGARDES.md), [MISES-A-JOUR](MISES-A-JOUR.md)). L'état de chaque fonction est dans [FONCTIONS](FONCTIONS.md).
@@ -217,12 +217,10 @@ Demande : résumés en français, sauf choix « EN » dans les réglages. Fichie
   - une action d'écriture dans l'interface porte `write: true` ou `data-write`, sinon le profil lecteur la voit ;
   - une collection est un fichier SQLite ; les comptes sont dans `comptes.db` ;
   - le code partagé doit aussi passer sous Pydantic 1 (moteur Android).
-- Publication, seulement après accord :
+- Publier une version suivante, seulement après accord :
   1. changer ensemble `APP_VERSION`, `versionName`, `versionCode` et le CHANGELOG ;
   2. le propriétaire lance `pwsh android/publier.ps1` ;
-  3. essai sur téléphone par-dessus la 0.11.0 ;
+  3. essai sur téléphone par-dessus la version publiée ;
   4. commit du code et de l'APK ensemble, puis push : la CI crée la version si elle n'existe pas ;
   5. déploiement Semaphore, séparé.
-- Textes à reprendre à la publication : phrase « L'APK 0.11.0 garde l'ancienne » du CHANGELOG et mentions « Expérimental »
-  de README, FONCTIONS et ROADMAP.
 - Reste à faire et décisions : dernière section du [BACKLOG](BACKLOG.md). Preuves : dernière section de [PROGRESS](PROGRESS.md).

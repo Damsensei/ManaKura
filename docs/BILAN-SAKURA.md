@@ -1,6 +1,6 @@
 # Bilan de la mission Sakura
 
-27 décembre 2026. Code dans `main`, **non publié** : la version reste 0.11.0 et l'APK proposé porte encore l'ancienne identité.
+27 décembre 2026. Publié en **0.12.0** avec un APK signé par la clé habituelle, sans essai préalable sur un vrai téléphone.
 
 ## Matrice par besoin
 
@@ -17,7 +17,7 @@
 | Sauvegardes Android | Fait | `vault.py`, `sealed.py`, `Vault.kt`, `Jobs.kt`, [guide](SAUVEGARDES.md) | `test_vault`, `test_cloud`, émulateur | Google Drive, OneDrive, Dropbox, carte SD et USB jamais essayés | essai sur téléphone |
 | Sauvegarde de nuit du serveur | Fait, chiffrée dès qu'une phrase est choisie | `backup.py`, `vault.py`, `sealed.py`, [guide](SAUVEGARDES.md) | `test_vault_night` | vrai NAS et conteneur non essayés | choisir la phrase après le déploiement |
 | « Synchroniser avec MangaTrack » | Affiché, désactivé | Paramètres | parcours navigateur | le service n'existe pas | aucune avant un hébergement |
-| Mises à jour depuis GitHub | Fait | `releases.py`, `apkfile.py`, `Updates.kt`, [guide](MISES-A-JOUR.md) | `test_releases`, émulateur avec le vrai GitHub | installation d'un APK signé par la clé de publication jamais faite | la prochaine publication |
+| Mises à jour depuis GitHub | Fait | `releases.py`, `apkfile.py`, `Updates.kt`, [guide](MISES-A-JOUR.md) | `test_releases`, émulateur avec le vrai GitHub | APK 0.12.0 signé, contrôlé (version, signataire, empreinte), pas encore installé sur un vrai téléphone | essai par-dessus la 0.11.0 |
 | Distribution Docker de l'APK | Fait | `mobile.py`, workflow GitHub | `test_releases`, CI verte sur `597456b` | image et proxy non lancés sur ce poste | déploiement, après accord |
 | Licence et marque | Étude faite | [étude](LICENCE-ETUDE.md) | textes comparés à leur source | aucune licence active | cinq décisions |
 | Documentation et visuels | Fait | README, `docs/`, `docs/images` | `test_internal_links` | image sociale à installer dans les réglages GitHub | réglage par le propriétaire |
@@ -58,7 +58,7 @@ Android : compilation de contrôle et version optimisée réussies, lint à 0 er
 - **Émulateur Android 15, clés jetables** : premier lancement, écrans, scan, synchronisation, sauvegarde chiffrée et restauration, installation d'une
   mise à jour servie par un serveur local, passage d'une 0.11.0 au nouveau code avec 723 tomes conservés.
 - **Simulé** : sites externes, prix, alertes, SMTP.
-- **Jamais essayé** : vrai téléphone, APK signé par la clé de publication, services de stockage en ligne, image Docker et proxy avec ce
+- **Jamais essayé** : vrai téléphone, installation de l'APK signé par la clé de publication, services de stockage en ligne, image Docker et proxy avec ce
   code, vraie collection.
 
 ## Écarts avec le pack fourni
