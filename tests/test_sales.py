@@ -377,6 +377,108 @@ class RestoreTests(SalesBase):
         self.assertEqual(list((config.DATA_DIR / "backups").glob("pre-restore-*")), [])
 
 
+class ModifyTests(SalesBase):
+    """« Modifier la vente » : montants remplacés, jamais ajoutés."""
+
+    def setUp(self):
+        super().setUp()
+        self.copy = self.double(paid_price=6, purchase_date="2025-01-01")
+        self.uid = self.sell(self.copy, price=10, fees=2, sold_at="2025-12-31", channel="Bourse").json()["sales"][0]["uid"]
+
+    def modify(self, client=None, seen=None, uid=None, headers=None, **values):
+        sale = next(s for s in self.view()["sales"] if s["uid"] == self.uid)
+        shown = {k: sale[k] for k in ("price", "fees", "sold_at", "channel")}
+        return (client or self.admin).patch(f"/api/ventes/{uid or self.uid}", headers=headers, json={**shown, **values, "seen": seen or shown})
+
+    def lines(self):
+        with db.session() as connection:
+            return [tuple(r) for r in connection.execute("SELECT kind, amount, booked_on FROM ledger WHERE kind<>'achat' ORDER BY kind")]
+
+    def test_amounts_are_replaced_and_the_copy_stays_sold(self):
+        self.assertEqual(self.lines(), [("revente", 8, "2025-12-31")])
+        self.assertEqual(self.modify(price=7, fees=1, channel="Site").status_code, 200)
+        self.assertEqual(self.lines(), [("revente", 6, "2025-12-31")])
+        self.assertEqual(self.modify(sold_at="2026-02-03").status_code, 200)  # autre mois, autre année : une seule ligne, déplacée
+        self.assertEqual(self.lines(), [("revente", 6, "2026-02-03")])
+        view = self.view()
+        self.assertEqual((view["summary"]["sold"], view["summary"]["revenue"], view["summary"]["net"], view["copies"]), (1, 7, 6, []))
+        sale = view["sales"][0]
+        self.assertEqual((sale["uid"], sale["copy"], sale["channel"]), (self.uid, self.copy, "Site"))
+        with db.session() as connection:
+            self.assertEqual(tuple(connection.execute("SELECT status, sold_price, sold_at FROM copies").fetchone()), ("vendu", 7, "2026-02-03"))
+        self.assertEqual(self.count(), 1)
+
+    def test_unknown_price_then_known_again(self):
+        self.assertEqual(self.modify(price=None).status_code, 200)
+        self.assertEqual(self.lines(), [("port", 2, "2025-12-31")])  # frais seuls : une dépense
+        self.assertIsNone(self.view()["summary"]["revenue"])
+        self.assertEqual(self.modify(price=0).status_code, 200)  # donné : ce n'est pas « inconnu »
+        self.assertEqual((self.view()["summary"]["revenue"], self.lines()), (0, [("revente", -2, "2025-12-31")]))
+        self.assertEqual(self.modify(price=5, fees=0).status_code, 200)
+        self.assertEqual(self.lines(), [("revente", 5, "2025-12-31")])
+
+    def test_two_screens_never_overwrite_each_other(self):
+        shown = {"price": 10, "fees": 2, "sold_at": "2025-12-31", "channel": "Bourse"}
+        self.assertEqual(self.modify(seen=shown, price=7).status_code, 200)
+        self.assertEqual(self.modify(seen=shown, price=7).status_code, 200)  # même demande renvoyée
+        refused = self.modify(seen=shown, price=9)
+        self.assertEqual(refused.status_code, 409)
+        self.assertIn("modifiée ailleurs", refused.json()["detail"])
+        self.assertEqual(self.view()["sales"][0]["price"], 7)
+        answers, gate = [], threading.Barrier(2)
+        seen = {**shown, "price": 7}
+
+        def change(price):
+            gate.wait()
+            answers.append(self.modify(seen=seen, price=price).status_code)
+        threads = [threading.Thread(target=change, args=(p,)) for p in (3, 4)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual(sorted(answers), [200, 409])
+        self.assertEqual(len(self.lines()), 1)
+
+    def test_cancel_after_a_change_leaves_nothing(self):
+        self.modify(price=20, sold_at="2026-01-15")
+        self.assertEqual(self.admin.post(f"/api/ventes/{self.uid}/annuler").status_code, 200)
+        self.assertEqual((self.lines(), self.count(), self.view()["copies"][0]["uid"]), ([], 2, self.copy))
+        refused = self.modify(price=1)
+        self.assertEqual((refused.status_code, "annulée" in refused.json()["detail"]), (409, True))
+        self.assertEqual(self.lines(), [])
+
+    def test_who_and_what_is_refused(self):
+        lea, lea_id = self.account("lea")
+        for role, code in ((None, 404), ("lecteur", 403), ("contributeur", 200)):
+            if role:
+                self.admin.put(f"/api/collections/{db.DEFAULT}/membres/{lea_id}", json={"role": role})
+            self.assertEqual(self.modify(lea, price=9, headers=on(db.DEFAULT)).status_code, code)
+        for values in ({"price": -1}, {"fees": -1}, {"sold_at": "2026-02-30"}, {"channel": "x" * 121}):
+            self.assertEqual(self.modify(**values).status_code, 422, values)
+        self.assertEqual(self.modify(sold_at=None).status_code, 409)
+        self.assertEqual(self.modify(uid="inconnue").status_code, 404)
+        self.assertEqual(self.admin.patch(f"/api/ventes/{self.uid}", json={"price": 1}).status_code, 422)  # valeurs affichées obligatoires
+        other = self.new_collection(self.admin, "Bureau")
+        self.assertEqual(self.modify(price=1, headers=on(other)).status_code, 404)
+
+    def test_backup_file_and_rebuilt_ledger_keep_the_change(self):
+        self.modify(price=7, fees=1, sold_at="2026-02-03")
+        saved = backup.personal_json()
+        self.modify(price=99)
+        backup.restore_personal(saved)
+        self.assertEqual(self.lines(), [("revente", 6, "2026-02-03")])
+        with db.session() as connection:
+            ledger.rebuild(connection)
+        self.assertEqual(self.lines(), [("revente", 6, "2026-02-03")])
+
+    def test_copy_deleted_since_keeps_one_line(self):
+        with db.session() as connection:
+            connection.execute("DELETE FROM copies")
+            sales.settle(connection, self.copy)
+            connection.execute("DELETE FROM ledger WHERE source='copie'")
+        self.assertEqual(self.lines(), [("revente", 8, "2025-12-31")])
+        self.assertEqual(self.modify(price=5, fees=0).status_code, 200)
+        self.assertEqual(self.lines(), [("revente", 5, "2025-12-31")])
+
+
 class TwoDevicesTests(LinkBase):
     def setUp(self):
         super().setUp()
@@ -410,6 +512,58 @@ class TwoDevicesTests(LinkBase):
         for world in (self.server, self.phone):
             self.assertEqual(self.state(world), (("vendu", 5), 1, 5))
         self.assertEqual(self.phone.sql("SELECT COUNT(*) FROM sync_conflicts"), [(0,)])
+        self.assert_same()
+
+    def edit(self, world, **changes):
+        with world, db.session() as connection:
+            sale = dict(connection.execute("SELECT * FROM sales WHERE cancelled_at IS NULL").fetchone())
+            sales.modify(connection, sale["uid"], {**sale, **changes}, sale)
+
+    def test_changed_sale_crosses_and_different_fields_are_merged(self):
+        self.sell(self.phone, 5)
+        self.settle()
+        self.edit(self.phone, price=7, sold_at="2027-01-02")
+        self.settle()
+        for world in (self.server, self.phone):
+            self.assertEqual(self.state(world), (("vendu", 7), 1, 7))
+            self.assertEqual(world.sql("SELECT booked_on FROM ledger WHERE kind='revente'"), [("2027-01-02",)])
+        self.edit(self.phone, price=9)
+        self.edit(self.server, fees=1, channel="Bourse")
+        self.settle()
+        for world in (self.server, self.phone):
+            self.assertEqual(world.sql("SELECT price, fees, channel FROM sales"), [(9, 1, "Bourse")])
+            self.assertEqual(self.state(world)[2], 8)
+        self.assertEqual(self.phone.sql("SELECT COUNT(*) FROM sync_conflicts"), [(0,)])
+        self.assert_same()
+
+    def test_same_price_changed_on_both_sides_is_asked(self):
+        self.sell(self.phone, 5)
+        self.settle()
+        self.edit(self.phone, price=7)
+        self.edit(self.server, price=9)
+        self.settle()
+        self.assertEqual([w.sql("SELECT price FROM sales") for w in (self.phone, self.server)], [[(7,)], [(9,)]])  # d'ici le choix
+        for world in (self.server, self.phone):
+            self.assertEqual(world.sql("SELECT COUNT(*) FROM ledger WHERE kind='revente'"), [(1,)])
+        with self.phone:
+            self.assertEqual([c["table"] for c in link.conflicts()], ["sales"])
+            link.resolve("telephone")
+        self.settle()
+        for world in (self.server, self.phone):
+            self.assertEqual(self.state(world), (("vendu", 7), 1, 7))
+        self.assert_same()
+
+    def test_changed_here_cancelled_there(self):
+        self.sell(self.phone, 5)
+        self.settle()
+        self.edit(self.phone, price=7)
+        self.cancel(self.server)
+        self.settle()
+        with self.phone:
+            link.resolve("serveur")
+        self.settle()
+        for world in (self.server, self.phone):
+            self.assertEqual(self.state(world), (("possede", None), 0, 0))
         self.assert_same()
 
     def test_same_copy_sold_on_both_devices(self):

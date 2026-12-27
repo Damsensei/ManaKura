@@ -199,6 +199,8 @@ def path(collection=None):
 
 def directory():
     """Dossier de la collection courante (couvertures, instantanés)."""
+    if _is_erased(COLLECTION.get()):
+        raise Replaced(ERASED)
     return Path(config.DATA_DIR) if COLLECTION.get() == DEFAULT else path().parent
 
 
@@ -264,6 +266,22 @@ class Replaced(RuntimeError):
     """Travail commencé sur une base restaurée entre-temps : rien n'est lu ni écrit dans la nouvelle."""
 
 
+ERASED = "Cette collection vient d'être supprimée."
+_erased = set()
+
+
+def erased(collection):
+    """Son dossier vient d'être retiré (app/erase.py), sous LOCK : une requête commencée avant ne le recrée pas."""
+    replaced([collection])
+    _erased.add(collection)
+    PerCollection.forget(collection)
+
+
+def _is_erased(collection):
+    """Un même identifiant peut revenir par une sauvegarde."""
+    return collection in _erased and not path(collection).exists()
+
+
 def begin():
     """Début d'une requête."""
     SINCE.set(_replacements)
@@ -280,6 +298,8 @@ def replaced(names):
 
 def refuse_replaced(name):
     since = SINCE.get()
+    if _is_erased(name):
+        raise Replaced(ERASED)
     if since is not None and _replaced.get(name, 0) > since:
         raise Replaced("Vos données viennent d'être restaurées pendant cette action : rechargez la page, puis recommencez.")
 
@@ -309,6 +329,11 @@ class PerCollection(MutableMapping):
     def any_running(cls):
         """Une tâche est annoncée « en cours », dans n'importe quelle collection (tâches de app/jobs.py comprises)."""
         return any(own.get("running") is True for state in list(cls._known.values()) for own in list(state._all.values()))
+
+    @classmethod
+    def forget(cls, collection):
+        for state in list(cls._known.values()):
+            state._all.pop(collection, None)
 
     def _own(self):
         return self._all.setdefault(COLLECTION.get(), dict(self._initial))

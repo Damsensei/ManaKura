@@ -10,7 +10,7 @@ import { Button, Field, Modal, Notice, Segmented, Switch, Tag, confirmDialog, gu
 import { bytes, dateTime, num, plural } from "../core/format.js";
 import { card, form, submit } from "./parametres-common.js";
 
-const LOST = "Sans cette phrase, la sauvegarde est définitivement illisible : personne, pas même MangaTrack, ne peut la retrouver. Notez-la ailleurs que sur ce téléphone.";
+const LOST = "Sans cette phrase, la sauvegarde est définitivement illisible : personne, pas même MangaTrack, ne peut la retrouver. Notez-la ailleurs que sur ce " + (isApp ? "téléphone." : "serveur.");
 const FREQUENCIES = [["0", "Jamais"], ["24", "Chaque jour"], ["168", "Chaque semaine"], ["720", "Chaque mois"]];
 const DAY = 86400000;
 /** Une copie est ancienne après 30 jours, ou après deux périodes si la programmation est plus espacée. */
@@ -18,8 +18,8 @@ const isOld = (at, hours) => Date.now() - Date.parse(at) > Math.max(30 * DAY, ho
 
 export async function renderVault(redraw) {
   const [state, link] = await Promise.all([get("/api/coffre"), isApp ? get("/api/liaison").catch(() => null) : null]);
-  const save = isApp ? phoneCards(await vault.state(), state, link, redraw) : [serverCard(state)];
-  return [...save, restoreCard(state, redraw), syncCard()];
+  const save = isApp ? phoneCards(await vault.state(), state, link, redraw) : [serverCard(state), state.night ? nightCard(state, redraw) : null];
+  return [...save, restoreCard(state, redraw), syncCard()].filter(Boolean);
 }
 
 const named = (names) => names.map((name) => `« ${name} »`).join(", ");
@@ -108,14 +108,14 @@ function phoneCards(own, state, link, redraw) {
 }
 
 /** Phrase saisie deux fois, après l'avertissement. → phrase, ou null. */
-function newPhrase(min) {
+function newPhrase(min, note = null) {
   const field = (name) => input({ name, type: "password", autocomplete: "new-password", maxlength: "500", required: true });
   const first = field("phrase");
   const second = field("again");
   const show = Switch({ label: "Afficher", onChange: (on) => { first.type = on ? "text" : "password"; second.type = first.type; } });
   return Modal({
     title: "Phrase secrète",
-    content: h("div", { class: "stack" }, Notice({ tone: "warn", text: LOST }),
+    content: h("div", { class: "stack" }, Notice({ tone: "warn", text: LOST }), note ? h("p", { class: "small", text: note }) : null,
       Field({ label: "Phrase", control: first, help: `${min} caractères au moins. Quatre ou cinq mots sans rapport font une bonne phrase.` }),
       Field({ label: "La même, une seconde fois", control: second }), show),
     actions: [{ label: "Annuler", variant: "ghost", value: null }, { label: "J'ai noté ma phrase", variant: "primary", onClick: (_e, modal) => {
@@ -141,8 +141,6 @@ function serverCard(state) {
     if (!await guard(button, () => download("/api/coffre/archive", "mangatrack.zip", { method: "POST", body: { whole, phrase }, noQueue: true, onResponse }))) return;
     toast(missing.length ? partial(missing) : "Sauvegarde vérifiée et téléchargée.", { tone: missing.length ? "error" : "success" });
   };
-  const nightly = state.nightly ? `Chaque nuit, une copie complète est aussi écrite dans le dossier de sauvegarde du serveur${state.last_nightly ? ` (dernière complète : ${dateTime(state.last_nightly)})` : ""}.`
-    : "Aucune sauvegarde automatique : aucun dossier de sauvegarde n'est configuré sur ce serveur.";
   return card("Sauvegarder", "Une archive vérifiée, avec les couvertures, à ranger hors de ce serveur.",
     state.unreadable.length ? Notice({ tone: "warn", text: partial(state.unreadable) })
       : state.nightly_missing.length ? Notice({ tone: "warn", text: `La dernière sauvegarde de nuit est partielle : ${named(state.nightly_missing)} n'y figure pas.` }) : null,
@@ -150,8 +148,51 @@ function serverCard(state) {
     h("div", { class: "btn-row" },
       state.admin ? Button({ label: "Tout le serveur", icon: "download", variant: "primary", onClick: save(true) }) : null,
       Button({ label: several && currentCollection() ? `Seulement « ${currentCollection().name} »` : "Cette collection", icon: "download", variant: state.admin ? "secondary" : "primary", onClick: save(false) })),
-    state.admin ? h("p", { class: "small muted", text: `« Tout le serveur » réunit ${plural(state.collections.length, "collection")} et les comptes, sans leurs mots de passe. ${nightly}` }) : null,
+    state.admin ? h("p", { class: "small muted", text: `« Tout le serveur » réunit ${plural(state.collections.length, "collection")} et les comptes, sans leurs mots de passe.` }) : null,
     contents(state), otherFormats());
+}
+
+/** Sauvegarde de nuit, pour l'administrateur. Le serveur garde de quoi chiffrer, jamais la phrase (app/sealed.py). */
+function nightCard(state, redraw) {
+  const { night } = state;
+  const defined = Boolean(night.since) || night.broken;
+  const about = "Chaque nuit, une copie complète est écrite dans le dossier de sauvegarde du serveur.";
+  if (!state.nightly && !night.error && !defined) return card("Sauvegarde de nuit", about, h("p", { class: "small", text: "Aucune sauvegarde automatique : aucun dossier de sauvegarde n'est configuré sur ce serveur." }));
+  const define = async (e) => {
+    const button = e.currentTarget;
+    const phrase = await newPhrase(state.min_phrase, defined ? "Les archives déjà faites gardent leur phrase actuelle : ne la jetez pas tant qu'il en reste."
+      : "Le serveur ne gardera pas cette phrase : il pourra chiffrer, jamais déchiffrer.");
+    if (phrase && await guard(button, () => send("/api/coffre/nuit/phrase", "POST", { phrase }, { noQueue: true }), { success: "Phrase définie : la prochaine sauvegarde de nuit sera chiffrée." })) redraw();
+  };
+  const readable = [night.readable ? plural(night.readable, "ancienne copie", "anciennes copies") : null,
+    night.readable_migrations ? plural(night.readable_migrations, "copie d'avant mise à jour", "copies d'avant mise à jour") : null].filter(Boolean).join(" et ");
+  return card("Sauvegarde de nuit", about,
+    night.error ? Notice({ tone: "warn", text: `La sauvegarde de nuit a échoué le ${dateTime(night.error.at)}. ${night.error.message}` })
+      : night.broken ? Notice({ tone: "warn", text: "La clé de chiffrement gardée par le serveur est abîmée : plus rien n'est sauvegardé la nuit. Définissez de nouveau la phrase secrète." }) : null,
+    defined ? null : Notice({ tone: "warn", text: `Ces copies ne sont pas chiffrées : quiconque ouvre le dossier lit vos collections, vos achats et vos prêts.${night.last ? " Des archives chiffrées s'y trouvent déjà : ce serveur n'a plus leur phrase, définissez-la de nouveau." : " Choisissez une phrase secrète."}` }),
+    h("dl", { class: "kv" },
+      h("dt", { text: "Chiffrement" }), h("dd", {}, night.broken ? Tag("À redéfinir", { tone: "missing", icon: "alert" }) : defined ? Tag("Chiffrée", { tone: "read", icon: "shield" }) : Tag("Non chiffrée", { tone: "loan", icon: "alert" })),
+      night.since ? [h("dt", { text: "Phrase définie" }), h("dd", { text: dateTime(night.since) })] : null,
+      h("dt", { text: "Dernière complète" }), h("dd", { text: state.last_nightly ? dateTime(state.last_nightly) : "Aucune" }),
+      night.last ? [h("dt", { text: "Dernière chiffrée" }), h("dd", { text: `${dateTime(night.last.at)}${defined && !night.last.current ? " · avec la phrase précédente" : ""}` })] : null),
+    defined && readable ? Notice({ text: `Encore lisibles dans ce dossier : ${readable}.${night.readable ? " Elles partent au fil des nuits, à mesure que des archives chiffrées les remplacent." : ""}${night.readable_migrations ? " Celles d'avant mise à jour restent : effacez-les vous-même quand elles ne servent plus." : ""}` }) : null,
+    h("div", { class: "btn-row" },
+      Button({ label: defined ? "Changer la phrase" : "Choisir une phrase", icon: "shield", variant: defined ? "secondary" : "primary", onClick: define }),
+      night.last ? Button({ label: "Vérifier ma phrase", icon: "check", onClick: () => checkPhrase() }) : null));
+}
+
+/** La phrase notée ouvre-t-elle vraiment la dernière archive ? Le serveur la lit en entier, sans rien restaurer. */
+function checkPhrase() {
+  const phrase = input({ name: "phrase", type: "password", autocomplete: "off", maxlength: "500", required: true });
+  return Modal({
+    title: "Vérifier ma phrase",
+    content: h("div", { class: "stack" }, Field({ label: "Phrase secrète", control: phrase, help: "Essayée sur la dernière archive chiffrée, lue en entier : cela peut prendre un moment. Rien n'est restauré." })),
+    actions: [{ label: "Annuler", variant: "ghost", value: null }, { label: "Vérifier", variant: "primary", onClick: async (e, modal) => {
+      if (!phrase.reportValidity()) return;
+      const found = await guard(e.currentTarget, () => send("/api/coffre/nuit/verifier", "POST", { phrase: phrase.value }, { noQueue: true }));
+      if (found) { modal.close(true); toast(`Cette phrase ouvre bien ${found.name}.`, { tone: "success" }); }
+    } }],
+  }).closed;
 }
 
 // ------------------------------------------------------------------ restaurer

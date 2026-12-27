@@ -1,10 +1,11 @@
 /* Paramètres › Collections et comptes.
    Serveur : collections (créer, renommer, ouvrir, archiver, restaurer), partage par collection, comptes (administrateur).
    Application Android : collections et profils locaux, sans compte ni serveur. Un profil n'est pas une protection.
-   Contrats : /api/collections…, /api/collections/{id}/membres…, /api/comptes…, POST /api/profils/{id}/ouvrir. */
-import { isApp } from "../core/android.js";
-import { get, send } from "../core/api.js";
+   Contrats : /api/collections…, GET /api/collections/{id}/suppression, DELETE /api/collections/{id}, /api/collections/{id}/membres…, /api/comptes…, POST /api/profils/{id}/ouvrir. */
+import { isApp, vault } from "../core/android.js";
+import { COLLECTION_HEADER, download, get, send } from "../core/api.js";
 import { currentCollection, loadCollections, openCollection } from "../core/collections.js";
+import { forgetSnapshot } from "../core/offline.js";
 import * as store from "../core/store.js";
 import { Button, Check, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
 import { plural } from "../core/format.js";
@@ -12,6 +13,7 @@ import { REVOKED_ACCESSES, card, form, revokedText, submit } from "./parametres-
 
 const enc = encodeURIComponent;
 const ROLE = { proprietaire: "Propriétaire", contributeur: "Contributeur", lecteur: "Lecteur" };
+const FIRST = "principale"; // porte aussi le compte et les réglages du serveur : jamais supprimable
 const SHARE = [["lecteur", "Lecteur : voir seulement"], ["contributeur", "Contributeur : voir et modifier"]];
 const call = (path, method = "POST", body = {}) => send(path, method, body, { noQueue: true });
 
@@ -57,7 +59,8 @@ export async function renderCollections(redraw) {
         mine && c.archived_at ? Button({ label: "Restaurer", size: "small", attrs: { "aria-label": `Restaurer ${c.name}` }, onClick: (e) => guard(e.currentTarget, async () => {
           await call(`/api/collections/${enc(c.id)}/restaurer`);
           if (shown) location.reload(); else await changed("Collection restaurée.");
-        }) }) : null));
+        }) }) : null,
+        mine && c.archived_at && c.id !== FIRST ? Button({ label: "Supprimer…", size: "small", variant: "danger", attrs: { "aria-label": `Supprimer ${c.name}` }, onClick: (e) => guard(e.currentTarget, () => eraseDialog(c, shown)) }) : null));
   }
 
   async function archive(c, shown, button) {
@@ -67,6 +70,41 @@ export async function renderCollections(redraw) {
       await call(`/api/collections/${enc(c.id)}/archiver`);
       if (shown) location.reload(); else await changed("Collection archivée.");
     });
+  }
+
+  async function eraseDialog(c, shown) {
+    const path = `/api/collections/${enc(c.id)}`;
+    const loss = await get(`${path}/suppression`, { noQueue: true });
+    const n = loss.counts;
+    const lines = n ? [[n.volumes, "tome possédé", "tomes possédés"], [n.copies, "double", "doubles"], [n.read, "tome lu", "tomes lus"], [n.purchases, "achat", "achats"],
+      [n.sales, "vente", "ventes"], [n.loans, "prêt en cours", "prêts en cours"]].filter(([count]) => count).map(([count, one, many]) => plural(count, one, many)) : ["Contenu illisible : quantités inconnues"];
+    const typed = input({ name: "name", required: true, maxlength: "80", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+    const saveCopy = (e) => guard(e.currentTarget, async () => {
+      if (isApp) {
+        const made = await vault.copy();
+        if (made) toast(made.missing?.includes(c.name) ? "Copie partielle : cette collection n'y figure pas." : `« ${made.name} » enregistrée et vérifiée.`, { tone: made.missing?.includes(c.name) ? "error" : "success" });
+      } else {
+        await download("/api/coffre/archive", "mangatrack.zip", { method: "POST", body: { whole: false }, noQueue: true, headers: { [COLLECTION_HEADER]: c.id } });
+        toast("Sauvegarde vérifiée et téléchargée.", { tone: "success" });
+      }
+    });
+    const erase = () => guard(modal.foot.querySelector(".btn--danger"), async () => {
+      if (!typed.reportValidity()) return;
+      await call(path, "DELETE", { name: typed.value });
+      await forgetSnapshot(c.id);
+      modal.close(true);
+      if (shown) { history.replaceState(null, "", "#/parametres/collections"); location.reload(); } else await changed(`« ${c.name} » supprimée.`);
+    });
+    const row = (label, items) => (items.length ? [h("dt", { text: label }), h("dd", { text: items.join(", ") })] : null);
+    const modal = Modal({ title: `Supprimer « ${c.name} » ?`, content: form(erase,
+      Notice({ tone: "warn", text: "Suppression définitive : ni corbeille, ni annulation. Les sauvegardes déjà faites gardent cette collection." }),
+      h("dl", { class: "kv" }, row("Effacés", [...(lines.length ? lines : ["aucun tome"]), "réglages, listes et couvertures"]),
+        row("Perdent l'accès", loss.members.map((m) => `${m.username} (${ROLE[m.role].toLowerCase()})`)), row("Téléphones associés", loss.devices)),
+      loss.devices.length ? h("p", { class: "small", text: "Un téléphone associé garde sa propre copie, mais ne synchronise plus." }) : null,
+      loss.server ? h("p", { class: "small", text: `Ce téléphone ne synchronisera plus avec ${loss.server}. La collection de ce serveur n'est pas supprimée.` }) : null,
+      n ? h("div", { class: "btn-row" }, Button({ label: isApp ? "Enregistrer d'abord une copie…" : "Télécharger d'abord une sauvegarde", icon: "download", onClick: saveCopy })) : null,
+      Field({ label: "Nom de la collection, pour confirmer", control: typed, help: `Saisissez : ${c.name}` })),
+    actions: [{ label: "Garder la collection", variant: "ghost", value: false }, { label: "Supprimer définitivement", variant: "danger", attrs: { class: "btn btn--danger btn--solid" }, onClick: erase }] });
   }
 
   async function leave(c, shown, button) {

@@ -175,33 +175,55 @@ def run_scheduled():
     """Sauvegarde nocturne si BACKUP_DIR est monté ; conserve les KEEP dernières.
 
     Une fois par nuit, depuis la collection par défaut : l'archive complète (app/vault.py) contient toutes les autres.
-    Sans secrets (décision D3, 26/12/2026) : le dossier est souvent un NAS ou un cloud."""
+    Sans secrets (décision D3, 26/12/2026) : le dossier est souvent un NAS ou un cloud. Phrase secrète définie
+    (vault.night_lock) : l'archive chiffrée seule, qui contient les deux autres ; un échec est signalé, jamais remplacé
+    par une copie en clair."""
     directory = os.getenv("BACKUP_DIR")
     for folder in filter(None, (directory, db.path().parent / "backups")):
         try:
             dbcopy.purge_pre_migration(folder, db.COLLECTION.get(), unfinished=migrations.unfinished(db.path()))
         except OSError:
             log.warning("Purge des sauvegardes d'avant migration impossible dans %s", folder, exc_info=True)
-    if not directory or not Path(directory).is_dir() or db.COLLECTION.get() != db.DEFAULT:
+    if not directory or db.COLLECTION.get() != db.DEFAULT:
+        return None
+    if not Path(directory).is_dir():
+        _night_failed("Le dossier de sauvegarde est introuvable (disque ou partage non monté ?).")
         return None
     stamp = timeutil.now().strftime("%Y%m%d-%H%M")
     target = Path(directory)
     try:
-        try:
-            (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
-            (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
-        except registry.DAMAGED:  # collection par défaut abîmée : les autres sont tout de même sauvegardées
-            log.exception("Collection principale illisible : ses fichiers .db et .json ne sont pas faits")
-        else:
-            for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
-                for old in sorted(target.glob(pattern))[:-KEEP]:
-                    old.unlink(missing_ok=True)
-        missing = vault.nightly(directory, KEEP)
-    except (OSError, vault.VaultError):
+        lock = vault.night_lock()
+        if not lock:
+            _readable_copies(target, stamp)
+        missing = vault.nightly(directory, KEEP, lock)
+    except Exception as error:  # tout échec doit se voir dans Paramètres › Sauvegardes, pas seulement dans le journal
         log.exception("Sauvegarde vers %s impossible", directory)
+        known = isinstance(error, (OSError, vault.VaultError))
+        _night_failed(str(error) if isinstance(error, vault.VaultError) else "Erreur inattendue. Détail dans le journal du serveur." if not known else "Écriture impossible dans le dossier de sauvegarde (espace, droits, partage). Détail dans le journal du serveur.")
+        if not known:
+            raise
         return None
+    vault.night_failed(None)
     registry.set_meta("nightly_missing", json.dumps(missing, ensure_ascii=False))
     if not missing:  # « dernière sauvegarde » = dernière complète
         with db.session() as connection:
             db.set_meta(connection, "last_backup", timeutil.now_iso())
     return stamp
+
+
+def _night_failed(message):
+    with contextlib.suppress(*registry.DAMAGED):  # registre illisible : le journal reste seul
+        vault.night_failed(message)
+
+
+def _readable_copies(target, stamp):
+    """Formats historiques de la collection principale, en clair."""
+    try:
+        (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
+        (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
+    except registry.DAMAGED:  # collection par défaut abîmée : les autres sont tout de même sauvegardées
+        log.exception("Collection principale illisible : ses fichiers .db et .json ne sont pas faits")
+    else:
+        for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
+            for old in sorted(target.glob(pattern))[:-KEEP]:
+                old.unlink(missing_ok=True)

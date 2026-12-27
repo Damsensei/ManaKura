@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -157,7 +158,7 @@ class FailingMigration(Base):
         steps = [(n, fail if broken and n == migrations.LATEST else f) for n, f in migrations.MIGRATIONS]
         db.reset_for_tests()
         with mock.patch.object(migrations, "MIGRATIONS", steps), mock.patch.object(migrations.timeutil, "now") as now:
-            now.return_value.strftime.return_value = stamp or "20261227-120000"
+            now.return_value = datetime.strptime(stamp or "20261227-120000", "%Y%m%d-%H%M%S").replace(tzinfo=timezone.utc)
             if not broken:
                 with db.session() as connection:
                     return migrations.current_version(connection)

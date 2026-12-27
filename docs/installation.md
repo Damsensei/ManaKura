@@ -39,7 +39,7 @@ Semaphore des projets :
 
 Au premier déploiement, aucun compte n'existe : la première visite de
 `https://192.168.1.162:10020` ouvre l'assistant **Première installation** (utilisateur et
-mot de passe ; source connectée et webhook Discord facultatifs, à laisser vides sans hésiter). Le compte et la clé de
+mot de passe ; webhook Discord facultatif). Aucune source n'est demandée. Le compte et la clé de
 session sont enregistrés dans le volume de données ; l'assistant **disparaît
 définitivement** et ne revient pas aux déploiements suivants (le volume est conservé).
 L'accueil propose ensuite d'ajouter une série à la main, de scanner un code-barres ou d'importer un fichier
@@ -202,8 +202,9 @@ n'installe rien lui-même.
 chiffrer. Une phrase secrète perdue rend la copie illisible. Restauration, comptes et changement de serveur :
 [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md).
 
-**Chaque nuit**, le serveur écrit la même archive dans `BACKUP_HOST_DIR` ([réglage](configuration.md)). **Elle n'est pas chiffrée** : limitez l'accès à ce
-dossier et recopiez-le sur une autre machine. Elle ne contient ni mots de passe ni clés.
+**Chaque nuit**, le serveur écrit la même archive dans `BACKUP_HOST_DIR` ([réglage](configuration.md)). **Elle n'est
+chiffrée qu'une fois une phrase secrète définie** dans Paramètres › Sauvegardes › [Sauvegarde de nuit](SAUVEGARDES.md#chiffrer-la-sauvegarde-de-nuit) : faites-le dès
+l'installation, et recopiez ce dossier sur une autre machine. Elle ne contient ni mots de passe ni clés.
 
 **Tout le volume, secrets compris**, pour remettre en place exactement la même installation. À sauvegarder ensemble : le volume `mangatrack_manga_data` (compte, clé de
 session, webhook, liste d'achats, prix relevés, réglages, historique des alertes) et

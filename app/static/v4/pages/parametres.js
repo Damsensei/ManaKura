@@ -23,10 +23,11 @@ import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
 import { isApp } from "../core/android.js";
 import { isReadOnly, onCollections } from "../core/collections.js";
-import { diffState } from "../core/nav.js";
+import { SETTINGS_GROUPS, diffState } from "../core/nav.js";
 
 export { isExpert };
 
+// Groupes et ordre d'affichage : core/nav.js › SETTINGS_GROUPS, communs au téléphone et à l'ordinateur.
 const SECTIONS = [
   { id: "collections", label: "Collections et comptes", hint: "Plusieurs collections, profils, partage", icon: "books", render: renderCollections },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
@@ -59,19 +60,26 @@ export function render(root, params, ctx) {
   const current = section || (wide() ? SECTIONS[0] : null);
   if (current) ctx.setTitle(`${current.label} · Paramètres`);
 
-  // Sans barre latérale (téléphone, tablette), « Écarts entre sources » s'ajoute en tête de liste
+  // Sans barre latérale (téléphone, tablette), « Écarts entre sources » s'ajoute en tête de Connexions
   // quand une source synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2).
   const row = (s, badge = null) => h("li", {},
     h("a", { class: "list-row settings-link", href: href("/parametres", s.id), "aria-current": current?.id === s.id ? "page" : null },
       h("span", { class: "settings-ico" }, icon(s.icon)),
       h("span", { class: "list-row-main" }, h("span", { text: s.label }), h("small", { text: s.hint })),
       badge, icon("chevron-right", "ico-s settings-chevron")));
-  const list = h("ul", { class: "list" });
+  const list = h("div");
   const drawList = () => {
     const { available, count } = diffState();
     const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer MangaTrack et les sites synchronisés" },
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
-    list.replaceChildren(...[diffRow, ...SECTIONS.map((s) => row(s))].filter(Boolean));
+    list.replaceChildren(...SETTINGS_GROUPS.map((group) => {
+      const rows = group.children.map((child) => SECTIONS.find((s) => child.path === `/parametres/${s.id}`)).filter(Boolean).map((s) => row(s));
+      if (group.id === "connexions" && diffRow) rows.unshift(diffRow);
+      if (!rows.length) return null; // un titre seul n'annoncerait rien
+      const id = `settings-group-${group.id}`;
+      return h("section", { class: "settings-group" }, h("h2", { class: "settings-group-title", id, text: group.label }),
+        h("ul", { class: "list", "aria-labelledby": id }, rows));
+    }).filter(Boolean));
   };
   drawList();
   window.addEventListener("mt4:diffs-state", drawList);

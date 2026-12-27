@@ -150,6 +150,15 @@ export async function saveSnapshot({ data, todos }) {
   } catch { /* quota, navigation privée : l'instantané est un confort */ }
 }
 
+/** Collection supprimée : sa copie de lecture quitte ce navigateur. */
+export async function forgetSnapshot(collection) {
+  try {
+    await ensureDb();
+    if (ctx.db) await tx("kv", "readwrite", (s) => s.delete(`snapshot:${collection}`));
+    if (localStorage.getItem(COLLECTION_KEY) === collection) localStorage.removeItem(COLLECTION_KEY);
+  } catch { /* stockage indisponible : rien n'y est rangé */ }
+}
+
 export async function loadSnapshot() {
   await ensureDb();
   if (!ctx.db) return null;

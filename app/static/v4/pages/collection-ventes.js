@@ -1,7 +1,7 @@
 /* Collection › À vendre : exemplaires en double, mise en vente, ventes et annulation.
    Seuls les doubles se vendent (le premier exemplaire d'un tome n'est jamais proposé) ; un exemplaire en vente
    reste compté dans la collection jusqu'à la vente. Le serveur refait tous les contrôles (app/sales.py).
-   Contrats : GET /api/ventes, PUT|DELETE /api/ventes/annonces, POST /api/ventes, POST /api/ventes/{uid}/annuler. */
+   Contrats : GET /api/ventes, PUT|DELETE /api/ventes/annonces, POST /api/ventes, PATCH /api/ventes/{uid}, POST /api/ventes/{uid}/annuler. */
 import { get, send } from "../core/api.js";
 import { currentCollection, isReadOnly } from "../core/collections.js";
 import { href } from "../core/router.js";
@@ -84,6 +84,30 @@ export function saleDialog(copies, done) {
       else toast("Vente enregistrée : la recette est au registre, à part des dépenses.", { tone: "success" });
       await done();
     },
+  });
+}
+
+/** « Modifier la vente » : la vente reste la même, ses anciens montants sont remplacés au registre. `reload` : relire la liste. */
+function editDialog(x, reload) {
+  const seen = { price: x.price, fees: x.fees || 0, sold_at: x.sold_at, channel: x.channel };
+  return dialog({
+    name: "Modifier la vente", copies: [x], after: () => (x.copy_exists ? "Reste vendu : votre stock ne change pas" : "Exemplaire supprimé depuis la vente"),
+    fields: [Field({ label: "Prix de vente (€)", control: moneyInput("price", typed(x.price)), help: "Vide : prix inconnu." }),
+      Field({ label: "Frais (€)", control: moneyInput("fees", x.fees ? typed(x.fees) : "") }),
+      Field({ label: "Date de vente", control: input({ name: "sold_at", type: "date", value: x.sold_at || "", max: today() }) }),
+      Field({ label: "Canal", control: input({ name: "channel", maxlength: "120", value: x.channel || "", placeholder: "Bourse, site, ami…", autocomplete: "off" }) })],
+    confirm: "Enregistrer",
+    run: async (el) => {
+      const values = { price: readMoney(el, "price", "Prix de vente"), fees: readMoney(el, "fees", "Frais") || 0,
+        sold_at: el.elements.sold_at.value || null, channel: el.elements.channel.value.trim() || null };
+      try {
+        return await send(`/api/ventes/${encodeURIComponent(x.uid)}`, "PATCH", { ...values, seen }, { noQueue: true });
+      } catch (error) {
+        if (error.status === 409) reload(); // modifiée ou annulée ailleurs : la liste, dessous, montre l'état actuel
+        throw error;
+      }
+    },
+    done: async () => { toast("Vente modifiée : le registre suit.", { tone: "success" }); await reload(); },
   });
 }
 
@@ -223,8 +247,10 @@ export function renderSales(host, params) {
         h("small", { text: [x.edition, x.sold_at ? `vendu le ${date(x.sold_at)}` : "date inconnue", x.channel, ...money].filter(Boolean).join(" · ") }),
         x.check ? h("small", { text: x.check }) : null));
     append(row, [x.cancelled_at ? Tag("Vente annulée", { tone: "unreleased", icon: "x" }) : null,
-      !readOnly && !x.cancelled_at ? Button({ label: "Annuler la vente", size: "small", variant: "ghost",
-        onClick: async (e) => { if (await cancelSale(x.uid, title(x), e.currentTarget, x.copy_exists)) await reload(); } }) : null]);
+      !readOnly && !x.cancelled_at ? h("div", { class: "btn-row" },
+        Button({ label: "Modifier la vente", icon: "edit", size: "small", onClick: () => editDialog(x, reload) }),
+        Button({ label: "Annuler la vente", size: "small", variant: "ghost",
+          onClick: async (e) => { if (await cancelSale(x.uid, title(x), e.currentTarget, x.copy_exists)) await reload(); } })) : null]);
     return row;
   }
 

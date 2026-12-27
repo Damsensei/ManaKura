@@ -327,7 +327,7 @@ class SetupTests(unittest.TestCase):
         return TestClient(main.app, client=(ip, 50000))
 
     def body(self, **changes):
-        return {"username": "dams", "password": "un-long-mot-de-passe", "mangacollec_user": "lecteur",
+        return {"username": "dams", "password": "un-long-mot-de-passe",
                 "discord_webhook": "https://discord.com/api/webhooks/1/abc", **changes}
 
     def test_first_visit_redirects_to_setup_then_never_again(self):
@@ -337,8 +337,7 @@ class SetupTests(unittest.TestCase):
             self.assertTrue(client.get("/api/setup").json()["needed"])
             r = client.post("/api/setup", json=self.body(), headers=H)
             self.assertEqual(r.status_code, 201)
-            self.run_async.assert_called_once()
-            self.assertEqual(client.get("/api/status").json()["user"], "lecteur")  # cookie posé par l'assistant
+            self.assertTrue(client.get("/api/status").json()["discord"])  # cookie posé par l'assistant
             self.assertEqual(client.post("/api/setup", json=self.body(username="pirate"), headers=H).status_code, 409)
             self.assertEqual(client.get("/setup", follow_redirects=False).headers["location"], "/login")
         # Redémarrage / redéploiement : le compte et la clé de session sont dans le volume.
@@ -361,7 +360,7 @@ class SetupTests(unittest.TestCase):
 
     def test_setup_without_source_works_and_reads_nothing(self):
         with self.client("10.0.0.5") as client, mock.patch("urllib.request.urlopen", side_effect=AssertionError("aucun réseau attendu")) as network:
-            self.assertEqual(client.post("/api/setup", json=self.body(mangacollec_user="", discord_webhook=""), headers=H).status_code, 201)
+            self.assertEqual(client.post("/api/setup", json=self.body(discord_webhook=""), headers=H).status_code, 201)
             self.run_async.assert_not_called()
             scheduler.tick()
             sync.run("force")  # demandée à la main : rien à lire n'est pas une panne
@@ -388,9 +387,22 @@ class SetupTests(unittest.TestCase):
         config.MANGACOLLEC_USER = "deploiement"
         self.addCleanup(setattr, config, "MANGACOLLEC_USER", "")
         with self.client("10.0.0.5") as client:
-            self.assertEqual(client.get("/api/setup").json()["mangacollec_user"], "deploiement")
-            self.assertEqual(client.post("/api/setup", json=self.body(mangacollec_user=""), headers=H).status_code, 201)
+            self.assertEqual(client.get("/api/setup").json(), {"needed": True, "discord_locked": False})
+            self.assertEqual(client.post("/api/setup", json=self.body(), headers=H).status_code, 201)
             self.run_async.assert_called_once()
+            self.assertEqual(client.get("/api/status").json()["user"], "deploiement")
+            # Valeur de départ seulement : la saisie dans Services connectés la remplace, redémarrage compris.
+            self.assertEqual(client.put("/api/account/integrations", json={"mangacollec_user": "lecteur"}, headers=H).status_code, 200)
+        db.reset_for_tests()
+        self.assertEqual(runtime.mangacollec_user(), "lecteur")
+
+    def test_setup_ignores_a_source_sent_by_a_former_page(self):
+        """Page d'installation d'une version antérieure restée ouverte : le compte est créé, aucune source n'est reliée."""
+        with self.client("10.0.0.5") as client:
+            self.assertNotIn("mangacollec_user", client.get("/api/setup").json())
+            self.assertEqual(client.post("/api/setup", json=self.body(mangacollec_user="lecteur"), headers=H).status_code, 201)
+            self.assertEqual(client.get("/api/status").json()["user"], "")
+            self.run_async.assert_not_called()
 
     def test_deployment_secret_takes_precedence(self):
         config.ADMIN_PASSWORD = "secret-de-semaphore"

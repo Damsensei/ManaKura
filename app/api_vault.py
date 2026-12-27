@@ -103,6 +103,17 @@ def vault_open(token: str, values: PhraseInput, request: Request):
     return _preview(request, _guard(vault.inspect, token, values.phrase))
 
 
+@router.post("/nuit/phrase", dependencies=Auth)  # administrateur : app/access.py
+def vault_night_phrase(values: PhraseInput):
+    _guard(vault.set_night_phrase, values.phrase)
+    return {"status": "ok"}
+
+
+@router.post("/nuit/verifier", dependencies=Auth)
+def vault_night_check(values: PhraseInput):
+    return _guard(vault.check_night_phrase, values.phrase)
+
+
 class RestoreInput(BaseModel):
     whole: bool = False
     source: Optional[str] = Field(default=None, max_length=20)

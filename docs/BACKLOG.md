@@ -11,11 +11,11 @@ Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un crit
 | ~~B-40~~ | ✅ | **Plan d'acquisition** : Plan d'achat + Calendrier fusionnés ; nouvelles parutions dans le plan futur, sinon propositions d'achat des tomes non possédés, **séries suivies sans tome possédé comprises** (objectif : simplifier l'application) ; option « Découverte » (plan d'après ce que d'autres lecteurs ont aimé) | un seul écran : sorties à venir mois par mois face au budget + tomes manquants proposés + mode Découverte ; aucune capacité perdue (abonnement .ics, précommandes) | demande du 26/12/2026 ; **à faire après la fin du plan d'audit 2026-12 (lots 0-9)**, voir AUDIT-08 « Lot 10 » |
 | ~~B-41~~ | ✅ | **Même tome dans une autre édition** (spéciale, collector…) : ne pas proposer de racheter un contenu déjà possédé. Ex. : je possède Berserk t.43 en édition spéciale → le t.43 normal n'est pas proposé ; je possède le t.41 normal → le t.41 Collector n'est pas proposé, **sauf s'il est dans mes envies** | t.43 spécial possédé → t.43 normal absent du plan d'achat, des manquants à acheter et du total « pour compléter », avec la mention « possédé en édition spéciale » ; t.41 Collector proposé seulement s'il est dans les envies ; ajout à la main toujours possible | demande du 26/12/2026 ; à faire avec B-40. À cadrer : les éditions qui regroupent plusieurs tomes (intégrales, perfect, 2-en-1) n'ont pas la même numérotation → règle limitée aux éditions de même découpage |
 | B-17 | P1 | Date de lecture au choix lors d'un rattrapage (maintenant / date de sortie / inconnue) | « Lu jusqu'ici » propose la date ; stats par année justes | demande d'interface dédiée |
-| ~~B-18~~ | ✅ | **Livré dans « Non publié » : [CREATEURS](CREATEURS.md).** Fiche « Auteur » (possédés, lus, manquants, séries non commencées) | clic sur un auteur → fiche | données prêtes (`/api/stats`) |
+| ~~B-18~~ | ✅ | **Livré en 0.12.0 : [CREATEURS](CREATEURS.md).** Fiche « Auteur » (possédés, lus, manquants, séries non commencées) | clic sur un auteur → fiche | données prêtes (`/api/stats`) |
 | B-03 | P1 | Objectifs par série / édition / univers (compléter N séries, budget annuel) | objectif créé, progression affichée à l'accueil | après budget |
 | B-04 | P1 | Lecture des coffrets MangaCollec (contenu, prix) | coffrets possédés affichés avec leurs tomes | structure du store MangaCollec non vérifiée sur données réelles |
 | ~~B-05~~ | ✅ | Alertes internes et Discord « prix cible atteint » | relevé ≤ cible → une alerte dédoublonnée | dépend du connecteur boutiques activé |
-| B-06 | P2 | **Liste, prix demandé, frais et ventes livrés dans « Non publié » ([VENTES](VENTES.md)) ; reste l'export prêt à publier et le prix conseillé.** Liste des exemplaires « à vendre » + export prêt à publier ; prix conseillé | export CSV des copies `a_vendre` | statut déjà géré (`copies`) |
+| B-06 | P2 | **Liste, prix demandé, frais et ventes livrés en 0.12.0 ([VENTES](VENTES.md)) ; reste l'export prêt à publier et le prix conseillé.** Liste des exemplaires « à vendre » + export prêt à publier ; prix conseillé | export CSV des copies `a_vendre` | statut déjà géré (`copies`) |
 | B-07 | P2 | Cache local facultatif des couvertures (aucune requête navigateur externe) | réglage activé → `img-src 'self'` possible | volumétrie / droits des images à évaluer |
 | B-08 | P2 | Inventaire assurance (PDF : valeur, ISBN, photos) | PDF généré hors ligne | photos non gérées |
 | B-09 | P2 | Photos d'exemplaire (stockage local) | upload borné, servi authentifié | stockage et sauvegarde à concevoir |
@@ -116,18 +116,14 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 
 ## Suite de la mission Sakura — 27 décembre 2026 (Claude)
 
-Détail des propositions P2 à P13 : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tableau n'est commencé.
+Détail des propositions : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tableau n'est commencé.
 
 | Prio | Élément | Critère d'acceptation | État |
 | --- | --- | --- | --- |
 | P1 | Publier la prochaine version | mêmes `APP_VERSION` et `versionName`, `versionCode` > 1100, APK signé avec la clé existante, essai par-dessus la 0.11.0 sur un vrai téléphone | accord du propriétaire attendu |
 | P1 | Lecture de MangaCollec | accès ou export officiel ; synchronisation de nouveau complète | le site ne fournit plus les données publiques (constaté le 27/12/2026) ; la collection locale n'est pas touchée |
 | P1 | Choisir la licence | fichier `LICENSE` et conditions de marque publiés | cinq questions dans [LICENCE-ETUDE](LICENCE-ETUDE.md) |
-| P1 | « Modifier la vente » (P12) | prix, frais, date et canal corrigés sans annuler la vente | à valider |
-| P1 | Grouper les rubriques de Paramètres (P2) | trois intertitres, adresses inchangées | à valider |
 | P2 | Essai réel des échanges avec Bubble | export anonymisé relu sans perte par l'assistant | fichier à fournir |
-| P2 | Chiffrer la sauvegarde de nuit du serveur | archive illisible sans la phrase secrète, restauration vérifiée | à décider |
 | P2 | Prévenir sur Android quand une copie échoue | notification reçue, sans donnée personnelle | à décider |
 | P2 | Suivi des créateurs entre téléphone et serveur | même liste des deux côtés après échange | à décider |
-| P2 | Supprimer une collection | suppression confirmée, sauvegarde préalable | aujourd'hui, archivage seulement |
-| P3 | Autres propositions UX (P4 à P11, P13) | voir l'audit | à valider |
+| P3 | Autres propositions UX (P4 à P11) | voir l'audit | à valider |

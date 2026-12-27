@@ -13,19 +13,23 @@
 - **Importer / Exporter** : un seul écran, à la place des cartes de « Collection et données ». Colonnes à associer pour le tableau d'un autre logiciel, aperçu
   exact, annulation des cinq derniers imports, export de quelques séries ou d'une liste d'ISBN. Aucun échange avec un autre service n'a été essayé en réel.
 - **Créateurs suivis** : fiche d'un auteur et alerte quand une source connectée cite une nouvelle œuvre.
-- **Plusieurs collections, comptes et partage** : une collection se partage en lecture ou en modification, se met en archive et se restaure ([guide](docs/COLLECTIONS.md)).
+- **Plusieurs collections, comptes et partage** : une collection se partage en lecture ou en modification, se met en archive et se restaure.
+  Une collection archivée peut être supprimée définitivement par son propriétaire, après saisie de son nom ([guide](docs/COLLECTIONS.md)).
 - **Lecture seule sans impasse** : dans une collection partagée en lecture ou archivée, un bandeau l'annonce et les actions impossibles
   disparaissent. Un lecteur voit les informations de série déjà enregistrées et les guides de la rubrique Aide.
 - **Hors ligne sur ordinateur et tablette** : le bandeau tient sur une ligne au lieu de remplir l'écran.
-- **À vendre** : mise en vente des doubles, vente avec prix et frais, annulation. La dernière copie et une copie prêtée sont refusées ([guide](docs/VENTES.md)).
+- **À vendre** : mise en vente des doubles, vente avec prix et frais, correction, annulation. La dernière copie et une copie prêtée sont refusées ([guide](docs/VENTES.md)).
 - **Sauvegardes** : un écran pour sauvegarder, restaurer et revenir en arrière, sur le site et dans l'application. Copie complète et vérifiée, chiffrée par
   une phrase secrète si vous le voulez (perdue, la copie est illisible). Sur Android : dossier au choix et sauvegarde programmée ; un échec se voit dans
   l'application, sans notification. Une copie unique enregistrée ailleurs est affichée à part, et une copie de plus de 30 jours est signalée. Google Drive, OneDrive, Dropbox, carte SD et clé USB : non vérifiés. L'ancienne rubrique « Collection et données »
   y mène ([guide](docs/SAUVEGARDES.md)).
-- **Serveur : archive complète chaque nuit**, toutes collections comprises, dans le dossier de sauvegarde. Elle n'est pas chiffrée : protégez ce dossier.
+- **Serveur : archive complète chaque nuit**, toutes collections comprises, dans le dossier de sauvegarde. Elle est chiffrée dès que l'administrateur
+  choisit une phrase secrète dans Paramètres › Sauvegardes ; le serveur ne garde jamais cette phrase, et perdue, les archives sont illisibles. Tant qu'aucune
+  n'est choisie, la copie reste en clair et un avertissement s'affiche. Un échec se voit sur cet écran ([guide](docs/SAUVEGARDES.md)).
 - **Restaurer ne rend jamais un droit retiré** : les comptes d'aujourd'hui gardent leurs droits, un compte disparu depuis revient désactivé.
 - **Mises à jour de l'application Android** : recherche et téléchargement automatiques au choix, signature vérifiée avant installation. Mettez le serveur et
-  l'application à jour ensemble : ils n'échangent qu'avec la même version de données ([guide](docs/MISES-A-JOUR.md)).
+  l'application à jour ensemble : ils n'échangent qu'avec la même version de données. Un téléchargement interrompu reprend, un fichier refusé
+  n'est pas repris chaque jour ([guide](docs/MISES-A-JOUR.md)).
 - **Lecture de MangaCollec interrompue** (constat du 27/12/2026, le site a changé ses pages) : message clair, collection intacte, un essai automatique par
   jour. Une source qui se vide d'un coup n'efface plus rien sans votre accord ([détails](docs/sources-et-limites.md)).
 - **Ajouter un tome à une série venue d'une source**, sans attendre qu'elle le cite : un ou plusieurs numéros, date, ISBN, prix payé. Quand la source le
@@ -34,6 +38,8 @@
   sur le disque.
 - **Bouton Retour** : il ferme la fenêtre ouverte et vous laisse sur la page ; une saisie non enregistrée n'est plus perdue sans question.
 - **Mode magasin** : le champ de recherche passe avant l'aide, donc visible dès la première visite sur téléphone.
+- **Paramètres mieux rangés** : trois groupes, Ma collection, Connexions et Application. Les adresses ne changent pas.
+- **Première installation plus simple** : elle ne demande plus aucune source ; une source se relie dans Paramètres › Services connectés.
 - **Aide et diagnostic** : liens vers les guides et carte « À propos ».
 - **Ponctuation** : plus de « ? » ni de guillemet seuls en bout de ligne.
 - **Serveur muet** : une page qui n'obtient pas de réponse l'annonce au bout de 30 secondes et propose « Réessayer », au lieu de rester en chargement.

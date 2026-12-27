@@ -73,8 +73,29 @@ phrase secrète est obligatoire.
 - **Cette collection** (son propriétaire) : elle seule.
 - **Autres formats** : données personnelles (`.json`) et base complète (`.db`) de la collection affichée, sans couvertures. À garder pour un usage
   technique ; l'archive contient davantage.
-- **Chaque nuit**, si `BACKUP_DIR` est monté : une archive complète `mangatrack-complet-*.zip`, à côté des fichiers `.db` et `.json` de la
-  collection principale. Même nombre de copies gardées pour chaque format. Cette archive n'est **pas chiffrée** : protégez le dossier.
+- **Chaque nuit**, si `BACKUP_DIR` est monté : une archive complète de tout le serveur, que l'administrateur peut chiffrer.
+
+### Chiffrer la sauvegarde de nuit
+
+Paramètres › Sauvegardes › **Sauvegarde de nuit** › **Choisir une phrase** (administrateur). La phrase est demandée deux fois, et **le serveur ne
+la garde pas** : il ne conserve que de quoi chiffrer, pas de quoi déchiffrer. Perdue, elle rend toutes ces archives illisibles.
+
+| | Sans phrase | Avec une phrase |
+| --- | --- | --- |
+| Écrit chaque nuit | `mangatrack-complet-….zip`, plus `.db` et `.json` de la collection principale, **lisibles par tous ceux qui ouvrent le dossier** | `mangatrack-complet-….zip.chiffre` seulement : il contient tout |
+| À l'écran | un avertissement | la date de la phrase et de la dernière archive |
+| Chiffrement impossible | — | rien n'est écrit et l'échec est affiché ; jamais de copie en clair à la place |
+
+- **Vérifier ma phrase** l'essaie sur la dernière archive, lue en entier, sans rien restaurer. Faites-le après la première nuit.
+- **Changer la phrase** ne vaut que pour les nuits suivantes. Les archives déjà faites gardent l'ancienne : conservez-la tant qu'il en reste.
+- **Copies lisibles d'avant** : elles ne sont pas effacées d'office, l'écran en donne le nombre. Elles s'en vont au fil des nuits, dès que leur nombre et
+  celui des archives chiffrées dépassent `BACKUP_KEEP` (14). Les copies d'avant mise à jour (`pre-migration-*.db`) et les archives partielles en clair peuvent
+  rester plus longtemps : effacez-les vous-même. Effacer un fichier n'efface pas les copies que votre NAS ou votre cloud en a gardées.
+- **Copies d'avant mise à jour** : une fois la phrase définie, elles restent à côté de la base (`DATA_DIR/backups`), et non plus dans `BACKUP_DIR`.
+- **Ce qui reste visible** : la date, la taille de l'archive et si elle est complète. Les données en place sur le serveur ne sont pas chiffrées.
+- La phrase ne peut pas être retirée depuis l'écran, seulement changée.
+
+Un échec de la nuit (dossier absent, disque plein, chiffrement impossible) s'affiche au même endroit, avec sa date. Aucune notification n'est envoyée.
 
 ### Sauvegarde partielle
 
@@ -94,8 +115,8 @@ cinq mots sans rapport font une bonne phrase. Elle ouvre la copie sur n'importe 
 **Phrase perdue, sauvegarde perdue.** Personne ne peut la retrouver ni la contourner. Notez-la ailleurs que sur le téléphone. Changer de
 phrase ne change pas les anciennes copies : elles demandent toujours la leur.
 
-Pour les copies programmées, le téléphone garde la phrase chiffrée par une clé du Keystore d'Android, qui ne quitte pas l'appareil. Sur un
-serveur, elle n'est jamais gardée.
+Pour les copies programmées, le téléphone garde la phrase chiffrée par une clé du Keystore d'Android, qui ne quitte pas l'appareil. Un
+serveur ne la garde jamais, même pour [la sauvegarde de nuit](#chiffrer-la-sauvegarde-de-nuit).
 
 ## Restaurer
 
@@ -132,10 +153,11 @@ Sur un téléphone, les profils ne sont pas protégés entre eux : ils reviennen
 ### Nouveau serveur
 
 1. Installez MangaTrack et créez le compte principal, avec le mot de passe de votre choix.
-2. Restaurez la sauvegarde complète. Votre nouveau mot de passe reste valable.
+2. Restaurez la sauvegarde complète : le fichier suffit, avec sa phrase s'il est chiffré. Votre nouveau mot de passe reste valable.
 3. Paramètres › Collections et comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
    il retrouve ses collections et ses partages.
 4. Ressaisissez les clés des sources connectées, puis associez de nouveau les téléphones.
+5. Définissez de nouveau la phrase de la sauvegarde de nuit : le nouveau serveur ne la connaît pas, et ses copies seraient en clair.
 
 Les profils venus d'une sauvegarde de téléphone deviennent des comptes ordinaires, jamais administrateurs.
 
@@ -151,6 +173,17 @@ mettez de côté `mangatrack.db` et ses fichiers `-wal` et `-shm`, déposez la d
 Faites-le avant de rouvrir l'accès extérieur, le premier venu pourrait répondre à votre place. Les autres collections se restaurent
 depuis l'écran.
 
+Si la sauvegarde de nuit est chiffrée, il n'y a pas de `mangatrack-<date>.db`. Déchiffrez d'abord la dernière archive, depuis un terminal du serveur ou
+d'une copie du code de MangaTrack avec ses dépendances ; la phrase est demandée sans être affichée :
+
+```
+python -m app.sealed mangatrack-complet-<date>.zip.chiffre ouverte.zip
+```
+
+Avec Docker, conteneur démarré : `docker compose exec app python -m app.sealed /backups/<archive> /backups/ouverte.zip`.
+
+La base à déposer est `collections/principale/base.db` dans `ouverte.zip`. Effacez ensuite ce fichier, il est en clair.
+
 ## « Synchroniser avec MangaTrack »
 
 Service en ligne prévu, **pas encore disponible**. Le bouton est désactivé : aucune adresse n'est enregistrée et rien n'est envoyé.
@@ -162,7 +195,22 @@ Archive zip : `manifeste.json` (format, version, schéma, quantités, collection
 contient un déclencheur ou une vue inconnus est refusée. Code : `app/vault.py`, `app/sealed.py`, `android/…/Vault.kt`.
 
 Chiffrement : clé dérivée par Argon2id, contenu en XChaCha20-Poly1305 par blocs (*secretstream* de libsodium, par PyNaCl). Un fichier
-tronqué, réordonné ou modifié est refusé. PyNaCl est la seule bibliothèque de ce type disponible pour le serveur et pour Android ; la
+tronqué, réordonné ou modifié est refusé.
+
+| Fichier | Contenu, dans l'ordre (octets) |
+| --- | --- |
+| Avec une phrase saisie, `MTCOFFR1` | signature (8), opérations et mémoire d'Argon2id (4 + 4), sel (16), en-tête *secretstream* (24), blocs |
+| De nuit sur un serveur, `MTCOFFR2` | signature (8), opérations et mémoire (4 + 4), sel (16), clé de l'archive scellée (80), en-tête *secretstream* (24), blocs |
+
+Blocs de 64 Kio, plus 17 octets chacun ; tout l'en-tête du fichier est authentifié avec chaque bloc.
+
+La nuit, personne ne donne la phrase. Quand l'administrateur la définit, Argon2id (4 passes, 128 Mio, sel au hasard) en tire une paire de clés X25519 ; le
+serveur ne garde que le sel et la clé publique (`nightly_lock` dans `comptes.db`), avec une empreinte de contrôle. Chaque archive a sa propre clé au
+hasard, enfermée dans une boîte scellée (`crypto_box_seal`) que seule la phrase ouvre. L'archive est relue et comparée avant d'être déposée, avec cette clé
+encore en mémoire. La clé publique n'est pas dans l'archive : qui n'a que le dossier ne peut pas en fabriquer une autre. Qui contrôle le serveur
+le peut, et peut lire les données en place : le chiffrement protège le dossier de sauvegarde, pas le serveur.
+
+PyNaCl est la seule bibliothèque de ce type disponible pour le serveur et pour Android ; la
 version Android la plus récente chez Chaquopy est la 1.5.0, concernée par CVE-2025-69277 (alertes PYSEC-2026-1448 et PYSEC-2026-3002). La faille touche
 `crypto_core_ed25519_is_valid_point`, que MangaTrack n'appelle pas. Le serveur utilise une version corrigée.
 
@@ -170,7 +218,9 @@ version Android la plus récente chez Chaquopy est la 1.5.0, concernée par CVE-
 
 - **Tests automatiques** : secrets absents, mauvaise phrase, fichier tronqué ou modifié, archive piégée, bombe de décompression, version
   plus récente ou plus ancienne, stockage plein, coupure à chaque étape, droits, tâches de fond, nouveau serveur, collection abîmée, copie partielle.
+- **Sauvegarde de nuit chiffrée** (tests automatiques et navigateur) : phrase absente de tous les fichiers du serveur et du dossier, échec sans copie en clair, clé
+  gardée abîmée, changement de phrase, rotation, archive modifiée à chaque endroit de l'en-tête, restauration par un serveur neuf avec le fichier et la phrase seulement.
 - **Émulateur Android 15** : dossier choisi, copie avec le processus arrêté, redémarrage, accès retiré, dossier effacé, stockage plein,
   copies chiffrées, restauration sur une installation neuve sans serveur.
 - **Pas essayé** : téléphone réel, carte SD, clé USB, Google Drive, OneDrive, Dropbox, plusieurs jours de programmation réelle, autres
-  versions d'Android.
+  versions d'Android ; sauvegarde de nuit chiffrée vers un vrai NAS et dans le conteneur Docker.

@@ -6,7 +6,8 @@
 
    Les listes de sous-écrans reprennent les onglets des pages (collection.js, achats.js, stats.js,
    parametres.js › SECTIONS) : les tenir à jour ensemble. Sur ordinateur, ces onglets de page sont
-   masqués (css/base.css) : la barre latérale les remplace. */
+   masqués (css/base.css) : la barre latérale les remplace. Les groupes de Paramètres et leur ordre
+   ne sont écrits qu'ici (SETTINGS_GROUPS) : la liste du téléphone les reprend. */
 
 import { get } from "./api.js";
 import { h, icon } from "./ui.js";
@@ -22,6 +23,26 @@ export function onDesktopChange(fn) { desktopQuery.addEventListener("change", ()
 function applyMode() { document.documentElement.classList.toggle("is-desktop", isDesktop()); }
 applyMode();
 desktopQuery.addEventListener("change", applyMode);
+
+export const SETTINGS_GROUPS = [
+  { id: "collection", label: "Ma collection", children: [
+    { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres"] },
+    { label: "Importer / Exporter", path: "/parametres/transfert" },
+    { label: "Sauvegardes", path: "/parametres/sauvegardes", also: ["/parametres/donnees"] },
+    { label: "Prix et boutiques", path: "/parametres/prix" },
+  ] },
+  { id: "connexions", label: "Connexions", children: [
+    { label: "Synchronisation", path: "/parametres/synchro" },
+    { label: "Services connectés", path: "/parametres/connecteurs" },
+    { label: "Notifications", path: "/parametres/notifications" },
+  ] },
+  { id: "application", label: "Application", children: [
+    { label: "Apparence", path: "/parametres/apparence" },
+    { label: "Compte", path: "/parametres/compte" },
+    { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport", "/parametres/application"] },
+    { label: "Avancé", path: "/parametres/avance" },
+  ] },
+];
 
 export const TREE = [
   { id: "accueil", label: "Accueil", icon: "home", path: "/" },
@@ -55,19 +76,8 @@ export const TREE = [
   "sep",
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
-  { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", children: [
-    { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres"] },
-    { label: "Importer / Exporter", path: "/parametres/transfert" },
-    { label: "Sauvegardes", path: "/parametres/sauvegardes", also: ["/parametres/donnees"] },
-    { label: "Synchronisation", path: "/parametres/synchro" },
-    { label: "Prix et boutiques", path: "/parametres/prix" },
-    { label: "Services connectés", path: "/parametres/connecteurs" },
-    { label: "Notifications", path: "/parametres/notifications" },
-    { label: "Apparence", path: "/parametres/apparence" },
-    { label: "Compte", path: "/parametres/compte" },
-    { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport", "/parametres/application"] },
-    { label: "Avancé", path: "/parametres/avance" },
-  ] },
+  { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres",
+    groups: SETTINGS_GROUPS, children: SETTINGS_GROUPS.flatMap((group) => group.children) },
 ];
 
 const OPEN_KEY = "mt4:nav-ouverts";
@@ -97,8 +107,12 @@ export function buildSidebar(nav) {
     // Écarts : entrée affichée seulement si une source synchronisée est disponible (audit 2026-12, R2).
     if (item.id === "ecarts") link.hidden = true;
     if (!item.children) { tree.append(link); groups.push({ item, link }); continue; }
-    const list = h("ul", { class: "nav-tree-sub", id: `nav-sub-${item.id}` },
-      item.children.map((child) => h("li", {}, h("a", { class: "nav-tree-sublink", href: `#${child.path}`, dataset: { path: child.path } }, child.label))));
+    const rows = (children) => children.map((child) => h("li", {}, h("a", { class: "nav-tree-sublink", href: `#${child.path}`, dataset: { path: child.path } }, child.label)));
+    const list = item.groups
+      ? h("div", { class: "nav-tree-sub", id: `nav-sub-${item.id}` }, item.groups.flatMap((group) => [
+        h("h2", { class: "nav-tree-title", id: `nav-group-${group.id}`, text: group.label }),
+        h("ul", { class: "nav-tree-list", "aria-labelledby": `nav-group-${group.id}` }, rows(group.children))]))
+      : h("ul", { class: "nav-tree-sub", id: `nav-sub-${item.id}` }, rows(item.children));
     const toggle = h("button", { class: "nav-tree-toggle", type: "button", "aria-controls": list.id, "aria-label": `Afficher ou masquer ${item.label}`,
       on: { click: () => {
         const expanded = toggle.getAttribute("aria-expanded") !== "true";

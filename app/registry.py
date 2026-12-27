@@ -3,6 +3,7 @@
 Une collection = un fichier SQLite (app/db.py). La base historique `mangatrack.db` reste à sa place : c'est
 la collection par défaut, rattachée au propriétaire existant. Ici, seulement ce qui appartient à une
 personne ou relie personnes et collections ; aucune donnée de collection."""
+import json
 import logging
 import secrets
 import sqlite3
@@ -15,6 +16,7 @@ log = logging.getLogger("mangatrack.registry")
 
 OWNER = "proprietaire"  # compte historique : ses identifiants restent gérés par app/auth.py
 FILE = "comptes.db"
+ERASED = "supprimee:"  # meta : supprimee:<collection> → {at, devices} (app/erase.py)
 
 # PRAGMA user_version = nombre d'entrées appliquées. Ajouter une entrée, ne jamais en modifier une publiée.
 MIGRATIONS = ["""
@@ -79,11 +81,29 @@ def _open():
                            (OWNER, OWNER, now))
         connection.execute("INSERT OR IGNORE INTO collections(id, name, owner_id, created_at) VALUES(?,?,?,?)",
                            (db.DEFAULT, "Ma collection", OWNER, now))
+        # Restaurée depuis une ancienne sauvegarde, une collection supprimée revient sans les partages d'alors.
+        for collection_id, trace in _erased(connection).items():
+            connection.execute("DELETE FROM members WHERE collection_id=? AND added_at<=?", (collection_id, trace["at"]))
         connection.commit()
     except BaseException:
         connection.close()
         raise
     return connection
+
+
+def _erased(connection):
+    return {r["key"][len(ERASED):]: json.loads(r["value"]) for r in connection.execute("SELECT key, value FROM meta WHERE key LIKE ?", (ERASED + "%",))}
+
+
+def erased():
+    """Collections supprimées un jour ici, restaurées depuis ou non : {identifiant: {at, devices}}."""
+    with session() as connection:
+        return _erased(connection)
+
+
+def erased_phone(digest):
+    """Ce téléphone était-il associé à une collection supprimée, et toujours absente ?"""
+    return any(digest in trace["devices"] and not collection(i) for i, trace in erased().items())
 
 
 @contextmanager
@@ -131,6 +151,8 @@ damaged = set()  # collections illisibles au dernier passage
 
 
 def mark_damaged(collection_id, error):
+    if not collection(collection_id):  # supprimée pendant la lecture : rien n'est abîmé
+        return
     if collection_id not in damaged:  # une ligne par panne, pas une par requête
         log.error("Collection %s illisible (%s) : ignorée, fichier non modifié", collection_id, type(error).__name__)
     damaged.add(collection_id)

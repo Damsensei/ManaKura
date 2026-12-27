@@ -167,6 +167,32 @@ def cancel(connection, uid):
     return {"copy": sale["copy_uid"], "volume_id": sale["volume_id"], "stock": stock(connection, [sale["volume_id"]])[sale["volume_id"]]}
 
 
+def modify(connection, uid, values, seen):
+    """Corrige une vente valable. `values` et `seen` = {price, fees, sold_at, channel} : ce qui est demandé, et ce qui était
+    affiché. Si la vente a changé depuis, rien n'est écrit ; la même demande renvoyée est acceptée sans effet."""
+    sale = connection.execute("SELECT * FROM sales WHERE uid=?", (uid,)).fetchone()
+    if sale is None:
+        raise LookupError("Vente introuvable.")
+    if sale["cancelled_at"]:
+        raise Conflict("Cette vente a été annulée : il n'y a plus rien à modifier.")
+    if sale["sold_at"] and not values["sold_at"]:
+        raise Conflict("Indiquez la date de la vente.")
+
+    now = _details(sale)
+    if _details(values) != now:
+        if _details(seen) != now:
+            raise Conflict("Cette vente vient d'être modifiée ailleurs. Rien n'a été enregistré : fermez cette fenêtre pour voir ses valeurs actuelles.")
+        connection.execute("UPDATE sales SET price=?, fees=?, sold_at=?, channel=? WHERE uid=?",
+                           (*_details(values), uid))
+        settle(connection, sale["copy_uid"])
+    return _answer(connection.execute("SELECT * FROM sales WHERE uid=?", (uid,)).fetchall())
+
+
+def _details(sale):
+    """(prix, frais, date, canal) comparables, au centime. Prix inconnu : None, jamais zéro."""
+    return None if sale["price"] is None else _money(sale["price"]), _money(sale["fees"]), sale["sold_at"] or None, sale["channel"] or None
+
+
 def amend(connection, copy_uid, changes):
     """Prix ou date corrigés depuis la fiche de l'exemplaire (ancienne route)."""
     for name, column in (("sold_price", "price"), ("sold_at", "sold_at")):

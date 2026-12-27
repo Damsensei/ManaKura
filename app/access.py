@@ -75,6 +75,8 @@ _TABLE = {
         POST /api/collections/{collection_id}/activer
         POST /api/collections/{collection_id}/archiver
         POST /api/collections/{collection_id}/restaurer
+        GET /api/collections/{collection_id}/suppression
+        DELETE /api/collections/{collection_id}
         GET /api/collections/{collection_id}/membres
         PUT /api/collections/{collection_id}/membres/{user_id}
         DELETE /api/collections/{collection_id}/membres/{user_id}
@@ -87,6 +89,8 @@ _TABLE = {
         PUT /api/versions/application
         POST /api/versions/application/verifier
         POST /api/versions/application/telecharger
+        POST /api/coffre/nuit/phrase
+        POST /api/coffre/nuit/verifier
     """,
     READ: """
         GET /api/data
@@ -196,6 +200,7 @@ _TABLE = {
         PUT /api/ventes/annonces
         DELETE /api/ventes/annonces
         POST /api/ventes
+        PATCH /api/ventes/{uid}
         POST /api/ventes/{uid}/annuler
         POST /api/loans
         POST /api/loans/{loan_id}/return
@@ -295,6 +300,8 @@ _TABLE = {
 ROUTES = {line.strip(): level for level, lines in _TABLE.items() for line in lines.strip().splitlines()}
 
 ARCHIVED = "Collection archivée : lecture seule. Restaurez-la pour la modifier."
+ERASED = ("Cette collection a été supprimée du serveur. Celle de ce téléphone est intacte : gardez-la ici en vous dissociant, "
+          "ou associez le téléphone à une autre collection.")
 UNAVAILABLE = "Cette collection est illisible pour le moment. Son fichier n'a pas été modifié ; vos autres collections restent ouvertes."
 OTHER_ACCOUNT = "Un autre compte est maintenant connecté dans ce navigateur : rechargez la page."
 READER = "Vous pouvez consulter cette collection, pas la modifier."
@@ -311,8 +318,12 @@ def _bearer(request):
     return token.strip() if scheme.lower() == "bearer" else ""
 
 
+def _digest(request):
+    return hashlib.sha256(_bearer(request).encode()).hexdigest()
+
+
 def _device_collection(request):
-    digest = hashlib.sha256(_bearer(request).encode()).hexdigest()
+    digest = _digest(request)
     return registry.find(lambda c: c.execute("SELECT 1 FROM devices WHERE token_hash=?", (digest,)).fetchone(), archived=True)
 
 
@@ -331,6 +342,8 @@ def _resolve(request, level):
     """(collection, lecture seule), ou None hors de toute collection."""
     if level == DEVICE:
         found = _device_collection(request)
+        if not found and registry.erased_phone(_digest(request)):
+            raise HTTPException(status_code=410, detail=ERASED)
         if not found and _bearer(request) and registry.damaged:  # un 401 ferait croire au téléphone qu'il doit être associé de nouveau
             raise HTTPException(status_code=503, detail="Une collection du serveur est illisible : échange suspendu, rien n'est perdu sur ce téléphone.")
         if not found:

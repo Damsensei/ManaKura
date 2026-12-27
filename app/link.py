@@ -208,6 +208,12 @@ def leave():
             _forget(connection)
 
 
+def farewell(server):
+    """Collection du téléphone supprimée : le serveur oublie cette association. Injoignable, le jeton s'y retire à la main."""
+    with contextlib.suppress(LinkError, records.Stale):
+        _call(server, "DELETE", "/api/appareils/echange/moi")
+
+
 # ---- échange -------------------------------------------------------------------------------------
 def _base(connection):
     found = {table: {} for table in records.TABLES}

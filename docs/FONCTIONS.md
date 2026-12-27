@@ -67,7 +67,7 @@ du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le nav
 | Plusieurs collections | oui, par profils sans mot de passe | oui | oui, par comptes | Expérimental |
 | Partage entre comptes | non | depuis le serveur | oui | Expérimental |
 | Sauvegarde complète, chiffrée au choix | oui | oui | oui | Expérimental |
-| Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, **non chiffrée** | Expérimental sous cette forme |
+| Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, chiffrée si une phrase est définie | Expérimental |
 | Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Expérimental pour la recherche automatique |
 | Application iPhone, magasins d'applications | — | — | site sur l'écran d'accueil | Prévu |
 | « Synchroniser avec MangaTrack » (service en ligne) | non | non | non | Prévu |

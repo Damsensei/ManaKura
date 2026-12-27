@@ -15,7 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, backup, catalog, config, connectors, db, devices, diagnostics, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, backup, catalog, config, connectors, db, devices, diagnostics, erase, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
@@ -62,6 +62,7 @@ def page(name):
 @asynccontextmanager
 async def lifespan(_app):
     vault.recover()  # restauration coupée en plein remplacement : l'état d'avant, avant toute ouverture d'une base
+    erase.recover()  # suppression d'une collection coupée : défaite ou finie
     # Sans aucun secret, l'application démarre en mode « première installation ».
     if not config.ADMIN_HASH and config.ADMIN_PASSWORD:
         config.ADMIN_HASH = auth.hash_password(config.ADMIN_PASSWORD)
@@ -184,14 +185,12 @@ def setup_page():
 def setup_state():
     if not auth.setup_needed():
         return {"needed": False}  # route publique : rien sur le compte une fois l'installation faite
-    return {"needed": True, "mangacollec_user": runtime.mangacollec_user(),
-            "discord_locked": bool(config.DISCORD_WEBHOOK_URL)}
+    return {"needed": True, "discord_locked": bool(config.DISCORD_WEBHOOK_URL)}
 
 
 class SetupInput(BaseModel):
     username: str = Field(min_length=1, max_length=60, pattern=r"^[\w.@-]+$")
     password: str = Field(min_length=10, max_length=200)
-    mangacollec_user: str = Field(default="", max_length=60, pattern=r"^[\w.-]*$")
     discord_webhook: str = Field(default="", max_length=300, pattern=r"^(https://(discord|discordapp)\.com/api/webhooks/\S+)?$")
 
 
@@ -204,11 +203,10 @@ def setup(values: SetupInput, request: Request):
     if not auth.create_account(values.username, values.password):
         raise HTTPException(status_code=409, detail="Installation déjà effectuée.")
     with db.session() as connection:
-        if values.mangacollec_user:
-            db.set_meta(connection, "mangacollec_user", values.mangacollec_user)
         if values.discord_webhook:
             db.set_meta(connection, "discord_webhook", values.discord_webhook)
-    if connectors.is_enabled("mangacollec"):  # sans source connectée, rien à lire
+    # Aucune source n'est demandée ici (Paramètres › Services connectés) : seul le déploiement a pu en fournir une.
+    if connectors.is_enabled("mangacollec"):
         sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
     return auth.remember(auth.with_session(JSONResponse({"status": "ok"}, status_code=201), auth.issue(values.username)), values.username)
 

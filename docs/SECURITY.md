@@ -93,7 +93,8 @@ Guide : [SAUVEGARDES.md](SAUVEGARDES.md).
 - **Contenu** : jamais de mot de passe, session, clé, jeton, adresse secrète ni association de téléphone.
 - **Chiffrement facultatif** : Argon2id, puis XChaCha20-Poly1305 par blocs. Fichier tronqué, réordonné ou modifié : refusé. Phrase perdue : copie
   illisible, sans recours. Un serveur ne garde jamais la phrase ; le téléphone la garde chiffrée par le Keystore d'Android.
-- **La sauvegarde de nuit du serveur n'est pas chiffrée.** Qui lit le dossier lit les collections, dépenses et prêts : protégez-le.
+- **Sauvegarde de nuit du serveur** : chiffrée dès que l'administrateur définit une phrase, dont le serveur ne garde qu'une clé publique. Un échec est signalé, sans
+  repli en clair. **Sans phrase, elle est lisible** : qui ouvre le dossier lit les collections, dépenses et prêts. Le chiffrement ne protège pas d'un serveur compromis.
 - **Fichier reçu** : 2 Go au plus, contrôlé dans une zone à part ; seuls les noms prévus sont extraits, aux tailles annoncées ; base avec déclencheur
   ou vue inconnus refusée. Un dépôt ne sert qu'à son auteur, dans la collection où il l'a ouvert.
 - **Droits après restauration** : ceux d'aujourd'hui l'emportent. Un compte absent aujourd'hui revient désactivé et sans mot de passe ; un accès retiré

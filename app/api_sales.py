@@ -66,6 +66,26 @@ def sell(values: SaleInput):
     return _guard(sales.sell, values.request_id, [item.model_dump(by_alias=True) for item in values.items])
 
 
+class SaleDetails(BaseModel):
+    """Prix absent ou nul : inconnu."""
+    price: Optional[float] = Field(default=None, ge=0, le=100000)
+    fees: float = Field(default=0, ge=0, le=100000)
+    sold_at: Optional[str] = Field(default=None, pattern=DAY)
+    channel: Optional[str] = Field(default=None, max_length=120)
+
+    _day = field_validator("sold_at")(timeutil.real_day)
+
+
+class SaleEdit(SaleDetails):
+    seen: SaleDetails  # valeurs affichées avant la correction : une vente changée ailleurs n'est pas écrasée
+
+
+@router.patch("/{uid}", dependencies=Auth)
+def modify(uid: str, values: SaleEdit):
+    asked = values.model_dump()
+    return _guard(sales.modify, uid, asked, asked.pop("seen"))
+
+
 @router.post("/{uid}/annuler", dependencies=Auth)
 def cancel(uid: str):
     return _guard(sales.cancel, uid)

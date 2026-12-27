@@ -7,7 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import auth, config, db, devices, registry, timeutil
+from . import auth, config, db, devices, erase, registry, timeutil, vault
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -103,6 +103,32 @@ def collections_restore(collection_id: str, request: Request):
     with registry.session() as connection:
         connection.execute("UPDATE collections SET archived_at=NULL WHERE id=?", (collection_id,))
     return _one(request, collection_id)
+
+
+@router.get("/api/collections/{collection_id}/suppression", dependencies=Auth)
+def collections_loss(collection_id: str, request: Request):
+    """Ce que la suppression effacerait."""
+    return _erasing(erase.preview, _mine(request, collection_id)[1])
+
+
+class EraseInput(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+@router.delete("/api/collections/{collection_id}", dependencies=Auth)
+def collections_erase(collection_id: str, values: EraseInput, request: Request):
+    """Définitif : collection archivée, nom retapé."""
+    _erasing(erase.erase, _mine(request, collection_id)[1], values.name)
+    return {"status": "ok"}
+
+
+def _erasing(function, *args):
+    try:
+        return function(*args)
+    except (erase.Refused, vault.VaultError) as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
 
 
 # ---- partage --------------------------------------------------------------------------------------

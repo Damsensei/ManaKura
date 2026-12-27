@@ -136,7 +136,10 @@ de sa catégorie (`bareme:<catégorie>`, `estimated: true`). La clé `estimation
 Propriétaire de la collection ; ce qui touche tout le serveur demande l'administrateur (403). Erreurs : 404 dépôt oublié ou ouvert dans une autre
 collection, 409 sauvegarde, restauration, synchronisation ou relevé en cours, 413 au-delà de 2 Go, 422 fichier ou phrase refusés, 507 stockage plein.
 
-- `GET /api/coffre` → `{phone, admin, included[], excluded[], free, min_phrase, returns[], collections[], unreadable[], nightly, nightly_missing[], last_nightly}`.
+- `GET /api/coffre` → `{phone, admin, included[], excluded[], free, min_phrase, returns[], collections[], unreadable[], nightly, nightly_missing[], last_nightly, night}`.
+  `night` (administrateur d'un serveur, sinon `null`) : `{since, broken, error: {at, message}|null, last: {name, at, current}|null, readable, readable_migrations}`.
+- `POST /api/coffre/nuit/phrase {phrase}` (administrateur) → définit ou change la phrase de la sauvegarde de nuit ; elle n'est pas gardée. 422 si trop courte.
+- `POST /api/coffre/nuit/verifier {phrase}` (administrateur) → `{name}` si elle ouvre la dernière archive chiffrée, lue en entier ; sinon 422.
 - `POST /api/coffre/archive {whole, phrase?}` → le fichier (`.zip`, ou `.zip.chiffre` avec une phrase). En-têtes : `X-Backup-SHA256` et, si la copie est partielle,
   `X-Backup-Missing` : noms des collections illisibles, en JSON encodé pour une URL. **Un script doit lire cet en-tête** : la réponse reste 200.
 - `POST /api/coffre/depot` (corps = le fichier) → **201** `{id, encrypted: true}`, ou l'aperçu `{id, encrypted: false, scope, created_at, app_version, collections[], missing[], accounts?}`.

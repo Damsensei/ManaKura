@@ -230,7 +230,7 @@ Tous ces appels partent **après** le premier affichage (squelettes) : la grille
 
 **Importer / Exporter** : `pages/parametres-transfert.js`, seul écran d'échange (`/api/transfert`) ; y renvoyer par `#/parametres/transfert`.
 
-**Paramètres** : `pages/parametres.js` (rubriques, `SECTIONS` + `HIDDEN` + `ALIASES`), `pages/parametres-aide.js` (Aide et diagnostic : rapports, ticket GitHub, diagnostic .zip, mises à jour, informations techniques), `pages/parametres-common.js` (briques communes).
+**Paramètres** : `pages/parametres.js` (rubriques, `SECTIONS` + `HIDDEN` + `ALIASES` ; groupes et ordre dans `core/nav.js` › `SETTINGS_GROUPS`, où toute nouvelle rubrique doit figurer pour s'afficher), `pages/parametres-aide.js` (Aide et diagnostic : rapports, ticket GitHub, diagnostic .zip, mises à jour, informations techniques), `pages/parametres-common.js` (briques communes).
 
 ## Collection = possession
 

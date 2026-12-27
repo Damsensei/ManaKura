@@ -21,7 +21,7 @@ Tout ce qui suit, sauf « Comptes et collections », décrit une collection. Cha
 | `creator_follows`, `creator_works`, `creator_alerts` | suivi de créateurs, par personne |
 
 Version : `PRAGMA user_version` = nombre d'entrées de `registry.MIGRATIONS` appliquées. Ajouter une entrée, ne jamais en modifier une.
-Un nouveau compte reçoit une collection vide. 50 collections au plus par personne. Archiver ne supprime rien ; il n'existe pas de suppression.
+Un nouveau compte reçoit une collection vide. 50 collections au plus par personne. Archiver ne supprime rien. Supprimer (app/erase.py) demande une collection archivée et laisse dans `meta` une trace `supprimee:<id>` : date et empreintes des téléphones associés.
 
 ## Identifiants
 - Entités d'une source externe : identifiant de la source (UUID MangaCollec), conservé tel quel.
@@ -132,7 +132,7 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 
 Procédure : sauvegarde `pre-migration-vN-<date>-<collection>.db` (`principale` pour la collection par défaut, sinon
 l'identifiant du dossier `collections/<id>` ; `-2`, `-3`… si deux copies tombent dans la même seconde) dans `BACKUP_DIR` (volume `/backups`, hors du volume
-de la base) s'il est configuré et inscriptible, sinon dans `DATA_DIR/backups` (avertissement journalisé), avant toute migration
+de la base) s'il est configuré et inscriptible et que la sauvegarde de nuit n'est pas chiffrée, sinon dans `DATA_DIR/backups`, avant toute migration
 d'une base contenant des données, puis chaque migration dans un SAVEPOINT. Ces copies sont **sans
 secrets** (voir « Copie complète `.db` ») ; les 5 plus récentes de chaque collection sont gardées
 dans chaque dossier (purge après une migration et chaque nuit), sans toucher à celles des autres collections. Les copies

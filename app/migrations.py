@@ -481,16 +481,33 @@ def _has_user_data(connection):
 
 def _backup_directory(db_path):
     """BACKUP_DIR (volume distinct de la base : la sauvegarde survit à la perte du volume de
-    données) s'il est configuré et accessible en écriture ; sinon DATA_DIR/backups."""
+    données) s'il est configuré et accessible en écriture ; sinon DATA_DIR/backups. Sauvegarde de nuit chiffrée : à côté
+    de la base aussi. Cette copie doit rester lisible par l'ancienne version, et rien ne l'est plus dans BACKUP_DIR."""
     local = Path(db_path).parent / "backups"
     configured = os.getenv("BACKUP_DIR")
-    if not configured:
+    if not configured or _encrypted_nights():
         return local
     directory = Path(configured)
     if directory.is_dir() and os.access(directory, os.W_OK):
         return directory
     log.warning("BACKUP_DIR %s absent ou non inscriptible : sauvegarde avant migration dans %s", directory, local)
     return local
+
+
+def _encrypted_nights():
+    """Phrase secrète définie (vault.night_lock), ou impossible à savoir. Lu sans passer par le registre : une migration
+    ne doit pas en déclencher une autre."""
+    from . import config
+    path = Path(config.DATA_DIR) / "comptes.db"
+    if not path.is_file():
+        return False
+    try:
+        with closing(sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True, timeout=5)) as connection:
+            if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='meta'").fetchone():
+                return False
+            return bool(connection.execute("SELECT 1 FROM meta WHERE key='nightly_lock' AND value!=''").fetchone())
+    except sqlite3.Error:
+        return True
 
 
 # Dossier de travail d'une copie d'avant migration : la base y passe avec ses secrets, avant d'en être débarrassée.

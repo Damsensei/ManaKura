@@ -227,7 +227,7 @@ class ContentTests(VaultBase):
 class SodiumTests(unittest.TestCase):
     def test_the_vulnerable_function_is_never_reached(self):
         """CVE-2025-69277 (PyNaCl 1.5 sur Android) : contrôle des points Ed25519. Seul app/sealed.py charge PyNaCl, il
-        n'y prend qu'Argon2id et secretstream, et aucun appel Ed25519 ne part vers libsodium."""
+        n'y prend qu'Argon2id, secretstream et la boîte scellée X25519, et aucun appel Ed25519 ne part vers libsodium."""
         used = {p.name: p.read_text(encoding="utf-8") for p in Path(sealed.__file__).parent.glob("*.py")}
         self.assertEqual([n for n, text in used.items() if re.search(r"^\s*(?:import|from) nacl", text, re.M)], ["sealed.py"])
         names = set(re.findall(r"\bsodium\.(\w+)", used["sealed.py"]))
@@ -247,6 +247,9 @@ class SodiumTests(unittest.TestCase):
             clear, crypted, back = (Path(folder) / n for n in "abc")
             clear.write_bytes(b"x" * 3000)
             sealed.seal(clear, crypted, PHRASE)
+            sealed.unseal(crypted, back, PHRASE)
+            self.assertEqual(back.read_bytes(), clear.read_bytes())
+            sealed.seal_for(clear, crypted, sealed.make_lock(PHRASE))
             sealed.unseal(crypted, back, PHRASE)
             self.assertEqual(back.read_bytes(), clear.read_bytes())
         self.assertTrue(called)

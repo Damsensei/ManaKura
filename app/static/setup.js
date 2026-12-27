@@ -1,7 +1,6 @@
 (async () => {
   const state = await fetch("/api/setup").then((r) => r.json()).catch(() => ({ needed: true }));
   if (!state.needed) { location.href = "/login"; return; }
-  document.getElementById("mc-user").value = state.mangacollec_user || "";
   if (state.discord_locked) {
     const discord = document.getElementById("discord");
     discord.disabled = true;
@@ -20,7 +19,6 @@ document.getElementById("setup-form").addEventListener("submit", async (event) =
     headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
     body: JSON.stringify({
       username: form.get("username"), password: form.get("password"),
-      mangacollec_user: (form.get("mangacollec_user") || "").trim(),
       discord_webhook: (form.get("discord_webhook") || "").trim(),
     }),
   });

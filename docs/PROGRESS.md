@@ -241,3 +241,12 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : 714 tests serveur, 688 sous Pydantic 1, 148 parcours navigateur, aucun échec ; émulateur Android 15.
 - Non testé : vrai téléphone, clé de publication, stockages en ligne, image Docker, vraie collection.
 - Suite : décisions du propriétaire ([BACKLOG](BACKLOG.md), dernière section), puis publication sur accord.
+
+## Décisions du propriétaire réalisées — 27 décembre 2026 (Claude)
+
+- Paramètres en trois groupes (P2), « Modifier la vente » (P12), première installation sans source (P13), suppression d'une collection
+  archivée (`erase.py`), sauvegarde de nuit chiffrée par une phrase que le serveur ne garde pas (`sealed.py`, format `MTCOFFR2`).
+- Schéma v22 inchangé. Le numéro reste 0.11.0 ici : le passage en 0.12.0 part avec l'APK signé par le propriétaire.
+- Preuves : 761 tests serveur, 735 sous Pydantic 1, 155 parcours navigateur, aucun échec.
+- Non testé : vrai NAS, conteneur Docker en usage réel, vrai téléphone.
+- En attente : licence, notification Android en cas d'échec de sauvegarde, demande d'accès à MangaCollec, export Bubble.

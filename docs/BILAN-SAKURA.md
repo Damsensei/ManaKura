@@ -9,12 +9,13 @@
 | Besoin | État | Où | Preuve | Limite | Prochaine action |
 | --- | --- | --- | --- | --- | --- |
 | Identité Sakura, web et application | Fait | `app/static/v4/css`, `android/app/src/main/res` | `test_brand_contrast`, 1 776 affichages mesurés, comparaison avec 17 aperçus | fenêtres et menus ouverts non mesurés | valider le rendu |
-| Audit UX et doublons | Fait pour D1 à D4 et D8 | [audit](AUDIT-UX-SAKURA.md) | parcours navigateur | D5 et D6 ouverts | choisir parmi P2 à P13 |
-| Comptes, collections, partage | Fait | `access.py`, `registry.py`, `api_collections.py`, [guide](COLLECTIONS.md) | `test_isolation`, `test_access`, `test_v4_lecture_seule` | archivage, pas de suppression | essai par un second compte réel |
-| Doublons, ventes, historique | Fait | `sales.py`, `api_sales.py`, [guide](VENTES.md) | `test_sales`, `test_v4_ventes` | corriger une vente demande de l'annuler | décider P12 |
+| Audit UX et doublons | Fait pour D1 à D4, D8, P2, P12 et P13 | [audit](AUDIT-UX-SAKURA.md) | parcours navigateur | D5 et D6 ouverts | choisir parmi P4 à P11 |
+| Comptes, collections, partage | Fait | `access.py`, `registry.py`, `api_collections.py`, `erase.py`, [guide](COLLECTIONS.md) | `test_isolation`, `test_access`, `test_erase`, `test_v4_lecture_seule` | suppression définitive, après archivage seulement | essai par un second compte réel |
+| Doublons, ventes, historique | Fait | `sales.py`, `api_sales.py`, [guide](VENTES.md) | `test_sales`, `test_v4_ventes` | export prêt à publier non fait | selon le besoin |
 | Import et export | Fait | `transfer*.py`, `exports.py`, [guide](ECHANGES.md) | `test_transfer`, `test_v4_echanges`, `test_v4_import_parite` | Bubble jamais essayé avec un vrai fichier | fournir un export anonymisé |
 | Suivi des créateurs | Fait | `creators.py`, [guide](CREATEURS.md) | `test_creators` | sources simulées ; pas d'échange téléphone et serveur | essai avec les vraies sources |
 | Sauvegardes Android | Fait | `vault.py`, `sealed.py`, `Vault.kt`, `Jobs.kt`, [guide](SAUVEGARDES.md) | `test_vault`, `test_cloud`, émulateur | Google Drive, OneDrive, Dropbox, carte SD et USB jamais essayés | essai sur téléphone |
+| Sauvegarde de nuit du serveur | Fait, chiffrée dès qu'une phrase est choisie | `backup.py`, `vault.py`, `sealed.py`, [guide](SAUVEGARDES.md) | `test_vault_night` | vrai NAS et conteneur non essayés | choisir la phrase après le déploiement |
 | « Synchroniser avec MangaTrack » | Affiché, désactivé | Paramètres | parcours navigateur | le service n'existe pas | aucune avant un hébergement |
 | Mises à jour depuis GitHub | Fait | `releases.py`, `apkfile.py`, `Updates.kt`, [guide](MISES-A-JOUR.md) | `test_releases`, émulateur avec le vrai GitHub | installation d'un APK signé par la clé de publication jamais faite | la prochaine publication |
 | Distribution Docker de l'APK | Fait | `mobile.py`, workflow GitHub | `test_releases`, CI verte sur `597456b` | image et proxy non lancés sur ce poste | déploiement, après accord |
@@ -27,9 +28,9 @@ Même code pour les trois suites, inchangé pendant leur exécution.
 
 | Suite | Exécutés | Échecs | Ignorés |
 | --- | --- | --- | --- |
-| Serveur, Python 3.13 | 714 | 0 | 0, hors parcours navigateur ci-dessous |
-| Moteur du téléphone, Pydantic 1 | 688 | 0 | 26, propres au serveur |
-| Parcours navigateur, Chromium | 148 | 0 | 0 |
+| Serveur, Python 3.13 | 761 | 0 | 0, hors parcours navigateur ci-dessous |
+| Moteur du téléphone, Pydantic 1 | 735 | 0 | 26, propres au serveur |
+| Parcours navigateur, Chromium | 155 | 0 | 0 |
 
 Android : compilation de contrôle et version optimisée réussies, lint à 0 erreur et 14 avertissements.
 

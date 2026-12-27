@@ -16,7 +16,7 @@
 | `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages d'une source synchronisée |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails ; facultatif, se règle aussi dans l'interface. `SMTP_HOST` défini : le déploiement l'emporte en bloc et verrouille la saisie. Port 465 : SSL direct |
 | `MAIL_DEFAULT_TO` | vide | destinataire(s) proposé(s) par défaut |
-| `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001). Ces copies ne sont **pas chiffrées** : protégez le dossier ; Ansible : `mangatrack_backup_dir` |
+| `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001). **En clair tant qu'aucune phrase secrète n'est définie** ([comment faire](SAUVEGARDES.md#chiffrer-la-sauvegarde-de-nuit)) ; Ansible : `mangatrack_backup_dir` |
 | `BACKUP_KEEP` | `14` | nombre de sauvegardes conservées, pour chaque format ; Ansible : `mangatrack_backup_keep` |
 
 Variables avancées (lues par l'application, non exposées dans `compose.yml`) :
@@ -30,7 +30,8 @@ Mises à jour : `UPDATE_REPO` (défaut `Damsensei/MangaTrack`) = dépôt GitHub 
 
 Sans aucun secret, l'assistant de première installation crée le compte ; la clé de
 session est alors générée et conservée dans la base (volume de données). Un secret
-présent **prime** sur l'assistant et les Paramètres.
+présent **prime** sur l'assistant et les Paramètres. L'assistant ne demande aucune source : elle se relie dans
+Paramètres › Services connectés, ou par `MANGACOLLEC_USER`, simple valeur de départ.
 
 | Fichier | Contenu |
 | --- | --- |

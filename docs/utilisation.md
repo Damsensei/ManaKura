@@ -262,6 +262,12 @@ Vue d'ensemble, Collection, Lecture, Finances, Auteurs, Éditeurs, Genres, Édit
 
 ## Paramètres
 
+Les rubriques sont rangées en trois groupes :
+
+- **Ma collection** : Collections et comptes, Importer / Exporter, Sauvegardes, Prix et boutiques ;
+- **Connexions** : Synchronisation, Services connectés, Notifications ;
+- **Application** : Apparence, Compte (absent de l'application Android), Aide et diagnostic, Avancé.
+
 ### Collections et comptes
 
 Plusieurs collections séparées, comptes du serveur, partage en lecture ou en modification. **Un lecteur voit aussi vos dépenses, votre budget
@@ -283,7 +289,7 @@ Guide : [Importer et exporter](ECHANGES.md).
 - **Autres formats** : données personnelles (.json) et base complète (.db), comme avant.
 
 Dans l'application Android, choisissez un dossier et une fréquence. Un échec se voit sur cet écran ; il n'y a pas de notification. Sur un serveur,
-la copie de chaque nuit n'est pas chiffrée. Guide : [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md).
+la copie de chaque nuit n'est chiffrée que si l'administrateur a défini une phrase. Guide : [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md).
 
 ### Synchronisation
 

@@ -32,7 +32,7 @@ DB_PATH = DATA_DIR / "mangatrack.db"
 # Nom du fichier avant le renommage en MangaTrack : repris par db.connect().
 LEGACY_DB_NAME = "mangacollec-addon.db"
 
-# Vide = saisi dans l'assistant de première installation.
+# Valeur de départ facultative : la saisie dans Paramètres › Services connectés l'emporte.
 MANGACOLLEC_USER = os.getenv("MANGACOLLEC_USER", "")
 MANGACOLLEC_BASE = os.getenv("MANGACOLLEC_BASE", "https://www.mangacollec.com").rstrip("/")
 # Version affichée et comparée aux versions publiées sur GitHub (app/updates.py).

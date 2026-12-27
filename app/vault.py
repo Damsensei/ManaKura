@@ -22,6 +22,7 @@ import time
 import zipfile
 import zlib
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 
 from . import config, covers, db, dbcopy, migrations, registry, runtime, sealed, timeutil
@@ -137,9 +138,9 @@ def _write(target, files, manifest):
                     raise VaultError("La sauvegarde relue ne correspond pas à l'original : recommencez.")
 
 
-def create(phrase=None, collection=None):
+def create(phrase=None, collection=None, lock=None):
     """Archive vérifiée, dans son propre dossier de coffre/envoi/ : une autre sauvegarde peut partir pendant qu'on la copie.
-    L'appelant l'efface (`clear`). `collection` : cette seule collection. → {path, name, size, sha256, manifest}."""
+    L'appelant l'efface (`clear`). `collection` : cette seule collection. `lock` : chiffrée sans la phrase (`night_lock`). → {path, name, size, sha256, manifest}."""
     if phrase:
         sealed.check_phrase(phrase)
     with _exclusive():
@@ -150,7 +151,7 @@ def create(phrase=None, collection=None):
         work = out / "copie"
         work.mkdir(parents=True)
         try:
-            return _create(out, work, phrase, collection)
+            return _create(out, work, phrase, collection, lock)
         except BaseException:
             shutil.rmtree(out, ignore_errors=True)
             raise
@@ -165,7 +166,7 @@ def clear(path):
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def _create(out, work, phrase, collection):
+def _create(out, work, phrase, collection, lock):
     chosen = [c for c in _collections() if collection in (None, c["id"])]
     if not chosen:
         raise VaultError("Collection inconnue.")
@@ -225,22 +226,28 @@ def _create(out, work, phrase, collection):
     name = f"mangatrack-{scope}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"
     target = out / name
     _write(target, files, manifest)
-    if phrase:
+    if phrase or lock:
         clear, target = target, out / f"{name}.chiffre"
-        sealed.seal(clear, target, phrase)
-        sealed.unseal(target, work / "relu", phrase)
+        try:
+            key = sealed.seal_for(clear, target, lock) if lock else sealed.seal(clear, target, phrase)
+            sealed.unseal(target, work / "relu", phrase, key)
+        except ValueError as error:  # mémoire insuffisante, relecture refusée
+            raise VaultError(str(error)) from error
         if _digest(work / "relu") != _digest(clear):
             raise VaultError("La sauvegarde chiffrée relue ne correspond pas à l'original : recommencez.")
         clear.unlink()
     return {"path": str(target), "name": target.name, "size": target.stat().st_size, "sha256": _digest(target),
-            "encrypted": bool(phrase), "missing": [c["name"] for c in missing], "manifest": {k: v for k, v in manifest.items() if k != "files"}}
+            "encrypted": bool(phrase or lock), "missing": [c["name"] for c in missing], "manifest": {k: v for k, v in manifest.items() if k != "files"}}
 
 
-def nightly(directory, keep):
+def nightly(directory, keep, lock=None):
     """Archive de tout le serveur dans le dossier de sauvegarde monté, à côté des formats historiques (app/backup.py).
     → noms des collections illisibles, donc absentes. Chaque sorte d'archive ne remplace que les siennes : une suite de
-    nuits partielles n'efface pas la dernière complète."""
-    made = create()
+    nuits partielles n'efface pas la dernière complète. `lock` (`night_lock`) : archive chiffrée, ou échec."""
+    for old in Path(directory).glob(".mangatrack-*.part"):  # copie coupée par un arrêt brutal, peut-être en clair
+        if time.time() - old.stat().st_mtime > DEPOSIT_HOURS * 3600:
+            old.unlink(missing_ok=True)
+    made = create(lock=lock)
     try:
         partial = Path(directory) / f".{made['name']}.part"
         try:
@@ -252,9 +259,108 @@ def nightly(directory, keep):
             partial.unlink(missing_ok=True)
     finally:
         clear(made["path"])
-    for old in sorted(Path(directory).glob(f"mangatrack-{made['manifest']['scope']}-*.zip"))[:-keep]:
+    def same(pattern):
+        return sorted(Path(directory).glob(pattern))
+    scope = made["manifest"]["scope"]
+    for old in sorted([*same(f"mangatrack-{scope}-*.zip"), *same(f"mangatrack-{scope}-*.zip.chiffre")])[:-keep]:
         old.unlink(missing_ok=True)
+    if lock and scope == "complet" and keep > 0:
+        # Plus aucun .db ni .json n'est écrit : chaque nuit chiffrée prend la place d'une ancienne, sinon ils resteraient toujours.
+        room = max(0, keep - len(same("mangatrack-complet-*.zip.chiffre")))
+        for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
+            found = same(pattern)
+            for old in found[:max(0, len(found) - room)]:
+                old.unlink(missing_ok=True)
     return made["missing"]
+
+
+# ---- chiffrer la sauvegarde de nuit --------------------------------------------------------------------
+# Écrits par MangaTrack dans le dossier de sauvegarde, et lisibles par qui y accède.
+_READABLE = re.compile(r"\.?mangatrack-[\w-]+\.(?:db|json|zip)(?:\.part)?|pre-migration-[\w-]+\.(?:db|part)")
+
+
+def night_lock():
+    """Serrure de la sauvegarde de nuit (app/sealed.py), None tant qu'aucune phrase n'est définie. Abîmée : une erreur,
+    jamais None, qui ferait repartir la nuit en clair."""
+    kept = registry.get_meta("nightly_lock")
+    if not kept:
+        return None
+    try:
+        lock = json.loads(kept)
+        sealed.check_lock(lock)
+    except ValueError as error:
+        raise VaultError("La clé de chiffrement gardée par le serveur est abîmée : définissez de nouveau la phrase secrète.") from error
+    return lock
+
+
+def set_night_phrase(phrase):
+    """La phrase n'est pas gardée : seulement de quoi chiffrer. Les archives déjà faites gardent l'ancienne."""
+    if config.PHONE:
+        raise LookupError("La sauvegarde de nuit n'existe que sur un serveur.")
+    with _exclusive():
+        try:
+            night_lock()
+        except VaultError:
+            registry.set_meta("nightly_error", "")  # c'était la cause, elle disparaît
+        registry.set_meta("nightly_lock", json.dumps({**sealed.make_lock(phrase), "since": timeutil.now_iso()}))
+    log.info("Phrase secrète de la sauvegarde de nuit définie")
+
+
+def night_failed(message):
+    registry.set_meta("nightly_error", json.dumps({"at": timeutil.now_iso(), "message": message}, ensure_ascii=False) if message else "")
+
+
+def _in_backups(pattern):
+    directory = os.getenv("BACKUP_DIR")
+    return list(Path(directory).glob(pattern)) if directory and Path(directory).is_dir() else []
+
+
+def _last_night():
+    """Archive chiffrée la plus récente, complète ou partielle."""
+    return max(_in_backups("mangatrack-*.zip.chiffre"), key=lambda p: p.name.split("-", 2)[2], default=None)
+
+
+def check_night_phrase(phrase):
+    """Ouvre et authentifie toute la dernière archive, sans rien écrire. → {name}"""
+    if config.PHONE:
+        raise LookupError("La sauvegarde de nuit n'existe que sur un serveur.")
+    with _exclusive():
+        last = _last_night()
+        if not last:
+            raise VaultError("Aucune archive chiffrée pour le moment : la première sera faite la nuit prochaine.")
+        try:
+            sealed.unseal(last, os.devnull, phrase)
+        except sealed.WrongPhrase as error:
+            lock = night_lock()
+            before = lock and not sealed.made_with(last, lock)
+            raise VaultError(f"Cette phrase n'ouvre pas {last.name}." + (" Cette archive date d'avant votre dernier changement de phrase : essayez l'ancienne." if before else "")) from error
+        except (sealed.Damaged, sealed.NoMemory) as error:
+            raise VaultError(f"{last.name} : {error}") from error
+        except OSError as error:
+            raise VaultError(f"{last.name} n'a pas pu être lue dans le dossier de sauvegarde.") from error
+    return {"name": last.name}
+
+
+def _night():
+    """Pour l'administrateur : phrase, dernière erreur, dernière archive chiffrée, fichiers restés lisibles."""
+    lock, broken = None, False
+    try:
+        lock = night_lock()
+    except VaultError:
+        broken = True
+    found = {"since": lock["since"] if lock else None, "broken": broken, "last": None, "readable": 0, "readable_migrations": 0,
+             "error": json.loads(registry.get_meta("nightly_error") or "null")}
+    try:
+        last = _last_night()
+        if last:
+            made = datetime.strptime("-".join(last.name.split(".")[0].split("-")[2:4]), "%Y%m%d-%H%M%S").replace(tzinfo=timeutil.now().tzinfo)
+            found["last"] = {"name": last.name, "at": made.isoformat(), "current": bool(lock) and sealed.made_with(last, lock)}
+        names = [p.name for p in _in_backups("*") if _READABLE.fullmatch(p.name)]
+        found["readable_migrations"] = sum(n.startswith("pre-") for n in names)
+        found["readable"] = len(names) - found["readable_migrations"]
+    except (OSError, ValueError):  # dossier démonté, fichier renommé à la main
+        log.warning("Dossier de sauvegarde impossible à examiner", exc_info=True)
+    return found
 
 
 # ---- déposer et contrôler ------------------------------------------------------------------------------
@@ -780,7 +886,7 @@ def status(admin):
         last = db.get_meta(connection, "last_backup")
     points = [p for p in returns() if admin or (p["scope"] == "collection" and p["target"] == db.COLLECTION.get())]
     directory = os.getenv("BACKUP_DIR")
-    return {"phone": config.PHONE, "admin": admin, "included": INCLUDED, "excluded": EXCLUDED, "free": shutil.disk_usage(Path(config.DATA_DIR)).free,
+    return {"phone": config.PHONE, "admin": admin, "night": _night() if admin and not config.PHONE else None, "included": INCLUDED, "excluded": EXCLUDED, "free": shutil.disk_usage(Path(config.DATA_DIR)).free,
             "min_phrase": sealed.MIN_PHRASE, "returns": points,
             "collections": _collections() if admin else [], "nightly_missing": json.loads(registry.get_meta("nightly_missing") or "[]") if admin else [],
             "unreadable": [c["name"] for c in _collections() if not registry.readable(c["id"])] if admin else [], "nightly": bool(directory and Path(directory).is_dir()), "last_nightly": last}

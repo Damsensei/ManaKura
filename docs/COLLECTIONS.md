@@ -20,7 +20,29 @@ vente ou un import, l'écran rappelle dans quelle collection vous êtes.
 **Archiver** rend une collection consultable mais plus modifiable. Ses liens publics, alertes et relevés de prix s'arrêtent. **Restaurer** la
 rouvre à tout moment. Il faut garder au moins une collection ouverte.
 
-Une collection **ne se supprime pas** dans l'application.
+### Supprimer
+
+Une collection archivée peut être supprimée par son propriétaire : **Supprimer…**, puis son nom exact. L'écran montre d'abord ce qui sera
+perdu, qui perd l'accès et quels téléphones sont associés, et propose d'enregistrer une sauvegarde.
+
+**C'est définitif** : ni corbeille, ni annulation.
+
+| Effacé | Gardé |
+| --- | --- |
+| Tomes, achats, prêts, ventes, réglages et couvertures de cette collection | Vos autres collections |
+| Ses copies de sécurité internes et les points de retour qui ne concernent qu'elle | Les sauvegardes déjà faites, et les points de retour de tout le serveur |
+| Partages, jeton d'API, calendrier, liste cadeaux, téléphones associés | Les comptes des personnes |
+
+- La première collection (« Ma collection » à l'installation) s'archive, mais ne se supprime pas : elle porte aussi le compte et les réglages
+  du serveur.
+- **Téléphone associé** : il garde ses données et affiche que la collection a été supprimée du serveur. Dissociez-le, ou associez-le à une
+  autre collection.
+- **Sur le téléphone** : supprimer une collection associée ne supprime pas celle du serveur. Si le serveur ne répond pas à ce moment, retirez
+  le téléphone de sa liste dans Paramètres › Synchronisation, côté serveur.
+- **La retrouver** : restaurez une sauvegarde faite avant. Complète, elle ramène la collection **sans ses partages** ni ses téléphones,
+  à redonner un par un. Sauvegarde de cette seule collection : créez une collection vide, ouvrez-la, puis restaurez dedans.
+- « Un fichier est encore utilisé » ou « une synchronisation est en cours » : rien n'est supprimé, réessayez un instant après. Un arrêt en
+  plein milieu est repris au démarrage suivant.
 
 ## Donner un compte à quelqu'un
 

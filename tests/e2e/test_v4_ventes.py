@@ -81,6 +81,93 @@ class SalesBrowserTests(base.BrowserTests):
                     context.close()
                 self.assertEqual((external, errors), ([], []))
 
+    def test_change_a_sale(self):
+        for width, scheme in ((390, "dark"), (1440, "light")):
+            with self.subTest(width=width):
+                context, page, external, errors = self.open(width, 900)
+                page.set_default_timeout(8000)
+                page.emulate_media(color_scheme=scheme)
+                try:
+                    volume = self.series(context, f"Correction {width}")[0]
+                    self.api(context, "POST", "/api/copies", {"volume_id": volume, "paid_price": 6})
+                    uid = self.api(context, "GET", f"/api/volumes/{volume}/copies")["extra"][0]["uid"]
+                    sale = self.api(context, "POST", "/api/ventes", {"request_id": f"correction-{width}", "items": [
+                        {"copy": uid, "price": 10, "fees": 2, "sold_at": "2025-12-31", "channel": "Bourse"}]})["sales"][0]
+                    self.go(page, "collection/ventes?liste=vendus")
+                    row = page.locator(f"[data-sale='{sale['uid']}']")
+                    row.get_by_role("button", name="Modifier la vente").click()
+                    dialog = page.get_by_role("dialog", name="Modifier la vente")
+                    dialog.get_by_text("Reste vendu").wait_for()
+                    self.assertEqual([dialog.get_by_label(n).input_value() for n in ("Prix de vente (€)", "Frais (€)", "Date de vente", "Canal")],
+                                     ["10", "2", "2025-12-31", "Bourse"])
+                    dialog.get_by_label("Prix de vente (€)").fill("7,50")
+                    dialog.get_by_label("Date de vente").fill("2026-02-03")
+                    self.assert_no_overflow(page, "modifier la vente")
+                    page.screenshot(path=str(base.SHOTS / f"vente-modifier-{width}-{scheme}.png"))
+                    dialog.get_by_role("button", name="Enregistrer").click()
+                    page.get_by_text("Vente modifiée").wait_for()
+                    row.get_by_text("7,50").wait_for()
+                    self.assert_clean_view(page, f"ventes modifiées {width}")
+                    page.screenshot(path=str(base.SHOTS / f"vente-modifiee-{width}-{scheme}.png"), full_page=True)
+                    # Changée ailleurs pendant la saisie : refus, puis la liste montre l'état actuel.
+                    row.get_by_role("button", name="Modifier la vente").click()
+                    now = {"price": 7.5, "fees": 2, "sold_at": "2026-02-03", "channel": "Bourse"}
+                    self.api(context, "PATCH", f"/api/ventes/{sale['uid']}", {**now, "price": 4, "seen": now})
+                    dialog.get_by_label("Prix de vente (€)").fill("9")
+                    dialog.get_by_role("button", name="Enregistrer").click()
+                    page.get_by_text("vient d'être modifiée ailleurs").first.wait_for()
+                    dialog.get_by_role("button", name="Annuler").click()
+                    row.get_by_text("4,00").wait_for()
+                finally:
+                    context.close()
+                self.assertEqual((external, [e for e in errors if "409" not in str(e)]), ([], []))
+
+    def test_delete_an_archived_collection(self):
+        for width, scheme in ((390, "light"), (1440, "dark")):
+            with self.subTest(width=width):
+                context, page, external, errors = self.open(width, 900)
+                page.set_default_timeout(8000)
+                page.emulate_media(color_scheme=scheme)
+                try:
+                    name = f"À jeter {width}"
+                    old = self.collection(context, name)
+                    self.series(context, "Tome perdu", old)
+                    zoe = self.member(context, "zoe")
+                    self.api(context, "PUT", f"/api/collections/{old}/membres/{zoe}", {"role": "lecteur"})
+                    self.api(context, "POST", f"/api/collections/{old}/activer", {})
+                    page.goto("about:blank")
+                    self.go(page, "parametres/collections")
+                    self.assertEqual(page.get_by_role("button", name=f"Supprimer {name}").count(), 0)  # pas archivée
+                    page.get_by_role("button", name=f"Archiver {name}").click()
+                    page.get_by_role("dialog").get_by_role("button", name="Archiver").click()
+                    page.get_by_role("button", name=f"Restaurer {name}").wait_for()
+                    self.assertEqual(page.get_by_role("button", name="Supprimer Ma collection").count(), 0)
+                    page.get_by_role("button", name=f"Supprimer {name}").click()
+                    dialog = page.get_by_role("dialog", name=f"Supprimer « {name} » ?")
+                    dialog.get_by_text("2 tomes possédés").wait_for()
+                    dialog.get_by_text("zoe (lecteur)").wait_for()
+                    self.assert_no_overflow(page, "supprimer une collection")
+                    page.screenshot(path=str(base.SHOTS / f"collection-supprimer-{width}-{scheme}.png"))
+                    with page.expect_download() as saved:
+                        dialog.get_by_role("button", name="Télécharger d'abord une sauvegarde").click()
+                    self.assertIn("mangatrack-collection-", saved.value.suggested_filename)
+                    field = dialog.get_by_label("Nom de la collection, pour confirmer")
+                    field.fill("autre")
+                    dialog.get_by_role("button", name="Supprimer définitivement").click()
+                    page.get_by_text("Le nom saisi n'est pas celui de la collection.").first.wait_for()
+                    field.fill(name)
+                    dialog.get_by_role("button", name="Supprimer définitivement").click()
+                    dialog.wait_for(state="hidden")
+                    self.settle(page)
+                    self.assertNotIn(name, [c["name"] for c in self.api(context, "GET", "/api/collections")])
+                    page.get_by_role("button", name="Renommer Ma collection").wait_for()
+                    self.assertEqual(page.get_by_role("button", name=f"Restaurer {name}").count(), 0)
+                    self.assert_clean_view(page, f"collections {width}")
+                finally:
+                    self.leave_only_first(context)
+                    context.close()
+                self.assertEqual((external, [e for e in errors if "409" not in str(e)]), ([], []))
+
     def test_refused_sale_names_the_copy_and_keeps_the_dialog(self):
         context, page, _, _ = self.open(390, 844)
         page.set_default_timeout(8000)

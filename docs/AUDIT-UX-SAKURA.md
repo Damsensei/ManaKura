@@ -20,7 +20,7 @@ marquées « fait ».
 | **Achats** `#/achats` | Ma liste · Envies `/envies` · Budget `/budget` · Plan `/plan` | acheter, commander, recevoir, comparer, partager, budget, sorties |
 | **Statistiques** `#/stats` | Vue d'ensemble et neuf sections | lecture seule, sauf objectif de lecture et disposition des blocs |
 | **＋ Ajouter** (menu) | `#/ajout` · `#/magasin?scan=1` · `#/magasin` · import | ajouter une série, scanner, vérifier en boutique, importer |
-| **Paramètres** `#/parametres` | Collections et comptes¹ · Importer / Exporter¹ · Sauvegardes¹ · Synchronisation · Prix et boutiques · Services connectés · Notifications · Apparence · Compte · Aide et diagnostic · Avancé | réglages |
+| **Paramètres** `#/parametres` | **Ma collection** : Collections et comptes¹ · Importer / Exporter¹ · Sauvegardes¹ · Prix et boutiques. **Connexions** : Synchronisation · Services connectés · Notifications. **Application** : Apparence · Compte · Aide et diagnostic · Avancé | réglages |
 | Écarts entre sources `#/parametres/ecarts` | visible si une source synchronisée est disponible | arbitrer les différences |
 | Hors interface | connexion, première installation, liste cadeaux publique, agenda `.ics` | |
 
@@ -67,8 +67,10 @@ La même chose, faite à deux endroits, sans que le contexte le justifie.
 | Nº | Proposition | Résultat |
 | --- | --- | --- |
 | P1 | Terminer D3 | Tout est dans « Sauvegardes », les anciennes adresses y mènent |
+| P2 | Grouper les rubriques de Paramètres | Trois intertitres, Ma collection, Connexions et Application, lus par un lecteur d'écran. Mêmes rubriques, adresses et droits ; même ordre au téléphone et dans la barre latérale. « Écarts entre sources », quand il y en a, ouvre Connexions sur téléphone et tablette |
 | P3 | Doublons : lister tous les exemplaires depuis le serveur | La liste vient du serveur, la même sur tous les appareils |
 | P9, en partie | D1 à D4 et D8 | Voir la section 2 |
+| P13 | Retirer le pseudo de la source connectée de la première installation | Plus aucun champ de source ; un renvoi mène à Services connectés, où le pseudo se saisit toujours. Les installations existantes gardent le leur, `MANGACOLLEC_USER` reste une valeur de départ |
 
 ### À valider par l'utilisateur
 
@@ -76,9 +78,7 @@ Effort : S < ½ jour, M ≈ 1 à 2 jours, L au-delà. Impact web et mobile ident
 
 | Nº | Prio | Proposition | Justification | Effort | Critères d'acceptation |
 | --- | --- | --- | --- | --- | --- |
-| P2 | Haute | Grouper les 11 rubriques de Paramètres sous trois intertitres : Ma collection, Connexions, Application | La liste dépasse un écran de téléphone | S | Mêmes rubriques et adresses ; trois titres lus par un lecteur d'écran |
 | P12 | Haute | « Modifier la vente » dans À vendre › Vendus : prix, frais, date et canal | Corriger un prix oblige à annuler la vente, puis à la ressaisir | M | Le même exemplaire reste vendu ; recette et frais du registre remplacés, jamais ajoutés ; montant inconnu accepté ; refusé à un lecteur ; repris par la synchronisation et les sauvegardes |
-| P13 | Moyenne | Retirer le pseudo de la source connectée de la première installation | Ce champ met un connecteur en avant dès le départ, alors qu'aucun n'est nécessaire et que d'autres viendront ; il se règle dans Services connectés | S | Installation sans aucun champ de source ; un renvoi vers Services connectés ; le pseudo s'y saisit toujours ; les installations existantes gardent le leur |
 | P4 | Moyenne | Préciser « Priorité de la série » et « Priorité d'achat » | Trois réglages portent le même mot | S | Chaque champ nomme son objet |
 | P5 | Moyenne | Remplacer « Retirer de la collection » en bouton direct par une entrée du menu ⋯ sur téléphone | Action rare, à côté de « Marquer lu » | S | « Annuler » toujours proposé |
 | P6 | Moyenne | Achats › Ma liste : garder un bouton principal, ranger le reste dans ⋯ | Cinq boutons avant le premier article à 390 px | S | Premier article visible sans défiler |
@@ -94,7 +94,6 @@ MangaTrack aura d'autres connecteurs. Libellés actuels, inchangés en attendant
 
 | Où | Aujourd'hui | Proposé |
 | --- | --- | --- |
-| Première installation | « Source connectée (facultatif) » (fait), exemple « Pseudo MangaCollec public » | Champ retiré, voir P13 |
 | Fiche série | « Identique à MangaCollec », « N écarts avec MangaCollec », « Comparaison avec MangaCollec », colonne « MangaCollec » | « Identique à vos sources », « N écarts avec vos sources », « Comparaison avec vos sources », une colonne par source |
 | Ajouter une série | « Lien MangaCollec d'une série », « Série suivie depuis MangaCollec » | « Lien d'une source connectée », « Série suivie depuis <source> » |
 | Recherche de l'en-tête | « Chercher « … » sur MangaCollec » | « Chercher sur <source> », une ligne par connecteur qui sait chercher |

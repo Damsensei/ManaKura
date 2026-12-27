@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 from tests.e2e import test_e2e as base
 
@@ -225,6 +226,93 @@ class BackupScreenTests(unittest.TestCase):
                             context.close()
                         self.assertEqual(external, [])
                         self.assertEqual([e for e in errors if "favicon" not in e], [])
+
+
+@unittest.skipUnless(base.os.getenv("E2E") == "1" and base.sync_playwright, "E2E=1 et Playwright requis")
+class NightScreenTests(unittest.TestCase):
+    """Sauvegarde de nuit : avertissement sans phrase, définition, archive chiffrée, vérification, échec signalé."""
+    tearDownClass = classmethod(base.BrowserTests.tearDownClass.__func__)
+    seed = classmethod(base.BrowserTests.seed.__func__)
+    open = base.BrowserTests.open
+    settle = base.BrowserTests.settle
+    assert_no_overflow = base.BrowserTests.assert_no_overflow
+    visit = BackupScreenTests.visit
+
+    @classmethod
+    def setUpClass(cls):
+        nas = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.addClassCleanup(nas.cleanup)
+        cls.nas = Path(nas.name)
+        with mock.patch.dict(base.os.environ, BACKUP_DIR=nas.name):
+            base.BrowserTests.setUpClass.__func__(cls)
+
+    def night(self, folder=None):
+        """Ce que fait le planificateur, coupé dans ces tests : même code, mêmes données."""
+        env = {**base.os.environ, "DATA_DIR": self.tmp.name, "BACKUP_DIR": str(folder or self.nas), "SCHEDULER_ENABLED": "false"}
+        base.subprocess.run([base.sys.executable, "-c", "from app import backup; backup.run_scheduled()"], cwd=base.ROOT, env=env, check=True, capture_output=True)
+
+    def shoot(self, page, name):
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        for width, height in ((390, 844), (1440, 900)):
+            page.set_viewport_size({"width": width, "height": height})
+            for scheme in ("light", "dark"):
+                page.emulate_media(color_scheme=scheme)
+                self.assert_no_overflow(page, f"{name} {width} {scheme}")
+                self.card(page).screenshot(path=str(SHOTS / f"{name}-{width}-{scheme}.png"))
+
+    @staticmethod
+    def card(page):
+        return page.locator(".card", has=page.get_by_role("heading", name="Sauvegarde de nuit"))
+
+    def test_from_clear_to_encrypted(self):
+        self.night()
+        context, page, external, errors = self.open(390, 844)
+        page.set_default_timeout(30000)
+        try:
+            self.visit(page, "sauvegardes")
+            card, dialog = self.card(page), page.locator("dialog")
+            self.assertIn("ne sont pas chiffrées", card.inner_text())
+            self.shoot(page, "nuit-claire")
+            card.get_by_role("button", name="Choisir une phrase").click()
+            self.assertIn("définitivement illisible", dialog.inner_text())
+            self.assertIn("ce serveur", dialog.inner_text())
+            dialog.get_by_label("Phrase", exact=True).fill(PHRASE)
+            dialog.get_by_label("La même, une seconde fois").fill(PHRASE + " non")
+            dialog.get_by_role("button", name="J'ai noté ma phrase").click()
+            page.locator(".toast", has_text="différentes").wait_for()
+            dialog.get_by_label("La même, une seconde fois").fill(PHRASE)
+            dialog.get_by_role("button", name="J'ai noté ma phrase").click()
+            card.get_by_text("Phrase définie").wait_for()
+            self.assertIn("3 anciennes copies", card.inner_text())
+            self.assertEqual(card.get_by_role("button", name="Vérifier ma phrase").count(), 0)
+            self.night()
+            self.assertEqual(len(list(self.nas.glob("*.zip.chiffre"))), 1)
+            page.reload()
+            self.settle(page)
+            self.shoot(page, "nuit-chiffree")
+            card.get_by_role("button", name="Vérifier ma phrase").click()
+            dialog.get_by_label("Phrase secrète").fill("une autre phrase que la bonne")
+            dialog.get_by_role("button", name="Vérifier").click()
+            page.locator(".toast", has_text="n'ouvre pas").wait_for()
+            dialog.get_by_label("Phrase secrète").fill(PHRASE)
+            dialog.get_by_role("button", name="Vérifier").click()
+            page.locator(".toast", has_text="ouvre bien").wait_for()
+            page.set_input_files("#vault-file", str(next(self.nas.glob("*.zip.chiffre"))))
+            dialog.get_by_label("Phrase secrète").fill(PHRASE)
+            dialog.get_by_role("button", name="Ouvrir").click()
+            page.get_by_text("Contenu de la sauvegarde").wait_for()
+            dialog.get_by_role("button", name="Restaurer").click()
+            page.get_by_text("Points de retour").wait_for()
+            self.assertIn("Phrase définie", card.inner_text())  # la phrase de ce serveur survit à la restauration
+            self.night(self.nas / "absent")
+            page.reload()
+            self.settle(page)
+            self.assertIn("a échoué", card.inner_text())
+            self.shoot(page, "nuit-echec")
+        finally:
+            context.close()
+        self.assertEqual(external, [])
+        self.assertEqual([e for e in errors if "422" not in e], [])
 
 
 if __name__ == "__main__":
