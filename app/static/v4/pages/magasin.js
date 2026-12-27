@@ -112,7 +112,7 @@ export async function render(root, params, ctx) {
   let planToken = 0;
   let monthOverview = null; // « disponible ce mois », affiché même panier vide
 
-  const field = input({ name: "q", type: "search", maxlength: 200, placeholder: "ISBN ou titre (ex. Boruto tome 4)", autocomplete: "off", enterkeyhint: "search", "aria-label": "ISBN ou titre", value: params.query?.isbn || params.query?.q || "" });
+  const field = input({ name: "q", type: "search", maxlength: 200, placeholder: "ISBN ou titre", autocomplete: "off", enterkeyhint: "search", "aria-label": "ISBN ou titre", value: params.query?.isbn || params.query?.q || "" });
   const detector = barcodeDetector();
   const canScan = Boolean(detector);
   const form = h("form", { class: "shop-search", role: "search" },
@@ -145,10 +145,10 @@ export async function render(root, params, ctx) {
 
   root.append(h("div", { class: "page magasin" },
     PageHead({ title: "Mode magasin", subtitle: "« Je l'ai déjà ? » et « ça rentre dans mon budget ? »" }),
-    help,
     CollectionTarget({ label: "Scan et achats dans" }),
     form,
     canScan ? null : h("p", { class: "muted xs", text: "Le scan caméra n'est pas pris en charge par ce navigateur : saisissez l'ISBN (13 chiffres sous le code-barres) ou le titre." }),
+    help, // après le champ : chercher et scanner restent visibles dès la première visite
     inventory.el, main, cartBar, cartEl));
 
   form.addEventListener("submit", (e) => {
@@ -164,6 +164,7 @@ export async function render(root, params, ctx) {
   async function lookup(raw) {
     const q = String(raw || "").trim();
     if (!q) { answer.replaceChildren(); online.replaceChildren(); onlineKey = ""; return; }
+    help.open = false; // la réponse s'affiche dessous
     const isbn = asIsbn(q);
     if (isbn) {
       const v = store.byIsbn(isbn);
@@ -257,9 +258,9 @@ export async function render(root, params, ctx) {
           h("div", { class: "todo-tags" }, PriceTag(v), st.loaned ? Tag(`Prêté à ${v.loaned_to}`, { tone: "loan", icon: "arrow-out" }) : null))),
       h("div", { class: "btn-row" },
         !owned ? Button({ label: inCart ? "Dans le panier" : "Ajouter au panier", icon: "cart", variant: inCart ? "secondary" : "primary", attrs: { disabled: inCart }, onClick: () => addToCart(v) }) : null,
-        !owned ? Button({ label: "J'ai acheté", icon: "check", onClick: () => buyDialog([v]) }) : null,
+        !owned ? Button({ write: true, label: "J'ai acheté", icon: "check", onClick: () => buyDialog([v]) }) : null,
         s ? Button({ label: owned ? "Voir le tome" : "Fiche", icon: "chevron-right", variant: owned ? "primary" : "ghost", href: href("/serie", s.id, "tome", v.id) }) : null,
-        owned ? Button({ label: "Ajouter un exemplaire", icon: "plus", onClick: () => buyDialog([v], { extra: true }) }) : null,
+        owned ? Button({ write: true, label: "Ajouter un exemplaire", icon: "plus", onClick: () => buyDialog([v], { extra: true }) }) : null,
         owned ? Button({ label: "Annuler", variant: "ghost", onClick: () => { field.value = ""; lookup(""); field.focus({ preventScroll: true }); } }) : null)));
   }
 
@@ -269,7 +270,7 @@ export async function render(root, params, ctx) {
       h("div", { class: "shop-verdict-head" }, icon("info", "ico-l"), h("div", {}, h("p", { class: "shop-verdict-label", text: "Pas dans votre collection" }), h("p", { class: "shop-verdict-sub", text: "Série connue, non suivie" }))),
       h("div", { class: "row shop-verdict-body" }, h("span", { class: "thumb" }, Cover({ src: v.image, title: v.series, number: v.number })),
         h("div", { class: "grow stack-s" }, h("b", { text: `${v.series} — tome ${v.number}` }), h("div", { class: "todo-tags" }, PriceTag(v)))),
-      h("div", { class: "btn-row" }, Button({ label: "Suivre cette série", icon: "plus", variant: "primary", onClick: (e) => guard(e.currentTarget, async () => {
+      h("div", { class: "btn-row" }, Button({ write: true, label: "Suivre cette série", icon: "plus", variant: "primary", onClick: (e) => guard(e.currentTarget, async () => {
         await send(`/api/catalog/series/${res.series_id}/follow`, "POST", {});
         await store.load({ force: true });
         const mine = store.byIsbn(res.isbn);
@@ -499,7 +500,7 @@ export async function render(root, params, ctx) {
         Field({ label: "Boutique", control: shop }),
         h("div", { class: "field self-end" }, Switch({ label: "Frais de port", checked: Boolean(cart.shipping), onChange: (on) => { cart.shipping = on; cartWrite(cart); computeCart(); } }))),
       totals,
-      Button({ label: "J'ai acheté ces tomes", icon: "check", variant: "primary", block: true, onClick: (e) => buyCart(e.currentTarget) }));
+      Button({ write: true, label: "J'ai acheté ces tomes", icon: "check", variant: "primary", block: true, onClick: (e) => buyCart(e.currentTarget) }));
     drawTotals();
 
     function drawTotals() {

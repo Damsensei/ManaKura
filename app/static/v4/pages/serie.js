@@ -8,6 +8,7 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
+import { isReadOnly } from "../core/collections.js";
 import { goBack, isLeaving, href, navigate } from "../core/router.js";
 import { Button, Cover, ErrorState, Field, Gauge, Legend, Menu, Notice, PageHead, Segmented, Sheet, Switch, Tabs, Tag, VolumeTile, confirmDialog, guard, h, icon, select, toast } from "../core/ui.js";
 import { eur, plural } from "../core/format.js";
@@ -23,7 +24,7 @@ import { ConcordanceBadge, Description, ReferenceHead, SourcesBlock, WhereToBuy,
 import { Casting, Universe, creatorLinks, rememberCreators } from "./serie-casting.js";
 
 const TABS = [{ id: "tomes", label: "Tomes", icon: "books" }, { id: "casting", label: "Casting", icon: "user" },
-  { id: "univers", label: "Univers", icon: "shelf" }, { id: "infos", label: "Infos", icon: "info" }];
+  { id: "univers", label: "Univers", icon: "layers" }, { id: "infos", label: "Infos", icon: "info" }];
 
 function renderCatalog(root, params, ctx) {
   const host = h("div", { class: "page", "aria-live": "polite" }, h("p", { text: "Chargement de la fiche…" }));
@@ -33,18 +34,18 @@ function renderCatalog(root, params, ctx) {
     if (controller.signal.aborted) return;
     const back = { href: "#/collection", label: "Collection" };
     const follow = removed
-      ? Button({ label: "Réintégrer à la collection", icon: "plus", variant: "primary", onClick: (event) =>
+      ? Button({ write: true, label: "Réintégrer à la collection", icon: "plus", variant: "primary", onClick: (event) =>
         guard(event.currentTarget, async () => {
           await send(`/api/series/${encodeURIComponent(series.id)}/restore`, "POST", {}, { noQueue: true });
           await store.load({ force: true });
           if (!controller.signal.aborted) ctx.navigate(href("/serie", series.id), { replace: true });
         }, { success: "Série réintégrée." }) })
-      : Button({ label: "Suivre cette série", icon: "star", variant: "primary", onClick: async (event) => {
+      : Button({ write: true, label: "Suivre cette série", icon: "star", variant: "primary", onClick: async (event) => {
         if (await followKnown(series.id, event.currentTarget) && !controller.signal.aborted) ctx.navigate(href("/serie", series.id), { replace: true });
       } });
     const mainEdition = editions[0];
-    const buy = mainEdition ? Button({ label: "Ajouter à mes achats", icon: "cart", onClick: () => purchaseDialog(series.id, series.title, { editionId: mainEdition.id }) }) : null;
-    const owned = mainEdition ? Button({ label: "Je possède déjà des tomes", variant: "ghost", onClick: () => ownedDialog(mainEdition.id, series.title) }) : null;
+    const buy = mainEdition ? Button({ write: true, label: "Ajouter à mes achats", icon: "cart", onClick: () => purchaseDialog(series.id, series.title, { editionId: mainEdition.id }) }) : null;
+    const owned = mainEdition ? Button({ write: true, label: "Je possède déjà des tomes", variant: "ghost", onClick: () => ownedDialog(mainEdition.id, series.title) }) : null;
     const volumes = new Map();
     for (const edition of editions) for (const volume of edition.volumes) volumes.set(volume.id, volume);
     const choice = select({}, [["", "Toute la série"], ...Array.from(volumes, ([id, v]) => [
@@ -67,7 +68,7 @@ function renderCatalog(root, params, ctx) {
           progress?.owned ? Tag(`${progress.owned} possédé(s)`, { tone: "owned" }) : null),
           ReferenceHead(series.id, { demographic: series.demographic, demographicText: series.demographic_label }),
           h("div", { class: "btn-row" }, follow, buy, progress?.owned ? null : WishButton(series.id, { wish: personal?.wish }), owned),
-          h("p", { class: "muted xs", text: "Suivre ou acheter n'ajoute rien à la collection : elle ne contient que les tomes que vous possédez." }))),
+          h("p", { class: "muted xs", "data-write": true, text: "Suivre ou acheter n'ajoute rien à la collection : elle ne contient que les tomes que vous possédez." }))),
       series.genres.length ? h("p", { class: "muted", text: series.genres.join(" · ") }) : null,
       h("section", { class: "card stack-s" }, h("h2", { class: "h3", text: "Résumé" }),
         Synopsis({ text: series.synopsis, source: series.synopsis_source, url: series.synopsis_url, lang: series.synopsis_lang, other: series.synopsis_other })),
@@ -116,6 +117,7 @@ async function fresh() {
 
 /** Mode Lecture : toucher N = lus 1→N ; toucher un tome lu = non lus N→fin (POST read-until). */
 function toggleRead(vol, button) {
+  if (isReadOnly()) return undefined; // droits arrivés après le dessin de la grille
   const read = !vol.read;
   const affected = store.volumesOf(vol.edition_id).filter((x) => Number.isInteger(x.number) && (read ? x.number <= vol.number : x.number >= vol.number));
   const label = read ? `Lus : tomes 1 à ${vol.number}.` : `Non lus : tome ${vol.number} et suivants.`;
@@ -150,12 +152,12 @@ export function render(root, params, ctx) {
   const universe = tab === "univers" ? Universe(() => info) : null;
   const missingSlot = h("span", { class: "serie-missing-slot" });
   const concordance = ConcordanceBadge(s.id, { infosHref: href("/serie", s.id, "infos") }); // « Identique à MangaCollec » / écarts // « Manquants → liste d'achats » (barre d'actions)
-  const hint = h("p", { class: "muted small serie-hint", "aria-live": "polite" }); // mode Lecture seulement
+  const hint = h("p", { class: "muted small serie-hint", "data-write": true, "aria-live": "polite" }); // mode Lecture seulement
   const spend = h("dl", { class: "serie-spend", hidden: true, "aria-label": "Dépenses de la série" });
   // Relevé des prix de la série (POST /api/prices/refresh {series_id}, suivi par GET jusqu'à running:false).
   const priceMsg = h("p", { class: "muted xs serie-price-msg", "aria-live": "polite" });
   const priceTools = h("div", { class: "serie-price-tools" },
-    Button({ label: "Relever les prix de la série", icon: "refresh", size: "small", variant: "ghost", onClick: (event) => refreshPrices(event.currentTarget) }), priceMsg);
+    Button({ write: true, label: "Relever les prix de la série", icon: "refresh", size: "small", variant: "ghost", onClick: (event) => refreshPrices(event.currentTarget) }), priceMsg);
   let worth = null; // groupe de /api/valuation?group=serie pour cette série (valeur estimée, jamais additionnée au payé)
   const ownedNow = () => (store.series(params.id) || s).owned > 0;
   let info = null; // GET /api/series/{id}/sheet : coffrets, éditions non suivies, favori/priorité
@@ -168,7 +170,7 @@ export function render(root, params, ctx) {
 
   // Favori et priorité (PUT /api/series/{id}/personal ; favori = liste « Favoris » + note personnelle).
   let favorite = isFavorite(s.id);
-  const favButton = Button({ label: "Favori", icon: "star", variant: "ghost", attrs: { "aria-pressed": String(favorite), class: "btn btn--ghost serie-fav" },
+  const favButton = Button({ write: true, label: "Favori", icon: "star", variant: "ghost", attrs: { "aria-pressed": String(favorite), class: "btn btn--ghost serie-fav" },
     onClick: (event) => {
       const next = !favorite;
       guard(event.currentTarget, async () => {
@@ -177,7 +179,7 @@ export function render(root, params, ctx) {
         favButton.setAttribute("aria-pressed", String(favorite));
       }, { success: next ? "Ajoutée aux favoris." : "Retirée des favoris." });
     } });
-  const priority = select({ name: "priority", value: "", "aria-label": "Priorité de la série", class: "select serie-priority" },
+  const priority = select({ name: "priority", value: "", "aria-label": "Priorité de la série", class: "select serie-priority", "data-write": true },
     [["", "Priorité : —"], ["1", "Priorité haute"], ["2", "Priorité normale"], ["3", "Priorité basse"]]);
   priority.addEventListener("change", () => guard(priority, () => send(`/api/series/${encodeURIComponent(s.id)}/personal`, "PUT",
     { priority: priority.value ? Number(priority.value) : null }, { noQueue: true }), { success: "Priorité enregistrée." }));
@@ -273,9 +275,9 @@ export function render(root, params, ctx) {
     status.replaceChildren(...(s.owned > 0 ? [] : [Notice({
       text: "Série suivie, aucun tome possédé : elle n'est pas dans votre collection. Vous la retrouvez dans Achats › Envies (séries suivies), le calendrier et les alertes de sortie.",
     }, h("div", { class: "btn-row" },
-      Button({ label: "Ajouter à mes achats", icon: "cart", variant: "primary", onClick: () => purchaseDialog(s.id, s.title, { editionId: main?.id }) }),
+      Button({ write: true, label: "Ajouter à mes achats", icon: "cart", variant: "primary", onClick: () => purchaseDialog(s.id, s.title, { editionId: main?.id }) }),
       WishButton(s.id, { wish: info?.personal?.wish }),
-      main ? Button({ label: "Je possède déjà des tomes", variant: "ghost", onClick: () => ownedDialog(main.id, s.title) }) : null,
+      main ? Button({ write: true, label: "Je possède déjà des tomes", variant: "ghost", onClick: () => ownedDialog(main.id, s.title) }) : null,
       Button({ label: "Voir mes séries suivies", variant: "ghost", href: href("/achats", "envies", { vue: "suivies" }) })))]));
   }
   function drawTags() {
@@ -286,7 +288,7 @@ export function render(root, params, ctx) {
       concordance,
     ].filter(Boolean));
     missingSlot.replaceChildren(...[
-      missing.length ? Button({ label: `Manquants → liste d'achats (${missing.length})`, icon: "cart", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
+      missing.length ? Button({ write: true, label: `Manquants → liste d'achats (${missing.length})`, icon: "cart", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
         const result = await addTodos(missing);
         toast(`${result.added} tome(s) ajouté(s) à la liste d'achats.`, { tone: "success", action: { label: "Voir mes achats", onClick: () => navigate("#/achats") } });
       }) }) : null,
@@ -317,7 +319,7 @@ export function render(root, params, ctx) {
       return h("section", { class: "card stack-s", dataset: { editionId: e.id } },
         h("div", { class: "row-between" }, h("h3", { text: e.edition }), h("span", { class: "muted small", text: e.publisher })),
         h("div", { class: ["vol-grid", !reading && view.covers && "vol-grid--covers"] }, store.volumesOf(e.id).map((v) => (reading
-          ? VolumeTile(v, { mode: "lecture", state: v.read && !store.volumeState(v).owned ? "lu" : undefined, onClick: (vol, event) => toggleRead(vol, event.currentTarget) })
+          ? VolumeTile(v, { mode: "lecture", state: v.read && !store.volumeState(v).owned ? "lu" : undefined, onClick: isReadOnly() ? undefined : (vol, event) => toggleRead(vol, event.currentTarget) })
           : view.covers ? coverCell(v, e)
             : VolumeTile(v, { mode: "collection", href: href("/serie", s.id, "tome", v.id) })))),
         el);
@@ -328,7 +330,7 @@ export function render(root, params, ctx) {
   }
   const owning = ownedNow();
   // Actions destructives regroupées dans un menu ⋯ unique (jamais au niveau de Favori).
-  const moreBtn = Button({ label: "Plus d'actions sur la série", icon: "more", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu", "aria-expanded": "false" },
+  const moreBtn = Button({ write: true, label: "Plus d'actions sur la série", icon: "more", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu", "aria-expanded": "false" },
     onClick: (event) => Menu(event.currentTarget, [
       { label: owning ? "Retirer cette série" : "Ne plus suivre", hint: owning ? "La masquer de la collection (réversible)" : "Ni alertes, ni calendrier", icon: "x", danger: true, onClick: removeSeries },
       ...(isLocalSeries(s.id) ? [{ label: "Supprimer définitivement la série", hint: "Série créée ici : tout est effacé", icon: "trash", danger: true,

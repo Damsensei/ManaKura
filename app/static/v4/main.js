@@ -8,7 +8,7 @@ import { watchErrors } from "./core/diagnostics.js";
 import * as store from "./core/store.js";
 import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
-import { loadCollections } from "./core/collections.js";
+import { currentCollection, isArchive, isReadOnly, loadCollections, onCollections } from "./core/collections.js";
 import { globalSearch, unknownFieldsMessage } from "./core/search.js";
 import { CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
@@ -39,6 +39,23 @@ onRoute((route) => {
 document.querySelector(".app-header .header-actions")?.prepend(CollectionSwitch());
 document.querySelector(".nav-add-wrap")?.before(CollectionSwitch());
 
+// Lecture seule : les actions d'écriture disparaissent partout (css/base.css) et un bandeau dit pourquoi, une seule fois.
+const readonlyBanner = h("p", { class: "readonly-banner", role: "status", hidden: true });
+document.getElementById("view").before(readonlyBanner);
+onCollections(() => {
+  const here = currentCollection();
+  const archived = Boolean(here?.archived_at);
+  const root = document.documentElement.classList;
+  root.toggle("is-readonly", isReadOnly(here));
+  root.toggle("is-archived", isArchive(here));
+  readonlyBanner.hidden = !isReadOnly(here);
+  if (readonlyBanner.hidden) return;
+  const text = archived ? "Collection archivée : lecture seule. Restaurez-la pour la modifier." : "Lecture seule : collection partagée avec vous.";
+  if (readonlyBanner.dataset.text === text) return; // rien à relire à un lecteur d'écran
+  readonlyBanner.dataset.text = text;
+  readonlyBanner.replaceChildren(icon("info"), h("span", { text }));
+});
+
 // ------------------------------------------------------------------ menu ＋
 const addBtn = document.getElementById("add-btn");
 addBtn.addEventListener("click", () => {
@@ -48,7 +65,7 @@ addBtn.addEventListener("click", () => {
     { label: "Scanner un code-barres", hint: "Ajouter un tome par son ISBN", icon: "scan", href: href("/magasin", { scan: 1 }) },
     { label: "Mode magasin", hint: "« Je l'ai déjà ? » et budget en librairie", icon: "store", href: "#/magasin" },
     "sep",
-    { label: "Importer un fichier", hint: "CSV, Excel ou liste d'ISBN", icon: "upload", href: "#/parametres/transfert" },
+    { write: true, label: "Importer un fichier", hint: "CSV, Excel ou liste d'ISBN", icon: "upload", href: "#/parametres/transfert" },
   ]);
 });
 
@@ -342,6 +359,7 @@ const view = document.getElementById("view");
 
 async function boot() {
   view.replaceChildren(Skeleton({ kind: "cards", count: 12 }));
+  loadCollections(); // avec les données : les droits sont connus dès le premier écran
   try {
     await store.load();
   } catch (error) {
@@ -349,7 +367,6 @@ async function boot() {
     return;
   }
   store.loadStatus().then((s) => { if (s?.sync?.running) watchSync(); }).catch(() => {});
-  loadCollections();
   start(view);
   store.subscribe(() => scheduleOutbox(), "data");
   announceUpdate();

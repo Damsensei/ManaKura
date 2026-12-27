@@ -1,6 +1,7 @@
 # Mises à jour de l'application Android
 
-Le serveur se met à jour autrement : [installation](installation.md#mise-à-jour). MangaTrack ne le fait jamais à votre place.
+**Vous avez un serveur ? Mettez-le à jour en même temps que l'application** : ils n'échangent qu'avec la même
+[version de données](#version-de-données). Le serveur se met à jour autrement ([installation](installation.md#mise-à-jour)), jamais tout seul.
 
 ## Sur le téléphone
 

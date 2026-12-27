@@ -70,7 +70,7 @@ export const BLOCKS = [
       if (!goal) {
         return [h("p", { class: "shelf-figure" }, h("span", { class: "stat-value", text: num(done) }), h("span", { class: "muted", text: ` ${done > 1 ? "tomes lus" : "tome lu"} en ${year} (toutes séries)` })),
           h("p", { class: "small muted", text: "Aucun objectif annuel : fixez un nombre de tomes à lire pour suivre votre progression (sans rappel ni pénalité)." }),
-          h("div", {}, Button({ label: "Fixer un objectif", icon: "edit", size: "small", href: link("/stats/lecture", ctx.scopeQuery) }))];
+          h("div", {}, Button({ write: "prefs", label: "Fixer un objectif", icon: "edit", size: "small", href: link("/stats/lecture", ctx.scopeQuery) }))];
       }
       const left = Math.max(0, goal - done);
       const monthsLeft = 12 - Number(currentMonth().slice(5, 7)) + 1;
@@ -123,11 +123,11 @@ export function Board(s, ctx, { layout, onCustomize }) {
   const ids = visibleIds(layout).filter((id) => byId.get(id).available?.(s) !== false);
   const bar = h("div", { class: "stats-board-bar" },
     h("p", { class: "stats-scope", text: `${plural(ids.length, "bloc affiché", "blocs affichés")} · vue d'ensemble personnalisable` }),
-    Button({ label: "Personnaliser", icon: "sliders", size: "small", attrs: { class: "btn btn--small stats-customize", "aria-haspopup": "dialog" }, onClick: onCustomize }));
+    Button({ write: "prefs", label: "Personnaliser", icon: "sliders", size: "small", attrs: { class: "btn btn--small stats-customize", "aria-haspopup": "dialog" }, onClick: onCustomize }));
   if (!ids.length) {
     return [bar, h("div", { class: "card stack-s stats-board-empty" },
       h("p", { text: "Aucun bloc n'est affiché." }),
-      Button({ label: "Choisir des blocs", icon: "sliders", variant: "primary", onClick: onCustomize }))];
+      Button({ write: "prefs", label: "Choisir des blocs", icon: "sliders", variant: "primary", onClick: onCustomize }))];
   }
   // Un bloc « moitié » seul sur sa rangée prend toute la largeur (pas de trou dans la grille).
   const sizes = [];

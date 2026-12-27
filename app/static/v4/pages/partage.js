@@ -6,6 +6,7 @@
 import * as store from "../core/store.js";
 import { download, get, send } from "../core/api.js";
 import { Button, Check, Field, Notice, guard, h, input, select, textarea, toast } from "../core/ui.js";
+import { isReadOnly } from "../core/collections.js";
 import { num } from "../core/format.js";
 import { isApp } from "../core/android.js";
 
@@ -41,9 +42,9 @@ function giftItems() {
 export function GiftShare() {
   const host = h("div", { class: "stack share-gift" });
   // Liste relue à l'ouverture : elle contient aussi les articles ajoutés depuis un autre appareil.
-  const items = h("div", {});
+  const items = h("div", { "data-write": true });
   store.reloadTodos().catch(() => {}).then(() => items.replaceChildren(giftItems()));
-  const mail = h("div", {});
+  const mail = h("div", { "data-write": true });
   const web = h("div", { class: "stack-s" });
   const file = (label, kind, variant) => Button({ label, icon: "download", variant, onClick: (e) => guard(e.currentTarget, () => download(`/api/gift/export.${kind}`, `idees-cadeaux.${kind}`)) });
   const draw = (gift) => {
@@ -52,11 +53,11 @@ export function GiftShare() {
     host.replaceChildren(
       h("p", { class: "muted small", text: "Les tomes de votre liste d'achats, avec prix indicatif et liens boutiques. Une série en envie dont aucun tome n'est dans la liste n'y figure pas." }),
       items,
-      Field({ label: "Titre de la liste", control: title }),
+      h("div", { "data-write": true }, Field({ label: "Titre de la liste", control: title })),
       h("div", { class: "btn-row" }, file("Télécharger en PDF", "pdf", "primary"), file("Télécharger en CSV", "csv")),
       mail,
       // Une page web ou un agenda demandent un serveur joignable depuis l'extérieur.
-      isApp ? "" : h("details", { class: "disclosure", open: Boolean(gift.token) }, h("summary", { text: "Page web privée" }), web));
+      isApp ? "" : h("details", { class: "disclosure", open: Boolean(gift.token), "data-write": true }, h("summary", { text: "Page web privée" }), web));
     drawWeb(gift);
   };
   const drawWeb = (gift) => {
@@ -78,7 +79,8 @@ export function GiftShare() {
     ].filter(Boolean));
   };
   store.loadStatus({ force: true }).catch(() => ({})).then((status) => mail.replaceChildren(giftMail(status || {})));
-  get("/api/gift").then(draw, () => draw({ token: null }));
+  if (isReadOnly()) draw({ token: null }); // reste l'export en fichier
+  else get("/api/gift").then(draw, () => draw({ token: null }));
   return host;
 }
 

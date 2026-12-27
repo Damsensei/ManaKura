@@ -57,7 +57,7 @@ export function EditionTools(edition, ctx) {
     const following = e.following === "suivie";
     follow.replaceChildren(
       h("p", { class: "small grow", text: following ? "Édition suivie : sorties, manquants et alertes." : "Édition non suivie : ses sorties ne sont pas signalées." }),
-      Button({ label: following ? "Ne plus suivre l'édition" : "Suivre l'édition", icon: following ? null : "star", size: "small", variant: following ? "ghost" : "primary",
+      Button({ write: true, label: following ? "Ne plus suivre l'édition" : "Suivre l'édition", icon: following ? null : "star", size: "small", variant: following ? "ghost" : "primary",
         onClick: (event) => guard(event.currentTarget, async () => {
           await send(`/api/editions/${eid}/follow`, "PUT", { following: !following }, { noQueue: true });
           await ctx.reload();
@@ -75,7 +75,7 @@ export function EditionTools(edition, ctx) {
         h("div", { class: "list-row-main" }, h("span", { text: box.title }),
           h("small", { text: [box.numbers?.length ? `t. ${ranges(box.numbers)}` : null, box.price != null ? eur(box.price) : null].filter(Boolean).join(" · ") || "contenu non détaillé" })),
         box.owned ? Tag("Possédé", { tone: "owned", icon: "check" }) : null,
-        Button({ label: box.owned ? "Je ne l'ai plus" : "J'ai ce coffret", size: "small", variant: box.owned ? "ghost" : "secondary",
+        Button({ write: true, label: box.owned ? "Je ne l'ai plus" : "J'ai ce coffret", size: "small", variant: box.owned ? "ghost" : "secondary",
           onClick: (event) => guard(event.currentTarget, async () => {
             const result = await send(`/api/boxes/${enc(box.id)}/owned`, "PUT", { owned: !box.owned }, { noQueue: true });
             toast(box.owned ? "Coffret retiré (ses tomes restent possédés)." : `Coffret possédé : ${result.volumes_marked || 0} tome(s) marqué(s) possédé(s).`, { tone: "success" });
@@ -88,7 +88,7 @@ export function EditionTools(edition, ctx) {
   const unit = moneyInput("unit_price", current().unit_price_source === "manuel" && current().unit_price != null ? String(current().unit_price).replace(".", ",") : "", { "aria-label": "Prix unitaire (€)" });
   const priceForm = form("Prix unitaire de l'édition", [
     price,
-    h("div", { class: "row serie-inline" }, Field({ label: "Prix unitaire (€)", control: unit }),
+    h("div", { class: "row serie-inline", "data-write": true }, Field({ label: "Prix unitaire (€)", control: unit }),
       Button({ label: "Enregistrer le prix", variant: "primary", size: "small", type: "submit" }),
       Button({ label: "Prix par défaut", variant: "ghost", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
         await send(`/api/editions/${eid}/price`, "PUT", { unit_price: null }, { noQueue: true });
@@ -166,15 +166,15 @@ export function EditionTools(edition, ctx) {
     await ctx.reload();
   }));
 
-  const section = (title, ...children) => h("section", { class: "stack-s serie-tool" }, h("h4", { class: "small serie-tool-title", text: title }), ...children);
+  const section = (title, write, ...children) => h("section", { class: "stack-s serie-tool", "data-write": write }, h("h4", { class: "small serie-tool-title", text: title }), ...children);
   const el = h("details", { class: "disclosure edition-tools", dataset: { editionId: edition.id } },
     h("summary", { text: "Outils de l'édition" }),
     h("div", { class: "stack serie-tools-body" },
-      section("Suivi", follow),
-      section("Prix", priceForm),
-      section("Possession par plage", rangeForm),
-      section("Coffrets", boxes, h("details", { class: "disclosure" }, h("summary", { text: "Créer un coffret" }), boxForm)),
-      section("Nouveau tome", volumeForm)));
+      section("Suivi", false, follow),
+      section("Prix", false, priceForm),
+      section("Possession par plage", true, rangeForm),
+      section("Coffrets", false, boxes, h("details", { class: "disclosure", "data-write": true }, h("summary", { text: "Créer un coffret" }), boxForm)),
+      section("Nouveau tome", true, volumeForm)));
   el.refresh = refresh;
   refresh();
   return el;
@@ -215,7 +215,7 @@ export function SeriesEditions(ctx) {
     await send(`/api/volumes/${enc(id)}/doublon`, "POST", { into }, { noQueue: true });
     await ctx.reload();
   }, { success });
-  const doubles = h("div", { class: "stack-s" });
+  const doubles = h("div", { class: "stack-s", "data-write": true });
   function drawDoubles(list) {
     doubles.replaceChildren(...list.map((v) => Notice({ tone: "warn", text: `Doublon possible (${v.why}). Votre tome : ${name(v)}. Dans la source : ${v.candidates.map(name).join(" ; ")}.` },
       h("div", { class: "btn-row", dataset: { doubleId: v.id } },
@@ -232,7 +232,7 @@ export function SeriesEditions(ctx) {
       h("h3", { class: "h3", text: "Autres éditions" }),
       h("ul", { class: "list card" }, list.map((e) => h("li", { class: "list-row", dataset: { editionId: e.id } },
         h("div", { class: "list-row-main" }, h("span", { text: e.edition }), h("small", { text: `${e.publisher} · ${e.released} tome(s) paru(s)` })),
-        Button({ label: "Suivre cette édition", icon: "star", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
+        Button({ write: true, label: "Suivre cette édition", icon: "star", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
           await send(`/api/editions/${enc(e.id)}/follow`, "PUT", { following: true }, { noQueue: true });
           await ctx.reload();
         }, { success: "Édition suivie." }) })))),
@@ -271,7 +271,7 @@ export function SeriesEditions(ctx) {
     h("h2", { class: "h3", text: "Éditions" }),
     doubles,
     others,
-    h("details", { class: "disclosure" }, h("summary", { text: "Créer une autre édition" }),
+    h("details", { class: "disclosure", "data-write": true }, h("summary", { text: "Créer une autre édition" }),
       Notice({ text: "Perfect, collector, réédition… La nouvelle édition est suivie ; ses tomes sont créés d'après le nombre de tomes parus." }), create));
   el.refresh = refresh;
   refresh();

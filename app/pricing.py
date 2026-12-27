@@ -32,7 +32,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed, wait
 from datetime import datetime, timedelta
 
-from . import catalog as catalog_module, config, connectors, db, ebay, jobs, net, notify, runtime, shops, timeutil
+from . import catalog as catalog_module, config, connectors, db, ebay, jobs, net, notify, registry, runtime, shops, timeutil
 from .net import public_url, shop_url_problem  # noqa: F401 - shop_url_problem : saisie des boutiques
 
 log = logging.getLogger("mangatrack.pricing")
@@ -75,7 +75,7 @@ def _host(url):
 
 def excluded(url_or_shop):
     url = url_or_shop.get("url", "") if isinstance(url_or_shop, dict) else url_or_shop
-    host = _host(url)
+    host = (urllib.parse.urlparse(url).hostname or "").rstrip(".")  # sans le port, qui ferait passer l'hôte pour un autre
     shop_id = url_or_shop.get("id") if isinstance(url_or_shop, dict) else None
     return shop_id == "mangacollec" or any(host == h or host.endswith("." + h) for h in EXCLUDED_HOSTS)
 
@@ -189,13 +189,26 @@ def robots_allows(url, user_agent, opener=None, polite=None, timeout=TIMEOUT):
     return parser.can_fetch(user_agent, url)
 
 
+def own_ports():
+    """(hôte, port) inhabituels que l'administrateur a écrits dans ses boutiques ; aucun dans les collections des autres."""
+    if not registry.owned_by_admin(db.COLLECTION.get()):
+        return set()
+    with db.session() as connection:
+        shop_list = db.get_setting(connection, "shops") or []
+    return {net.odd_port(s[k]) for s in shop_list for k in ("url", "buy_url", "search_url") if s.get(k)} - {None}
+
+
 def _refusal(url, opener):
+    if net.port_of(url) is None:
+        return "Adresse illisible."
     if excluded(url):
         return "Source exclue des relevés de prix."
     if link_only(url):
         return "Page de résultats Google : lien seulement (conditions d'utilisation)."
     if opener is None and not public_url(url):   # opener fourni = tests, aucun réseau réel
         return "Adresse non publique : lecture refusée."
+    if net.odd_port(url) and net.odd_port(url) not in own_ports():
+        return "Port inhabituel : seul un administrateur peut régler une telle boutique."
     return None
 
 
@@ -219,7 +232,14 @@ def polite_get(url, browser_ua=False, opener=None, polite=None, timeout=TIMEOUT)
         with NET_SLOTS:
             status, page, final = shops._fetch(current, browser_ua, opener or _page_open, timeout=timeout)
         if status == "redirect":
-            current = urllib.parse.urljoin(current, page)
+            try:
+                target = urllib.parse.urljoin(current, page)
+            except ValueError:
+                target = ""
+            problem = net.redirect_problem(current, target)
+            if problem:
+                return {"status": "refuse", "page": "", "url": current, "detail": problem}
+            current = target
             continue
         if status == "ok":
             return {"status": "ok", "page": page, "url": final, "detail": None}

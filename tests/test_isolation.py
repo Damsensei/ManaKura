@@ -6,13 +6,14 @@ import socket
 import sqlite3
 import tempfile
 import threading
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-from app import access, auth, backup, db, dbcopy, devices, exports, mangacollec, migrations, pricing, records, registry, shops
+from app import access, auth, backup, db, dbcopy, devices, exports, main, mangacollec, migrations, pricing, records, registry, shops
 from tests.test_access import ISBN, PASSWORD, AccessBase, on
 
 SERVER = {"host": "smtp.example.org", "port": 587, "security": "none", "sender": "moi@example.org"}
@@ -65,12 +66,12 @@ class PreMigrationCopyTests(AccessBase):
         with tempfile.TemporaryDirectory() as nas, mock.patch.dict("os.environ", BACKUP_DIR=nas), \
                 mock.patch.object(migrations.timeutil, "now") as now:
             now.return_value.strftime.return_value = self.STAMP
-            for collection in (db.DEFAULT, other, other):
+            for rank, collection in enumerate((db.DEFAULT, other, other)):  # contenus différents : une base inchangée n'est pas recopiée
                 with db.use(collection), db.session() as connection:
-                    db.set_meta(connection, "essai", collection)
+                    db.set_meta(connection, "essai", f"{collection} {rank}")
                     target = migrations.backup_before(connection, db.path(), 21)
                 with closing(sqlite3.connect(target)) as copy:
-                    self.assertEqual(copy.execute("SELECT value FROM meta WHERE key='essai'").fetchone(), (collection,))
+                    self.assertEqual(copy.execute("SELECT value FROM meta WHERE key='essai'").fetchone(), (f"{collection} {rank}",))
             start = f"pre-migration-v21-{self.STAMP}-"
             self.assertEqual(self.copies(nas), sorted([f"{start}principale.db", f"{start}{other}.db", f"{start}{other}-2.db"]))
 
@@ -120,6 +121,98 @@ class PasswordAttemptsTests(AccessBase):
             self.assertEqual(attempt(PASSWORD).status_code, 429)
         auth._failures.clear()
         self.assertEqual(attempt(PASSWORD).status_code, 200)
+
+
+class LoginAttemptsTests(AccessBase):
+    """Limite par compte : l'adresse change à chaque essai, comme derrière un proxy qui ajoute à X-Forwarded-For."""
+    def setUp(self):
+        super().setUp()
+        auth._accounts.clear()
+        self.addCleanup(auth._accounts.clear)
+        self.addCleanup(auth._failures.clear)
+        self.now = time.time()
+        clock = mock.patch.object(auth.time, "time", lambda: self.now)
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def attempt(self, name, password="faux", client=None):
+        self.address = getattr(self, "address", 0) + 1
+        with mock.patch.object(main, "client_ip", return_value=f"9.9.{self.address // 250}.{self.address % 250}"):
+            return (client or self.connect()).post("/api/login", json={"username": name, "password": password})
+
+    def test_changing_address_slows_down_without_telling_who_exists(self):
+        self.account("lea")
+        seen = {}
+        for name in ("lea", "personne"):
+            start, answers = self.now, []
+            for _ in range(auth.FREE_TRIES + 9):
+                answer = self.attempt(name)
+                answers.append((answer.status_code, answer.json()["detail"], answer.headers.get("Retry-After")))
+                if answer.status_code == 429:
+                    self.assertEqual(self.attempt(name).headers["Retry-After"], answers[-1][2])  # refusé : n'allonge rien
+                    self.now += int(answers[-1][2])
+            seen[name], self.now = answers, start
+        self.assertEqual(seen["lea"], seen["personne"])
+        self.assertEqual([code for code, *_ in seen["lea"]][:12], [401] * 10 + [429, 401])
+        self.assertEqual([wait for *_, wait in seen["lea"] if wait], ["1", "2", "4", "8", "16"])
+        for _ in range(40):
+            self.now += 61
+            self.assertEqual(self.attempt("lea").status_code, 401)  # jamais plus d'une minute : pas de verrou
+        self.assertEqual(self.attempt("LEA ").status_code, 429)     # majuscules et espaces : même compte
+        self.now += 61
+        self.assertEqual(self.attempt("lea", PASSWORD).status_code, 200)
+        self.assertEqual(self.attempt("lea").status_code, 401)      # remis à zéro par la connexion
+
+    def test_owner_is_not_locked_out(self):
+        lea, _ = self.account("lea")
+        browser = self.connect()
+        self.assertEqual(self.attempt("lea", PASSWORD, browser).status_code, 200)
+        browser.cookies.delete(auth.COOKIE)  # session expirée (« Se déconnecter » fermerait aussi les autres)
+        for _ in range(auth.FREE_TRIES + 1):
+            last = self.attempt("lea")
+        self.assertEqual(last.status_code, 429)
+        self.assertEqual(self.attempt("lea", PASSWORD).status_code, 429)          # navigateur inconnu : il attend
+        self.assertEqual(lea.get("/api/settings").status_code, 200)             # session ouverte : intacte
+        self.assertEqual(self.attempt("lea", PASSWORD, browser).status_code, 200)  # navigateur connu : il passe
+        codes = [self.attempt("lea", "faux", browser).status_code for _ in range(auth.MAX_FAILURES + 1)]
+        self.assertEqual(codes, [401] * auth.MAX_FAILURES + [429])                # cookie volé : 5 essais, pas plus
+
+    def test_known_browser_cookie_opens_nothing(self):
+        browser = self.connect()
+        self.account("lea")
+        self.attempt("lea", PASSWORD, browser)
+        token = browser.cookies.get(auth.KNOWN)
+        self.assertTrue(auth.known_browser(token, "lea"))
+        self.assertIsNone(auth.known_browser(token, "admin"))
+        for bad in (None, "", "x", "é.é", token[:-3] + "AAA", browser.cookies.get(auth.COOKIE)):
+            with self.subTest(bad):
+                self.assertIsNone(auth.known_browser(bad, "lea"))
+        stranger = self.connect()
+        stranger.cookies.set(auth.COOKIE, token)
+        self.assertEqual(stranger.get("/api/settings").status_code, 401)
+
+    def test_simultaneous_attempts_are_counted_before_the_check(self):
+        with mock.patch.object(auth, "_accounts", {}):
+            self.assertEqual([auth.reserve_try("lea") for _ in range(auth.FREE_TRIES + 2)], [0] * auth.FREE_TRIES + [1, 1])
+
+    def test_memory_is_bounded_and_keeps_the_attacked_account(self):
+        with mock.patch.object(auth, "MAX_ACCOUNTS", 20):
+            for _ in range(auth.FREE_TRIES):
+                auth.reserve_try("lea")
+            for i in range(200):
+                auth.reserve_try(f"inventé-{i}")
+            self.assertLessEqual(len(auth._accounts), 20)
+            self.assertGreater(auth.reserve_try("lea"), 0)
+
+
+class ShopPortTests(AccessBase):
+    def test_member_cannot_save_an_odd_port(self):
+        lea, _ = self.account("lea")
+        shop = {"id": "essai", "name": "Essai", "condition": "neuf", "url": "https://a.example:8443/?q={isbn}"}
+        with mock.patch.object(socket, "getaddrinfo", resolves("93.184.216.34")):
+            self.assertEqual(lea.put("/api/settings", json={"shops": [shop]}).status_code, 422)
+            self.assertEqual(lea.put("/api/settings", json={"shops": [{**shop, "url": "https://a.example:443/?q={isbn}"}]}).status_code, 200)
+            self.assertEqual(self.admin.put("/api/settings", json={"shops": [shop]}).status_code, 200)
 
 
 class PrivateMailServerTests(AccessBase):

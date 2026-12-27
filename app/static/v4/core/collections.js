@@ -24,6 +24,9 @@ export function currentCollection() {
 /** Écriture impossible ici : partage en lecture ou collection archivée. */
 export const isReadOnly = (c = currentCollection()) => Boolean(c && (c.role === "lecteur" || c.archived_at));
 
+/** Collection à soi, archivée : même les préférences du compte y sont figées (elles sont rangées avec elle). */
+export const isArchive = (c = currentCollection()) => Boolean(c?.archived_at && c.role === "proprietaire");
+
 /** Être prévenu quand la liste ou la collection affichée change. Renvoie le désabonnement. */
 export function onCollections(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const notify = () => listeners.forEach((fn) => fn());

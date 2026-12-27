@@ -7,6 +7,7 @@
 .magasin { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .magasin > * { grid-column: 1 / -1; min-width: 0; }
 .magasin > p { margin: 0; }
+.magasin ol { padding-left: var(--sp-5); } /* numéros dans la carte, pas dans sa marge */
 .shop-answer { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .shop-answer:empty, .shop-online:empty { display: none; }
 /* Verdict puis « En boutique » dans la même colonne (le panier reste à droite ≥ 1024 px) */
@@ -84,7 +85,7 @@
 .shop-verdict-head > div { min-width: 0; }
 .shop-verdict-label {
   margin: 0; color: var(--tone-c);
-  font-family: var(--font-title); font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-title); letter-spacing: -.01em;
+  font-family: var(--font-title); font-size: var(--fs-xl); font-weight: var(--fw-bold); line-height: var(--lh-title); letter-spacing: -.01em; word-spacing: .08em;
 }
 .shop-verdict-sub { margin: var(--sp-1) 0 0; font-size: var(--fs-s); color: var(--text); overflow-wrap: anywhere; }
 .shop-verdict-sub:empty { display: none; }

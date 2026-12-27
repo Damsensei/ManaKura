@@ -7,12 +7,13 @@
 
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
-import { Button, ErrorState, Notice, PageHead, Skeleton, h, icon, toast } from "../core/ui.js";
+import { Button, EmptyState, ErrorState, Notice, PageHead, Skeleton, h, icon, toast } from "../core/ui.js";
 import { GROUPS, WIDGETS, today } from "./accueil-widgets.js";
 import { addDays, num, plural, relative } from "../core/format.js";
 import { href } from "../core/router.js";
 import { isApp } from "../core/android.js";
 import { StatTile } from "../charts.js";
+import { isReadOnly } from "../core/collections.js";
 import { getPref, setPref } from "./accueil-prefs.js";
 
 const PREF = "home.widgets";
@@ -72,6 +73,7 @@ function isEmptyCollection() {
 
 // ------------------------------------------------------------------ premier lancement
 function FirstRun() {
+  if (isReadOnly()) return EmptyState({ title: "Collection vide", text: "Il n'y a encore aucune série à consulter ici." });
   const steps = [
     { n: 1, title: "Ajoutez votre première série", text: "Cherchez un titre, ou créez-le vous-même : seuls le titre et les tomes possédés (ex. 1-5) sont nécessaires.", action: Button({ label: "Ajouter une série", icon: "plus", variant: "primary", href: "#/ajout" }) },
     { n: 2, title: "Ou scannez vos tomes", text: "Le code-barres au dos d'un tome suffit ; en librairie, le mode magasin vous dit si vous l'avez déjà.", action: Button({ label: "Scanner un code-barres", icon: "scan", href: "#/magasin?scan=1" }) },
@@ -128,7 +130,7 @@ export async function render(root, params, ctx) {
   let alive = true;
   const grid = h("div", { class: "home-sections" });
   const hiddenBox = h("section", { class: "home-hidden", "aria-label": "Widgets masqués" });
-  const customize = Button({ label: "Personnaliser", icon: "sliders", attrs: { "aria-pressed": "false" } });
+  const customize = Button({ write: "prefs", label: "Personnaliser", icon: "sliders", attrs: { "aria-pressed": "false" } });
   const status = h("p", { class: "sr-only", "aria-live": "polite" });
   customize.addEventListener("click", () => { editing = !editing; drawLayout(); });
 

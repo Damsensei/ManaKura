@@ -41,20 +41,53 @@ class Throttle:
             self.sleep(slot - now)
 
 
+STANDARD_PORTS = {"http": 80, "https": 443}
+
+
+def port_of(url):
+    """Port d'une adresse http(s) ; None si elle est illisible ou d'un autre type."""
+    try:
+        parsed = urllib.parse.urlparse(url)
+        return STANDARD_PORTS[parsed.scheme] if parsed.port is None else parsed.port
+    except (KeyError, ValueError):
+        return None
+
+
+def odd_port(url):
+    """(hôte, port) si l'adresse ne vise pas le port standard, sinon None."""
+    parsed = urllib.parse.urlparse(url)
+    port = port_of(url)
+    return None if port == STANDARD_PORTS.get(parsed.scheme) else (parsed.hostname, port)
+
+
+def redirect_problem(source, target):
+    """Redirection décidée par un site : jamais de https vers http, ni vers un port inhabituel d'une autre adresse."""
+    if port_of(target) is None:
+        return "Redirection illisible."
+    if source.lower().startswith("https:") and not target.lower().startswith("https:"):
+        return "Redirection vers une adresse non chiffrée : non suivie."
+    if odd_port(target) and odd_port(target) != odd_port(source):
+        return "Redirection vers un port inhabituel : non suivie."
+    return None
+
+
 def public_url(url, resolver=None):
     """Contrôle à la saisie et avant une lecture (la connexion revérifie, `public_connect`) : http(s), sans identifiants, et toutes les adresses de l'hôte sont publiques.
     Un nom qui ne se résout pas passe (la requête échouera d'elle-même : « injoignable »)."""
+    port = port_of(url)
+    if port is None:
+        return False
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+    if not parsed.hostname or parsed.username or parsed.password:
         return False
     try:
-        return bool(public_addresses(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80), resolver))
+        return bool(public_addresses(parsed.hostname, port, resolver))
     except (OSError, UnicodeError):
         return True
 
 
-# Adresses qui passent pour publiques mais relaient vers une autre : compatibles IPv4, site local, 6to4, Teredo, NAT64 privé.
-_RELAYS = tuple(map(ipaddress.ip_network, ("::/96", "fec0::/10", "2002::/16", "2001::/32", "64:ff9b:1::/48", "192.88.99.0/24")))
+# Adresses qui passent pour publiques mais relaient vers une autre : compatibles IPv4, SIIT, site local, 6to4, Teredo, NAT64 privé.
+_RELAYS = tuple(map(ipaddress.ip_network, ("::/96", "::ffff:0:0:0/96", "fec0::/10", "2002::/16", "2001::/32", "64:ff9b:1::/48", "192.88.99.0/24")))
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
@@ -164,8 +197,8 @@ class PublicRedirect(urllib.request.HTTPRedirectHandler):
     max_redirections = 5
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not public_url(newurl):
-            raise urllib.error.HTTPError(newurl, 403, "Redirection vers une adresse non publique", headers, fp)
+        if redirect_problem(req.full_url, newurl) or not public_url(newurl):
+            raise urllib.error.HTTPError(newurl, 403, "Redirection refusée", headers, fp)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 

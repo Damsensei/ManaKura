@@ -1,7 +1,11 @@
 # Sécurité
 
 ## Socle (inchangé, vérifié)
-- Session : cookie signé HMAC, `HttpOnly`, `Secure`, `SameSite=Strict` ; scrypt ; 5 échecs / 15 min → 429.
+- Session : cookie signé HMAC, `HttpOnly`, `Secure`, `SameSite=Strict` ; scrypt ; 5 échecs / 15 min par adresse → 429.
+- Limite par compte, contre un attaquant qui change d'adresse : 10 essais, puis 1, 2, 4… 60 s au plus entre deux, oubliée après
+  15 min sans essai examiné. Même réponse pour un nom inconnu. Jamais de verrou : les sessions ouvertes continuent, et un navigateur déjà connecté une
+  fois à ce compte (cookie signé `mca_connu`, un an, n'ouvre rien) est compté à part, 5 échecs / 15 min. Reste : pendant une
+  attaque, le propriétaire sur un nouvel appareil peut devoir réessayer plusieurs fois.
 - CSRF : toute requête `/api/*` non GET exige `X-Requested-With: fetch` (middleware `main.security`).
 - CSP stricte : `script-src 'self'`, `style-src 'self'`, pas d'inline, `frame-ancestors 'none'`.
   Les tests navigateur confirment qu'aucun `eval` n'est possible (même Playwright est refusé).
@@ -14,7 +18,7 @@
 | Routes v3 (`app/standalone.py`) | toutes avec `Depends(auth.require_user)` | ✅ |
 | SQL dynamique | noms de colonnes uniquement depuis listes blanches (`overrides.FIELDS`, `COPY_FIELDS`, `PRAGMA table_info`) ; valeurs paramétrées | ✅ |
 | XSS | interface v4 : éléments créés par `h()` (texte jamais interprété comme HTML) ; ancienne interface à `innerHTML` retirée | ✅ (lot 7) |
-| SSRF | les adresses de boutiques saisies par l'utilisateur sont lues par le serveur : `https://` sans identifiants, hôte local/IP non publique refusés à l'enregistrement (`net.shop_url_problem`) ; à chaque lecture, toutes les adresses résolues doivent être publiques (`net.public_url`) et chaque redirection est revérifiée (pages : à la main ; robots.txt : 5 au plus, publiques). La connexion se fait vers une adresse vérifiée, jamais vers une seconde résolution du nom (`net.public_connect`, partagé avec l'envoi d'e-mails et avec les redirections des API vers un autre hôte). Refusées aussi : IPv4 compatible, 6to4, Teredo, site local, NAT64 menant à une adresse privée. Derrière un proxy choisi par l'administrateur, c'est lui qui résout les noms. Couvertures : `https://` seulement, affichées côté navigateur | ✅ (lot 2, 26/12/2026) |
+| SSRF | les adresses de boutiques saisies par l'utilisateur sont lues par le serveur : `https://` sans identifiants, hôte local/IP non publique refusés à l'enregistrement (`net.shop_url_problem`) ; à chaque lecture, toutes les adresses résolues doivent être publiques (`net.public_url`) et chaque redirection est revérifiée (pages : à la main ; robots.txt : 5 au plus, publiques). La connexion se fait vers une adresse vérifiée, jamais vers une seconde résolution du nom (`net.public_connect`, partagé avec l'envoi d'e-mails et avec les redirections des API vers un autre hôte). Refusées aussi : IPv4 compatible, SIIT, 6to4, Teredo, site local, NAT64 menant à une adresse privée. Après une redirection : jamais de `https` vers `http`, port standard seulement (`net.redirect_problem`). Un autre port n'est lu que s'il figure dans une boutique réglée par un administrateur (ou sur le téléphone). Derrière un proxy choisi par l'administrateur, c'est lui qui résout les noms. Couvertures : `https://` seulement, affichées côté navigateur | ✅ (lot 2, 26/12/2026) |
 | Imports / restauration | taille bornée (413), 50 000 lignes max, aperçu sans écriture | ✅ corrigé |
 | Restauration personnelle | n'insère jamais de ligne de source externe ; colonnes filtrées | ✅ |
 | Service worker | coquille seulement (`/`, `/assets/*`), jamais `/api/*` ; pas de réponse redirigée (login) mise en cache | ✅ |
@@ -26,7 +30,7 @@
 | Ticket GitHub | jeton fine-grained limité au dépôt (Issues : écriture), envoyé seulement à `api.github.com` ; corps expurgé ; jamais renvoyé ni journalisé ; un ticket par rapport | ✅ (lot 4) |
 | Sauvegardes automatiques | nuit et avant migration : sans secrets ; sessions invalidées après restauration, y compris avec une clé montée ; 5 copies d'avant migration gardées — `test_backup_lot6` | ✅ (lot 6) |
 | Version de la base | base plus récente que le code : démarrage refusé, aucune écriture | ✅ (lot 6) |
-| Proxy | `X-Forwarded-For` cru seulement depuis une adresse privée (`FORWARDED_ALLOW_IPS`, Dockerfile). Port 8000 publié directement : le régler sur l'IP du proxy | ✅ (lot 6) |
+| Proxy | `X-Forwarded-For` cru seulement depuis une adresse privée (`FORWARDED_ALLOW_IPS`, Dockerfile). Port 8000 publié directement : le régler sur l'IP du proxy. nginx : écrire `proxy_set_header X-Forwarded-For $remote_addr;`, car `$proxy_add_x_forwarded_for` garde l'en-tête du client, qui choisit alors son adresse depuis le réseau local et échappe à la limite par adresse (la limite par compte tient). Caddy remplace l'en-tête par défaut | ✅ (lot 6) |
 | Redirections des API | `net.ApiRedirect` : autre hôte seulement en https et public, jamais si la requête porte un jeton (urllib le transmettrait) — `test_net_lot7` | ✅ (lot 7) |
 
 ## Comptes, collections et droits (2026-12-27)
@@ -82,6 +86,22 @@ Risque accepté : une écriture gardée après déconnexion reste lisible dans l
 - Il ouvre une seule collection, celle où il a été créé. Un seul jeton à la fois par collection. Se déconnecter ou changer le mot de passe **ne le révoque pas** : bouton « Révoquer ».
 - Retiré des copies sans secrets (`runtime.SECRETS`).
 
+## Sauvegardes et restauration (2026-12-27)
+
+Guide : [SAUVEGARDES.md](SAUVEGARDES.md).
+
+- **Contenu** : jamais de mot de passe, session, clé, jeton, adresse secrète ni association de téléphone.
+- **Chiffrement facultatif** : Argon2id, puis XChaCha20-Poly1305 par blocs. Fichier tronqué, réordonné ou modifié : refusé. Phrase perdue : copie
+  illisible, sans recours. Un serveur ne garde jamais la phrase ; le téléphone la garde chiffrée par le Keystore d'Android.
+- **La sauvegarde de nuit du serveur n'est pas chiffrée.** Qui lit le dossier lit les collections, dépenses et prêts : protégez-le.
+- **Fichier reçu** : 2 Go au plus, contrôlé dans une zone à part ; seuls les noms prévus sont extraits, aux tailles annoncées ; base avec déclencheur
+  ou vue inconnus refusée. Un dépôt ne sert qu'à son auteur, dans la collection où il l'a ouvert.
+- **Droits après restauration** : ceux d'aujourd'hui l'emportent. Un compte absent aujourd'hui revient désactivé et sans mot de passe ; un accès retiré
+  n'est pas rendu. Les autres personnes doivent se reconnecter.
+- **Requête en cours pendant une restauration** : refusée (409), pour ne rien écrire dans les nouvelles données.
+- **PyNaCl 1.5.0 dans l'application Android** : concernée par CVE-2025-69277. La faille touche `crypto_core_ed25519_is_valid_point`, que MangaTrack
+  n'appelle pas. Chaquopy ne propose pas de version plus récente ; le serveur utilise une version corrigée (1.6.2 au moins).
+
 ## Limites connues
 - Les couvertures sont chargées par le navigateur depuis le CDN de la source (`img-src https:`) :
   requête externe côté navigateur pour les séries venues d'une source (aucune pour une série locale sans couverture). Backlog B-07.
@@ -100,6 +120,11 @@ Risque accepté : une écriture gardée après déconnexion reste lisible dans l
   aucune donnée, utilisée après confirmation de l'empreinte. Risque accepté : une première connexion faite sur un réseau hostile sans comparer l'empreinte.
 - Le pont JavaScript n'existe que pour l'adresse du moteur ; tout autre site s'ouvre dans le navigateur.
 - Collection exclue de la sauvegarde Google, sans chiffrement propre : elle dépend du verrouillage du téléphone.
-- Mise à jour : empreinte SHA-256 vérifiée, puis signature contrôlée par Android.
+- Mise à jour ([détails](MISES-A-JOUR.md#ce-qui-est-vérifié-avant-toute-installation)) : empreinte SHA-256, nom du paquet, `versionCode` supérieur et certificat de signature
+  vérifiés avant de proposer le fichier ; Android contrôle de nouveau la signature. Un serveur compare le certificat à celui inscrit dans son code, avant de
+  servir l'APK. Une empreinte publiée à côté du fichier ne suffirait pas : elle ne dit rien de son auteur.
+- Autorisations ajoutées : installer des applications (`REQUEST_INSTALL_PACKAGES`), mettre à jour sans confirmation si le réglage est actif
+  (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`), état du réseau et démarrage du téléphone pour les tâches programmées. Aucun accès général aux fichiers :
+  une sauvegarde passe par le sélecteur d'Android.
 - Routes publiques ajoutées : `/api/mobile` (version), `/telecharger/MangaTrack.apk` et `/api/appareils/associer`.
 - Clé de signature hors du dépôt ; la CI refuse un APK signé par une autre clé.

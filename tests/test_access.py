@@ -1,6 +1,10 @@
 """Droits : toutes les routes sont classées, chacun ne voit que ses collections, un lecteur n'écrit rien."""
+import json
 import os
+import re
+import socket
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -9,7 +13,7 @@ os.environ.setdefault("SCHEDULER_ENABLED", "false")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import access, auth, config, db, library, main, migrations, registry, scheduler  # noqa: E402
+from app import access, auth, config, connectors, db, library, main, migrations, registry, scheduler  # noqa: E402
 
 H = {"X-Requested-With": "fetch"}
 PASSWORD = "un-long-mot-de-passe"
@@ -94,6 +98,28 @@ class ClassificationTests(AccessBase):
             del access.ROUTES["GET /api/todos"]
             self.assertEqual(self.admin.get("/api/todos").status_code, 403)
 
+    def test_unknown_identifiers_never_crash(self):
+        """Un identifiant inconnu (ou d'une autre collection) se refuse proprement : jamais d'erreur 500."""
+        self.admin = TestClient(main.app, headers=H, raise_server_exceptions=False)
+        self.admin.cookies.set(auth.COOKIE, auth.issue("damien"))
+        with mock.patch("socket.getaddrinfo", side_effect=OSError("aucun réseau dans les tests")):
+            for route in access.ROUTES:
+                method, path = route.split(" ")
+                if path in ("/api/logout", "/api/account/password"):
+                    continue
+                for value in ("inconnu", "999999"):
+                    with self.subTest(route, value=value):
+                        answer = self.admin.request(method, re.sub(r"\{[^}]+\}", value, path), json={} if method != "GET" else None)
+                        self.assertLess(answer.status_code, 500, answer.text)
+            end = time.monotonic() + 30  # tâches lancées au passage : finies avant de rendre la base aux tests suivants
+            while db.PerCollection.any_running() and time.monotonic() < end:
+                time.sleep(.02)
+            self.assertFalse(db.PerCollection.any_running())
+        series = "/api/series/inconnue/anilist"
+        self.assertEqual(self.admin.put(series, json={"anilist_id": 1}).status_code, 404)
+        with db.session() as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM series_info").fetchone()[0], 0)
+
     def test_without_session_only_public_routes_answer(self):
         anonymous = self.connect()
         for route, level in access.ROUTES.items():
@@ -120,6 +146,82 @@ class ClassificationTests(AccessBase):
                         self.assertLess(code, 500)
         with db.use(shared), db.session() as connection:
             self.assertEqual(connection.total_changes, before)
+
+
+# Recherche faite chez AniList à la demande : rien n'est en cache, un lecteur reçoit une explication.
+ONLINE = {"GET /api/catalog/anilist", "GET /api/discover/{anilist_id}"}
+
+
+class ReadingTests(AccessBase):
+    """Collection remplie, vue en lecture seule : aucune route de lecture n'écrit, ni n'interroge une source au nom du propriétaire."""
+
+    def setUp(self):
+        super().setUp()
+        self.reader, reader_id = self.account("lea")
+        self.shared = self.new_collection(self.admin, "Partagée")
+        with db.use(self.shared):
+            library.create_series(title="Série fictive", publisher="Éditeur fictif", authors="Autrice Fictive", released=3, owned="1-3")
+            library.create_series(title="Autre série fictive", released=2, owned="1")
+            with db.session() as connection:
+                self.volumes = [r[0] for r in connection.execute("SELECT id FROM volumes WHERE edition_id=(SELECT MIN(edition_id) FROM volumes) ORDER BY number")]
+                self.series, self.untouched = [r[0] for r in connection.execute("SELECT id FROM series ORDER BY title DESC")]
+                connection.execute("UPDATE volumes SET isbn=? WHERE id=?", (ISBN, self.volumes[0]))
+                # Cache ancien : le propriétaire le rafraîchirait, un lecteur le lit tel quel.
+                connection.execute("INSERT INTO series_info(series_id, anilist_id, anilist_json, anilist_at, wiki_json, wiki_at) VALUES(?,?,?,?,?,?)", (
+                    self.series, 30011, json.dumps({"anilist_id": 30011, "description_en": "Fictional."}), "2020-01-01T00:00:00+00:00",
+                    json.dumps({"extract": "Résumé fictif.", "url": "https://fr.wikipedia.org/wiki/Fictif"}), "2020-01-01T00:00:00+00:00"))
+                self.author = connection.execute("SELECT id FROM authors").fetchone()[0]
+            for name, connector in connectors.CONNECTORS.items():
+                if not connector.get("always_on"):
+                    connectors.set_enabled(name, True)
+        for url, values in (("/api/lists", {"name": "Liste fictive", "kind": "collection"}), ("/api/todos", {"kind": "volume", "ref_id": self.volumes[1], "label": "Tome fictif"}),
+                            ("/api/loans", {"volume_ids": [self.volumes[0]], "borrower": "Camille"}), ("/api/copies", {"volume_id": self.volumes[0]})):
+            made = self.admin.post(url, headers=on(self.shared), json=values)
+            self.assertLess(made.status_code, 300, made.text)
+        self.list_id = self.admin.get("/api/lists", headers=on(self.shared)).json()[0]["id"]
+        self.admin.put(f"/api/collections/{self.shared}/membres/{reader_id}", json={"role": "lecteur"})
+        self.calls = []
+        network = mock.patch.object(socket, "getaddrinfo", side_effect=lambda host, *_a, **_k: self.calls.append(host) or self.fail(f"requête vers {host}"))
+        network.start()
+        self.addCleanup(network.stop)
+
+    def sweep(self, client, series):
+        """Appelle chaque route de lecture avec de vrais identifiants. → {route: code}."""
+        values = {"list_id": self.list_id, "volume_id": self.volumes[0], "isbn": ISBN, "anilist_id": "30011", "series_id": series,
+                  "key": f"local:{self.author}", "kind": "pdf", "name": "absente.jpg"}
+        query = {"q": "fictive", "ids": ",".join(self.volumes), "refresh": 1, "volume_id": self.volumes[0]}
+        body = {"POST /api/shops/basket": {"volume_ids": self.volumes}, "POST /api/plan": {"budget": 50},
+                "POST /api/export": {"title": "Export", "columns": [{"key": "a", "label": "A"}], "rows": [[1]]}}
+        codes = {}
+        for route, level in access.ROUTES.items():
+            if level == access.READ:
+                method, path = route.split(" ")
+                answer = client.request(method, path.format(**values), params=query, headers=on(self.shared), json=body.get(route, {}) if method != "GET" else None)
+                codes[route] = (answer.status_code, answer.text[:200] if answer.status_code >= 400 else "")
+        return codes
+
+    def check(self, client, expected=()):
+        expected = {"GET /api/covers/{name}": 404, **dict(expected)}  # aucune couverture personnelle ici
+        for series in (self.series, self.untouched):  # avec et sans informations en cache
+            for route, (code, text) in self.sweep(client, series).items():
+                with self.subTest(route):
+                    if route in ONLINE:
+                        self.assertIn("lecture seule", text)
+                    else:
+                        self.assertIn(code, (expected.get(route, 200),), text)
+        self.assertEqual(self.calls, [])
+        info = client.get(f"/api/series/{self.series}/info", params={"refresh": True}, headers=on(self.shared))
+        self.assertEqual(info.status_code, 200, info.text)
+        self.assertEqual((info.json()["synopsis"]["text"], info.json()["errors"]), ("Résumé fictif.", []))
+
+    def test_a_reader_reads_everything(self):
+        self.check(self.reader)
+
+    def test_the_owner_of_an_archived_collection_reads_everything(self):
+        self.assertEqual(self.admin.post(f"/api/collections/{self.shared}/archiver").status_code, 200)
+        # Ses préférences sont rangées dans la collection, donc figées avec elle ; ses créateurs ne sont plus cherchés ici.
+        creator = "/api/createurs/fiche/{key}"
+        self.check(self.admin, {"PUT /api/preferences": 423, f"GET {creator}": 404, f"PUT {creator}/suivi": 404, f"DELETE {creator}/suivi": 404})
 
 
 class IsolationTests(AccessBase):

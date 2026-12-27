@@ -178,7 +178,7 @@ th.num .sort-btn { justify-content: flex-end; }
 .goal-form { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-end; }
 .goal-form .input { width: 110px; }
 .sort-table tbody th { position: static; font-size: var(--fs-s); font-weight: var(--fw-semi); color: var(--text); white-space: normal; height: 44px; max-width: 28ch; }
-.sort-table tbody th a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort-table tbody th a { display: block; min-width: var(--tap); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Filtres : formulaire en ligne ≥ 768 px, feuille du bas « Filtrer (n) » en dessous */
 .stats-filter-btn { display: none; }

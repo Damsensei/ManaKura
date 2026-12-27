@@ -117,5 +117,41 @@ class ShellBrowserTests(unittest.TestCase):
         text = page.evaluate("""async () => { const { CollectionTarget } = await import('/assets/v4/core/ui.js');
             const { collections } = await import('/assets/v4/core/collections.js');
             return [CollectionTarget({ label: 'Ajout dans' }), CollectionTarget({ collection: collections()[1] })].map(e => e.textContent); }""")
-        self.assertEqual(text, ["Ajout dans : Maison", "Collection : BureauLecture seule"])
+        self.assertEqual(text, ["Ajout dans\u00a0: Maison", "Collection\u00a0: BureauLecture seule"])
         context.close()
+
+    def test_french_spaces_are_display_only(self):
+        """Espaces insécables posées à l'affichage (core/ui.js) : jamais dans un champ, une option, une adresse ou un texte à recopier."""
+        context, page, _, _ = self.open(390, 844)
+        text = "Est-ce « Lame » ? Oui : tome 2 !"
+        kept = page.evaluate("""async (text) => { const { h, input, select, textarea } = await import('/assets/v4/core/ui.js');
+            const list = select({ value: text }, [[text, text]]), area = textarea({ text }), bare = h('option', {}, text);
+            return [input({ value: text }).value, input({ placeholder: text }).placeholder, list.value, list.options[0].text, area.value, bare.value,
+                    h('textarea', {}, text).value, h('code', { text }).textContent, h('a', { href: '#/x?q=' + text }).getAttribute('href').slice(6), h('p', { title: text }).title]; }""", text)
+        self.assertEqual(kept, [text] * len(kept))
+        shown = page.evaluate("async (text) => { const { h } = await import('/assets/v4/core/ui.js'); return [h('p', { text }).textContent, h('p', {}, text).textContent]; }", text)
+        self.assertEqual(shown, ["Est-ce «\u00a0Lame\u00a0»\u00a0? Oui\u00a0: tome 2\u00a0!"] * 2)
+        # Saisie réelle : ce qui est tapé reste tel quel.
+        page.goto("/#/magasin")
+        field = page.get_by_label("ISBN ou titre")
+        field.fill(text)
+        page.get_by_role("button", name="Chercher").click()
+        self.assertEqual(field.input_value(), text)
+        context.close()
+
+    def test_store_search_is_visible_on_first_visit(self):
+        """Mode magasin, aide encore ouverte : « Chercher » et « Scanner » au-dessus de la barre de navigation, sans défiler."""
+        for width, height in ((390, 844), (360, 640)):
+            with self.subTest(width=width):
+                context, page, _, _ = self.open(width, height)
+                page.goto("/#/magasin")
+                page.get_by_text("Comment ça marche").wait_for()
+                self.assertEqual(page.locator("#view details[open]").count(), 1)
+                limit = page.locator(".app-nav").bounding_box()["y"]
+                for name in ("Chercher", "Scanner"):
+                    box = page.locator(".shop-search").get_by_role("button", name=name).bounding_box()
+                    self.assertLessEqual(box["y"] + box["height"], limit)
+                    self.assertLessEqual(box["x"] + box["width"], width)
+                self.assertEqual(page.evaluate("[...document.querySelectorAll('.shop-search .btn')].filter(b => b.scrollWidth > b.clientWidth).length"), 0)
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                context.close()

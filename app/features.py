@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, rejoin, runtime, shops, sync, timeutil
+from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, rejoin, removal, runtime, shops, sync, timeutil
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -51,6 +51,9 @@ def series_anilist(series_id: str, values: AnilistInput):
         if not found:
             raise HTTPException(status_code=422, detail="Lien AniList attendu : https://anilist.co/manga/<id>")
         anilist_id = int(found.group(1))
+    with db.session() as connection:  # avant l'écriture : pas de correspondance gardée pour une série qui n'existe pas
+        if not connection.execute("SELECT 1 FROM series WHERE id=?", (series_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Série inconnue.")
     return enrich.set_anilist(series_id, anilist_id)
 
 
@@ -457,6 +460,8 @@ async def backup_restore(request: Request):
 def _guard(callable_, *args, **kwargs):
     try:
         return callable_(*args, **kwargs)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
@@ -567,6 +572,22 @@ class SameVolumeInput(BaseModel):
 def decide_duplicate(volume_id: str, values: SameVolumeInput):
     """Tome ajouté à la main et tome de la source : le même, ou non."""
     return _guard(rejoin.decide, volume_id, values.into)
+
+
+@router.get("/api/volumes/{volume_id}/suppression", dependencies=Auth)
+def preview_removal(volume_id: str):
+    """Avant de supprimer un tome ajouté à la main : refus, ou liste de ce qui sera perdu."""
+    return _guard(removal.preview, volume_id)
+
+
+@router.delete("/api/volumes/{volume_id}", dependencies=Auth)
+def remove_volume(volume_id: str, check: str):
+    return _guard(removal.remove, volume_id, check)
+
+
+@router.post("/api/volumes/suppression/{token}/annuler", dependencies=Auth)
+def undo_removal(token: str):
+    return _guard(removal.undo, token)
 
 
 @router.delete("/api/local/series/{series_id}", dependencies=Auth)

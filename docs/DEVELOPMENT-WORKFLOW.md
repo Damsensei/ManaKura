@@ -11,12 +11,8 @@
 7. Vérifier : `python -m unittest discover -s tests -t .`, puis `E2E=1 python -m unittest tests.e2e.<module>`
    (chaque module a son serveur et sa base : ils peuvent tourner en parallèle),
    `ruff check app tests`, `pip-audit -r requirements.txt`. Regarder les captures `tests/e2e/screenshots/`.
-8. Clore un lot : skill `revue-securite`, mise à jour `PROGRESS.md`, `CHANGELOG.md`, docs concernées.
+8. Application Android : [android/README.md](../android/README.md) (développer, essayer, signer, publier).
+9. Images de la documentation : `python tools/captures.py <dossier>`, relire, puis copier dans `docs/images/`.
+10. Clore un lot : skill `revue-securite`, mise à jour `PROGRESS.md`, `CHANGELOG.md`, docs concernées.
 
-Sous-agents disponibles (`.claude/agents/`) : collectionneur, architecte, securite (lecture seule),
-backend, frontend, connecteurs, qa. Ne pas faire modifier les mêmes fichiers en parallèle.
-
-## Outils non disponibles sur le poste (2026-11-28)
-Node/npm (donc MCP Playwright, Context7, Chrome DevTools), Docker, CLI `claude` dans le PATH.
-Installer Node LTS (`winget install OpenJS.NodeJS.LTS`, peut demander une élévation) permettrait
-`claude mcp add --scope project playwright -- npx -y @playwright/mcp@<version vérifiée>`.
+Les sous-agents spécialisés sont décrits dans `.claude/agents/`. Ne pas faire modifier les mêmes fichiers en parallèle.

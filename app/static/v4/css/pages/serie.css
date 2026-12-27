@@ -28,7 +28,7 @@
 .serie-spend[hidden] { display: none; }
 .serie-spend-item { display: flex; align-items: baseline; gap: var(--sp-1); min-width: 0; }
 .serie-spend-item dt { color: var(--muted); }
-.serie-spend-item dt::after { content: " :"; }
+.serie-spend-item dt::after { content: "\00a0:"; }
 .serie-spend-item dd { margin: 0; font-weight: var(--fw-semi); }
 .serie-spend-item[data-tone="estimated"] dd .num { font-style: italic; }
 .serie-spend-note { color: var(--muted); font-weight: var(--fw-regular); font-size: var(--fs-xs); margin-left: var(--sp-1); }

@@ -62,7 +62,12 @@ object Vault {
             .put("lastOk", prefs.getString("lastOk", null) ?: JSONObject.NULL).put("lastName", prefs.getString("lastName", null) ?: JSONObject.NULL)
             .put("lastSize", prefs.getLong("lastSize", 0))
             .put("lastTry", prefs.getString("lastTry", null) ?: JSONObject.NULL).put("error", prefs.getString("error", null) ?: JSONObject.NULL)
+            .put("single", single(context, "single") ?: JSONObject.NULL).put("singleFull", single(context, "singleFull") ?: JSONObject.NULL)
     }
+
+    /** Dernière copie unique relue avec succès (`single`), et dernière complète (`singleFull`). Rien ne dit que le fichier existe encore. */
+    private fun single(context: Context, key: String) =
+        prefs(context).getString(key, null)?.let { JSONObject(it).apply { remove("uri") } } // l'adresse reste côté Android
 
     /** Nom de l'application qui fournit cet emplacement (« Google Drive »…), donné par Android. */
     private fun provider(context: Context, uri: Uri): String = if (isLocal(uri)) "Ce téléphone" else
@@ -155,13 +160,30 @@ object Vault {
 
     /** Copie unique, à l'endroit que l'utilisateur vient de nommer. Un échec n'y laisse pas de fichier incomplet. */
     fun copyTo(context: Context, target: Uri): JSONObject = lock.withLock {
+        val prefs = prefs(context)
+        var writing = false
         try {
             val made = create(context, isLocal(target))
+            writing = true
+            // Fichier déjà connu, choisi de nouveau : il va être remplacé, ou effacé en cas d'échec.
+            prefs.edit().apply {
+                listOf("single", "singleFull").forEach { key ->
+                    if (prefs.getString(key, null)?.let { JSONObject(it).optString("uri") } == target.toString()) remove(key)
+                }
+            }.commit()
             copy(context.contentResolver, made, target)
-            JSONObject().put("name", name(context.contentResolver, target)).put("size", made.getLong("size"))
+            val done = JSONObject().put("name", name(context.contentResolver, target)).put("size", made.getLong("size"))
                 .put("encrypted", made.getBoolean("encrypted")).put("missing", made.getJSONArray("missing")).put("provider", provider(context, target)).put("local", isLocal(target))
+                .put("at", Instant.now().toString())
+            val kept = JSONObject(done.toString()).put("uri", target.toString()).toString()
+            prefs.edit().apply {
+                putString("single", kept)
+                if (made.getJSONArray("missing").length() == 0) putString("singleFull", kept) // une partielle ne fait pas oublier la complète
+            }.commit()
+            done
         } catch (error: Exception) {
-            delete(context.contentResolver, target)
+            // Échec avant toute écriture : une ancienne sauvegarde choisie pour être remplacée reste intacte.
+            if (writing || isEmpty(context.contentResolver, target)) delete(context.contentResolver, target)
             throw error
         } finally {
             runCatching { Engine.phone(context).callAttr("saved") }
@@ -180,7 +202,8 @@ object Vault {
 
     private fun copy(resolver: ContentResolver, made: JSONObject, target: Uri) {
         try {
-            val out = resolver.openOutputStream(target) ?: throw IOException()
+            // « t » : remplacer un fichier plus long en laisserait sinon la fin, et la relecture échouerait.
+            val out = resolver.openOutputStream(target, "wt") ?: throw IOException()
             out.use { File(made.getString("path")).inputStream().use { source -> source.copyTo(it, 1 shl 16) } }
             val digest = MessageDigest.getInstance("SHA-256")
             val back = resolver.openInputStream(target) ?: throw IOException()
@@ -222,6 +245,9 @@ object Vault {
     private fun delete(resolver: ContentResolver, uri: Uri) {
         runCatching { DocumentsContract.deleteDocument(resolver, uri) } // déjà effacée par l'utilisateur : rien à faire
     }
+
+    private fun isEmpty(resolver: ContentResolver, uri: Uri) =
+        runCatching { resolver.openInputStream(uri)?.use { it.read() } == -1 }.getOrDefault(false)
 
     private fun root(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 

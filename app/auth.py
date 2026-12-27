@@ -12,6 +12,7 @@ import hmac
 import json
 import re
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from contextlib import contextmanager
@@ -28,6 +29,14 @@ TOKEN_PATHS = re.compile(r"/api/(data|todos|stats|wishlist|ledger|valuation|budg
 MAX_FAILURES = 5
 WINDOW_SECONDS = 15 * 60
 _failures = defaultdict(deque)
+# Limite par compte, pour un navigateur qui ne s'y est jamais connecté : elle tient même si l'adresse est falsifiée.
+KNOWN = "mca_connu"
+KNOWN_SECONDS = 365 * 86400
+FREE_TRIES = 10
+MAX_WAIT = 60
+MAX_ACCOUNTS = 5000
+_accounts = {}  # empreinte du nom → [essais erronés, heure du dernier]
+_accounts_lock = threading.Lock()
 
 
 @contextmanager
@@ -326,3 +335,54 @@ def record_failure(client):
 
 def clear_failures(client):
     _failures.pop(client, None)
+
+
+def _account_key(username):
+    return _b64(_sign(b"compte:" + username.strip().casefold().encode()))
+
+
+def remember(response, username):
+    """Navigateur connu de ce compte : ses essais sont comptés à part, l'acharnement d'un inconnu ne le gêne pas.
+    Ce cookie n'ouvre rien, et sa signature ne peut pas servir de session."""
+    payload = json.dumps({"n": secrets.token_urlsafe(12), "c": _account_key(username), "exp": int(time.time()) + KNOWN_SECONDS}).encode()
+    response.set_cookie(KNOWN, _b64(payload) + "." + _b64(_sign(b"connu:" + payload)), max_age=KNOWN_SECONDS, httponly=True,
+                        secure=config.COOKIE_SECURE, samesite="strict", path="/api/login")
+    return response
+
+
+def known_browser(token, username):
+    """Clé de comptage de ce navigateur s'il s'est déjà connecté à ce compte, sinon None."""
+    try:
+        payload_text, signature_text = (token or "").split(".", 1)
+        payload = _unb64(payload_text)
+        if not hmac.compare_digest(_sign(b"connu:" + payload), _unb64(signature_text)):
+            return None
+        data = json.loads(payload)
+    except ValueError:
+        return None
+    return f"navigateur:{data['n']}" if data["c"] == _account_key(username) and data["exp"] > time.time() else None
+
+
+def reserve_try(username):
+    """Secondes à attendre avant qu'un essai soit examiné pour ce compte ; 0 : essai accepté et déjà compté comme
+    erroné, pour que des demandes simultanées ne passent pas ensemble. Dix essais libres, puis 1, 2, 4… 60 secondes
+    entre deux. Un essai refusé n'allonge rien. Un nom inconnu se comporte de même."""
+    key, now = _account_key(username), time.time()
+    with _accounts_lock:
+        count, last = _accounts.get(key, (0, 0))
+        if now - last > WINDOW_SECONDS:
+            count = 0
+        wait = min(2 ** min(count - FREE_TRIES, 10), MAX_WAIT) if count >= FREE_TRIES else 0
+        left = last + wait - now
+        if left > 0:
+            return max(1, round(left))
+        _accounts[key] = [count + 1, now]
+        if len(_accounts) > MAX_ACCOUNTS:  # noms inventés en masse : les moins essayés partent, pas le compte visé
+            for old, _ in sorted(_accounts.items(), key=lambda x: (now - x[1][1] <= WINDOW_SECONDS, x[1]))[:MAX_ACCOUNTS // 5]:
+                del _accounts[old]
+    return 0
+
+
+def clear_tries(username):
+    with _accounts_lock:
+        _accounts.pop(_account_key(username), None)

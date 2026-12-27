@@ -119,6 +119,7 @@ _TABLE = {
         GET /api/volumes/{volume_id}/prices
         GET /api/volumes/{volume_id}/personal
         GET /api/volumes/{volume_id}/copies
+        GET /api/volumes/{volume_id}/suppression
         GET /api/covers/{name}
         GET /api/loans
         GET /api/isbn/{isbn}
@@ -214,6 +215,8 @@ _TABLE = {
         DELETE /api/local/series/{series_id}
         POST /api/local/editions/{edition_id}/volumes
         POST /api/volumes/{volume_id}/doublon
+        DELETE /api/volumes/{volume_id}
+        POST /api/volumes/suppression/{token}/annuler
         POST /api/series/{series_id}/editions
         POST /api/series/{series_id}/todos
         POST /api/series/{series_id}/remove

@@ -6,12 +6,14 @@ Retour à la [page d'accueil du projet](../README.md).
 
 | Mon besoin | Lire |
 | --- | --- |
+| Je veux savoir ce qui marche, et avec quelle installation | [Fonctions par installation](FONCTIONS.md) |
 | Je débute, avec une collection vide | [Démarrer](utilisation.md#démarrer) |
 | Je veux l'application Android, sans serveur | [Installer l'application](MOBILE.md#installer-lapplication-android) |
 | Je veux un serveur chez moi | [Installation](installation.md) |
 | Je veux relier mon téléphone au serveur | [Synchroniser](MOBILE.md#synchroniser-avec-votre-serveur-facultatif) |
 | Je veux importer ou exporter ma collection | [Importer et exporter](ECHANGES.md) |
-| Je veux la sauvegarder | [Collection et données](utilisation.md#collection-et-données) |
+| Je veux la sauvegarder, ou changer de téléphone ou de serveur | [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md) |
+| Je veux mettre à jour l'application Android | [Mises à jour](MISES-A-JOUR.md) |
 | Je veux suivre un auteur | [Créateurs suivis](CREATEURS.md) |
 | Je veux partager ma collection, ou en séparer plusieurs | [Comptes, collections et partage](COLLECTIONS.md) |
 | Je veux vendre mes doubles | [Doublons et ventes](VENTES.md) |
@@ -23,11 +25,14 @@ Retour à la [page d'accueil du projet](../README.md).
 
 | Document | Contenu |
 | --- | --- |
-| [Utilisation](utilisation.md) | Chaque écran, la recherche, le mode magasin, le budget, les sauvegardes |
+| [Fonctions par installation](FONCTIONS.md) | Trois démarrages rapides, ce qui marche hors ligne, ce qui est vérifié, simulé ou non vérifié |
+| [Utilisation](utilisation.md) | Chaque écran, la recherche, le mode magasin, le budget, les paramètres |
 | [Importer et exporter](ECHANGES.md) | Fichiers acceptés, aperçu, annulation |
 | [Créateurs suivis](CREATEURS.md) | Fiche d'un auteur, alertes de nouvelles œuvres |
 | [Comptes, collections et partage](COLLECTIONS.md) | Droits de chacun, archivage, mot de passe et accès à révoquer |
 | [Doublons et ventes](VENTES.md) | Mise en vente, recette, ce qui est refusé, annulation |
+| [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md) | Contenu d'une copie, phrase secrète, où la ranger, comptes après restauration |
+| [Mises à jour Android](MISES-A-JOUR.md) | Réglages, vérifications du fichier, accord avec la version du serveur |
 | [Interopérabilité](INTEROPERABILITE.md) | Ce qui est prévu avec d'autres services, et ce qui n'a pas été essayé |
 | [Sources et limites](sources-et-limites.md) | D'où viennent les données, ce que MangaTrack fait et ne fait pas sur les sites |
 | [Sur téléphone](MOBILE.md) | Installer l'application Android, la synchroniser avec un serveur, iPhone |
@@ -55,7 +60,7 @@ Retour à la [page d'accueil du projet](../README.md).
 | Document | Contenu |
 | --- | --- |
 | [Conventions de l'interface](../app/static/v4/README.md) | Pages, composants, règles CSP et accessibilité |
-| [Application Android](../android/README.md) | Compilation et tests |
+| [Application Android](../android/README.md) | Compilation, essais, signature et publication |
 | [Architecture](architecture.md) | Modules, synchronisation, organisation du code |
 | [API](API-V4.md) | Routes HTTP utilisées par l'interface |
 | [Format CSV MangaTrack](FORMAT-CSV.md) | Colonnes, règles de rapprochement, limites |

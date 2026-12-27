@@ -3,8 +3,10 @@ restauration, retour arrière ; « Synchroniser avec MangaTrack » inerte ; cart
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_sauvegardes -v
 Captures : tests/e2e/screenshots/apres/sauvegardes/ (390 et 1440 px, clair et sombre)."""
+import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from tests.e2e import test_e2e as base
@@ -83,6 +85,28 @@ class BackupScreenTests(unittest.TestCase):
             context.close()
         self.assertEqual(external, [])
 
+    def test_former_address_and_full_base(self):
+        """L'ancienne rubrique « Collection et données » mène ici ; une base .db se restaure depuis l'écran."""
+        context, page, external, _errors = self.open(1440, 900)
+        try:
+            self.visit(page, "donnees")
+            page.get_by_role("heading", name="Restaurer").wait_for()
+            self.assertEqual(page.locator(".settings-nav [aria-current=page], .app-nav [aria-current=page]").filter(visible=True).last.inner_text().split("\n")[0], "Sauvegardes")
+            self.assertEqual(page.get_by_text("Collection et données").count(), 0)
+            page.get_by_text("Autres formats").click()
+            with page.expect_download() as waiting:
+                page.get_by_role("button", name="Base complète (.db)").click()
+            with tempfile.TemporaryDirectory() as folder:
+                kept = Path(folder) / "base.db"
+                waiting.value.save_as(kept)
+                page.set_input_files("#vault-file", str(kept))
+                page.locator("dialog").get_by_text("sans couvertures").wait_for()
+                page.locator("dialog").get_by_role("button", name="Restaurer").click()
+                page.locator(".toast", has_text="Sauvegarde restaurée").wait_for()
+        finally:
+            context.close()
+        self.assertEqual(external, [])
+
     def test_future_service_makes_no_request(self):
         context, page, external, _errors = self.open(1440, 900)
         try:
@@ -99,6 +123,89 @@ class BackupScreenTests(unittest.TestCase):
         finally:
             context.close()
         self.assertEqual(external, [])
+
+    def phone(self, width=390, scheme="light", copy=None, **own):
+        """Écran de l'application Android : pont simulé (Vault.kt), `own` complète son état, `copy` est ce que rend une copie unique."""
+        context, page, external, errors = self.open(width, 844)
+        page.emulate_media(color_scheme=scheme)
+        state = {"folder": None, "provider": None, "local": True, "allowed": True, "hours": 0, "keep": 5, "encrypted": False, "running": False, "copies": 0,
+                 "partial": [], "lastOk": None, "lastName": None, "lastSize": 0, "lastTry": None, "error": None, "single": None, "singleFull": None, **own}
+        page.add_init_script("""{ const state = %s, copy = %s;
+            window.MangaTrackApp = { postMessage(m) { if (typeof m !== 'string') return;
+                const { t, id } = JSON.parse(m); let value = null;
+                if (t === 'vault') value = state;
+                if (t === 'vault-copy' && copy) { state.single = copy; if (!copy.missing.length) state.singleFull = copy; value = copy; }
+                setTimeout(() => this.onmessage({ data: JSON.stringify({ id, value }) })); } }; }""" % (json.dumps(state), json.dumps(copy)))
+        for path in ("liaison", "versions/application"):  # routes du téléphone, absentes d'un serveur
+            page.route(f"**/api/{path}", lambda r: r.fulfill(json={"linked": False}))
+        page.goto("/#/parametres/sauvegardes")
+        page.reload()
+        page.get_by_role("heading", name="Sauvegarder", exact=True).wait_for()
+        self.settle(page)
+        return context, page, external, errors
+
+    @staticmethod
+    def single(days=0, missing=(), name="ma-copie.zip", provider="Ce téléphone"):
+        at = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        return {"name": name, "size": 27665, "encrypted": False, "missing": list(missing), "provider": provider, "local": provider == "Ce téléphone", "at": at}
+
+    ALONE, NO_AUTO = "n'existe que sur ce téléphone", "Aucune copie automatique n'est réglée"
+
+    def text(self, page):
+        return page.locator("#view").inner_text().replace("\u00a0", " ").replace("\u202f", " ")
+
+    def test_phone_single_copy_is_remembered(self):
+        """« Enregistrer une copie ailleurs… » réussi : l'écran ne dit plus « Aucune copie »."""
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        for width, scheme in ((390, "light"), (390, "dark"), (1440, "light")):
+            with self.subTest(width=width, scheme=scheme):
+                context, page, external, errors = self.phone(width, scheme, copy=self.single())
+                try:
+                    self.assertIn(self.ALONE, self.text(page))
+                    self.assertIn("Aucune copie", self.text(page))
+                    page.get_by_role("button", name="Enregistrer une copie ailleurs").click()
+                    page.get_by_role("heading", name="Dernière copie unique").wait_for()
+                    text = self.text(page)
+                    self.assertNotIn(self.ALONE, text)
+                    self.assertNotIn("Aucune copie\n", text)
+                    for part in (self.NO_AUTO, "Copie unique", "ma-copie.zip", "Ce téléphone", "Complet", "Non réglée", "ne peut pas vérifier que le fichier existe toujours"):
+                        self.assertIn(part, text)
+                    self.assert_no_overflow(page, f"copie unique {width}")
+                    self.assert_clean_view(page, f"copie unique {width}")
+                    page.screenshot(path=str(SHOTS / f"copie-unique-{width}-{scheme}.png"), full_page=True)
+                finally:
+                    context.close()
+                self.assertEqual(external, [])
+                self.assertEqual([e for e in errors if "favicon" not in e], [])
+
+    def test_phone_copy_states(self):
+        old, recent = self.single(days=40), self.single(days=2)
+        partial = self.single(missing=["Collection abîmée"], name="partielle.zip")
+        folder = {"folder": "Sauvegardes", "provider": "Ce téléphone", "copies": 1, "lastSize": 1000}
+        warning = "Votre dernière copie complète date du"
+        # nom : (état, présents, absents)
+        cases = {
+            "partielle seule": ({"single": partial}, [self.ALONE, "Partielle", "Partiel, sans « Collection abîmée »"], [self.NO_AUTO, "Complète avant"]),
+            "partielle après une complète": ({"single": partial, "singleFull": recent}, ["Partielle", "Complète avant", "ma-copie.zip"], [self.ALONE, warning]),
+            "ancienne": ({"single": old, "singleFull": old}, ["Copie ancienne", warning, self.NO_AUTO], [self.ALONE]),
+            "dossier récent, unique ancienne": ({**folder, "hours": 24, "lastOk": recent["at"], "single": old, "singleFull": old}, ["À jour", "Chaque jour"], [warning, self.NO_AUTO, self.ALONE]),
+            "dossier sans programmation": ({**folder, "lastOk": recent["at"]}, ["À jour", self.NO_AUTO], ["Dernière copie unique", self.ALONE]),
+            "mensuelle, 40 jours": ({**folder, "hours": 720, "lastOk": old["at"]}, ["À jour", "Chaque mois"], [warning]),
+            "quotidienne arrêtée": ({**folder, "hours": 24, "lastOk": old["at"]}, ["Copie ancienne", warning], [self.NO_AUTO]),
+            "échec du dossier": ({**folder, "hours": 24, "error": "Plus assez de place.", "single": recent, "singleFull": recent}, ["Échec", "Plus assez de place.", "Dernière copie unique"], [self.ALONE]),
+        }
+        for name, (own, present, absent) in cases.items():
+            with self.subTest(name):
+                context, page, _external, _errors = self.phone(**own)
+                try:
+                    text = self.text(page)
+                    for part in present:
+                        self.assertIn(part, text)
+                    for part in absent:
+                        self.assertNotIn(part, text)
+                    self.assert_no_overflow(page, name)
+                finally:
+                    context.close()
 
     def test_screens(self):
         SHOTS.mkdir(parents=True, exist_ok=True)

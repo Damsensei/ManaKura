@@ -15,7 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, connectors, db, devices, diagnostics, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, backup, catalog, config, connectors, db, devices, diagnostics, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
@@ -98,6 +98,11 @@ async def readable_validation(_request: Request, error: RequestValidationError):
 @app.exception_handler(db.Replaced)
 async def data_replaced(_request: Request, error: db.Replaced):
     return JSONResponse({"detail": str(error)}, status_code=409)
+
+
+@app.exception_handler(backup.CopyFailed)
+async def copy_failed(_request: Request, error: backup.CopyFailed):
+    return JSONResponse({"detail": str(error)}, status_code=507)
 
 
 @app.exception_handler(sqlite3.OperationalError)
@@ -205,7 +210,7 @@ def setup(values: SetupInput, request: Request):
             db.set_meta(connection, "discord_webhook", values.discord_webhook)
     if connectors.is_enabled("mangacollec"):  # sans source connectée, rien à lire
         sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
-    return auth.with_session(JSONResponse({"status": "ok"}, status_code=201), auth.issue(values.username))
+    return auth.remember(auth.with_session(JSONResponse({"status": "ok"}, status_code=201), auth.issue(values.username)), values.username)
 
 
 class LoginInput(BaseModel):
@@ -215,15 +220,21 @@ class LoginInput(BaseModel):
 
 @app.post("/api/login")
 def login(values: LoginInput, request: Request):
-    ip = client_ip(request)
-    if auth.throttled(ip):
+    known = auth.known_browser(request.cookies.get(auth.KNOWN), values.username)
+    source = known or client_ip(request)
+    if auth.throttled(source):
         raise HTTPException(status_code=429, detail="Trop d'essais : réessayer dans 15 minutes.")
+    wait = 0 if known else auth.reserve_try(values.username)
+    if wait:
+        raise HTTPException(status_code=429, detail=f"Trop d'essais pour ce nom : réessayez dans {wait} s.", headers={"Retry-After": str(wait)})
     cookie = auth.login(values.username, values.password)
     if not cookie:
-        auth.record_failure(ip)
+        auth.record_failure(source)
         raise HTTPException(status_code=401, detail="Identifiants incorrects.")
-    auth.clear_failures(ip)
-    return auth.with_session(JSONResponse({"status": "ok"}), cookie)
+    auth.clear_failures(source)
+    if not known:
+        auth.clear_tries(values.username)
+    return auth.remember(auth.with_session(JSONResponse({"status": "ok"}), cookie), values.username)
 
 
 @app.post("/api/logout")

@@ -16,8 +16,10 @@ import argparse
 import os
 import random
 import sys
+import uuid
 from datetime import date, timedelta
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -231,7 +233,9 @@ if __name__ == "__main__":
     parser.add_argument("--measure", action="store_true", help="mesurer /api/data, /api/plan, /api/stats après création")
     args = parser.parse_args()
     if not (Path(args.data_dir) / "mangatrack.db").exists():
-        print(seed(args.profile, args.data_dir))
+        ids = random.Random(42)  # identifiants fixes aussi : même ordre à l'écran, captures reproductibles le même jour
+        with mock.patch("uuid.uuid4", lambda: uuid.UUID(int=ids.getrandbits(128), version=4)):
+            print(seed(args.profile, args.data_dir))
     if args.measure:
         for endpoint, result in measure(args.data_dir).items():
             print(endpoint, result)

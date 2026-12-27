@@ -7,7 +7,7 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 - `PUT /api/series/{id}/personal {rating?,note?,priority 1-3?,favorite?}` (partiel).
 - Lecture : `POST /api/volumes/{id}/read {read, read_at?}` ; `POST /api/volumes/{id}/read-until {read}` (1→N lus / N→fin non lus) ; `GET /api/reading` (listes + stats) ; `POST|DELETE /api/reading/queue/{edition_id}` ; `PUT /api/reading/queue {edition_ids}`.
 - Possession : `PUT /api/volumes/{id}/owned {owned}` et `POST /api/editions/{id}/owned-range {numbers:"3-12", owned}` renvoient `undo`, à transmettre tel quel à `POST /api/owned/undo` pour revenir à l'état d'avant ; `POST /api/volumes/{id}/buy {price?,purchased_at?,shop?,condition?,extra_copy?}` → `{mode, ref, owned, paid}` (achat direct, 422 si déjà possédé sans extra_copy) ; exemplaires `GET /api/volumes/{id}/copies`, `POST /api/copies`, `PATCH|DELETE /api/copies/{id}`.
-- Éditions/séries locales : `POST /api/local/series/create`, `POST /api/series/{id}/editions`, `POST /api/local/editions/{id}/volumes {number? | numbers?:"4-6", release_date?, isbn?, owned, paid_price?}` → `{volume_id, number, volumes}` (toute édition ; 422 si un numéro y est déjà), `POST /api/volumes/{id}/doublon {into}` (tome ajouté à la main = tome `into` de la source ; `null` : deux tomes différents ; cas à trancher dans `doubles` de `GET /api/series/{id}/sheet`), `PUT /api/editions/{id}/follow {following}`, corrections `PUT /api/catalog/{series|edition|volume}/{id} {field,value}`, `DELETE …/corrections`.
+- Éditions/séries locales : `POST /api/local/series/create`, `POST /api/series/{id}/editions`, `POST /api/local/editions/{id}/volumes {number? | numbers?:"4-6", release_date?, isbn?, owned, paid_price?}` → `{volume_id, number, volumes}` (toute édition ; 422 si un numéro y est déjà), `POST /api/volumes/{id}/doublon {into}` (tome ajouté à la main = tome `into` de la source ; `null` : deux tomes différents ; cas à trancher dans `doubles` de `GET /api/series/{id}/sheet`), suppression d'un tome ajouté à la main : `GET /api/volumes/{id}/suppression` → `{refused, lost, check}`, `DELETE /api/volumes/{id}?check=` → `{undo, number}` (422 si refusé ou modifié depuis), `POST /api/volumes/suppression/{undo}/annuler` (404 après un redémarrage ou cinq autres suppressions), `PUT /api/editions/{id}/follow {following}`, corrections `PUT /api/catalog/{series|edition|volume}/{id} {field,value}`, `DELETE …/corrections`.
 - Coffrets : `GET /api/boxes`, `POST /api/boxes {edition_id,title,numbers,price?,paid_price?,purchase_date?,shop?,owned}`, `PUT /api/boxes/{id}/owned`.
 - Liste d'achats : `GET /api/todos` (`target_hit` : `{target, price, shop, name, condition, url, checked_at}` si une offre **d'occasion** de moins de 7 jours atteint le seuil, sinon null ; `best` : `{neuf?, occasion?}`, offre la moins chère de chaque état `{price, shop, name, url, offers, checked_at}`) ; `POST /api/todos` (statut a_acheter seulement) ; `POST /api/todos/bulk` (≤ 5 000) ; `PATCH /api/todos/{id}` (prix, boutique, note, priorité, cadeau — **jamais le statut**, 422) ; `POST /api/todos/{id}/order {ordered_at?,price?,shipping?,shop?,order_ref?,condition?}` → `{status:"commande"|"precommande", expected_at}` ; `POST …/receive {received_at?,price?}` ; `POST …/cancel` ; `POST …/refund {amount, refunded_at?}` ; `PUT …/target {target_price}` ; `DELETE /api/todos/{id}`.
 - Registre : `GET /api/ledger?from=&to=` → `{totals:{paid,purchases,shipping,refunds,resale,net,lines}, lines[], by_month[]}` ; `POST /api/ledger {kind,amount,booked_on,label,shop?,volume_id?}` ; `DELETE /api/ledger/{id}` (manuelles).
@@ -19,9 +19,9 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 - Autres : `GET /api/isbn/{isbn}` (tome du catalogue), `GET /api/isbn/{isbn}/identify` (connecteurs), `GET /api/volumes/{id}/shops` (liens + prix relevés), `GET /api/discover/{anilist_id}`, `GET /api/recommendations`, `GET /api/catalog/search?q=`, `GET /api/calendar`, `POST /api/sync`, `GET /api/status`, `GET /api/connectors`.
 - Recherche universelle et règle « collection = possession » : `GET /api/catalog/search?q=` renvoie aussi `owned` (tomes possédés), `following`, `removed` par série ; `POST /api/catalog/online/adopt {title, authors?, publisher?, type_name?, released, total?, cover? (https), anilist_id?, follow=true, owned=""}` → `{series_id, edition_id, created, followed, volumes[{id,number}]}` (réutilise la série locale de même `anilist_id` ou de même titre normalisé ; jamais de possession implicite, `owned` seulement via « Je possède déjà des tomes ») ; `POST /api/series/{id}/todos {numbers:"1-3", edition_id?}` → `{added, added_numbers, skipped_numbers, missing_numbers}` (liste d'achats « à acheter », sans suivi ni possession ; 404 série inconnue, 422 numéros illisibles). `GET /api/stats` : `overview.editions_owned` (éditions avec au moins un tome possédé).
 - Import CSV/Excel (`POST /api/import/csv|xlsx?preview=`) : en plus de la possession, reprend les colonnes **Lu** (+ « Date de lecture »), **Prix payé** (+ « Date d'achat » ou « Ajouté le » ; au registre comme prix du premier exemplaire, seulement si le tome n'a encore rien de payé, sinon conflit listé), **Emplacement** et **Note**. Réponse (aperçu et import) : `personal{read,paid,location,note}` (nombre de tomes concernés), `personal_conflicts[]` (prix non importés), `ignored_columns[]` (en-têtes non reconnus, jamais ignorés en silence). Lu n'est jamais retiré par l'import.
-- Application Android, public : `GET /api/mobile` (`app`, `version`, `sync`, `apk` ou null) et `GET /telecharger/MangaTrack.apk`.
+- Application Android, public : `GET /api/mobile` (`app`, `version`, `sync`, `apk` ou null ; `apk` : `{version, code, schema, sha256, size, url}`, `code` et `schema` null si inconnus) et `GET /telecharger/MangaTrack.apk`.
 - Synchronisation, côté serveur (`app/devices.py`) : `GET /api/appareils`, `POST /api/appareils/code` → `{code, minutes}`, `DELETE /api/appareils/{id}` (session) ; `POST /api/appareils/associer {code, name}` → 201 avec le jeton (public, code à usage unique ; 403 code inconnu, 429 trop d'essais). Avec `Authorization: Bearer <jeton>` seulement : `/api/appareils/echange/` `comparer` (empreintes ; 409 si les versions de données diffèrent), `lire`, `ecrire` (412 si une fiche a changé entre-temps), `couvertures`, `couverture/{name}`, `moi` (DELETE : se retirer).
-- Synchronisation, dans l'application seulement (`app/link.py`, 404 sur un serveur) : `GET|POST|DELETE /api/liaison`, `POST /api/liaison/verifier {url}`, `POST /api/liaison/echanger {answer?: garder|suivre}`, `GET /api/liaison/conflits` → `[{table, key, label, deleted, fields, effects{telephone, serveur}}]` (`effects` : ce que fait chaque choix), `POST /api/liaison/conflits {choice, table?, key?}`, `GET|POST /api/liaison/maj`.
+- Synchronisation, dans l'application seulement (`app/link.py`, 404 sur un serveur) : `GET|POST|DELETE /api/liaison`, `POST /api/liaison/verifier {url}`, `POST /api/liaison/echanger {answer?: garder|suivre}`, `GET /api/liaison/conflits` → `[{table, key, label, deleted, fields, effects{telephone, serveur}}]` (`effects` : ce que fait chaque choix), `POST /api/liaison/conflits {choice, table?, key?}`.
 - Hors ligne : `/sw.js` contient la version des fichiers (nom du cache) et la liste à pré-cacher (page, ressources, tous les modules et feuilles v4) ; au retour du réseau, un écran en erreur est relancé automatiquement.
 
 ## Collection visée et droits (app/access.py)
@@ -123,6 +123,31 @@ de sa catégorie (`bareme:<catégorie>`, `estimated: true`). La clé `estimation
   Connecteur `github` inactif : aucune requête, dernier résultat connu. Actif : GitHub relu si le résultat a plus de 24 h.
 - `POST /api/system/update/check` → même réponse après lecture forcée ; 409 si le connecteur `github` est inactif.
   Source : `releases/latest` du dépôt `UPDATE_REPO` (défaut `Damsensei/MangaTrack`), à défaut la plus haute étiquette numérotée. 404 (aucune version, dépôt privé) → `latest: null`.
+
+## Versions de l'application Android (app/api_releases.py, app/releases.py)
+
+- `GET /api/versions/application` → `{phone, admin, installed{version, code}, auto, download, wifi, install, checked_at, error, retry_at, latest|null, ready|null, progress, postponed, served|null, releases_url}`.
+  `served` : fichier proposé par un serveur ; `ready` : fichier vérifié, prêt à installer ou à proposer.
+- `PUT …` `{auto?, download?, wifi?, install?, postpone? (0-30 jours)}` ; `POST …/verifier` ; `POST …/telecharger {force}` → **202**, 409 si le téléchargement
+  est refusé. Écrire demande l'administrateur.
+
+## Sauvegardes (app/api_vault.py, app/vault.py)
+
+Propriétaire de la collection ; ce qui touche tout le serveur demande l'administrateur (403). Erreurs : 404 dépôt oublié ou ouvert dans une autre
+collection, 409 sauvegarde, restauration, synchronisation ou relevé en cours, 413 au-delà de 2 Go, 422 fichier ou phrase refusés, 507 stockage plein.
+
+- `GET /api/coffre` → `{phone, admin, included[], excluded[], free, min_phrase, returns[], collections[], unreadable[], nightly, nightly_missing[], last_nightly}`.
+- `POST /api/coffre/archive {whole, phrase?}` → le fichier (`.zip`, ou `.zip.chiffre` avec une phrase). En-têtes : `X-Backup-SHA256` et, si la copie est partielle,
+  `X-Backup-Missing` : noms des collections illisibles, en JSON encodé pour une URL. **Un script doit lire cet en-tête** : la réponse reste 200.
+- `POST /api/coffre/depot` (corps = le fichier) → **201** `{id, encrypted: true}`, ou l'aperçu `{id, encrypted: false, scope, created_at, app_version, collections[], missing[], accounts?}`.
+  Chiffré : `POST /api/coffre/depot/{id}/ouvrir {phrase}` → aperçu. Rien n'est encore remplacé.
+  `missing` : collections absentes d'une copie partielle. `accounts`, pour l'administrateur : `{disabled[], removed[]}`, comptes qui reviendront désactivés et
+  comptes qui disparaîtront ; null sans objet.
+- `POST /api/coffre/depot/{id}/restaurer {whole, source?}` : tout, ou la collection `source` de l'archive dans la collection affichée. `DELETE /api/coffre/depot/{id}` : abandon.
+- `POST /api/coffre/retour/{name}` : revenir à un point de `returns`.
+- **409 sur n'importe quelle route** quand les données ont été restaurées pendant la requête : rien n'est lu ni écrit dans les nouvelles. Relire, puis
+  recommencer.
+- Formats historiques : `GET /api/backup/personal.json`, `GET /api/backup/full.sqlite`, `POST /api/backup/restore`.
 
 ## Rapports de bug et idées (app/reports.py)
 

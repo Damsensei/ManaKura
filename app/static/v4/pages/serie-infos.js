@@ -5,8 +5,9 @@
    `errors`, le cache reste affiché), PUT /api/series/{id}/anilist {url|anilist_id},
    PUT /api/series/{id}/personal {rating, note}. */
 import { get, send } from "../core/api.js";
+import { isReadOnly } from "../core/collections.js";
 import { href } from "../core/router.js";
-import { Button, Field, Notice, Skeleton, Tag, guard, h, input, select, textarea } from "../core/ui.js";
+import { Button, Field, Notice, Skeleton, Tag, guard, h, input, readableForm, select, textarea } from "../core/ui.js";
 import { num } from "../core/format.js";
 import { ensureCss } from "./achats-common.js";
 import { external } from "./serie-reference.js";
@@ -100,14 +101,14 @@ export function SeriesInfo(seriesId, { title = "" } = {}) {
         a.match < 0.75 && !info.manual ? Notice({ tone: "warn", text: `Correspondance AniList incertaine (« ${a.title} ») : vérifiez-la ou corrigez-la ci-dessous.` }) : null,
         h("p", { class: "muted xs" }, info.manual ? "Correspondance choisie à la main · " : "Correspondance automatique · ", external(a.url, "fiche AniList"))));
     } else {
-      parts.push(Notice({ text: "Aucune correspondance AniList pour cette série. Collez le lien de sa fiche ci-dessous si vous la connaissez." }));
+      parts.push(Notice({ text: isReadOnly() ? "Aucune information en ligne enregistrée pour cette série." : "Aucune correspondance AniList pour cette série. Collez le lien de sa fiche ci-dessous si vous la connaissez." }));
     }
 
     // Ma note et mon avis.
     const rating = select({ name: "rating", value: p.rating ?? "" }, [["", "—"], ...Array.from({ length: 11 }, (_, i) => [String(i), `${i}/10`])]);
     const note = textarea({ name: "note", maxlength: "4000", rows: "3", placeholder: "Pourquoi j'aime (ou pas)…" });
     note.value = p.note || "";
-    const saveBtn = Button({ label: "Enregistrer mon avis", icon: "check", variant: "primary", type: "submit" });
+    const saveBtn = Button({ write: true, label: "Enregistrer mon avis", icon: "check", variant: "primary", type: "submit" });
     const personal = h("form", { class: "card stack-s", "aria-label": "Ma note et mon avis" },
       h("h2", { class: "h3", text: "Ma note et mon avis" }),
       h("div", { class: "form-grid" }, Field({ label: "Ma note", control: rating }), Field({ label: "Mon avis", full: true, control: note })),
@@ -117,12 +118,13 @@ export function SeriesInfo(seriesId, { title = "" } = {}) {
       guard(saveBtn, () => send(`${base}/personal`, "PUT", { rating: rating.value === "" ? null : Number(rating.value), note: note.value.trim() || null }, { noQueue: true }),
         { success: "Note et avis enregistrés." });
     });
-    parts.push(personal);
+    if (p.rating == null && !p.note) personal.dataset.write = ""; // lecture seule : un formulaire vide n'apprend rien
+    parts.push(readableForm(personal));
 
     // Sources et correction.
     const link = input({ name: "url", type: "url", maxlength: "300", placeholder: "https://anilist.co/manga/…", value: a && info.manual ? a.url || "" : "" });
     const fixBtn = Button({ label: "Corriger la correspondance", type: "submit" });
-    const fix = h("form", { class: "stack-s" },
+    const fix = h("form", { class: "stack-s", "data-write": true },
       Field({ label: "Lien AniList correct", control: link, help: "Laisser vide puis valider : retour à la recherche automatique." }),
       h("div", { class: "btn-row" }, fixBtn,
         Button({ label: "Actualiser", icon: "refresh", variant: "ghost", onClick: () => { host.replaceChildren(Skeleton({ kind: "lines", count: 4 })); load(true); } })));

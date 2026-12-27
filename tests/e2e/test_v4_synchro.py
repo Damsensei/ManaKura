@@ -85,7 +85,7 @@ class ServerSyncScreenTests(unittest.TestCase):
                     rows = page.locator(".sync-conflict")
                     self.assertEqual(rows.count(), 3)
                     for row, conflict in zip(rows.all(), conflicts):
-                        text = row.inner_text()
+                        text = row.inner_text().replace("\u00a0", " ")  # espaces insécables posées à l'affichage
                         for part in (conflict["label"], f"Garder le téléphone : {conflict['effects']['telephone']}", f"Garder le serveur : {conflict['effects']['serveur']}"):
                             self.assertIn(part, text)
                     self.assert_no_overflow(page, f"écarts {width}")

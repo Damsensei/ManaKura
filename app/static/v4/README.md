@@ -118,10 +118,10 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 | --- | --- |
 | `h` | `h(tag, { class, text, on:{evt}, vars:{"--x":v}, dataset, aria-*, … }, ...enfants)` |
 | `icon` | `icon(nom, classe?)` — sprite `#i-<nom>` de `index.html` |
-| `Button` | `Button({ label, icon, variant: "primary"\|"secondary"\|"ghost"\|"danger", size: "small", href, onClick, type, iconOnly, block, attrs })` |
+| `Button` | `Button({ label, icon, variant: "primary"\|"secondary"\|"ghost"\|"danger", size: "small", href, onClick, type, iconOnly, block, write, attrs })` |
 | `guard` | `await guard(bouton, async () => …, { success })` — désactive, attente, toast d'erreur |
 | `Tag` | `Tag(libellé, { tone: "read"\|"owned"\|"missing"\|"ordered"\|"unreleased"\|"loan"\|"gold"\|"brand", icon })` |
-| `Chip` | `Chip(libellé, { pressed, count, icon, onClick })` |
+| `Chip` | `Chip(libellé, { pressed, count, icon, onClick, write })` |
 | `Cover` | `Cover({ src, title, number, alt })` — remplacement typographique si absente/en erreur |
 | `Meter` | `Meter({ value, max, tone, label })` |
 | `Gauge` | `Gauge({ owned, read, total, legend, compact })` — double jauge possession/lecture |
@@ -138,7 +138,7 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 | `confirmDialog` | `await confirmDialog({ title, text, confirmLabel, danger })` → booléen |
 | `Tabs` | `Tabs({ items: [{ id, label, href?, count?, icon? }], current, onChange, label })` |
 | `Segmented` | `Segmented({ options: [{ value, label, icon, iconOnly }], value, onChange, label })` |
-| `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger, current } \| "sep"])` ; `current` : choix en cours |
+| `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger, current, write } \| "sep"])` ; `current` : choix en cours |
 | `CollectionSwitch` | `CollectionSwitch()` — sélecteur de la coquille, masqué s'il n'y a qu'une collection |
 | `CollectionTarget` | `CollectionTarget({ label, collection })` — « Collection : X », à placer avant une écriture |
 | `Field` | `Field({ label, control, help, error, full })` + `input()`, `select(attrs, [[v, l]])`, `textarea()` |
@@ -156,6 +156,9 @@ Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})
 `collections()`, `hasSeveral()`, `currentCollection()`, `isReadOnly(c)`, `onCollections(fn)` → désabonnement, `loadCollections()`,
 `openCollection(id)`. La liste vient de `GET /api/collections` ; route absente ou en erreur = une seule collection, rien ne s'affiche.
 
+- **Lecture seule** : toute action qui modifie la collection porte `write: true` (Button, Chip, entrée de Menu) ou `"data-write": true`
+  (`h()`). `main.js` pose `is-readonly` sur `<html>`, `base.css` masque ; aucun test de rôle dans les pages. `write: "prefs"` pour une préférence
+  du compte, figée seulement dans sa propre collection archivée. Formulaire à laisser lisible : `readableForm(form)`.
 - **Sélecteur** : déjà placé par `main.js`, ne pas en ajouter dans une page. `openCollection` active la collection, revient à l'accueil et
   recharge, pour qu'aucune donnée de l'ancienne ne reste en mémoire.
 - **Collection visée** : au-dessus de toute action qui écrit en lot (scan, import, vente) :

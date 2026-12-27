@@ -8,6 +8,7 @@ Rapprochement par ISBN, puis par numéro, dans la même édition. Au moindre dou
 sur la fiche de la série, et l'utilisateur tranche (`decide`)."""
 import json
 import logging
+import re
 
 from . import backup, catalog as catalog_module, db, ledger, overrides, timeutil
 
@@ -18,7 +19,8 @@ REFERENCES = (("volumes", "id", ""), ("local_possessions", "volume_id", ""), ("v
               ("copies", "volume_id", ""), ("sales", "volume_id", ""), ("loans", "volume_id", ""), ("ledger", "volume_id", ""),
               ("prices", "volume_id", ""), ("price_history", "volume_id", ""), ("notified", "volume_id", ""),
               ("todos", "ref_id", "AND kind='volume'"), ("list_items", "ref_id", "AND ref_kind='volume'"),
-              ("source_decisions", "ref_id", "AND kind='volume'"), ("overrides", "entity_id", "AND entity='volume'"))
+              ("source_decisions", "ref_id", "AND kind='volume'"), ("overrides", "entity_id", "AND entity='volume'"),
+              ("external_ids", "entity_id", "AND entity='volume' AND source<>'fusion'"), ("dismissed", "ref_id", "AND kind<>'fusion'"))
 NOTES = {"paid_price": "prix payé", "purchase_date": "acheté le", "shop": "boutique", "condition": "état", "special": "particularité",
          "location": "emplacement", "note": ""}
 
@@ -50,6 +52,12 @@ def _pairs(connection):
             for v, others, doubt in found if others]
 
 
+def _title(volume):
+    """« Tome 4 » pour le tome 4 n'est pas un titre."""
+    title = catalog_module.normalize(volume["title"] or "")
+    return "" if re.fullmatch(rf"(?:tome|t|vol|volume|n°)?[ .]*0*{volume['number']}", title) else title
+
+
 def _match(connection, volume, others):
     isbn = isbn13(volume["isbn"])
     same = [o for o in others if isbn and isbn13(o["isbn"]) == isbn]
@@ -59,13 +67,16 @@ def _match(connection, volume, others):
             same = [o for o in same if not (isbn and isbn13(o["isbn"]))]  # deux ISBN différents : deux hors-séries
             return same, "tome sans numéro"
         if len(same) == 1:
-            titles = [catalog_module.normalize(v["title"] or "") for v in (volume, same[0])]
             if isbn and isbn13(same[0]["isbn"]):
                 return same, "même numéro, mais ISBN différents"
-            if titles[0] != titles[1] and (titles[0] or "hors" in titles[1]):
+            if _title(volume) != _title(same[0]):  # « Coffret », « Artbook »… : même numéro, autre livre
                 return same, "même numéro, mais titres différents"
     if len(same) > 1:
         return same, "plusieurs tomes de la source lui correspondent"
+    if same and volume["number"] is not None and same[0]["number"] is None:
+        return same, "même ISBN, mais la source ne donne pas de numéro"
+    if same and all(_lent(connection, v["id"]) for v in (volume, same[0])):
+        return same, "un prêt en cours est noté sur chacun"
     if same and all(_bought(connection, v["id"]) for v in (volume, same[0])):
         return same, "un achat est noté sur chacun"
     return same, None
@@ -75,10 +86,15 @@ def _bought(connection, volume_id):
     return connection.execute("SELECT 1 FROM ledger WHERE volume_id=? AND kind='achat' AND source<>'copie' LIMIT 1", (volume_id,)).fetchone()
 
 
+def _lent(connection, volume_id):
+    return connection.execute("SELECT 1 FROM loans WHERE volume_id=? AND copy_uid IS NULL AND returned_at IS NULL LIMIT 1", (volume_id,)).fetchone()
+
+
 def doubts(connection, edition_ids):
     """Doublons possibles à trancher, pour la fiche d'une série."""
     def view(volume):
-        return {k: volume[k] for k in ("id", "number", "title", "isbn", "release_date")}
+        known_day = volume["date_precision"] != "paru"  # sinon : jour de la saisie, pas une date de sortie
+        return {**{k: volume[k] for k in ("id", "number", "title", "isbn")}, "release_date": volume["release_date"] if known_day else None}
     return [{**view(v), "edition_id": v["edition_id"], "why": why, "candidates": [view(o) for o in others]}
             for v, others, why in _pairs(connection) if why and v["edition_id"] in edition_ids]
 
@@ -88,10 +104,14 @@ def places(connection):
     result = []
     for volume, _, why in _pairs(connection):
         if why:
-            title = connection.execute("SELECT s.title FROM editions e JOIN series s ON s.id=e.series_id WHERE e.id=?", (volume["edition_id"],)).fetchone()
-            name = f"t.{volume['number']}" if volume["number"] is not None else volume["title"] or "tome sans numéro"
-            result.append(f"{title[0] if title else '?'} {name}")
+            result.append(name(connection, volume))
     return result
+
+
+def name(connection, volume):
+    """« Naruto t.4 »"""
+    title = connection.execute("SELECT s.title FROM editions e JOIN series s ON s.id=e.series_id WHERE e.id=?", (volume["edition_id"],)).fetchone()
+    return f"{title[0] if title else '?'} " + (f"t.{volume['number']}" if volume["number"] is not None else volume["title"] or "tome sans numéro")
 
 
 # ---- réunion ---------------------------------------------------------------------------------------
@@ -108,10 +128,11 @@ def _late(connection):
             and any(connection.execute(f"SELECT 1 FROM {t} WHERE {c}=? {w} LIMIT 1", (old,)).fetchone() for t, c, w in REFERENCES)]  # noqa: S608 - noms internes
 
 
-def run(copy=True):
-    """Réunit ce qui peut l'être sans doute, en une transaction, après une copie de la base. → tomes réunis."""
+def run(once=None):
+    """Réunit ce qui peut l'être sans doute, en une transaction, après une copie de la base. → tomes réunis.
+    `once` : dictionnaire gardé d'un appel à l'autre par une synchronisation, qui ne copie (ou n'essaie) alors qu'une fois."""
     try:
-        return _run(copy)
+        return _run({} if once is None else once)
     except db.Replaced:
         raise
     except Exception:  # noqa: BLE001 - un doublon de plus vaut mieux qu'une synchronisation ou une restauration perdue
@@ -119,12 +140,16 @@ def run(copy=True):
         return []
 
 
-def _run(copy):
+def _run(once):
+    if once.get("copy") == "impossible":  # jamais de réunion sans copie
+        return []
     with db.session() as connection:
         if not (_late(connection) or any(why is None for *_, why in _pairs(connection))):
             return []
-    if copy:
+    if "copy" not in once:
+        once["copy"] = "impossible"
         backup.snapshot("pre-fusion", keep=3)
+        once["copy"] = "faite"
     with db.session() as connection:  # relu : la base a pu changer pendant la copie
         pairs = {v["id"]: others[0]["id"] for v, others, why in _pairs(connection) if why is None}
         pairs.update(_late(connection))
@@ -145,6 +170,8 @@ def decide(volume_id, into=None):
             return {"status": "ok"}
         if into not in [o["id"] for o in others]:
             raise ValueError("Ce tome ne correspond pas.")
+        if _lent(connection, volume_id) and _lent(connection, into):
+            raise ValueError("Un prêt est en cours sur chacun des deux tomes, pour un seul exemplaire : enregistrez d'abord le retour de l'un des deux.")
     backup.snapshot("pre-fusion", keep=3)
     with db.session() as connection:
         _join(connection, volume_id, into)
@@ -198,6 +225,8 @@ def _volume(connection, old, new):
     if mine is None:
         return
     fields = ["title", "isbn", "image_url", "nb_pages", "asin"] + (["release_date"] if mine["date_precision"] != "paru" else [])
+    if theirs["number"] is None:  # complété, jamais corrigé : la source fait foi sur un numéro qu'elle donne
+        fields.append("number")
     for field in fields:
         value = mine[field]
         if value in (None, "") or value == theirs[field]:

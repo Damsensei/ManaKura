@@ -9,11 +9,13 @@
    GET /api/volumes/{id}/copies, POST /api/copies, DELETE /api/copies/{id}, ventes : collection-ventes.js,
    POST /api/volumes/{id}/buy, POST /api/todos,
    PUT /api/catalog/volume/{id} {field,value}, DELETE /api/catalog/volume/{id}/corrections,
+   tome ajouté à la main : GET /api/volumes/{id}/suppression, DELETE /api/volumes/{id}?check=, POST /api/volumes/suppression/{jeton}/annuler ;
    couverture du tome : PUT …/volume/{id} {field:"image"}, POST|DELETE /api/volumes/{id}/cover (fichier brut). */
 import * as store from "../core/store.js";
 import { get, request, send } from "../core/api.js";
+import { navigate } from "../core/router.js";
 import { undoToast } from "../core/undo.js";
-import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, input, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
+import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, input, readableForm, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
 import { date, eur, ranges } from "../core/format.js";
 import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, targetLabel, today } from "./achats-common.js";
 import { announceDialog, cancelSale, saleDialog, withdraw } from "./collection-ventes.js";
@@ -71,17 +73,17 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   const notices = [];
   if (st.owned) {
     append(primary, [
-      Button({ label: st.read ? "Marquer non lu" : "Marquer lu", icon: "check", variant: st.read ? "secondary" : "primary",
+      Button({ write: true, label: st.read ? "Marquer non lu" : "Marquer lu", icon: "check", variant: st.read ? "secondary" : "primary",
         onClick: act(null, () => send(`/api/volumes/${id}/read`, "POST", { read: !st.read }, { noQueue: true })) }),
       !st.read && Number.isInteger(v.number) && v.number > 1
-        ? Button({ label: `Lu jusqu'ici (t.1 → ${v.number})`, icon: "book-open", onClick: act(null, async () => {
+        ? Button({ write: true, label: `Lu jusqu'ici (t.1 → ${v.number})`, icon: "book-open", onClick: act(null, async () => {
           const result = await send(`/api/volumes/${id}/read-until`, "POST", { read: true }, { noQueue: true });
           toast(`${result.changed} tome(s) marqué(s) lu(s).`, { tone: "success" });
         }) }) : null,
-      Button({ label: "Retirer de la collection", variant: "ghost", onClick: own(`Tome ${v.number} retiré de la collection.`, () => setOwned(false)) })]);
+      Button({ write: true, label: "Retirer de la collection", variant: "ghost", onClick: own(`Tome ${v.number} retiré de la collection.`, () => setOwned(false)) })]);
     if (st.loaned) {
       notices.push(Notice({ tone: "warn", text: `Prêté à ${v.loaned_to}.` },
-        h("div", { class: "btn-row" }, Button({ label: "Rendu", icon: "check", size: "small", onClick: act(null, async () => {
+        h("div", { class: "btn-row" }, Button({ write: true, label: "Rendu", icon: "check", size: "small", onClick: act(null, async () => {
           const info = await get(`/api/volumes/${id}/personal`, { noQueue: true });
           const loan = (info.loans || []).find((l) => !l.returned_at);
           if (!loan) throw new Error("Aucun prêt en cours pour ce tome.");
@@ -91,20 +93,20 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   } else if (isReleased(v)) {
     const ordered = Boolean(todo && todo.status !== "a_acheter");
     append(primary, [
-      Button({ label: "Marquer possédé", icon: "check", variant: ordered ? "secondary" : "primary",
+      Button({ write: true, label: "Marquer possédé", icon: "check", variant: ordered ? "secondary" : "primary",
         onClick: own(`Tome ${v.number} marqué possédé.`, () => setOwned(true)) }),
-      Button({ label: "Acheter", icon: "euro", onClick: () => buyDialog(v, refresh) }),
-      todo ? null : Button({ label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
-      todo?.status === "a_acheter" ? Button({ label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
+      Button({ write: true, label: "Acheter", icon: "euro", onClick: () => buyDialog(v, refresh) }),
+      todo ? null : Button({ write: true, label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
+      todo?.status === "a_acheter" ? Button({ write: true, label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
         onClick: () => targetDialog(todo, { onDone: () => refresh(null) }) }) : null]);
   } else {
     notices.push(Notice({ text: v.release_date ? `À paraître le ${date(v.release_date)}.` : "À paraître : date de sortie inconnue." }));
     const ordered = (todo && todo.status !== "a_acheter") || Boolean(v.order_status);
     if (!ordered) {
       append(primary, [
-        Button({ label: "Précommander", icon: "clock", variant: "primary", onClick: act(null, () => preorderVolume(v), "Précommande enregistrée.") }),
-        todo ? null : Button({ label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
-        todo?.status === "a_acheter" ? Button({ label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
+        Button({ write: true, label: "Précommander", icon: "clock", variant: "primary", onClick: act(null, () => preorderVolume(v), "Précommande enregistrée.") }),
+        todo ? null : Button({ write: true, label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
+        todo?.status === "a_acheter" ? Button({ write: true, label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
           onClick: () => targetDialog(todo, { onDone: () => refresh(null) }) }) : null]);
     }
   }
@@ -123,7 +125,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     && volume.number < v.number && released(volume) && !["lu", "possede", "commande", "precommande", "autre-edition"].includes(store.volumeState(volume).state) && !store.todoFor(volume.id));
   const covered = ranges([...earlier.map((volume) => volume.number), v.number]);
   const fill = Number.isInteger(v.number) && earlier.length && covered.length <= 500
-    ? h("div", { class: "stack-s" },
+    ? h("div", { class: "stack-s", "data-write": true },
       h("p", { text: `Marquer aussi les tomes précédents comme possédés ? ${ranges(earlier.map((volume) => volume.number))}` }),
       h("div", { class: "btn-row" }, Button({ label: "Marquer ce tome et les précédents",
         onClick: own(`Tomes ${covered} marqués possédés.`, () => send(`/api/editions/${enc(v.edition_id)}/owned-range`, "POST", { numbers: covered, owned: true }, { noQueue: true })) })))
@@ -132,17 +134,17 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   // ---------------------------------------------------------------- rubriques repliables
   const defs = [
     st.owned && { key: "exemplaire", label: "Mon exemplaire", icon: "edit", build: () => personalPane(v, refresh) },
-    st.owned && !st.loaned && { key: "pret", label: "Prêter", icon: "arrow-out", build: () => loanPane(v, refresh) },
+    st.owned && !st.loaned && { key: "pret", write: true, label: "Prêter", icon: "arrow-out", build: () => loanPane(v, refresh) },
     st.owned && { key: "copies", label: "Exemplaires", icon: "copy", build: () => copiesPane(v, refresh) },
-    { key: "couverture", label: "Changer la couverture", icon: "upload", build: () => coverPane(v, refresh) },
-    { key: "corriger", label: "Corriger", icon: "edit", build: () => fixPane(v, refresh) },
+    { key: "couverture", write: true, label: "Changer la couverture", icon: "upload", build: () => coverPane(v, refresh) },
+    { key: "corriger", write: true, label: "Corriger", icon: "edit", build: () => fixPane(v, refresh) },
   ].filter(Boolean);
   const panes = h("div", { class: "stack tome-panes" });
   const tools = h("div", { class: "btn-row tome-tools", role: "group", "aria-label": "Outils du tome" });
   for (const def of defs) {
     const pane = h("section", { class: "card stack-s tome-pane", hidden: true, id: `tome-pane-${def.key}`, "aria-label": def.label, dataset: { pane: def.key } });
     let built = false;
-    const button = Button({ label: def.label, icon: def.icon, variant: "ghost", attrs: { "aria-expanded": "false", "aria-controls": pane.id } });
+    const button = Button({ label: def.label, icon: def.icon, write: def.write, variant: "ghost", attrs: { "aria-expanded": "false", "aria-controls": pane.id } });
     const toggle = (show) => {
       pane.hidden = !show;
       button.setAttribute("aria-expanded", String(show));
@@ -157,6 +159,9 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     panes.append(pane);
     if (open === def.key) toggle(true);
   }
+  if (String(v.id).startsWith("local-")) {
+    tools.append(Button({ write: true, label: "Supprimer ce tome", icon: "trash", variant: "ghost", onClick: (event) => guard(event.currentTarget, () => removeVolume(v, refresh)) }));
+  }
 
   const st2 = st.loaned ? Tag(`Prêté à ${v.loaned_to}`, { tone: "loan", icon: "arrow-out" }) : null;
   return h("div", { class: "stack tome-panel", dataset: { volumeId: v.id, state: st.state } },
@@ -170,15 +175,39 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     notices, primary.childElementCount ? primary : null, fill, tools, panes);
 }
 
+/** Tome ajouté à la main : supprimé après la liste de ce qui sera perdu, avec « Annuler ». */
+async function removeVolume(v, refresh) {
+  const name = v.number != null ? `tome ${v.number}` : "tome sans numéro";
+  const { refused, lost, check } = await get(`/api/volumes/${enc(v.id)}/suppression`, { noQueue: true });
+  if (refused) throw new Error(refused);
+  const ok = await confirmDialog({
+    title: `Supprimer le ${name} ?`, confirmLabel: "Supprimer", danger: true,
+    text: `${v.series}, ${v.edition}. ${lost.length ? `Seront aussi supprimés : ${lost.join(" ; ")}.` : "Rien d'autre n'y est attaché."}`,
+  });
+  if (!ok) return;
+  const { undo } = await send(`/api/volumes/${enc(v.id)}?check=${enc(check)}`, "DELETE", {}, { noQueue: true });
+  await refresh(null);
+  const [sheet, volume] = location.hash.split("/tome/"); // volet du téléphone : fermé, mais l'adresse désigne encore le tome
+  if (volume) navigate(sheet, { fresh: false, replace: true });
+  toast(`${name[0].toUpperCase()}${name.slice(1)} supprimé.`, { tone: "success", action: { label: "Annuler", onClick: async () => {
+    try {
+      await send(`/api/volumes/suppression/${enc(undo)}/annuler`, "POST", {}, { noQueue: true });
+      await refresh(null);
+      toast("Tome remis.", { tone: "success" });
+    } catch (error) { toast(error.message, { tone: "error" }); }
+  } } });
+}
+
 /** Bouton « Copier » (presse-papiers ; à défaut, sélection du texte voisin pour Ctrl+C). */
 function copyButton(value, label) {
   return Button({ label: `Copier l'${label}`, icon: "copy", iconOnly: true, variant: "ghost", size: "small", onClick: async (event) => {
+    const shown = event.currentTarget.previousElementSibling; // « currentTarget » est vidé après l'attente
     try {
       await navigator.clipboard.writeText(value);
       toast(`${label} copié.`, { tone: "success" });
     } catch {
       const range = document.createRange();
-      range.selectNodeContents(event.currentTarget.previousElementSibling);
+      range.selectNodeContents(shown);
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
@@ -235,7 +264,7 @@ async function personalPane(v, refresh) {
     note: textarea({ name: "note", maxlength: "2000", rows: "2" }),
   };
   f.note.value = n.note || "";
-  return form([
+  return readableForm(form([
     h("div", { class: "form-grid form-grid--compact" },
       Field({ label: "Prix payé (€)", control: f.paid, help: fromList ? "Achat de la liste : le modifier corrige cette dépense (aucun double comptage)." : null }),
       Field({ label: "Date d'achat", control: f.day }),
@@ -244,14 +273,14 @@ async function personalPane(v, refresh) {
       Field({ label: "Particularités", control: f.special }),
       Field({ label: "Emplacement", control: f.location }),
       Field({ label: "Note", control: f.note, full: true })),
-    h("div", { class: "btn-row" }, Button({ label: "Enregistrer mon exemplaire", icon: "check", variant: "primary", type: "submit" })),
+    h("div", { class: "btn-row" }, Button({ write: true, label: "Enregistrer mon exemplaire", icon: "check", variant: "primary", type: "submit" })),
   ], (el, button) => guard(button, async () => {
     await send(`/api/volumes/${enc(v.id)}/personal`, "PUT", {
       paid_price: readMoney(el, "paid_price", "Prix payé"), purchase_date: f.day.value || null, shop: text(f.shop.value),
       condition: f.condition.value, special: text(f.special.value), location: text(f.location.value), note: text(f.note.value),
     }, { noQueue: true });
     await refresh("exemplaire");
-  }, { success: "Exemplaire enregistré." }), { "aria-label": "Mon exemplaire" });
+  }, { success: "Exemplaire enregistré." }), { "aria-label": "Mon exemplaire" }));
 }
 
 // ------------------------------------------------------------------ prêt
@@ -287,13 +316,13 @@ async function copiesPane(v, refresh) {
     const describe = [c.condition || "état ?", c.location, c.paid_price != null ? `payé ${eur(c.paid_price)}` : null, c.shop,
       c.sold_at && c.status === "vendu" ? `vendu le ${date(c.sold_at)}` : null, c.sold_price != null ? `vendu ${eur(c.sold_price)}` : null].filter(Boolean).join(" · ");
     const actions = c.status === "vendu"
-      ? [Button({ label: "Annuler la vente", size: "small", variant: "ghost", onClick: async (e) => { if (await cancelSale(c.sale, `${v.series} t.${v.number ?? "?"}`, e.currentTarget)) await reload(); } })]
+      ? [Button({ write: true, label: "Annuler la vente", size: "small", variant: "ghost", onClick: async (e) => { if (await cancelSale(c.sale, `${v.series} t.${v.number ?? "?"}`, e.currentTarget)) await reload(); } })]
       : c.lent ? []
         : [c.status === "a_vendre"
-          ? Button({ label: "Retirer de la liste", size: "small", variant: "ghost", onClick: (e) => guard(e.currentTarget, async () => { await withdraw([c]); await reload(); }) })
-          : Button({ label: "Mettre en vente…", icon: "euro", size: "small", onClick: () => announceDialog([item], reload) }),
-        Button({ label: "Vendu…", icon: "check", size: "small", variant: "ghost", onClick: () => saleDialog([item], reload) }),
-        Button({ label: "Supprimer l'exemplaire", icon: "trash", variant: "ghost", iconOnly: true, onClick: async (event) => {
+          ? Button({ write: true, label: "Retirer de la liste", size: "small", variant: "ghost", onClick: (e) => guard(e.currentTarget, async () => { await withdraw([c]); await reload(); }) })
+          : Button({ write: true, label: "Mettre en vente…", icon: "euro", size: "small", onClick: () => announceDialog([item], reload) }),
+        Button({ write: true, label: "Vendu…", icon: "check", size: "small", variant: "ghost", onClick: () => saleDialog([item], reload) }),
+        Button({ write: true, label: "Supprimer l'exemplaire", icon: "trash", variant: "ghost", iconOnly: true, onClick: async (event) => {
           const button = event.currentTarget;
           if (!await confirmDialog({ title: "Supprimer cet exemplaire ?", text: "Pour une saisie faite par erreur : son prix payé est retiré du registre. Un exemplaire vendu s'enregistre avec « Vendu… ».", confirmLabel: "Supprimer", danger: true })) return;
           await guard(button, async () => {
@@ -332,7 +361,7 @@ async function copiesPane(v, refresh) {
       }, { noQueue: true });
       toast(result.mode === "premier" ? "Ajouté à la collection." : "Exemplaire supplémentaire ajouté.", { tone: "success" });
       await refresh("copies");
-    }), { "aria-label": "Ajouter un exemplaire" }));
+    }), { "aria-label": "Ajouter un exemplaire", "data-write": true }));
 }
 
 // ------------------------------------------------------------------ couverture du tome (besoin D5)

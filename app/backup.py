@@ -4,9 +4,11 @@ sauvegarde nocturne vers un dossier monté (NAS, dossier synchronisé Drive/Next
 Les données « personnelles » sont celles que l'addon ne peut pas reconstruire depuis
 MangaCollec : liste d'achats, notes, prêts, exemplaires, mode local, réglages, prix.
 """
+import contextlib
 import json
 import logging
 import os
+import sqlite3
 import tempfile
 from pathlib import Path
 
@@ -46,16 +48,30 @@ def sqlite_bytes(include_secrets=True):
         return target.read_bytes()
 
 
+class CopyFailed(RuntimeError):
+    """Copie de sécurité impossible : l'opération qu'elle protège n'a pas commencé."""
+
+
 def snapshot(reason="pre-restore", keep=SNAPSHOTS_KEEP):
     """Instantané de la base courante dans DATA_DIR/backups (retour arrière d'une restauration).
 
     Intégral : il reste à côté de la base elle-même, qui contient les mêmes secrets."""
     directory = db.path().parent / "backups"
-    directory.mkdir(parents=True, exist_ok=True)
     target = directory / f"{reason}-{timeutil.now().strftime('%Y%m%d-%H%M%S-%f')}.db"
-    with db.session() as connection:
-        connection.commit()
-        dbcopy.copy(connection, target)
+    # Nom définitif une fois la copie entière : tronquée (disque plein), elle passerait pour bonne et en chasserait une vraie.
+    partial = target.with_suffix(".part")
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with db.session() as connection:
+            connection.commit()
+            dbcopy.copy(connection, partial)
+        partial.replace(target)
+    except (OSError, sqlite3.Error) as error:
+        with contextlib.suppress(OSError):
+            partial.unlink(missing_ok=True)
+        log.exception("Copie de sécurité %s impossible", reason)
+        raise CopyFailed("La copie de sécurité n'a pas pu être faite : rien n'a été modifié. Libérez de l'espace de stockage "
+                         "sur l'appareil où tourne MangaTrack, puis recommencez.") from error
     for old in sorted(directory.glob(f"{reason}-*.db"))[:-keep]:
         old.unlink(missing_ok=True)
     return target
@@ -163,7 +179,7 @@ def run_scheduled():
     directory = os.getenv("BACKUP_DIR")
     for folder in filter(None, (directory, db.path().parent / "backups")):
         try:
-            dbcopy.purge_pre_migration(folder, db.COLLECTION.get())
+            dbcopy.purge_pre_migration(folder, db.COLLECTION.get(), unfinished=migrations.unfinished(db.path()))
         except OSError:
             log.warning("Purge des sauvegardes d'avant migration impossible dans %s", folder, exc_info=True)
     if not directory or not Path(directory).is_dir() or db.COLLECTION.get() != db.DEFAULT:

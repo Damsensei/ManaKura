@@ -56,6 +56,10 @@ quand il veut.
 
 La personne retrouve la collection dans son sélecteur, avec votre nom. **Quitter** la retire de sa liste sans rien modifier.
 
+En lecture seule (partage en lecture ou collection archivée), un bandeau l'indique et les boutons qui modifient n'apparaissent pas.
+Un lecteur garde l'export, la disposition de son accueil et ses créateurs suivis. Rien n'est demandé aux sites extérieurs en son nom : il voit
+les informations déjà enregistrées par le propriétaire.
+
 ## Changer un mot de passe
 
 Paramètres › Compte. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de

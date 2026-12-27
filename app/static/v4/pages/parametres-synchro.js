@@ -149,7 +149,7 @@ async function renderServer(redraw) {
 function installCard(apk) {
   const prompt = offline.getInstallPrompt();
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  return card("Application Android", "MangaTrack complet sur le téléphone, avec ou sans serveur. Votre collection y reste, même hors ligne.",
+  return card("Installer sur un téléphone", "MangaTrack complet sur le téléphone, avec ou sans serveur. Votre collection y reste, même hors ligne.",
     apk ? h("div", { class: "btn-row" }, Button({ label: `Télécharger (${num(Math.round(apk.size / 1e6))} Mo)`, icon: "download", variant: "primary", href: apk.url, attrs: { download: "MangaTrack.apk" } }),
       h("span", { class: "small muted", text: `Version ${apk.version}, Android 10 ou plus récent` }))
       : Notice({ text: "Ce serveur ne contient pas l'application : téléchargez-la sur GitHub." }),
@@ -181,5 +181,5 @@ function devicesCard(devices, redraw) {
     } })));
   return card("Téléphones associés", "Un téléphone associé échange ses modifications avec ce serveur. S'il est perdu, révoquez-le.",
     devices.length ? h("ul", { class: "list" }, list) : EmptyState({ icon: "sync", title: "Aucun téléphone associé" }),
-    h("div", { class: "btn-row" }, Button({ label: "Associer un téléphone", icon: "plus", variant: devices.length ? "secondary" : "primary", onClick: pair })), pairing);
+    h("div", { class: "btn-row" }, Button({ write: true, label: "Associer un téléphone", icon: "plus", variant: devices.length ? "secondary" : "primary", onClick: pair })), pairing);
 }

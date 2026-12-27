@@ -12,6 +12,9 @@ import { card, form, submit } from "./parametres-common.js";
 
 const LOST = "Sans cette phrase, la sauvegarde est définitivement illisible : personne, pas même MangaTrack, ne peut la retrouver. Notez-la ailleurs que sur ce téléphone.";
 const FREQUENCIES = [["0", "Jamais"], ["24", "Chaque jour"], ["168", "Chaque semaine"], ["720", "Chaque mois"]];
+const DAY = 86400000;
+/** Une copie est ancienne après 30 jours, ou après deux périodes si la programmation est plus espacée. */
+const isOld = (at, hours) => Date.now() - Date.parse(at) > Math.max(30 * DAY, hours * 2 * DAY / 24);
 
 export async function renderVault(redraw) {
   const [state, link] = await Promise.all([get("/api/coffre"), isApp ? get("/api/liaison").catch(() => null) : null]);
@@ -35,21 +38,39 @@ function phoneCards(own, state, link, redraw) {
   const pick = run(vault.folder);
   const missing = own.partial || [];
   const done = (names, text) => toast(names?.length ? partial(names) : text, { tone: names?.length ? "error" : "success" });
+  // Copie unique (« Enregistrer une copie ailleurs… ») : à part du dossier, et jamais présentée comme toujours présente.
+  const { single, singleFull } = own;
+  const auto = Boolean(own.folder && own.hours);
+  const newest = [own.lastOk, singleFull?.at].filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  const lastPartial = Boolean(single?.missing.length) && !(Date.parse(newest) > Date.parse(single.at));
+  const old = Boolean(newest) && isOld(newest, auto ? own.hours : 0);
   const status = own.running ? Tag("En cours…", { icon: "refresh" }) : own.error ? Tag("Échec", { tone: "missing", icon: "alert" })
-    : missing.length ? Tag("Partielle", { tone: "loan", icon: "alert" })
-    : own.lastOk ? Tag("À jour", { tone: "read", icon: "check" }) : Tag("Aucune copie", { tone: "loan", icon: "alert" });
-  const alone = !own.lastOk && !link?.linked;
+    : missing.length || lastPartial ? Tag("Partielle", { tone: "loan", icon: "alert" })
+    : old ? Tag("Copie ancienne", { tone: "loan", icon: "alert" })
+    : newest && newest === own.lastOk ? Tag("À jour", { tone: "read", icon: "check" })
+    : newest ? Tag("Copie unique", { tone: "read", icon: "check" }) : Tag("Aucune copie", { tone: "loan", icon: "alert" });
+  const alone = !newest && !link?.linked;
   const save = card("Sauvegarder", "Une copie complète et vérifiée de vos collections, rangée hors de l'application.",
     alone ? Notice({ tone: "warn", text: "Votre collection n'existe que sur ce téléphone. Perdu, cassé ou réinitialisé, ou application désinstallée : elle disparaît avec lui." }) : null,
     own.folder && !own.allowed ? Notice({ tone: "warn", text: "Android ne donne plus accès au dossier choisi : choisissez-le de nouveau." })
       : own.error ? Notice({ tone: "warn", text: own.error }) : null,
     missing.length && !own.error ? Notice({ tone: "warn", text: partial(missing) }) : null,
+    old ? Notice({ tone: "warn", text: `Votre dernière copie complète date du ${dateTime(newest)} : ce que vous avez changé depuis n'y est pas. Refaites-en une.` }) : null,
+    newest && !auto ? Notice({ text: "Aucune copie automatique n'est réglée : pensez à refaire une copie après vos ajouts, ou choisissez un dossier et une fréquence." }) : null,
     h("dl", { class: "kv" },
       h("dt", { text: "État" }), h("dd", {}, status),
       h("dt", { text: "Dossier" }), h("dd", { text: own.folder ? `${own.folder} (${own.provider})` : "À choisir" }),
-      h("dt", { text: "Dernière copie complète" }), h("dd", { text: own.lastOk ? `${dateTime(own.lastOk)} · ${bytes(own.lastSize)}` : "Jamais" }),
+      h("dt", { text: "Copie automatique" }), h("dd", { text: auto ? FREQUENCIES.find(([hours]) => Number(hours) === own.hours)?.[1] || "Réglée" : "Non réglée" }),
+      own.folder || own.lastOk ? [h("dt", { text: "Copie du dossier" }), h("dd", { text: own.lastOk ? `${dateTime(own.lastOk)} · ${bytes(own.lastSize)}` : "Aucune complète" })] : null,
       (own.error || missing.length) && own.lastTry ? [h("dt", { text: "Dernier essai" }), h("dd", { text: dateTime(own.lastTry) })] : null,
       own.copies ? [h("dt", { text: "Copies gardées" }), h("dd", { text: `${num(own.copies)} sur ${num(own.keep)}` })] : null),
+    single ? h("div", { class: "stack-s" }, h("h4", { text: "Dernière copie unique" }), h("dl", { class: "kv" },
+      h("dt", { text: "Date" }), h("dd", { text: `${dateTime(single.at)} · ${bytes(single.size)}` }),
+      h("dt", { text: "Fichier" }), h("dd", { text: single.name || "Sans nom" }),
+      h("dt", { text: "Emplacement" }), h("dd", { text: single.provider }),
+      h("dt", { text: "Contenu" }), h("dd", { text: single.missing.length ? `Partiel, sans ${named(single.missing)}` : "Complet" }),
+      single.missing.length && singleFull ? [h("dt", { text: "Complète avant" }), h("dd", { text: `${singleFull.name || "Sans nom"} · ${dateTime(singleFull.at)} · ${singleFull.provider}` })] : null),
+    h("p", { class: "small muted", text: "Relue juste après son écriture. MangaTrack ne peut pas vérifier que le fichier existe toujours : contrôlez-le de temps en temps." })) : null,
     h("div", { class: "btn-row" },
       own.folder && own.allowed ? Button({ label: own.error ? "Réessayer" : "Sauvegarder maintenant", icon: "download", variant: "primary", attrs: { disabled: own.running }, onClick: run(async () => done((await vault.save()).partial, "Sauvegarde enregistrée et vérifiée.")) })
         : Button({ label: "Choisir un dossier", icon: "database", variant: "primary", onClick: pick }),
@@ -58,7 +79,7 @@ function phoneCards(own, state, link, redraw) {
         const made = await vault.copy();
         if (made) done(made.missing, `« ${made.name} » enregistrée et vérifiée (${made.provider}).`);
       }) })),
-    own.folder && own.local ? h("p", { class: "small muted", text: "Une copie restée sur le téléphone ne protège pas de sa perte : recopiez-la de temps en temps sur un ordinateur, une clé USB ou un autre appareil." }) : null,
+    (own.folder && own.local) || single?.local ? h("p", { class: "small muted", text: "Une copie restée sur le téléphone ne protège pas de sa perte : recopiez-la de temps en temps sur un ordinateur, une clé USB ou un autre appareil." }) : null,
     contents(state), otherFormats());
 
   const planned = card("Sauvegarde programmée", "Même application fermée. Android choisit le moment exact, quand la batterie n'est pas faible.",

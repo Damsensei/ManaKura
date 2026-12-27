@@ -171,8 +171,8 @@ export function render(body) {
         h("p", { class: "todo-line", text: [v.publisher, v.edition !== "Édition simple" ? v.edition : null].filter(Boolean).join(" · ") })),
       h("div", { class: "todo-actions" }, ordered
         ? Tag(st === "precommande" ? "Précommandé" : "Commandé", { tone: "ordered", icon: st === "precommande" ? "clock" : "package" })
-        : out ? (listed ? null : Button({ label: "Ajouter à ma liste", icon: "cart", size: "small", onClick: (e) => guard(e.currentTarget, () => addVolumesToList([v]), { success: `${v.series} t.${v.number} ajouté à la liste d'achats` }) }))
-          : Button({ label: "Précommander", icon: "clock", size: "small", variant: "primary", onClick: (e) => guard(e.currentTarget, () => preorderVolume(v), { success: `${v.series} t.${v.number} précommandé (engagé, payé à la réception)` }) })));
+        : out ? (listed ? null : Button({ write: true, label: "Ajouter à ma liste", icon: "cart", size: "small", onClick: (e) => guard(e.currentTarget, () => addVolumesToList([v]), { success: `${v.series} t.${v.number} ajouté à la liste d'achats` }) }))
+          : Button({ write: true, label: "Précommander", icon: "clock", size: "small", variant: "primary", onClick: (e) => guard(e.currentTarget, () => preorderVolume(v), { success: `${v.series} t.${v.number} précommandé (engagé, payé à la réception)` }) })));
   }
 
   // ==================================================================== 2. à acheter
@@ -191,7 +191,7 @@ export function render(body) {
     const plan = res.plan;
     const items = plan.items || [];
     const list = h("ul", { class: "plan-list" });
-    const addBtn = Button({ label: "Ajouter à ma liste", icon: "cart", variant: "primary" });
+    const addBtn = Button({ write: true, label: "Ajouter à ma liste", icon: "cart", variant: "primary" });
     const chosen = () => items.filter((i) => !excluded.has(i.id) && !inList(i.id));
     const refreshAdd = () => {
       const n = chosen().length;
@@ -280,7 +280,7 @@ export function render(body) {
 // ====================================================================== 3. agenda et Discord
 function shareSection() {
   const box = h("div", { class: "stack-s" });
-  return h("details", { class: "card", dataset: { testid: "plan-agenda" }, on: { toggle: (e) => {
+  return h("details", { class: "card", "data-write": true, dataset: { testid: "plan-agenda" }, on: { toggle: (e) => {
     if (!e.target.open || box.childElementCount) return;
     box.append(h("h3", { class: "h3", text: "Abonnement agenda (.ics)" }), CalendarShare(),
       h("h3", { class: "h3", text: "Discord" }),

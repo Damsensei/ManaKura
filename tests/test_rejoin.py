@@ -1,5 +1,7 @@
 """Tome ajouté à la main à une édition d'une source, puis cité par elle : un seul reste, sans rien perdre. Pages fictives."""
+import sqlite3
 import unittest
+from datetime import timedelta
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -127,11 +129,17 @@ class ReturnTests(RejoinCase):
         self.assertEqual(next(v for v in self.payload()["volumes"] if v["id"] == "v-o4")["image"], cover)
 
     def test_every_reference_is_known(self):
-        """Une nouvelle colonne qui désigne un tome doit rejoindre rejoin.REFERENCES."""
+        """Toute colonne d'identifiant désigne un tome (rejoin.REFERENCES) ou autre chose, dit ici : une nouvelle se classe."""
+        other = {"series_id", "edition_id", "box_id", "publisher_id", "parent_edition_id", "type_id", "author_id", "job_id", "list_id", "anilist_id",
+                 "scope_id", "request_id", "kinds_ids", "uid", "copy_uid"}
+        known = {"possessions.volume_id",  # celles de la source : jamais un tome d'ici
+                 "ledger.source_id", "external_ids.external_id", "sync_base.key", "sync_conflicts.key"}  # traitées à part par _join et link._move_base
         with db.session() as connection:
-            found = {t for (t,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-                     if any(c["name"] == "volume_id" for c in connection.execute(f"PRAGMA table_info({t})").fetchall())}
-        self.assertEqual(found - {t for t, *_ in rejoin.REFERENCES}, {"possessions"})  # celles de la source : jamais un tome d'ici
+            found = {f"{t}.{c['name']}" for (t,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                     for c in connection.execute(f"PRAGMA table_info({t})").fetchall()
+                     if (c["name"].endswith(("_id", "_ids", "_uid", "_key", "uid")) or c["name"] in ("ref", "volume", "key") and t.startswith("sync_"))
+                     and c["name"] not in other}
+        self.assertEqual(found - {f"{t}.{c}" for t, c, _ in rejoin.REFERENCES}, known)
 
     def test_isbn_comes_first_and_doubt_never_joins(self):
         self.add(number=40, isbn="2-7234-8852-0", owned=True)  # numéro mal saisi, ISBN à 10 chiffres
@@ -154,6 +162,55 @@ class ReturnTests(RejoinCase):
         self.assertIsNone(self.read(site(tome("v-hs", None, title="Artbook", isbn=None)), "force"))
         self.assertEqual(self.rows(f"SELECT COUNT(*) FROM volumes WHERE id='{extra}'"), [(1,)])
 
+    def reunited(self, *volumes):
+        self.assertIsNone(self.read(site(*volumes), "force"))
+        return {d["id"]: d["why"] for d in self.doubles()}
+
+    def test_titled_volume_of_the_source_is_never_joined_silently(self):
+        titles = {4: "Coffret", 5: "Artbook", 6: "Édition collector", 7: "Prologue", 8: "Tome 9", 9: "Tome 9", 10: "T. 010"}
+        mine = {n: self.add(number=n) for n in titles}
+        why = self.reunited(*[tome(f"v-t{n}", n, title=t, isbn=None) for n, t in titles.items()])
+        self.assertEqual(why, {mine[n]: "même numéro, mais titres différents" for n in (4, 5, 6, 7, 8)})
+        self.assertEqual((self.numbered(9), self.numbered(10)), (["v-t9"], ["v-t10"]))
+        detail = self.rows("SELECT detail FROM sync_log ORDER BY id DESC LIMIT 1")[0][0]
+        self.assertIn("2 tome(s) ajouté(s) à la main réuni(s) avec ceux de la source : Saint Seiya - Les Chevaliers t.", detail)
+
+    def test_two_open_loans_are_asked(self):
+        old = self.add(number=4, owned=True)
+        with db.session() as connection:
+            connection.execute("INSERT INTO volumes(id, edition_id, number, first_seen) VALUES('v-o4', ?, 4, '2026')", (EDITION,))
+            connection.executemany("INSERT INTO loans(volume_id, borrower, lent_at) VALUES(?, ?, '2026')", ((old, "A"), ("v-o4", "B")))
+        self.assertEqual(self.reunited(tome()), {old: "un prêt en cours est noté sur chacun"})
+        reply = self.web.post(f"/api/volumes/{old}/doublon", json={"into": "v-o4"})
+        self.assertEqual((reply.status_code, "retour de l'un des deux" in reply.json()["detail"]), (422, True))
+        with db.session() as connection:
+            connection.execute("UPDATE loans SET returned_at='2026-02-01' WHERE borrower='A'")
+        self.assertEqual((self.reunited(tome()), self.numbered()), ({}, ["v-o4"]))
+        self.assertEqual(self.rows("SELECT volume_id, borrower FROM loans ORDER BY borrower"), [("v-o4", "A"), ("v-o4", "B")])
+
+    def test_number_is_kept_when_the_source_has_none(self):
+        old = self.add(number=4, isbn="9782000000019", owned=True)
+        cited = tome("v-x", None, isbn="9782000000019")
+        self.assertEqual(self.reunited(cited), {old: "même ISBN, mais la source ne donne pas de numéro"})
+        rejoin.decide(old, "v-x")
+        self.reunited(cited)
+        self.assertEqual(self.numbered(4), ["v-x"])
+
+    def test_full_disk_is_said_and_tried_once(self):
+        old = self.add(number=4, owned=True, isbn="9782000000019")
+        with db.session() as connection:
+            connection.execute("INSERT INTO volumes(id, edition_id, number, isbn, first_seen) VALUES('v-o4', ?, 4, '9782000000026', '2026')", (EDITION,))
+        with full_disk(), self.assertLogs("mangatrack.backup", "ERROR"):
+            reply = self.web.post(f"/api/volumes/{old}/doublon", json={"into": "v-o4"})
+        self.assertEqual(reply.status_code, 507)
+        self.assertIn("Libérez de l'espace", reply.json()["detail"])
+        self.assertEqual(self.numbered(), sorted([old, "v-o4"]))
+        self.add(number=5)
+        for broken in (full_disk(), mock.patch.object(rejoin, "_todos", side_effect=RuntimeError("panne"))):
+            with broken, mock.patch.object(backup, "snapshot", wraps=backup.snapshot) as copies, self.assertLogs("mangatrack.rejoin", "ERROR"):
+                self.assertIsNone(self.read(site(tome(isbn="9782000000026"), tome("v-o5", 5)), "force"))
+            self.assertEqual((copies.call_count, len(self.numbered(5))), (1, 2))
+
     def test_purchase_on_both_sides_is_asked_and_kept(self):
         old = self.add(number=4, owned=True, paid_price=7)
         with db.session() as connection, mock.patch.object(rejoin, "run", return_value=[]):
@@ -173,6 +230,16 @@ class ReturnTests(RejoinCase):
         self.assertEqual((self.numbered(), self.paid()), (sorted([old, "v-o4"]), 7))
         self.assertIsNone(self.read(site(tome())))
         self.assertEqual((self.numbered(), self.paid()), (["v-o4"], 7))
+
+
+def full_disk():
+    """Copie interrompue par un disque plein : fichier tronqué."""
+    def copy(_connection, target):
+        assert not str(target).endswith(".db"), "arrêt brutal ici : une copie tronquée passerait pour bonne"
+        with open(target, "wb") as file:
+            file.write(b"SQLite format 3")
+        raise sqlite3.OperationalError("database or disk is full")
+    return mock.patch.object(backup.dbcopy, "copy", copy)
 
 
 def catalog_owned():
@@ -225,6 +292,37 @@ class PastTests(RejoinCase):
         self.assertEqual(self.rows("SELECT volume_id FROM loans"), [("v-o4",)])
 
 
+class CopyTests(RejoinCase):
+    def test_a_failed_copy_never_evicts_a_good_one(self):
+        folder = config.DATA_DIR / "backups"
+        def later():
+            self.now += timedelta(seconds=1)
+        for _ in range(2):
+            later()
+            backup.snapshot("essai", keep=2)
+        good = {f.name for f in folder.iterdir()}
+        with full_disk(), self.assertLogs("mangatrack.backup", "ERROR"):
+            for _ in range(3):
+                later()
+                with self.assertRaises(backup.CopyFailed):
+                    backup.snapshot("essai", keep=2)
+        self.assertEqual({f.name for f in folder.iterdir()}, good)
+        later()
+        backup.snapshot("essai", keep=2)
+        self.assertEqual(len(list(folder.glob("essai-*"))), 2)
+
+    def test_callers_stop_before_writing(self):
+        saved = backup.personal_json()
+        self.add(number=4)
+        with full_disk(), self.assertLogs("mangatrack.backup", "ERROR"):
+            self.assertEqual(self.web.post("/api/backup/restore", json=saved).status_code, 507)
+            token = transfer.open_file("Série;Tome;Possédé\nSaint Seiya - Les Chevaliers;5;oui\n".encode(), "a.csv")["token"]
+            transfer.preview(token)
+            with self.assertRaises(backup.CopyFailed):
+                transfer.confirm(token)
+        self.assertEqual((len(self.numbered(4)), self.numbered(5)), (1, []))
+
+
 class PhoneTests(LinkBase):
     CITED = "INSERT INTO volumes(id, edition_id, number, first_seen) VALUES('v4', 'e1', 4, '2026')"
 
@@ -272,6 +370,24 @@ class PhoneTests(LinkBase):
             self.assertEqual(rejoin.run(), ["v4"])
         second.sql("UPDATE volume_notes SET location='Salon' WHERE volume_id=?", old)
         self.check(old, "Salon")
+
+    def test_full_phone_says_what_to_do(self):
+        self.start()
+        old = self.add(self.server)
+        self.sync()
+        self.server.sql(self.CITED)
+        with self.server:
+            rejoin.run()
+        with mock.patch.object(link.backup, "snapshot", side_effect=backup.CopyFailed("pleine")):
+            self.sync(ok=False)
+        self.assertIn("Libérez de l'espace", link.state["error"])
+        self.assertEqual(self.phone.sql("SELECT id FROM volumes WHERE number=4"), [(old,)])
+        self.check(old, None)
+
+    def test_full_phone_does_not_waste_the_code(self):
+        with mock.patch.object(link.backup, "snapshot", side_effect=backup.CopyFailed("pleine")), self.assertRaises(backup.CopyFailed):
+            self.pair()
+        self.assertEqual(self.server.sql("SELECT COUNT(*) FROM devices"), [(0,)])
 
     def test_added_offline_while_the_server_already_knows_it(self):
         self.start()

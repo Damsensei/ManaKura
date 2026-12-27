@@ -7,12 +7,17 @@ seule fois dans l'ordre ; la version courante est dans `meta.schema_version`.
 Règles : idempotente (vérifier avant ALTER), jamais de suppression de données utilisateur,
 jamais renuméroter une migration publiée.
 """
+import filecmp
 import json
 import logging
 import os
+import re
 import shutil
 import sqlite3
+import stat
 import tempfile
+import time
+from contextlib import closing, contextmanager, suppress
 from pathlib import Path
 
 from . import dbcopy, timeutil
@@ -488,6 +493,70 @@ def _backup_directory(db_path):
     return local
 
 
+# Dossier de travail d'une copie d'avant migration : la base y passe avec ses secrets, avant d'en être débarrassée.
+_STAGING = re.compile(r"copie-[a-z0-9_]{8}")  # nom donné par tempfile
+_STAGING_LOCK = "verrou.db"
+_STAGING_FILES = {_STAGING_LOCK, "copy.db", *(f"{name}-{suffix}" for name in (_STAGING_LOCK, "copy.db") for suffix in ("journal", "wal", "shm"))}
+_STAGING_AGE = 3600  # sans verrou (version antérieure, ou arrêt juste après la création) : une heure sans changement
+
+
+def _lock(path, create=False):
+    """Verrou SQLite, valable entre processus sur tous les systèmes et levé par leur arrêt, même brutal."""
+    connection = sqlite3.connect(f"{Path(path).absolute().as_uri()}?mode={'rwc' if create else 'rw'}", uri=True, timeout=0, isolation_level=None)
+    try:
+        connection.execute("BEGIN EXCLUSIVE")
+    except sqlite3.Error:
+        connection.close()
+        raise
+    return connection
+
+
+@contextmanager
+def _staging(directory):
+    with tempfile.TemporaryDirectory(dir=directory, prefix="copie-") as folder:
+        with closing(_lock(Path(folder) / _STAGING_LOCK, create=True)):
+            yield Path(folder)
+
+
+def _abandoned(folder):
+    """Dossier de travail laissé par un arrêt brutal : nom et contenu exacts, et plus aucun processus dessus."""
+    status = folder.lstat()
+    if not _STAGING.fullmatch(folder.name) or not stat.S_ISDIR(status.st_mode) or getattr(status, "st_reparse_tag", 0):
+        return False  # autre chose, ou un lien vers un autre dossier
+    names = {f.name for f in folder.iterdir()}
+    if not names <= _STAGING_FILES:
+        return False
+    if _STAGING_LOCK not in names:
+        return time.time() - max(f.lstat().st_mtime for f in (folder, *folder.iterdir())) > _STAGING_AGE
+    try:
+        _lock(folder / _STAGING_LOCK).close()
+    except sqlite3.Error:
+        return False
+    return True
+
+
+def sweep(directory):
+    """Efface ces dossiers au démarrage suivant. Un échec n'empêche jamais d'ouvrir la base."""
+    for folder in Path(directory).glob("copie-*"):
+        try:
+            if _abandoned(folder):
+                shutil.rmtree(folder)
+                log.info("Copie interrompue effacée : %s", folder)
+        except OSError:
+            log.warning("Copie interrompue impossible à effacer : %s", folder, exc_info=True)
+
+
+def unfinished(db_path):
+    """Base restée à un schéma antérieur (migration en échec), ou illisible : ses copies d'avant migration sont précieuses."""
+    if not Path(db_path).is_file():
+        return False
+    try:
+        with closing(sqlite3.connect(f"{Path(db_path).absolute().as_uri()}?mode=ro", uri=True)) as connection:
+            return current_version(connection) < LATEST
+    except sqlite3.Error:
+        return True
+
+
 def backup_before(connection, db_path, version):
     """Copie cohérente de la base avant migration (rollback = restaurer ce fichier), sans secrets
     (décision D3) : préparée à côté de la base, puis seulement déposée dans le dossier de sauvegarde."""
@@ -495,27 +564,34 @@ def backup_before(connection, db_path, version):
         return None
     from . import db  # import tardif : db dépend de ce module
     # Dossier commun à toutes les collections : leur identifiant est dans le nom, et chacune purge les siennes.
+    # Base inchangée depuis la dernière copie (migration en échec à chaque démarrage) : cette copie-là sert encore.
     collection, stamp = db.COLLECTION.get(), timeutil.now().strftime("%Y%m%d-%H%M%S")
     connection.commit()
     directory = _backup_directory(db_path)
     local = Path(db_path).parent / "backups"
     for candidate in dict.fromkeys((directory, local)):
         target = dbcopy.pre_migration_target(candidate, version, stamp, collection)
+        partial = target.with_suffix(".part")  # tronquée par un arrêt brutal, elle ne doit pas passer pour une bonne copie
         try:
             candidate.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=Path(db_path).parent, prefix="copie-") as staging:
-                prepared = Path(staging) / "copy.db"
+            with _staging(Path(db_path).parent) as staging:
+                prepared = staging / "copy.db"
                 dbcopy.copy(connection, prepared)
                 dbcopy.strip_secrets(prepared)
-                shutil.copyfile(prepared, target)
+                last = next((path for *_, schema, path in reversed(dbcopy.pre_migration_copies(candidate, collection)) if schema == version), None)
+                if last and filecmp.cmp(prepared, last, shallow=False):
+                    return last
+                shutil.copyfile(prepared, partial)
+                partial.replace(target)
         except (OSError, sqlite3.Error):
+            with suppress(OSError):
+                partial.unlink(missing_ok=True)
             if candidate == local:
                 raise
             log.warning("Sauvegarde avant migration impossible dans %s : repli sur %s", candidate, local, exc_info=True)
-            Path(target).unlink(missing_ok=True)
             continue
         try:
-            dbcopy.purge_pre_migration(candidate, collection)
+            dbcopy.purge_pre_migration(candidate, collection, unfinished=True)
         except OSError:  # la sauvegarde est faite : une purge en échec ne bloque pas la migration
             log.warning("Purge des sauvegardes d'avant migration impossible dans %s", candidate, exc_info=True)
         return target
@@ -524,6 +600,8 @@ def backup_before(connection, db_path, version):
 
 def apply(connection, db_path=None):
     """Applique les migrations manquantes, chacune dans une transaction. Retourne le rapport."""
+    if db_path and str(db_path) != ":memory:":
+        sweep(Path(db_path).parent)
     version = current_version(connection)
     if version >= LATEST:
         return {"from": version, "to": version, "applied": [], "backup": None}

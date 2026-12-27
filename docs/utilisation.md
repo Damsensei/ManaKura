@@ -16,7 +16,7 @@ Installer l'application ou l'associer à un serveur : [Sur téléphone](MOBILE.m
 | Vendre un double | [Doublons et ventes](VENTES.md) |
 | Partager, ou tenir plusieurs collections | [Comptes, collections et partage](COLLECTIONS.md) |
 | Importer ou exporter | [Importer / Exporter](#importer--exporter) |
-| Sauvegarder | [Collection et données](#collection-et-données) |
+| Sauvegarder | [Sauvegardes](#sauvegardes) |
 | Relier un site ou un service | [Services connectés](#services-connectés) |
 | Signaler un problème | [Aide et diagnostic](#aide-et-diagnostic) |
 
@@ -56,6 +56,11 @@ ligne demandent une connexion.
 
 ## Accueil
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/accueil-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : accueil, chiffres clés et prochaines lectures" src="images/accueil-telephone-clair.png" width="280">
+</picture>
+
 Cinq chiffres en haut (séries, tomes possédés, à lire, manquants, à paraître) : chacun ouvre la liste correspondante. En dessous :
 
 | Rubrique | Ce qu'elle montre |
@@ -92,6 +97,11 @@ Le bouton d'aide à côté du champ rappelle ces formes.
 
 ### Mes séries
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/collection-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : mur de couvertures de la collection" src="images/collection-telephone-clair.png" width="280">
+</picture>
+
 - **Affichage** : par séries ou par tomes ; Immersif, Grille, Compact, Liste détaillée ou Tableau ; ordre de tri. En Tableau, vous
   choisissez les colonnes et pouvez l'exporter en Excel ou l'envoyer par e-mail, avec les filtres en cours.
 - **Filtres** : possession, lecture, éditeur, genre, prêts, favoris… Les filtres actifs s'affichent au-dessus de la liste ; « Tout
@@ -115,6 +125,11 @@ La forme dit si vous l'avez, l'icône dit si vous l'avez lu. La couleur ne fait 
 
 ### Fiche d'une série
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/fiche-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : en-tête d'une fiche série, progression, dépenses et valeur estimée" src="images/fiche-telephone-clair.png" width="280">
+</picture>
+
 Quatre onglets : **Tomes**, **Casting**, **Univers** (hors-séries, séries dérivées, autres titres des mêmes auteurs), **Infos** (résumé,
 votre note et votre avis). Le mode **Collection** montre ce que vous avez, le mode **Lecture** ce que vous avez lu.
 
@@ -134,8 +149,14 @@ Date, ISBN et prix payé sont facultatifs. Cela marche aussi pour une série ven
 répond plus. Quand elle cite à son tour ce tome, MangaTrack réunit les deux et garde tout ce que vous aviez noté : exemplaires, achats,
 prêts, lecture, notes, couverture. Seule la date de sortie devient celle de la source.
 
-S'il y a un doute (ISBN différents, tome sans numéro, achat noté des deux côtés), rien n'est réuni : la carte « Éditions » de la fiche
+S'il y a un doute (ISBN ou titres différents, tome sans numéro, achat ou prêt noté des deux côtés), rien n'est réuni : la carte « Éditions » de la fiche
 vous demande si c'est le même tome. Un ISBN inconnu scanné en magasin ne s'ajoute pas directement à une édition : passez par la fiche.
+
+**Un tome ajouté par erreur ?** Touchez-le, puis « Supprimer ce tome ». La confirmation énumère ce qui part avec lui : possession,
+exemplaires, lecture, note, listes, et ses dépenses, retirées du budget. « Annuler » le remet tout de suite avec tout son contenu ;
+passé ce message, c'est définitif. Un tome prêté ou dont un exemplaire est vendu est refusé : enregistrez d'abord le retour, ou annulez la vente.
+Un tome venu d'une source connectée ne se supprime pas. Avec l'application Android, le tome disparaît aussi de l'autre appareil au
+prochain échange ; si vous l'y avez modifié entre-temps, MangaTrack vous demande lequel des deux choix garder.
 
 **Retirer une série** (menu ⋯) la masque, avec son retour possible. « Supprimer définitivement » n'existe que pour une série
 que vous avez créée.
@@ -150,6 +171,11 @@ que vous avez créée.
 - **Idées** : séries aimées par les lecteurs des vôtres (demande le service AniList) et suggestions du catalogue connu.
 
 ## Mode magasin
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/magasin-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : mode magasin, champ de recherche, inventaire et panier du jour" src="images/magasin-telephone-clair.png" width="280">
+</picture>
 
 En librairie, en convention ou sur un salon : savoir en quelques secondes si vous avez déjà un tome et s'il rentre dans le budget.
 
@@ -167,6 +193,11 @@ Pour enregistrer une étagère déjà achetée : activez **Inventaire**, puis sc
 possédé, sans dépense. « Annuler » défait un ajout.
 
 ## Achats
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/achats-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : budget du mois et liste d'achats" src="images/achats-telephone-clair.png" width="280">
+</picture>
 
 ### Ma liste
 
@@ -221,20 +252,15 @@ Détail par boutique : [Sources et limites](sources-et-limites.md).
 
 ## Statistiques
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/statistiques-ordinateur-sombre.png">
+  <img alt="Navigateur sur ordinateur : vue d'ensemble des statistiques, chiffres clés et état des tomes" src="images/statistiques-ordinateur-clair.png">
+</picture>
+
 Vue d'ensemble, Collection, Lecture, Finances, Auteurs, Éditeurs, Genres, Éditions, Temps, Progression. Dans la Vue d'ensemble,
 « Personnaliser » choisit les blocs et leur ordre. Les filtres s'appliquent à la section ouverte.
 
 ## Paramètres
-
-### Collection et données
-
-- **Sauvegarde personnelle (.json)** : liste d'achats, notes, exemplaires, prêts, saisies et réglages. « Restaurer… » remplace ces données
-  par celles du fichier.
-- **Base complète (.db)** : copie de toute la base, sans compte, mot de passe ni clé. Après sa restauration, il faut recréer le
-  compte et ressaisir les clés ([étapes](DATA-MODEL.md)).
-
-Un serveur Docker fait aussi une sauvegarde chaque nuit ([réglage](installation.md#sauvegarde-et-restauration)). Sur un téléphone sans
-serveur, sauvegardez vous-même : désinstaller l'application efface la collection.
 
 ### Collections et comptes
 
@@ -248,6 +274,16 @@ et vos prêts.** Dans l'application Android sans serveur : des profils, sans mot
 - **Exporter** la collection entière ou quelques séries en CSV, un classeur Excel ou une liste d'ISBN.
 
 Guide : [Importer et exporter](ECHANGES.md).
+
+### Sauvegardes
+
+- **Sauvegarder** : une copie complète et vérifiée, à ranger ailleurs que sur l'appareil. Une phrase secrète peut la chiffrer ; **perdue, elle rend
+  la copie illisible pour tout le monde**.
+- **Restaurer** : aperçu du contenu, puis remplacement de tout ou d'une seule collection. L'état d'avant reste disponible en « Point de retour ».
+- **Autres formats** : données personnelles (.json) et base complète (.db), comme avant.
+
+Dans l'application Android, choisissez un dossier et une fréquence. Un échec se voit sur cet écran ; il n'y a pas de notification. Sur un serveur,
+la copie de chaque nuit n'est pas chiffrée. Guide : [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md).
 
 ### Synchronisation
 
@@ -292,7 +328,12 @@ d'e-mail se règlent dans Services connectés.
 
 ### Aide et diagnostic
 
+- **Guides** : liens vers cette documentation (demande une connexion).
 - **Signaler un problème** ou une idée : rapport à télécharger, à envoyer par e-mail ou à ouvrir en ticket GitHub. Les informations jointes sont
   visibles avant l'envoi.
 - **Diagnostic (.zip)** : état technique sans collection, pseudo, e-mail ni clé. « Voir le contenu » montre exactement ce qu'il contient.
-- **Mises à jour** : recherche d'une nouvelle version ; rien ne s'installe sans vous.
+- **Mises à jour** : recherche d'une nouvelle version du serveur ; il ne s'installe jamais seul.
+- **Application Android** : chercher, télécharger et installer une version, ou choisir ce qui se fait seul ([guide](MISES-A-JOUR.md)).
+- **À propos** : version, polices, origine des informations.
+
+Sans être propriétaire de la collection, vous gardez les guides, l'ouverture d'un ticket et « À propos » ; le reste lui est réservé.

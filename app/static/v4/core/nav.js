@@ -56,10 +56,9 @@ export const TREE = [
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
   { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", children: [
-    { label: "Collection et données", path: "/parametres/donnees", also: ["/parametres"] },
-    { label: "Collections et comptes", path: "/parametres/collections" },
+    { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres"] },
     { label: "Importer / Exporter", path: "/parametres/transfert" },
-    { label: "Sauvegardes", path: "/parametres/sauvegardes" },
+    { label: "Sauvegardes", path: "/parametres/sauvegardes", also: ["/parametres/donnees"] },
     { label: "Synchronisation", path: "/parametres/synchro" },
     { label: "Prix et boutiques", path: "/parametres/prix" },
     { label: "Services connectés", path: "/parametres/connecteurs" },

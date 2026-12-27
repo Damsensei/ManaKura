@@ -1,0 +1,102 @@
+# Ce que fait MangaTrack, selon votre installation
+
+Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 27/12/2026.
+
+| État | Sens |
+| --- | --- |
+| **Livré** | dans la version 0.11.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Expérimental** | écrit et testé dans le code, **pas encore dans une version publiée** |
+| **Prévu** | pas commencé ou pas utilisable |
+
+| Preuve | Sens |
+| --- | --- |
+| **Vérifié** | essayé dans un vrai navigateur (Chromium) ou dans l'émulateur Android 15, avec des données fictives |
+| **Simulé** | tests automatiques, avec de fausses réponses ou de faux fichiers à la place du service |
+| **Non vérifié** | jamais essayé |
+
+Aucun essai n'a encore été noté sur un téléphone réel.
+
+## Démarrer en quelques minutes
+
+### 1. Application Android seule
+
+1. Téléchargez [MangaTrack.apk](https://github.com/Damsensei/MangaTrack/releases/latest) et ouvrez-le (Android 10 ou plus récent, 64 bits).
+2. Touchez ＋ : ajoutez une série, scannez un tome ou importez un fichier.
+3. Gardez une copie ailleurs que sur le téléphone ([sauvegarder](SAUVEGARDES.md#sur-le-téléphone)).
+
+**Hors ligne** : tout, sauf ce qui interroge un site (recherche en ligne, prix, alertes, mises à jour).
+
+### 2. Application Android et serveur
+
+1. Installez le serveur (ci-dessous), puis l'application (ci-dessus), à la même version.
+2. Sur le serveur : **Paramètres › Synchronisation › Associer un téléphone**. Un code s'affiche.
+3. Dans l'application : **Paramètres › Synchronisation**, adresse et code ([détail](MOBILE.md#synchroniser-avec-votre-serveur-facultatif)).
+
+**Hors ligne** : l'application garde tout ce qu'elle fait seule. Vos modifications partent quand le serveur est de nouveau joignable et
+l'application ouverte.
+
+### 3. Navigateur, avec Docker
+
+```sh
+git clone https://github.com/Damsensei/MangaTrack.git && cd MangaTrack
+cp .env.example .env          # facultatif : adresse du site, port…
+docker compose up -d --build
+```
+
+Ouvrez `https://<adresse-de-la-machine>:10020` et créez votre compte ([détail](installation.md)).
+
+**Hors ligne** : la dernière copie de la collection se consulte. Lecture, possession, suivi et liste d'achats se modifient et partent au retour
+du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le navigateur doit faire confiance au
+[certificat](installation.md#certificat-https).
+
+## Fonctions par mode
+
+| Fonction | Android seule | Android et serveur | Navigateur et Docker | État |
+| --- | --- | --- | --- | --- |
+| Collection, lecture, exemplaires, prêts | oui | oui | oui | Livré |
+| Achats, envies, budget, statistiques | oui | oui | oui | Livré |
+| Scan d'un code-barres | oui | oui | selon le navigateur, sinon ISBN à saisir | Livré |
+| Sources, prix, alertes Discord | application ouverte | par le serveur | oui | Livré |
+| Synchronisation téléphone et serveur | sans objet | application ouverte | sans objet | Livré |
+| Liste cadeaux et agenda publiés en ligne | non | depuis le serveur | oui | Livré |
+| Jeton d'API en lecture seule | non | depuis le serveur | oui | Livré |
+| Identité visuelle Sakura | oui | oui | oui | Expérimental |
+| Import avec colonnes à associer, annulation | oui | oui | oui | Expérimental |
+| Ventes des doubles | oui | oui, écarts tranchés sur le téléphone | oui | Expérimental |
+| Créateurs suivis | application ouverte | par le serveur | oui | Expérimental |
+| Plusieurs collections | oui, par profils sans mot de passe | oui | oui, par comptes | Expérimental |
+| Partage entre comptes | non | depuis le serveur | oui | Expérimental |
+| Sauvegarde complète, chiffrée au choix | oui | oui | oui | Expérimental |
+| Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, **non chiffrée** | Expérimental sous cette forme |
+| Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Expérimental pour la recherche automatique |
+| Application iPhone, magasins d'applications | — | — | site sur l'écran d'accueil | Prévu |
+| « Synchroniser avec MangaTrack » (service en ligne) | non | non | non | Prévu |
+
+**Preuves.** Navigateur : tests automatiques sur les écrans ci-dessus, à 390, 768, 1440 et 1920 px, en clair et en sombre. Émulateur : installation,
+scan, synchronisation, sauvegarde et mise à jour ; les autres écrans sont ceux du navigateur et n'y ont pas tous été rejoués. Sites externes, prix et alertes : simulés dans les tests.
+
+## Fichiers et autres services
+
+| Échange | Preuve | État |
+| --- | --- | --- |
+| CSV MangaTrack, export puis réimport | vérifié | Expérimental |
+| Tableur, autre logiciel (CSV, Excel) avec colonnes à associer | vérifié avec des fichiers fictifs | Expérimental |
+| Liste d'ISBN, import et export | vérifié dans MangaTrack ; non vérifié chez un autre service | Expérimental |
+| Bubble → MangaTrack | **non vérifié** : aucun vrai fichier disponible | Expérimental |
+| MangaTrack → Bubble | **non vérifié** : demande un compte | Expérimental |
+| MangaCollec → MangaTrack | lecture **interrompue** depuis le 27/12/2026, aucun fichier documenté | À l'arrêt |
+| MangaTrack → MangaCollec | report à la main, guidé ; aucun fichier documenté | Livré |
+
+Détail et sources : [Interopérabilité](INTEROPERABILITE.md).
+
+## Où ranger une sauvegarde
+
+| Emplacement | Preuve |
+| --- | --- |
+| Stockage du téléphone (Documents, Téléchargements) | vérifié dans l'émulateur |
+| Téléchargement depuis le navigateur | vérifié |
+| Dossier de nuit du serveur (`BACKUP_DIR`) | simulé |
+| Carte SD, clé USB | **non vérifié** |
+| Google Drive, OneDrive, Dropbox | **non vérifié** ; MangaTrack ne s'y connecte pas lui-même |
+
+Détail : [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md#où-ranger-la-copie).

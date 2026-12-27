@@ -6,7 +6,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import auth, connectors, db, exports, link, notify, pricing, runtime, sync
+from . import auth, connectors, db, exports, link, net, notify, pricing, registry, runtime, sync
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -78,6 +78,9 @@ def get_settings():
 
 @router.put("/api/settings", dependencies=Auth)
 def put_settings(values: SettingsInput):
+    odd = [s.name for s in values.shops or [] if any(u and net.odd_port(u) for u in (s.url, s.buy_url, s.search_url))]
+    if odd and not registry.owned_by_admin(db.COLLECTION.get()):
+        raise HTTPException(status_code=422, detail=f"{odd[0]} : port inhabituel dans l'adresse. Seul un administrateur peut régler une telle boutique.")
     with db.session() as connection:
         for key, value in values.model_dump(exclude_none=True).items():
             db.set_setting(connection, key, value)

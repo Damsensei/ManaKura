@@ -35,16 +35,29 @@ L'APK contient le code de `app/` : **toute nouvelle version de MangaTrack demand
 ne peut plus échanger avec le serveur.
 
 1. Même numéro dans `APP_VERSION` (`app/config.py`) et `versionName` (`app/build.gradle.kts`) ; augmenter `versionCode`.
-2. `pwsh android/publier.ps1` : compile, signe et dépose `app/apk/MangaTrack.apk` avec sa fiche.
-3. Commit, push sur `main`. L'image Docker embarque l'APK ; si les tests passent, GitHub crée la version `v<APP_VERSION>` avec le
+2. Compléter `CHANGELOG.md`, puis lancer les tests ([plan](../docs/TEST-PLAN.md)), y compris avec les dépendances de l'application (ci-dessous).
+3. `pwsh android/publier.ps1` : compile, signe et dépose `app/apk/MangaTrack.apk` avec sa fiche.
+4. Installer cet APK par-dessus la version précédente et vérifier que la collection est toujours là.
+5. Commit, push sur `main` : c'est ce push qui publie, il se fait en dernier. L'image Docker embarque l'APK ; si les tests passent, GitHub crée la version `v<APP_VERSION>` avec le
    même fichier.
 
 Outils : JDK 17, SDK Android 36 et Python 3.13 (`JAVA_HOME`, `ANDROID_HOME`, `MANGATRACK_PYTHON` ; le script trouve seul un Python
 installé par `uv`).
 
+## Développer
+
+L'interface et le code Python se mettent au point sur le serveur de développement (`python tools/devserver.py --profile complexe --port 8801`) :
+ce sont les mêmes fichiers. Le code partagé se teste aussi avec les versions embarquées, dans un environnement à part (Pydantic 1) :
+
+```sh
+python -m pip install -r android/requirements.txt httpx
+python -m unittest discover -s tests -t .
+```
+
 ## Essayer
 
-`./gradlew assembleDebug lintDebug` ne demande pas de clé. Pour un émulateur de PC, ajouter `-Pabi=x86_64`.
+Depuis `android/`, `./gradlew assembleDebug lintDebug` (Windows : `.\gradlew.bat`) ne demande pas de clé. Pour un émulateur de PC, ajouter `-Pabi=x86_64`.
+L'APK est dans `app/build/outputs/apk/debug/` ; `adb install -r app-debug.apk` l'installe.
 
 Une mise à jour ne s'installe que si les deux APK ont la même signature : pour l'essayer, compiler deux versions avec la même clé (celle de
 débogage suffit) et un `versionCode` différent. Une version `release` d'essai se signe avec une clé jetable, désignée par

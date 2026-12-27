@@ -67,7 +67,7 @@ export function render(body, params) {
         h("p", { class: "stat-label", text: "Budget du mois" }),
         h("p", { class: "stat-value", text: "Non défini" }),
         h("p", { class: "muted", text: `Déjà payé ce mois : ${eur(ov.paid)} · engagé : ${eur(ov.committed)}.` }),
-        Button({ label: "Définir mon budget", icon: "euro", variant: "primary", onClick: () => document.getElementById("budget-reglages")?.scrollIntoView({ behavior: "smooth" }) }));
+        Button({ write: true, label: "Définir mon budget", icon: "euro", variant: "primary", onClick: () => document.getElementById("budget-reglages")?.scrollIntoView({ behavior: "smooth" }) }));
     }
     const used = ov.paid + ov.committed;
     const over = ov.available < 0;
@@ -132,9 +132,9 @@ export function render(body, params) {
         h("span", { class: "list-row-main" }, h("span", { text: b.series || "Série inconnue" }),
           h("small", { text: `${b.period === "annuel" ? "Annuel" : "Mensuel"} ${eur(b.amount)} · payé ${eur(b.spent)} · reste ${eur(b.remaining)}` })),
         b.remaining < 0 ? Tag("Dépassé", { tone: "missing", icon: "alert" }) : null,
-        Button({ label: `Supprimer le budget ${b.series || ""}`, icon: "trash", iconOnly: true, variant: "ghost", size: "small", onClick: (e) => removeBudget(b.id, e.currentTarget) }))))
+        Button({ write: true, label: `Supprimer le budget ${b.series || ""}`, icon: "trash", iconOnly: true, variant: "ghost", size: "small", onClick: (e) => removeBudget(b.id, e.currentTarget) }))))
         : h("p", { class: "muted small", text: "Aucun. Utile pour plafonner une série chère (collector, intégrale)." }),
-      Button({ label: "Budget par série", icon: "plus", size: "small", onClick: () => budgetDialog("series") }));
+      Button({ write: true, label: "Budget par série", icon: "plus", size: "small", onClick: () => budgetDialog("series") }));
   }
 
   function historyCard(ov) {
@@ -155,14 +155,14 @@ export function render(body, params) {
     const lines = ledger.lines || [];
     const t = ledger.totals || {};
     return h("section", { class: "card stack-s", id: "registre" },
-      h("div", { class: "row-between" }, h("h3", { text: "Registre des dépenses" }), Button({ label: "Ajouter une dépense", icon: "plus", size: "small", onClick: ledgerDialog })),
+      h("div", { class: "row-between" }, h("h3", { text: "Registre des dépenses" }), Button({ write: true, label: "Ajouter une dépense", icon: "plus", size: "small", onClick: ledgerDialog })),
       h("p", { class: "muted small", dataset: { testid: "registre-total" }, text: `${plural(lines.length, "ligne")} · payé ${eur(t.paid)} (achats ${eur(t.purchases)} + port ${eur(t.shipping)} − remboursements ${eur(t.refunds)})${t.resale ? ` · revente ${eur(t.resale)} à part` : ""}` }),
       lines.length ? h("ul", { class: "list ledger-list" }, lines.map((l) => h("li", { class: "list-row", dataset: { kind: l.kind } },
         h("span", { class: "list-row-main" },
           h("span", { text: l.series ? `${l.series}${l.number != null ? ` t.${l.number}` : ""}` : (l.label || KIND[l.kind]) }),
           h("small", { text: [date(l.booked_on), KIND[l.kind], SOURCE[l.source] || l.source, l.shop].filter(Boolean).join(" · ") })),
         h("b", { class: ["num", l.kind === "remboursement" && "is-credit"], text: l.kind === "remboursement" ? `−${eur(Math.abs(l.amount))}` : eur(l.amount) }),
-        l.source === "manuel" ? Button({ label: "Supprimer la ligne", icon: "trash", iconOnly: true, variant: "ghost", size: "small", onClick: (e) => removeLine(l.id, e.currentTarget) }) : null)))
+        l.source === "manuel" ? Button({ write: true, label: "Supprimer la ligne", icon: "trash", iconOnly: true, variant: "ghost", size: "small", onClick: (e) => removeLine(l.id, e.currentTarget) }) : null)))
         : EmptyState({ icon: "euro", title: "Aucune dépense ce mois-ci", text: "Les achats reçus, les achats en magasin et vos saisies apparaissent ici." }));
   }
 
@@ -186,7 +186,7 @@ export function render(body, params) {
         draw();
       }, { success: "Budget enregistré" });
     });
-    return h("section", { class: "card stack-s", id: "budget-reglages" }, h("h3", { text: "Réglages du budget" }), form,
+    return h("section", { class: "card stack-s", id: "budget-reglages", "data-write": true }, h("h3", { text: "Réglages du budget" }), form,
       h("div", { class: "row-between budget-annual-row" },
         h("span", { class: "small", text: annual ? `Budget annuel : ${eur(annual.amount)}` : "Pas de budget annuel." }),
         h("div", { class: "btn-row" },

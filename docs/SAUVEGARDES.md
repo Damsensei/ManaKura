@@ -23,12 +23,22 @@ sources connectées et refaites l'association.
 
 ## Sur le téléphone
 
+<p align="center">
+  <img alt="Application Android sur émulateur : Paramètres › Sauvegardes, état des copies et choix du dossier" src="images/apk-sauvegardes-clair.png" width="280">
+</p>
+
 1. **Choisir un dossier** : le sélecteur d'Android s'ouvre. Android refuse la racine du stockage et « Téléchargements » : créez ou
    choisissez un sous-dossier, par exemple `Documents/Sauvegardes`.
 2. **Sauvegarder maintenant** : la copie est écrite, relue en entier et comparée à l'original avant d'être annoncée.
 3. **Sauvegarde programmée** : chaque jour, chaque semaine ou chaque mois, avec le nombre de copies à garder. Les plus anciennes ne
    sont effacées qu'après une nouvelle copie vérifiée.
-4. **Enregistrer une copie ailleurs…** : un fichier unique, à l'endroit de votre choix, sans changer le dossier habituel.
+4. **Enregistrer une copie ailleurs…** : un fichier unique, à l'endroit de votre choix, sans changer le dossier habituel. L'écran garde
+   sa date, son nom, son emplacement et dit si elle est complète, à part des copies du dossier.
+   Donnez-lui un nouveau nom : si l'écriture est coupée pendant le remplacement d'une ancienne copie, cette ancienne copie est perdue.
+
+Après 30 jours sans nouvelle copie complète (deux périodes si la fréquence est mensuelle), l'écran signale une **copie ancienne**. Il dit aussi quand
+aucune copie automatique n'est réglée. Une copie unique est relue juste après son écriture ; ensuite, MangaTrack ne peut pas vérifier que le
+fichier existe toujours.
 
 La sauvegarde programmée fonctionne application fermée et reprend après un redémarrage du téléphone. Android choisit le moment exact et
 attend que la batterie ne soit pas faible. Un « Forcer l'arrêt » dans les réglages d'Android la suspend jusqu'à la prochaine ouverture de
@@ -54,8 +64,15 @@ phrase secrète est obligatoire.
 
 ## Sur un serveur
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/sauvegardes-ordinateur-sombre.png">
+  <img alt="Navigateur sur ordinateur : Paramètres › Sauvegardes, sauvegarder et restaurer" src="images/sauvegardes-ordinateur-clair.png">
+</picture>
+
 - **Tout le serveur** (administrateur) : toutes les collections et les comptes, sans leurs mots de passe.
 - **Cette collection** (son propriétaire) : elle seule.
+- **Autres formats** : données personnelles (`.json`) et base complète (`.db`) de la collection affichée, sans couvertures. À garder pour un usage
+  technique ; l'archive contient davantage.
 - **Chaque nuit**, si `BACKUP_DIR` est monté : une archive complète `mangatrack-complet-*.zip`, à côté des fichiers `.db` et `.json` de la
   collection principale. Même nombre de copies gardées pour chaque format. Cette archive n'est **pas chiffrée** : protégez le dossier.
 
@@ -71,8 +88,8 @@ qui est abîmée, restaurez-la seule depuis votre dernière copie complète.
 
 ## Phrase secrète
 
-12 caractères au moins, sans compter les espaces au début et à la fin ; quatre ou cinq mots sans rapport font une bonne phrase. Elle ouvre la copie sur n'importe quel appareil, sans
-compte ni service.
+Facultative, sauf pour une copie envoyée hors du téléphone. 12 caractères au moins, sans compter les espaces au début et à la fin ; quatre ou
+cinq mots sans rapport font une bonne phrase. Elle ouvre la copie sur n'importe quel appareil, sans compte ni service.
 
 **Phrase perdue, sauvegarde perdue.** Personne ne peut la retrouver ni la contourner. Notez-la ailleurs que sur le téléphone. Changer de
 phrase ne change pas les anciennes copies : elles demandent toujours la leur.
@@ -116,7 +133,7 @@ Sur un téléphone, les profils ne sont pas protégés entre eux : ils reviennen
 
 1. Installez MangaTrack et créez le compte principal, avec le mot de passe de votre choix.
 2. Restaurez la sauvegarde complète. Votre nouveau mot de passe reste valable.
-3. Paramètres › Comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
+3. Paramètres › Collections et comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
    il retrouve ses collections et ses partages.
 4. Ressaisissez les clés des sources connectées, puis associez de nouveau les téléphones.
 

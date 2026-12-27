@@ -8,6 +8,7 @@
    Tout est chargé après le premier affichage (squelettes), aucun appel ne bloque la grille des tomes. */
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
+import { isReadOnly } from "../core/collections.js";
 import { href } from "../core/router.js";
 import { Button, Menu, Skeleton, Tag, guard, h, icon } from "../core/ui.js";
 import { isHttps, num, plural } from "../core/format.js";
@@ -53,9 +54,11 @@ export function ReferenceHead(seriesId, { demographic = null, demographicText = 
     on: { click: (event) => chooseDemographic(event.currentTarget) } });
   const drawDemo = () => {
     demoBtn.dataset.demo = code || "inconnu";
-    demoBtn.title = "Corriger la démographie (public visé)";
-    demoBtn.setAttribute("aria-label", `Démographie : ${label}. Corriger`);
-    demoBtn.replaceChildren(h("span", { class: "demo-badge-label", text: code ? label : "Démographie ?" }), icon("edit", "ico-s"));
+    const locked = isReadOnly();
+    demoBtn.disabled = locked;
+    demoBtn.title = locked ? "Démographie (public visé)" : "Corriger la démographie (public visé)";
+    demoBtn.setAttribute("aria-label", `Démographie : ${label}${locked ? "" : ". Corriger"}`);
+    demoBtn.replaceChildren(h("span", { class: "demo-badge-label", text: code ? label : "Démographie ?" }), locked ? "" : icon("edit", "ico-s"));
   };
   drawDemo();
 
@@ -77,7 +80,7 @@ export function ReferenceHead(seriesId, { demographic = null, demographicText = 
 
   function draw(ref) {
     if (!ref?.available || ref.rating === null || ref.rating === undefined) {
-      const off = /aucune source/i.test(ref?.reason || "");
+      const off = !isReadOnly() && /aucune source/i.test(ref?.reason || "");
       rating.replaceChildren(h("span", { class: "ref-none" }, "Note de référence : ",
         off ? h("a", { href: href("/parametres", "connecteurs"), text: "activer MangaUpdates ou AniList" }) : (ref?.reason ? "introuvable" : "indisponible")));
       rating.title = ref?.reason || "";

@@ -170,6 +170,7 @@ summary.plan-month-head:hover { background: var(--surface-2); }
 .shop-search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--focus); }
 .shop-search .input { border: 0; box-shadow: none; flex: 1 1 auto; min-width: 0; font-size: var(--fs-m); background: transparent; padding-left: 0; }
 .shop-search .input:focus-visible { outline: none; box-shadow: none; }
+.shop-search .btn { flex: none; }
 .shop-search-ico { color: var(--muted); flex: none; }
 
 .budget-history { min-width: 0; }

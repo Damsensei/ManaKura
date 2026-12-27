@@ -188,6 +188,9 @@ docker compose build && docker compose up -d && docker compose restart proxy
 (ou relancer la tâche Semaphore en mode *Mettre à jour*). Les données sont conservées : les
 migrations du schéma s'appliquent au démarrage, après une sauvegarde automatique.
 
+**Avec l'application Android, mettez les deux à jour ensemble.** Une version de données différente suspend la synchronisation, sans rien perdre
+([Mises à jour Android](MISES-A-JOUR.md)). L'image Docker contient un APK.
+
 Pour être prévenu d'une nouvelle version : **Paramètres › Aide et diagnostic**, activer
 « Vérifier automatiquement » (connecteur `github`, une requête par jour au plus vers l'API publique
 de GitHub). MangaTrack affiche alors un message au démarrage et les notes de version ; il
@@ -195,7 +198,14 @@ n'installe rien lui-même.
 
 ## Sauvegarde et restauration
 
-À sauvegarder ensemble : le volume `mangatrack_manga_data` (compte, clé de
+**Depuis l'interface** : Paramètres › Sauvegardes › « Tout le serveur » télécharge une archive vérifiée de toutes les collections, que vous pouvez
+chiffrer. Une phrase secrète perdue rend la copie illisible. Restauration, comptes et changement de serveur :
+[Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md).
+
+**Chaque nuit**, le serveur écrit la même archive dans `BACKUP_HOST_DIR` ([réglage](configuration.md)). **Elle n'est pas chiffrée** : limitez l'accès à ce
+dossier et recopiez-le sur une autre machine. Elle ne contient ni mots de passe ni clés.
+
+**Tout le volume, secrets compris**, pour remettre en place exactement la même installation. À sauvegarder ensemble : le volume `mangatrack_manga_data` (compte, clé de
 session, webhook, liste d'achats, prix relevés, réglages, historique des alertes) et
 `/etc/mangatrack`. Ne comptez pas sur une source connectée pour reconstruire votre collection : si le site change,
 ses données ne peuvent plus être relues.

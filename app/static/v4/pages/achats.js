@@ -108,12 +108,12 @@ function renderList(body, params, ctx) {
         onChange: (v) => { view.sort = v; setView("achats-liste", { sort: v }); drawGroups(); } }),
       h("div", { class: "btn-row" },
         Button({ label: "Acheter en ligne", icon: "cart", onClick: () => buyOnline(store.todos()) }),
-        Button({ label: selecting ? "Terminer la sélection" : "Sélectionner", icon: selecting ? "x" : "check", variant: "ghost", attrs: { "aria-pressed": String(selecting) }, onClick: () => { selecting = !selecting; selected.clear(); drawToolbar(); drawGroups(); } }),
+        Button({ write: true, label: selecting ? "Terminer la sélection" : "Sélectionner", icon: selecting ? "x" : "check", variant: "ghost", attrs: { "aria-pressed": String(selecting) }, onClick: () => { selecting = !selecting; selected.clear(); drawToolbar(); drawGroups(); } }),
         Button({ label: "Exporter ou envoyer la liste", icon: "download", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu" }, onClick: (e) => Menu(e.currentTarget, [
           { label: "Exporter (Excel)", hint: "Toute la liste, tous statuts", icon: "download", onClick: exportList },
-          { label: "Envoyer par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: mailList },
+          { write: true, label: "Envoyer par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: mailList },
         ]) }),
-        Button({ label: "Article libre", icon: "plus", onClick: () => freeItemDialog() })));
+        Button({ write: true, label: "Article libre", icon: "plus", onClick: () => freeItemDialog() })));
   }
 
   /** Tomes « à acheter » envoyés vers le panier d'une boutique (pages/panier.js), dans l'ordre affiché. */
@@ -173,7 +173,7 @@ function renderList(body, params, ctx) {
       const section = h("section", { class: "achats-group", dataset: { status: g.status }, "aria-label": g.title },
         h("div", { class: "section-head" }, h("h2", {}, icon(g.icon), ` ${g.title} `, h("span", { class: "tab-count", text: num(total) })),
           h("span", { class: "muted small" }, g.status === "achete" ? "" : `${g.status === "a_acheter" ? "prévu" : "engagé"} ${eur(sum)}`),
-          (g.status === "commande" || g.status === "precommande") && !selecting ? Button({ label: "Confirmer la réception", icon: "check", size: "small", attrs: { "aria-label": `Confirmer la réception : ${g.title.toLowerCase()}` }, onClick: () => receiveDialog(items) }) : null,
+          (g.status === "commande" || g.status === "precommande") && !selecting ? Button({ write: true, label: "Confirmer la réception", icon: "check", size: "small", attrs: { "aria-label": `Confirmer la réception : ${g.title.toLowerCase()}` }, onClick: () => receiveDialog(items) }) : null,
           selecting && total ? Button({ label: "Tout", size: "small", variant: "ghost", onClick: () => { const all = shown.every((t) => selected.has(t.id)); shown.forEach((t) => (all ? selected.delete(t.id) : selected.add(t.id))); drawGroups(); } }) : null),
         total ? h("ul", { class: "todo-list" }, shown.map((t) => TodoCard(t))) : h("p", { class: "muted small", text: "Rien à acheter pour l'instant." }),
         total > shown.length ? Button({ label: `Afficher ${Math.min(20, total - shown.length)} de plus (${plural(total - shown.length, "restant")})`, variant: "ghost", onClick: () => { view.receivedLimit += 20; setView("achats-liste", { receivedLimit: view.receivedLimit }); drawGroups(); } }) : null);
@@ -205,13 +205,13 @@ function renderList(body, params, ctx) {
     }
     const isSel = selected.has(t.id);
     const actions = [];
-    if (t.status === "a_acheter") actions.push(Button({ label: isReleased(v) ? "Commander" : "Précommander", icon: "package", size: "small", onClick: () => orderDialog(t) }));
+    if (t.status === "a_acheter") actions.push(Button({ write: true, label: isReleased(v) ? "Commander" : "Précommander", icon: "package", size: "small", onClick: () => orderDialog(t) }));
     if (t.status === "a_acheter" && v && isReleased(v)) actions.push(Button({ label: "Comparer", icon: "euro", size: "small", attrs: { "aria-label": `Comparer les prix : ${t.label}` }, onClick: () => compareDialog(v).closed.then(() => store.reloadTodos()).catch(() => {}) }));
     if (t.status === "commande" || t.status === "precommande") {
-      actions.push(Button({ label: "Reçu", icon: "check", size: "small", onClick: () => receiveDialog(t) }));
-      actions.push(Button({ label: "Annuler", icon: "x", size: "small", onClick: (e) => cancelOrder(t, e.currentTarget) }));
+      actions.push(Button({ write: true, label: "Reçu", icon: "check", size: "small", onClick: () => receiveDialog(t) }));
+      actions.push(Button({ write: true, label: "Annuler", icon: "x", size: "small", onClick: (e) => cancelOrder(t, e.currentTarget) }));
     }
-    if (t.status === "achete") actions.push(Button({ label: "Rembourser", icon: "refresh", size: "small", onClick: () => refundDialog(t) }));
+    if (t.status === "achete") actions.push(Button({ write: true, label: "Rembourser", icon: "refresh", size: "small", onClick: () => refundDialog(t) }));
     actions.push(Button({ label: "Plus d'actions", icon: "more", iconOnly: true, variant: "ghost", size: "small", attrs: { "aria-haspopup": "menu", "aria-expanded": "false" }, onClick: (e) => moreMenu(e.currentTarget, t) }));
 
     return h("li", { class: ["todo-card", isSel && "is-selected"], dataset: { todoId: t.id, status: t.status } },
@@ -247,17 +247,17 @@ function renderList(body, params, ctx) {
   function moreMenu(anchor, t) {
     Menu(anchor, [
       { label: "Détails et prix", icon: "euro", onClick: () => openPanel(t) },
-      t.status === "a_acheter" ? { label: "Alerte occasion", hint: t.target_price != null ? `≤ ${eur(t.target_price)}` : "aucune", icon: "bell", onClick: () => targetDialog(t) } : null,
-      t.status !== "achete" ? { label: t.priority === 1 ? "Priorité normale" : "Priorité haute", icon: "star", onClick: () => patch(t, { priority: t.priority === 1 ? 2 : 1 }, "Priorité modifiée") } : null,
-      t.status === "a_acheter" ? { label: t.gift ? "Retirer de la liste cadeaux" : "Ajouter à la liste cadeaux", icon: "share", onClick: () => patch(t, { gift: !t.gift }, t.gift ? "Retiré de la liste cadeaux" : "Ajouté à la liste cadeaux") } : null,
+      t.status === "a_acheter" ? { write: true, label: "Alerte occasion", hint: t.target_price != null ? `≤ ${eur(t.target_price)}` : "aucune", icon: "bell", onClick: () => targetDialog(t) } : null,
+      t.status !== "achete" ? { write: true, label: t.priority === 1 ? "Priorité normale" : "Priorité haute", icon: "star", onClick: () => patch(t, { priority: t.priority === 1 ? 2 : 1 }, "Priorité modifiée") } : null,
+      t.status === "a_acheter" ? { write: true, label: t.gift ? "Retirer de la liste cadeaux" : "Ajouter à la liste cadeaux", icon: "share", onClick: () => patch(t, { gift: !t.gift }, t.gift ? "Retiré de la liste cadeaux" : "Ajouté à la liste cadeaux") } : null,
       "sep",
-      { label: "Supprimer", icon: "trash", danger: true, onClick: () => removeTodo(t) },
+      { write: true, label: "Supprimer", icon: "trash", danger: true, onClick: () => removeTodo(t) },
     ].filter(Boolean));
   }
 
   function openPanel(t) {
     const v = todoVolume(t);
-    const form = h("form", { class: "form-grid form-grid--compact" },
+    const form = h("form", { class: "form-grid form-grid--compact", "data-write": true },
       Field({ label: "Libellé", full: true, control: input({ name: "label", value: t.label, maxlength: "300" }) }),
       Field({ label: t.status === "achete" ? "Prix payé (€)" : "Prix prévu (€)", control: moneyInput("price", t.price != null ? String(t.price).replace(".", ",") : "") }),
       Field({ label: "Boutique", control: input({ name: "shop", value: t.shop || "", maxlength: "100" }) }),
@@ -273,7 +273,7 @@ function renderList(body, params, ctx) {
       title: t.label,
       content: [info, form, v ? (t.status === "a_acheter" ? PriceBlock(v) : null) : t.label ? PriceCompare({ query: t.label }) : null],
       actions: [{ label: "Fermer", variant: "ghost", value: false }, {
-        label: "Enregistrer", variant: "primary", onClick: async (e, m) => {
+        write: true, label: "Enregistrer", variant: "primary", onClick: async (e, m) => {
           await guard(e.currentTarget, async () => {
             const price = readMoney(form, "price", "Prix");
             await send(`/api/todos/${t.id}`, "PATCH", { label: form.elements.label.value.trim() || t.label, price, shop: form.elements.shop.value.trim() || null, note: form.elements.note.value.trim() || null });

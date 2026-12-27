@@ -89,6 +89,23 @@ class SerieBrowserTests(base.BrowserTests):
             context.close()
         self.finish(external, errors)
 
+    def test_copy_isbn_when_the_clipboard_is_refused(self):
+        context, page, external, errors = self.open(390, 844)
+        page.set_default_timeout(8000)
+        try:
+            page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: {writeText: () => Promise.reject(new Error('refus'))}})")
+            sid, eid = self.make(context, "Copie ISBN", 1, "1")
+            added = context.request.post(f"/api/local/editions/{eid}/volumes", headers=H, data={"numbers": "2", "isbn": "9782000000020"})
+            self.assertTrue(added.ok, added.text())
+            self.goto(page, sid)
+            panel = self.panel(page, self.volumes(context, eid)[2]["id"])
+            panel.get_by_role("button", name="Copier l'ISBN").click()
+            page.get_by_text("ISBN sélectionné").wait_for()
+            self.assertEqual(page.evaluate("getSelection().toString()"), "9782000000020")
+        finally:
+            context.close()
+        self.finish(external, errors)
+
     # ------------------------------------------------------------------ panneau par état
     def test_volume_panel_by_state_buy_list_preorder_and_fix(self):
         for width in (390, 1440):
@@ -300,7 +317,7 @@ class SerieBrowserTests(base.BrowserTests):
 
     def _source_edition(self, width):
         sid, eid = f"s-source-{width}", f"e-source-{width}"
-        base_file = next(Path(self.tmp.name).glob("*.db"))
+        base_file = Path(self.tmp.name) / "mangatrack.db"
         with contextlib.closing(sqlite3.connect(base_file, timeout=30)) as db, db:
             db.execute("INSERT INTO series(id, title) VALUES(?, ?)", (sid, f"Série d'une source {width}"))
             db.execute("INSERT INTO editions(id, series_id) VALUES(?, ?)", (eid, sid))
@@ -338,6 +355,25 @@ class SerieBrowserTests(base.BrowserTests):
             page.get_by_text("Doublon possible").wait_for(state="detached")
             four = [v for v in context.request.get("/api/data").json()["volumes"] if v["edition_id"] == eid and v["number"] == 4]
             self.assertEqual([(v["id"], v["state"]) for v in four], [(f"{eid}-4", "possede")])
+            # Tome ajouté par erreur : supprimé, remis par « Annuler », puis supprimé.
+            three = self.volumes(context, eid)[3]["id"]
+            for again in (True, False):
+                self.panel(page, three).get_by_role("button", name="Supprimer ce tome").click()
+                dialog = page.get_by_role("dialog", name="Supprimer le tome 3 ?")
+                dialog.get_by_text("votre possession ; 1 ligne de dépenses (7,20 €)").wait_for()
+                if again:
+                    self.shot(page, f"{width}-suppression")
+                dialog.get_by_role("button", name="Supprimer", exact=True).click()
+                self.tile(page, three).wait_for(state="detached")
+                page.locator(".tome-panel").wait_for(state="detached")
+                page.wait_for_url(f"**/#/serie/{sid}")
+                self.assertNotIn(3, self.volumes(context, eid))
+                if again:
+                    page.get_by_role("button", name="Annuler", exact=True).click()
+                    page.get_by_text("Tome remis.").wait_for()
+                    self.tile(page, three).wait_for()
+                    self.assertEqual((self.volumes(context, eid)[3]["state"], self.volumes(context, eid)[3]["paid"]), ("possede", 7.2))
+            self.assertEqual(self.panel(page, f"{eid}-4").get_by_role("button", name="Supprimer ce tome").count(), 0)
         finally:
             context.close()
         self.finish(external, [e for e in errors if "422" not in e])

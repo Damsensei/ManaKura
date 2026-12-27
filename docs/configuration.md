@@ -16,8 +16,8 @@
 | `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages d'une source synchronisée |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails ; facultatif, se règle aussi dans l'interface. `SMTP_HOST` défini : le déploiement l'emporte en bloc et verrouille la saisie. Port 465 : SSL direct |
 | `MAIL_DEFAULT_TO` | vide | destinataire(s) proposé(s) par défaut |
-| `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001) ; Ansible : `mangatrack_backup_dir` |
-| `BACKUP_KEEP` | `14` | nombre de sauvegardes conservées ; Ansible : `mangatrack_backup_keep` |
+| `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001). Ces copies ne sont **pas chiffrées** : protégez le dossier ; Ansible : `mangatrack_backup_dir` |
+| `BACKUP_KEEP` | `14` | nombre de sauvegardes conservées, pour chaque format ; Ansible : `mangatrack_backup_keep` |
 
 Variables avancées (lues par l'application, non exposées dans `compose.yml`) :
 `SERIES_REFRESH_HOURS` (20 : séries suivies en cours), `FINISHED_REFRESH_DAYS` (7),
@@ -77,3 +77,5 @@ Pour ajouter une boutique, faire une recherche sur son site, copier l'URL de la 
 résultats et remplacer le terme cherché par `{isbn}` ou `{query}`. Le lien Bazar du Manga
 passe par une recherche Google `site:` car l'URL de recherche du site n'a pas pu être
 vérifiée (site protégé) ; la remplacer par l'URL directe si vous la connaissez.
+
+Une adresse avec un port inhabituel (`https://boutique.example:8443/`) n'est acceptée que dans la collection d'un administrateur.

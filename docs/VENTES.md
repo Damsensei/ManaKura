@@ -3,6 +3,11 @@
 Noter un deuxième exemplaire, le mettre en vente, enregistrer ce qu'il a rapporté. MangaTrack ne publie aucune annonce et n'encaisse
 rien : il tient vos comptes.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/ventes-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : onglet À vendre, résumé et doubles en stock" src="images/ventes-telephone-clair.png" width="280">
+</picture>
+
 ## Ajouter un double
 
 - **Collection › Doublons › Ajouter un exemplaire** ;

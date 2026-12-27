@@ -115,11 +115,7 @@ PRIVATE_SERVER = "serveur local ou privé refusé : seul un administrateur peut 
 def public_server_only():
     """Vrai si la collection courante appartient à un compte non administrateur : son serveur d'envoi doit être sur
     Internet, sinon il ferait ouvrir au serveur des connexions vers son réseau interne."""
-    if config.PHONE or runtime.smtp()["locked"]:
-        return False
-    found = registry.collection(db.COLLECTION.get())
-    owner = registry.user(found["owner_id"]) if found else None
-    return not owner or owner["role"] != "admin"
+    return not (runtime.smtp()["locked"] or registry.owned_by_admin(db.COLLECTION.get()))
 
 
 def private_server(host, port):

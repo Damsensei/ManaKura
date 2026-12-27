@@ -7,15 +7,15 @@
 
 **Votre collection de mangas, chez vous.** Ce que vous possédez, ce qu'il vous reste à lire,
 ce qui vous manque, ce qui sort et ce que vous pouvez encore dépenser ce mois-ci, sur une seule
-application auto-hébergée, gratuite et sans publicité.
+application, sur votre téléphone ou votre serveur, gratuite et sans publicité.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accueil-ordinateur-sombre.png">
-  <img alt="Accueil de MangaTrack sur ordinateur : chiffres clés et prochaines lectures" src="docs/images/accueil-ordinateur.png">
+  <img alt="Accueil de MangaTrack dans un navigateur sur ordinateur : chiffres clés et prochaines lectures" src="docs/images/accueil-ordinateur-clair.png">
 </picture>
 
 > Projet personnel, **non affilié** aux sites et services auxquels il peut se connecter.
-> Captures réalisées avec des données fictives.
+> Captures réalisées dans un navigateur, avec des données fictives.
 
 ---
 
@@ -48,39 +48,65 @@ application auto-hébergée, gratuite et sans publicité.
 | Comprendre ma collection | **Statistiques** : valeur, complétion, rythme de lecture et d'achat, éditeurs, auteurs… |
 | Suivre un auteur | **Collection › Créateurs suivis** : ses nouvelles œuvres citées par vos sources connectées |
 | Importer ou exporter ma collection | **Paramètres › Importer / Exporter** : CSV, Excel ou liste d'ISBN, avec aperçu et annulation ([guide](docs/ECHANGES.md)) |
-| Sauvegarder | **Paramètres › Collection et données** : sauvegarde personnelle ou base complète |
+| Sauvegarder et restaurer | **Paramètres › Sauvegardes** : copie complète et vérifiée, chiffrée si vous voulez, avec retour en arrière ([guide](docs/SAUVEGARDES.md)) |
 | Comparer avec une source connectée, si j'en ai une | **Écarts entre sources** : choisir qui a raison, puis suivre le guide |
 | Savoir s'il existe une nouvelle version | **Paramètres › Aide et diagnostic** |
 | Signaler un bug ou proposer une idée | **Paramètres › Aide et diagnostic** : rapport à télécharger, envoyer par e-mail ou ouvrir en ticket GitHub |
 
 Le guide complet des écrans est dans [docs/utilisation.md](docs/utilisation.md).
 
-### Sur ordinateur
+### Dans un navigateur, sur ordinateur
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/collection-ordinateur-sombre.png">
-  <img alt="Collection sur ordinateur : mur de couvertures, filtres et progression de chaque série" src="docs/images/collection-ordinateur-clair.png">
+  <img alt="Navigateur sur ordinateur, Collection : mur de couvertures, filtres et progression de chaque série" src="docs/images/collection-ordinateur-clair.png">
 </picture>
 
-### Sur téléphone
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fiche-ordinateur-sombre.png">
+  <img alt="Navigateur sur ordinateur, fiche d'une série : tomes lus, à lire et commandés, et détail du tome 2" src="docs/images/fiche-ordinateur-clair.png">
+</picture>
+
+### Dans un navigateur, sur téléphone
 
 <p align="center">
-  <img alt="Accueil sur téléphone, thème clair" src="docs/images/accueil-telephone.png" width="24%">
-  <img alt="Collection sur téléphone, thème clair" src="docs/images/collection-telephone-clair.png" width="24%">
-  <img alt="Accueil sur téléphone, thème sombre" src="docs/images/accueil-telephone-sombre.png" width="24%">
-  <img alt="Collection sur téléphone, thème sombre" src="docs/images/collection-telephone-sombre.png" width="24%">
+  <img alt="Navigateur sur téléphone, thème clair : accueil" src="docs/images/accueil-telephone-clair.png" width="24%">
+  <img alt="Navigateur sur téléphone, thème sombre : collection" src="docs/images/collection-telephone-sombre.png" width="24%">
+  <img alt="Navigateur sur téléphone, thème clair : mode magasin, recherche et panier" src="docs/images/magasin-telephone-clair.png" width="24%">
+  <img alt="Navigateur sur téléphone, thème sombre : achats et budget du mois" src="docs/images/achats-telephone-sombre.png" width="24%">
 </p>
 
-L'application Android et le site partagent cette interface (captures : navigateur mobile, 390 px). Le nouveau design arrivera dans
-le prochain APK : la version 0.11.0 à télécharger affiche encore l'ancien.
+### Dans l'application Android
+
+L'application et le site partagent cette interface. Le nouveau design arrivera dans le prochain APK : la version 0.11.0 à télécharger
+affiche encore l'ancien.
+
+Captures de ce prochain APK, sur un émulateur Android 15, avec des données fictives :
+
+<p align="center">
+  <img alt="Application Android sur émulateur, thème clair : accueil, chiffres clés et prochaines lectures" src="docs/images/apk-accueil-clair.png" width="30%">
+  <img alt="Application Android sur émulateur, thème sombre : mur de couvertures de la collection" src="docs/images/apk-collection-sombre.png" width="30%">
+  <img alt="Application Android sur émulateur, thème clair : Paramètres › Sauvegardes, choisir un dossier ou enregistrer une copie" src="docs/images/apk-sauvegardes-clair.png" width="30%">
+</p>
 
 ## Démarrer
 
-| Vous voulez… | Il vous faut |
+| Vous voulez… | Il vous faut | Hors ligne |
+| --- | --- | --- |
+| MangaTrack sur votre téléphone, sans rien installer d'autre | l'[application Android](docs/FONCTIONS.md#1-application-android-seule) seule, sans compte | tout, sauf ce qui interroge un site |
+| La même collection sur le téléphone et l'ordinateur | l'[application et un serveur](docs/FONCTIONS.md#2-application-android-et-serveur), reliés par un code | pareil ; les modifications partent au retour du serveur |
+| MangaTrack dans un navigateur (ordinateur, iPhone) | un [serveur Docker](docs/FONCTIONS.md#3-navigateur-avec-docker) | consulter, marquer lu ou possédé, compléter la liste d'achats |
+
+## Où en est le projet
+
+| État | Contenu |
 | --- | --- |
-| MangaTrack sur votre téléphone, sans rien installer d'autre | l'[application Android](docs/MOBILE.md#installer-lapplication-android) seule, sans compte |
-| La même collection sur le téléphone et l'ordinateur | l'application Android et un [serveur](#installation-du-serveur), puis un [code d'association](docs/MOBILE.md#synchroniser-avec-votre-serveur-facultatif) |
-| MangaTrack dans un navigateur (ordinateur, iPhone) | un [serveur](#installation-du-serveur) |
+| **Livré** (0.11.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, application Android autonome, synchronisation avec un serveur |
+| **Expérimental** (dans le code, pas encore publié) | nouveau design, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, mises à jour Android automatiques |
+| **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » |
+
+Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.
+Tableau complet, avec ce qui est vérifié, simulé ou non vérifié : [Fonctions par installation](docs/FONCTIONS.md).
 
 ## Installation du serveur
 
@@ -110,6 +136,9 @@ Pour être prévenu des nouvelles versions, activez la vérification dans
 **Paramètres › Aide et diagnostic** (une requête par jour au plus vers GitHub, rien n'est
 installé à votre place).
 
+Si vous utilisez l'application Android avec ce serveur, mettez les deux à jour ensemble : ils n'échangent qu'avec la même version
+de données ([détails](docs/MISES-A-JOUR.md#version-de-données)).
+
 ## Sur téléphone
 
 **Android** : téléchargez [MangaTrack.apk](https://github.com/Damsensei/MangaTrack/releases/latest) ou prenez-le sur votre serveur
@@ -130,10 +159,10 @@ validez, puis la synchronisation suivante vérifie. Détails : [docs/sources-et-
 
 | Pour… | Lire |
 | --- | --- |
-| Utiliser l'application | [Utilisation](docs/utilisation.md) · [Importer et exporter](docs/ECHANGES.md) · [Créateurs suivis](docs/CREATEURS.md) · [Collections et partage](docs/COLLECTIONS.md) · [Ventes](docs/VENTES.md) · [Sources et limites](docs/sources-et-limites.md) · [Comparatif](docs/comparatif.md) |
+| Utiliser l'application | [Fonctions par installation](docs/FONCTIONS.md) · [Utilisation](docs/utilisation.md) · [Importer et exporter](docs/ECHANGES.md) · [Créateurs suivis](docs/CREATEURS.md) · [Collections et partage](docs/COLLECTIONS.md) · [Ventes](docs/VENTES.md) · [Sauvegardes](docs/SAUVEGARDES.md) · [Sources et limites](docs/sources-et-limites.md) · [Comparatif](docs/comparatif.md) |
 | L'installer et l'exploiter | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Sécurité](docs/SECURITY.md) |
-| Suivre son évolution | [Journal des versions](CHANGELOG.md) · [Feuille de route](docs/ROADMAP.md) · [Mobile](docs/MOBILE.md) |
-| Contribuer | [Architecture](docs/architecture.md) · [API](docs/API-V4.md) · [Modèle de données](docs/DATA-MODEL.md) · [Connecteurs](docs/CONNECTORS.md) · [Design system](docs/DESIGN-SYSTEM.md) |
+| Suivre son évolution | [Journal des versions](CHANGELOG.md) · [Feuille de route](docs/ROADMAP.md) · [Mobile](docs/MOBILE.md) · [Mises à jour Android](docs/MISES-A-JOUR.md) |
+| Contribuer | [Architecture](docs/architecture.md) · [API](docs/API-V4.md) · [Modèle de données](docs/DATA-MODEL.md) · [Connecteurs](docs/CONNECTORS.md) · [Application Android](android/README.md) · [Design system](docs/DESIGN-SYSTEM.md) |
 
 L'index de tous les documents est dans [docs/README.md](docs/README.md).
 

@@ -96,16 +96,16 @@ export function renderReading(host) {
 
   function item(e, { queue = false, index = 0, total = 0 } = {}) {
     const next = e.next;
-    const readNext = next ? Button({ label: `Lu : t.${next.number}`, icon: "check", size: "small", onClick: (ev) => guard(ev.currentTarget, async () => {
+    const readNext = next ? Button({ write: true, label: `Lu : t.${next.number}`, icon: "check", size: "small", onClick: (ev) => guard(ev.currentTarget, async () => {
       await store.mutate({ apply: () => store.patchVolume(next.id, { read: true }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) });
       reload();
     }, { success: `Tome ${next.number} marqué lu.` }) }) : null;
     const queueBtn = queue
-      ? Button({ label: "Retirer de la pile", icon: "x", variant: "ghost", size: "small", iconOnly: true, onClick: (ev) => guard(ev.currentTarget, async () => { await send(`/api/reading/queue/${encodeURIComponent(e.edition_id)}`, "DELETE"); reload(); }) })
-      : Button({ label: e.in_queue ? "Dans la pile" : "À lire ensuite", icon: e.in_queue ? "check" : "plus", variant: "ghost", size: "small", attrs: { disabled: e.in_queue }, onClick: (ev) => guard(ev.currentTarget, async () => { await send(`/api/reading/queue/${encodeURIComponent(e.edition_id)}`, "POST", {}); reload(); }, { success: "Ajouté à la pile à lire." }) });
+      ? Button({ write: true, label: "Retirer de la pile", icon: "x", variant: "ghost", size: "small", iconOnly: true, onClick: (ev) => guard(ev.currentTarget, async () => { await send(`/api/reading/queue/${encodeURIComponent(e.edition_id)}`, "DELETE"); reload(); }) })
+      : Button({ write: true, label: e.in_queue ? "Dans la pile" : "À lire ensuite", icon: e.in_queue ? "check" : "plus", variant: "ghost", size: "small", attrs: { disabled: e.in_queue }, onClick: (ev) => guard(ev.currentTarget, async () => { await send(`/api/reading/queue/${encodeURIComponent(e.edition_id)}`, "POST", {}); reload(); }, { success: "Ajouté à la pile à lire." }) });
     const move = queue ? [
-      Button({ label: "Monter", icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: index === 0, class: "btn btn--ghost btn--small btn--icon lib-up" }, onClick: (ev) => reorder(ev.currentTarget, index, -1) }),
-      Button({ label: "Descendre", icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: index === total - 1 }, onClick: (ev) => reorder(ev.currentTarget, index, 1) }),
+      Button({ write: true, label: "Monter", icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: index === 0, class: "btn btn--ghost btn--small btn--icon lib-up" }, onClick: (ev) => reorder(ev.currentTarget, index, -1) }),
+      Button({ write: true, label: "Descendre", icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: index === total - 1 }, onClick: (ev) => reorder(ev.currentTarget, index, 1) }),
     ] : [];
     return h("li", { class: "lib-read-item" },
       h("a", { class: "lib-thumb", href: seriesHref(e.series_id), "aria-label": e.series }, Cover({ src: e.cover, title: e.series })),
@@ -174,7 +174,7 @@ export function renderLoans(host) {
     const active = rows.filter((r) => !r.returned_at);
     const done = rows.filter((r) => r.returned_at);
     if (!rows.length) {
-      host.replaceChildren(EmptyState({ icon: "arrow-out", title: "Aucun prêt en cours", text: "Notez ici les tomes que vous prêtez : à qui et depuis quand, puis « Rendu » à leur retour.", action: { label: "Prêter des tomes", icon: "arrow-out", onClick: lend } }));
+      host.replaceChildren(EmptyState({ icon: "arrow-out", title: "Aucun prêt en cours", text: "Notez ici les tomes que vous prêtez : à qui et depuis quand, puis « Rendu » à leur retour.", action: { write: true, label: "Prêter des tomes", icon: "arrow-out", onClick: lend } }));
       return;
     }
     const byBorrower = new Map();
@@ -185,7 +185,7 @@ export function renderLoans(host) {
         h("div", { class: "list-row-main" }, link ? h("a", { href: link, text: r.label }) : h("span", { text: r.label }),
           h("small", { text: r.returned_at ? `Prêté le ${date(r.lent_at)} · rendu le ${date(r.returned_at)}` : `Prêté ${relative(r.lent_at)} (${date(r.lent_at)})` })),
         r.returned_at ? Tag("Rendu", { tone: "read", icon: "check" })
-          : Button({ label: "Rendu", icon: "check", size: "small", onClick: (e) => guard(e.currentTarget, async () => {
+          : Button({ write: true, label: "Rendu", icon: "check", size: "small", onClick: (e) => guard(e.currentTarget, async () => {
             await store.mutate({ apply: () => store.patchVolume(r.volume_id, { loaned_to: null }), run: () => send(`/api/loans/${r.id}/return`, "POST", {}) });
             reload();
           }, { success: `${r.label} : rendu.` }) }));
@@ -193,7 +193,7 @@ export function renderLoans(host) {
     host.replaceChildren(h("div", { class: "stack" },
       h("div", { class: "row-between lib-wrap" },
         h("p", { class: "muted", text: active.length ? `${plural(active.length, "tome prêté", "tomes prêtés")} à ${plural(byBorrower.size, "personne")}.` : "Aucun prêt en cours." }),
-        Button({ label: "Prêter des tomes", icon: "arrow-out", onClick: lend })),
+        Button({ write: true, label: "Prêter des tomes", icon: "arrow-out", onClick: lend })),
       ...[...byBorrower].map(([who, list]) => h("section", { class: "card stack-s" }, h("h2", { class: "lib-h3" }, icon("user"), ` ${who} (${list.length})`), h("ul", { class: "list" }, list.map(row)))),
       done.length ? h("details", { class: "disclosure" }, h("summary", { text: `Historique (${num(done.length)})` }), h("ul", { class: "list" }, done.map(row))) : null));
   }
@@ -228,7 +228,7 @@ export function renderDuplicates(host) {
   };
   function draw({ copies, multi }) {
     if (!copies.length && !multi.length) {
-      host.replaceChildren(h("div", { class: "stack" }, EmptyState({ icon: "copy", title: "Aucun doublon", text: "Ajoutez ici un exemplaire supplémentaire d'un tome déjà possédé, pour le garder ou le mettre en vente.", action: { label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy } })));
+      host.replaceChildren(h("div", { class: "stack" }, EmptyState({ icon: "copy", title: "Aucun doublon", text: "Ajoutez ici un exemplaire supplémentaire d'un tome déjà possédé, pour le garder ou le mettre en vente.", action: { write: true, label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy } })));
       return;
     }
     const row = (c) => {
@@ -239,7 +239,7 @@ export function renderDuplicates(host) {
         Tag(label, { tone, icon: ico }));
     };
     host.replaceChildren(h("div", { class: "stack" },
-      h("div", { class: "btn-row" }, Button({ label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy }),
+      h("div", { class: "btn-row" }, Button({ write: true, label: "Ajouter un exemplaire", icon: "plus", onClick: addCopy }),
         copies.length ? Button({ label: "Vendre mes doubles", icon: "euro", href: "#/collection/ventes?liste=doubles" }) : null),
       copies.length ? h("section", { class: "stack-s" }, SectionHead({ title: `Exemplaires en double (${num(copies.length)})` }),
         h("ul", { class: "list card" }, copies.map(row))) : null,
@@ -279,7 +279,7 @@ export function renderIdeas(host) {
       parts.push(h("section", { class: "stack-s" }, SectionHead({ title: `Suggestions du catalogue (${num(suggestions.length)})` }),
         h("ul", { class: "list card" }, suggestions.slice(0, 60).map((x) => h("li", { class: "list-row" },
           h("div", { class: "list-row-main" }, h("span", { text: x.series }), h("small", { text: [x.publisher, (x.reasons || []).join(", ")].filter(Boolean).join(" · ") })),
-          Button({ label: "Plus tard", variant: "ghost", size: "small", onClick: (e) => guard(e.currentTarget, async () => { await send(`/api/suggestions/${encodeURIComponent(x.ref_id || x.id)}/dismiss`, "POST", {}); store.revalidate({ delay: 0 }); e.currentTarget.closest("li").remove(); }) }))))));
+          Button({ write: true, label: "Plus tard", variant: "ghost", size: "small", onClick: (e) => guard(e.currentTarget, async () => { await send(`/api/suggestions/${encodeURIComponent(x.ref_id || x.id)}/dismiss`, "POST", {}); store.revalidate({ delay: 0 }); e.currentTarget.closest("li").remove(); }) }))))));
     }
     if (!parts.length || (!items.length && !suggestions.length)) {
       const running = enrichState?.running;
@@ -287,12 +287,12 @@ export function renderIdeas(host) {
       parts.push(!anilist && !running ? EmptyState({
         icon: "star", title: "Pas encore d'idées",
         text: "Les idées viennent des lecteurs de vos séries (source AniList), désactivée sur cette installation. Activez AniList dans Paramètres › Services connectés pour lancer l'analyse. Rien n'est envoyé sans votre accord.",
-        action: { label: "Activer AniList", icon: "plug", href: "#/parametres/connecteurs" },
+        action: { write: true, label: "Activer AniList", icon: "plug", href: "#/parametres/connecteurs" },
       }) : EmptyState({
         icon: "star", title: running ? "Analyse en cours…" : "Pas encore d'idées",
         text: running ? "Les recommandations apparaîtront dès que l'analyse de vos séries sera terminée."
           : "Les idées viennent des lecteurs de vos séries (source AniList). Lancez l'analyse : les titres de vos séries sont envoyés à AniList.",
-        action: running ? { label: "Actualiser", icon: "refresh", onClick: reload } : { label: "Lancer l'analyse", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/enrich", "POST", {}); toast("Analyse lancée : revenez dans quelques minutes.", { tone: "success" }); setTimeout(reload, 1500); }) },
+        action: running ? { label: "Actualiser", icon: "refresh", onClick: reload } : { write: true, label: "Lancer l'analyse", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/enrich", "POST", {}); toast("Analyse lancée : revenez dans quelques minutes.", { tone: "success" }); setTimeout(reload, 1500); }) },
       }));
       parts.push(h("p", { class: "muted small lib-center" }, h("a", { href: "#/parametres/connecteurs", text: "Gérer les sources (Paramètres › Services connectés)" })));
     }

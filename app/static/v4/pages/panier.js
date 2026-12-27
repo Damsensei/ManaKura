@@ -132,6 +132,6 @@ export function onlineBasket(volumes, { onOrdered } = {}) {
       h("div", {}, Button({ label: "Copier titres et ISBN", icon: "copy", size: "small", variant: "ghost", onClick: copyList })),
     ].filter(Boolean)),
     actions: [{ label: "Fermer", variant: "ghost", value: false },
-      { label: "J'ai commandé", variant: "primary", icon: "package", onClick: (e, modal) => ordered(e.currentTarget, modal) }],
+      { write: true, label: "J'ai commandé", variant: "primary", icon: "package", onClick: (e, modal) => ordered(e.currentTarget, modal) }],
   });
 }

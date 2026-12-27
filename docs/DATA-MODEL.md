@@ -139,6 +139,10 @@ dans chaque dossier (purge après une migration et chaque nuit), sans toucher à
 faites avant les collections multiples n'ont pas d'identifiant (`pre-migration-vN-<date>.db`) : elles appartiennent à la
 collection par défaut.
 
+**Migration qui échoue à chaque démarrage** : tant qu'elle n'a pas abouti, la première copie de chaque schéma reste en plus des 5, et
+une base inchangée n'est pas recopiée. Un arrêt brutal pendant la copie laisse un dossier `copie-xxxxxxxx` (base avec ses secrets) à
+côté de la base : le démarrage suivant l'efface, sauf si un autre processus s'en sert encore.
+
 **Base plus récente que le code** : l'application refuse de démarrer, sans rien écrire dans la base
 (`migrations.refuse_newer`, message dans les journaux du conteneur).
 

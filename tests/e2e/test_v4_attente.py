@@ -105,7 +105,7 @@ class SilentServerTests(unittest.TestCase):
         page.goto("/")
         page.locator("#view [data-widget]").first.wait_for()
         restore = self.silence(page, "**/api/sources")
-        page.goto("/#/parametres/donnees")
+        page.goto("/#/parametres/connecteurs")
         page.locator("#view .skeleton").first.wait_for()
         page.clock.run_for(20000)
         self.assertEqual(page.locator("#view .error-state").count(), 0)  # lent n'est pas en panne
@@ -113,7 +113,7 @@ class SilentServerTests(unittest.TestCase):
         page.locator("#view .error-state").get_by_text("ne répond pas").wait_for()
         restore()
         page.get_by_role("button", name="Réessayer").click()
-        page.get_by_role("button", name="Sauvegarde personnelle (.json)").wait_for()
+        page.locator("#view").get_by_text("Votre collection est la référence").wait_for()
 
 
 if __name__ == "__main__":

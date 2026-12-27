@@ -189,9 +189,9 @@ def pair(url, code, confirmed=None, name="Téléphone Android"):
     origin, _, ca = probe(url)
     if ca and fingerprint(ca) != confirmed:
         raise LinkError("Confirmez d'abord l'empreinte du certificat.")
+    backup.snapshot("avant-association", keep=2)  # d'abord : impossible, elle ne doit pas consommer le code
     answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/associer", {"code": code, "name": name})
     with _run_lock():
-        backup.snapshot("avant-association", keep=2)
         with db.session() as connection:
             _forget(connection)
             db.set_meta(connection, KEY, json.dumps({
@@ -226,12 +226,13 @@ def _set_base(connection, table, key, content):
                            (table, key, records.fingerprint(content), kept))
 
 
-def _align(link, mine, theirs):
+def _align(link, mine, theirs, base):
     """Tome ajouté à la main puis cité par la source (app/rejoin.py) : si un seul des deux appareils a réuni les deux fiches,
-    l'autre le fait d'abord. Comparés avant, une note modifiée ici et déplacée là-bas passerait pour supprimée d'un côté."""
+    l'autre le fait d'abord. Comparés avant, une note modifiée ici et déplacée là-bas passerait pour supprimée d'un côté.
+    De même si l'autre a supprimé l'ancien tome : ce qui lui était attaché s'efface alors du tome de la source, qui reste."""
     def alone(a, b):
         found = [k for k in a["external_ids"] if k.startswith("volume|") and k.endswith(f"|{rejoin.SOURCE}") and k not in b["external_ids"]]
-        return {k: k.split("|")[1] for k in found if k.split("|")[1] in b["volumes"]}  # l'autre a encore l'ancien tome
+        return {k: k.split("|")[1] for k in found if k.split("|")[1] in b["volumes"] or k.split("|")[1] in base["volumes"]}
     learn, teach = alone(theirs, mine), alone(mine, theirs)
     if not learn and not teach:
         return False
@@ -242,7 +243,7 @@ def _align(link, mine, theirs):
         backup.snapshot("pre-fusion", keep=3)
         with db.session() as connection:
             records.apply(connection, rows, {t: dict.fromkeys(items) for t, items in rows.items()})
-        rejoin.run(copy=False)
+        rejoin.run({"copy": "faite"})
     if teach:
         with db.session() as connection:
             rows = records.read(connection, {"external_ids": list(teach)})
@@ -287,6 +288,39 @@ def _compare(mine, theirs, base):
             else:
                 both.append((table, key))
     return agreed, pull, push, both
+
+
+CACHES = ("prices", "price_history")  # relevés automatiques : leur changement n'est pas une modification de l'utilisateur
+
+
+def _hold(link, mine, theirs, base, agreed, pull, push, both):
+    """Tome supprimé d'un seul côté (app/removal.py) : si l'autre a touché entre-temps à ce qui lui est attaché (note, prêt,
+    achat…), l'ensemble attend le choix de l'utilisateur. Fiche par fiche, un prêt ajouté là-bas survivrait à son tome."""
+    held, volumes = [], [k for k in base["volumes"] if k.startswith(records.LOCAL) and (k in mine["volumes"]) != (k in theirs["volumes"])]
+    if not volumes:
+        return agreed, pull, push, both, held
+    changed = pull + push + both
+    here = [(t, k) for t, k in changed if k in mine[t]]
+    remote = _fetch(link, [(t, k) for t, k in changed if k not in mine[t] or (t, k) in both], theirs)
+    with db.session() as connection:
+        local = records.read(connection, _grouped(here))
+    if any(records.fingerprint(local.get(t, {}).get(k) or {}) != mine[t][k] for t, k in here):
+        raise records.Stale("téléphone")
+    for volume_id in volumes:
+        kept_here = volume_id in mine["volumes"]
+        source, index = (local, mine) if kept_here else (remote, theirs)
+        content = {(t, k): source.get(t, {}).get(k) for t, k in changed if k in index[t]}
+        names = {volume_id} | {k for (t, k), c in content.items() if t == "copies" and c and c["volume_id"] == volume_id}
+        attached = [(t, k) for (t, k), c in content.items()
+                    if volume_id in str(list((c or {}).values())) or any(n in k for n in names)]
+        touched = set(push if kept_here else pull) | set(both)
+        if any(p in touched and p[0] not in CACHES for p in attached):
+            held.append((volume_id, [(t, k, local.get(t, {}).get(k), remote.get(t, {}).get(k)) for t, k in attached]))
+            pull, push, both = ([p for p in pairs if p not in attached] for pairs in (pull, push, both))
+        else:  # relevés de prix faits depuis : ils partent avec le tome
+            pull, push, both = ([p for p in pairs if p not in attached] for pairs in (pull, push, both))
+            pull, push = (pull + attached, push) if kept_here else (pull, push + attached)
+    return agreed, pull, push, both, held
 
 
 def _grouped(pairs):
@@ -404,9 +438,9 @@ def _pass(link, answer=None, align=True):
         with db.session() as connection:
             records.adopt_twins(connection, twins)
         mine = records.index()
-    if align and _align(link, mine, theirs):
+    if align and _align(link, mine, theirs, base):
         return 1  # recommencer la comparaison
-    agreed, pull, push, both = _compare(mine, theirs, base)
+    agreed, pull, push, both, held = _hold(link, mine, theirs, base, *_compare(mine, theirs, base))
 
     for direction, pairs, there in (("recus", pull, theirs), ("envoyes", push, mine)):
         lost = _mass([(t, k) for t, k in pairs if k not in there[t]], base)
@@ -429,6 +463,9 @@ def _pass(link, answer=None, align=True):
                   for r in connection.execute("SELECT * FROM sync_base WHERE tbl=? AND key=? AND content IS NOT NULL", (t, k))}
 
     incoming, outgoing, conflicts = {}, {}, []
+    for volume_id, attached in held:
+        a, b = next((a, b) for t, k, a, b in attached if (t, k) == ("volumes", volume_id))
+        conflicts.append(("volumes", volume_id, [], a, b, {"attached": attached}))
     def take(table, key): incoming.setdefault(table, {})[key] = received.get(table, {}).get(key)
     def give(table, key): outgoing.setdefault(table, {})[key] = own.get(table, {}).get(key)
     for table, key in pull:
@@ -549,6 +586,9 @@ def run(answer=None):
         return True
     except (LinkError, urllib.error.HTTPError) as error:
         state.update(error=str(error), outdated=_late_side(link) if isinstance(error, Outdated) else None)
+    except backup.CopyFailed:
+        state["error"] = ("Stockage du téléphone plein : la copie de sécurité d'avant l'échange n'a pas pu être faite. Libérez de l'espace, "
+                          "l'échange reprendra. Rien n'a été modifié sur ce téléphone.")
     except Exception:  # noqa: BLE001 - un échange raté ne doit jamais arrêter l'application
         log.exception("Synchronisation interrompue")
         state["error"] = "Synchronisation interrompue par une erreur (détail dans le diagnostic)."
@@ -610,6 +650,9 @@ def _effects(connection, row, mine, theirs, merged):
         return {side: outcome(side) for side in sides}
     if mine is not None and theirs is not None:
         return {"telephone": "ces valeurs du téléphone remplacent celles du serveur.", "serveur": "ces valeurs du serveur remplacent celles du téléphone."}
+    if merged and "attached" in merged:
+        gone = "telephone" if mine is None else "serveur"
+        return {side: "le tome et tout ce qui lui est attaché sont " + ("supprimés des deux côtés." if side == gone else "gardés des deux côtés.") for side in sides}
     here, there = "téléphone", "serveur"
     changed, gone = ("telephone", "serveur") if theirs is None else ("serveur", "telephone")
     sold = row["tbl"] == "copies" and sales.active(connection, row["key"])
@@ -618,12 +661,20 @@ def _effects(connection, row, mine, theirs, merged):
                 " Sa vente reste comptée, marquée « à vérifier »." if sold else "")}
 
 
+def _volume_label(connection, volume):
+    """Le tome supprimé ici n'est plus dans cette base : son nom se lit dans sa fiche."""
+    series = connection.execute("SELECT s.title FROM editions e JOIN series s ON s.id=e.series_id WHERE e.id=?", (volume["edition_id"],)).fetchone()
+    return f"Tome · {series[0] if series else 'série inconnue ici'} — tome {volume['number'] if volume['number'] is not None else volume['title'] or '?'}"
+
+
 def conflicts():
     with db.session() as connection:
         result = []
         for row in connection.execute("SELECT * FROM sync_conflicts ORDER BY found_at, tbl, key").fetchall():
             mine, theirs, merged = (json.loads(row[c]) for c in ("mine", "theirs", "merged"))
             label = records.describe(connection, row["tbl"], row["key"], mine or theirs)
+            if merged and "attached" in merged:
+                label = _volume_label(connection, mine or theirs)
             if row["key"].startswith(DOUBT):
                 label = label.replace("Vente", f"Vente à vérifier, {merged['why']}", 1)
             result.append({"table": row["tbl"], "key": row["key"], "label": label,
@@ -650,7 +701,8 @@ def resolve(choice, table=None, key=None):
                 _set_base(connection, name, ref, theirs)  # seul le choix diffère encore du serveur : il sera envoyé
             else:
                 # Garder un côté = faire comme si l'autre n'avait rien changé depuis l'état commun.
-                _set_base(connection, name, ref, theirs if choice == "telephone" else mine)
+                for t, k, a, b in (merged or {}).get("attached") or [(name, ref, mine, theirs)]:
+                    _set_base(connection, t, k, b if choice == "telephone" else a)
             connection.execute("DELETE FROM sync_conflicts WHERE tbl=? AND key=?", (name, ref))
     state["revision"] += 1
     trigger()

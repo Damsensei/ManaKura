@@ -83,7 +83,7 @@ async function budget(src) {
   if (!hasBudget) {
     body.push(big(eur(o.paid), "payés ce mois-ci", "home-paid"),
       h("p", { class: "muted small", text: "Aucun budget mensuel défini : indiquez-en un pour savoir ce qu'il vous reste." }));
-    return { body, actions: [Button({ label: "Définir mon budget", icon: "euro", variant: "primary", href: "#/achats/budget" }), Button({ label: "Dépenses du mois", variant: "ghost", href: href("/stats/finances", { from: `${today().slice(0, 8)}01`, to: today() }) })] };
+    return { body, actions: [Button({ write: true, label: "Définir mon budget", icon: "euro", variant: "primary", href: "#/achats/budget" }), Button({ label: "Dépenses du mois", variant: "ghost", href: href("/stats/finances", { from: `${today().slice(0, 8)}01`, to: today() }) })] };
   }
   body.push(h("p", { class: "widget-figure" },
     h("span", { class: "stat-value", dataset: { metric: "home-available" }, text: eur(o.available) }),
@@ -131,7 +131,7 @@ async function acheter(src) {
     body.push(h("p", { class: "muted", text: "Rien à acheter pour l'instant : aucun tome manquant ni sortie à venir dans les séries suivies." }));
   }
   const actions = [Button({ label: "Préparer mes achats", icon: "cart", href: "#/achats/plan" })];
-  if (!hasBudget) actions.push(Button({ label: "Définir mon budget", icon: "euro", variant: "ghost", href: "#/achats/budget" }));
+  if (!hasBudget) actions.push(Button({ write: true, label: "Définir mon budget", icon: "euro", variant: "ghost", href: "#/achats/budget" }));
   return { body, count: items.length || undefined, actions };
 }
 
@@ -264,7 +264,7 @@ async function lecture(src, { refresh }) {
     body.push(h("p", { class: "muted", text: (r.not_started || []).length ? "Aucune série en cours : commencez-en une parmi vos tomes à lire." : "Rien à lire pour l'instant." }));
   } else {
     body.push(Shelf(rows.map((x) => {
-      const btn = Button({ label: "Lu", icon: "check", size: "small", block: true, attrs: { "aria-label": `Marquer ${x.series} tome ${x.next.number} comme lu` } });
+      const btn = Button({ write: true, label: "Lu", icon: "check", size: "small", block: true, attrs: { "aria-label": `Marquer ${x.series} tome ${x.next.number} comme lu` } });
       btn.addEventListener("click", () => markRead(btn, x, refresh));
       return { cover: x.next.image, title: x.series, number: x.next.number, label: `${x.series} — t. ${x.next.number}`,
         sub: `${x.read}/${x.owned} lus · ${x.unread} à lire`, link: volumeHref(x.next.id), action: btn };
@@ -312,7 +312,7 @@ async function reeditions(src, { refresh } = {}) {
   const rows = store.data()?.new_editions || [];
   const body = rows.length
     ? [list(rows.slice(0, 5).map((e) => {
-      const btn = Button({ label: "Vu", icon: "check", size: "small", variant: "ghost", attrs: { "aria-label": `Ne plus afficher ${e.series} · ${e.edition}` },
+      const btn = Button({ write: true, label: "Vu", icon: "check", size: "small", variant: "ghost", attrs: { "aria-label": `Ne plus afficher ${e.series} · ${e.edition}` },
         onClick: () => guard(btn, async () => {
           await send(`/api/new-editions/${encodeURIComponent(e.id)}/dismiss`, "POST", {}, { noQueue: true });
           await store.load({ force: true });

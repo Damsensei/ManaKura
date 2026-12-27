@@ -185,6 +185,43 @@ class ProtectionTests(SourceCase):
         with db.session() as connection:
             self.assertIsNone(sync.shrunk(connection))
 
+    def copies(self):
+        return len(list((config.DATA_DIR / "backups").glob("pre-source*")))
+
+    def test_small_collection_and_small_losses(self):
+        self.read(working(self.big(5, 0)))
+        self.assertIsNotNone(self.read(working(self.big(1, 0))))
+        self.assertEqual((len(self.lists()["possessions"]), self.copies()), (5, 0))
+        self.assertIsNone(self.read(working(self.big(3, 0))))  # deux tomes : une vente, rien à demander ni à copier
+        self.assertEqual(self.copies(), 0)
+        self.read(working(self.big(20, 0)))
+        self.assertIsNone(self.read(working(self.big(17, 0))))
+        self.assertEqual(self.copies(), 1)
+
+    def test_slow_erosion_is_asked_against_the_accepted_level(self):
+        self.read(working(self.big(100)))
+        self.assertIsNone(self.read(working(self.big(76))))
+        self.assertIn("57 au lieu de 100", self.read(working(self.big(57))))
+        self.assertEqual(len(self.lists()["possessions"]), 76)
+        self.assertIsNone(self.read(working(self.big(57)), accept=True))
+        self.assertIsNone(self.read(working(self.big(50))))  # nouveau niveau : 57
+        with db.session() as connection:  # liste changée autrement (échange, restauration) : le niveau repart d'elle
+            connection.execute("DELETE FROM possessions WHERE volume_id NOT IN ('v-1', 'v-2', 'v-3', 'v-4', 'v-5', 'v-6')")
+        self.assertIsNone(self.read(working(self.big(7))))
+
+    def test_name_returned_by_the_site_does_not_lift_the_protection(self):
+        def renamed(count):
+            store = self.big(count)
+            store["publicUser"] = {"tester": {"username": "Nouveau-Nom"}}
+            return store
+        for _ in range(2):
+            self.assertIsNone(self.read(working(renamed(40))))
+        self.assertIsNotNone(self.read(working(renamed(3))))
+        with db.session() as connection:  # collection lue par une version antérieure : pseudo demandé pas encore mémorisé
+            connection.execute("DELETE FROM meta WHERE key=?", (sync.LEVEL,))
+        self.assertIsNotNone(self.read(working(renamed(3))))
+        self.assertEqual(len(self.lists()["possessions"]), 40)
+
     def test_another_profile_replaces_but_never_with_nothing(self):
         self.read(working(self.big()))
         for size, expected in ((0, 40), (3, 3)):
@@ -213,7 +250,7 @@ class ProtectionTests(SourceCase):
         after = {t: self.rows(f"SELECT * FROM {t} ORDER BY id") for t in tables}
         after.update({t: [r[:3] for r in after[t]] for t in ("series", "authors")})
         self.assertEqual(after, before)
-        changed = fx.collection_store()
+        changed = copy.deepcopy(fx.collection_store())  # les tomes de fx sont partagés par tous les tests
         changed["volumes"]["data"]["v-o3"]["release_date"] = fx.day(60)
         self.read(working(changed), "rapide")
         self.assertEqual(self.rows("SELECT release_date FROM volumes WHERE id='v-o3'"), [(fx.day(60),)])

@@ -11,10 +11,12 @@
 | 6 — P1/P2 UX & mobile | interface v3, E2E 1280/390 px, PWA hors serveur + file + purge | ✅ (mode magasin dédié : B-01) |
 | 7 | Sécurité, qualité, livraison : revue, pip-audit, docs | ✅ (image Docker : CI) |
 | Android (0.11, bêta) | application autonome et synchronisation facultative avec un serveur ([guide](MOBILE.md)) | ✅ |
-| Sakura | nouvelle identité sur le site et l'application | 🔄 intégrée au code, pas encore dans un APK publié |
-| En cours | import et export élargis, créateurs suivis | 🔄 dans le code, pas encore dans une version publiée |
-| En cours | plusieurs collections et partage, sauvegardes planifiées, ventes | 🔄 en développement |
+| Sakura | nouvelle identité sur le site et l'application | 🔄 expérimental : dans le code, pas encore publié |
+| Prochaine version | import et export élargis, créateurs suivis, ventes, plusieurs collections et partage, sauvegardes chiffrées et programmées, mises à jour Android | 🔄 expérimental : dans le code, pas encore publié |
+| Prévu | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » | ⬜ |
 | Suite | [Backlog](BACKLOG.md) | ⬜ |
+
+Ce qui est vérifié, simulé ou non vérifié : [Fonctions par installation](FONCTIONS.md).
 
 Déploiement réel : **non fait** (accord requis) — Semaphore « Docker | Installer un projet »
 puis vérification `/health`, connexion, migration v4 automatique avec sauvegarde `pre-migration`.

@@ -37,10 +37,10 @@ export function render(root, params, ctx) {
       ? [Notice({ tone: local?.owned ? "ok" : "info", text: local?.owned ? "Cette série est dans votre collection." : local ? "Vous suivez déjà cette série (aucun tome possédé)." : "Cette série est déjà connue de votre catalogue." }),
         Button({ label: "Ouvrir la fiche de la série", icon: "books", variant: "primary", href: href("/serie", d.series_id) })]
       : [h("div", { class: "btn-row" },
-        Button({ label: "Suivre cette série", icon: "star", variant: "primary", onClick: () => onlineDialog(item, "suivre") }),
-        Button({ label: "Ajouter à mes achats", icon: "cart", onClick: () => onlineDialog(item, "achats") }),
-        Button({ label: "Je possède déjà des tomes", variant: "ghost", onClick: () => onlineDialog(item, "possede") })),
-      h("p", { class: "muted xs", text: "Suivre ou acheter n'ajoute rien à votre collection : elle ne contient que ce que vous possédez." })];
+        Button({ write: true, label: "Suivre cette série", icon: "star", variant: "primary", onClick: () => onlineDialog(item, "suivre") }),
+        Button({ write: true, label: "Ajouter à mes achats", icon: "cart", onClick: () => onlineDialog(item, "achats") }),
+        Button({ write: true, label: "Je possède déjà des tomes", variant: "ghost", onClick: () => onlineDialog(item, "possede") })),
+      h("p", { class: "muted xs", "data-write": true, text: "Suivre ou acheter n'ajoute rien à votre collection : elle ne contient que ce que vous possédez." })];
     const links = [...(d.links || []), ...(d.shops || []).slice(0, 4).map((s) => ({ name: s.name, url: s.url }))].filter((l) => /^https:\/\//.test(l.url || ""));
     host.replaceChildren(...[
       PageHead({ title, subtitle: d.native || null, back: { href: "#/collection/idees", label: "Idées" } }),

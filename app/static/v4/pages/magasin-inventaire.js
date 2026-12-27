@@ -25,7 +25,7 @@ export function Inventory({ onToggle }) {
   let message = ""; // dernier résultat, dans la carte : un toast masquerait le compteur
   const count = (kind) => entries.filter((e) => e.kind === kind).length;
   const body = h("div", { class: "stack-s", hidden: true });
-  const el = h("section", { class: "card stack-s", "aria-label": "Inventaire" },
+  const el = h("section", { class: "card stack-s", "aria-label": "Inventaire", "data-write": true },
     Switch({ label: "Inventaire", checked: false, onChange: (value) => { on = value; body.hidden = !value; draw(); onToggle(value); } }), body);
 
   const summary = () => [plural(count("ajoute"), "tome ajouté", "tomes ajoutés"), count("deja") ? `${count("deja")} déjà possédé${count("deja") > 1 ? "s" : ""}` : null,

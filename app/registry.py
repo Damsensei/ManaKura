@@ -163,6 +163,15 @@ def set_meta(key, value):
         connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (key, value))
 
 
+def owned_by_admin(collection_id):
+    """Collection d'un administrateur, ou d'un téléphone : seuls réglages qui peuvent viser le réseau autrement."""
+    if config.PHONE:
+        return True
+    found = collection(collection_id)
+    owner = user(found["owner_id"]) if found else None
+    return bool(owner) and owner["role"] == "admin"
+
+
 def user(user_id):
     with session() as connection:
         row = connection.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()

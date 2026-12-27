@@ -94,6 +94,8 @@ def is_enabled(connector_id, connection=None):
 def guard(connector_id):
     if not is_enabled(connector_id):
         name = CONNECTORS.get(connector_id, {}).get("name", connector_id)
+        if db.READ_ONLY.get():
+            raise ConnectorDisabled(f"« {name} » n'est pas interrogé depuis une collection en lecture seule.")
         raise ConnectorDisabled(f"Connecteur « {name} » désactivé (Paramètres › Services connectés).")
 
 

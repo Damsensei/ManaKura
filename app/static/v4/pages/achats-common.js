@@ -91,7 +91,7 @@ export function ShoppingSearch({ query, volume, compare = true } = {}) {
   const saved = store.todos().some((row) => ["a_acheter", "commande", "precommande"].includes(row.status)
     && (volume ? row.kind === "volume" && row.ref_id === volume.id : row.kind === "libre" && row.label === label));
   if (saved) showList();
-  else actions.append(Button({ label: "Ajouter à la liste d’achats", icon: "plus", onClick: (event) =>
+  else actions.append(Button({ write: true, label: "Ajouter à la liste d’achats", icon: "plus", onClick: (event) =>
     guard(event.currentTarget, async () => {
       await send("/api/todos", "POST", item, { noQueue: true });
       showList();

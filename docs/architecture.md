@@ -25,7 +25,9 @@ sans capacités Linux, utilisateur non root `10001`.
 | `shops.py` | liens boutiques, lecture des pages produit, identité envoyée aux boutiques |
 | `bnf.py`, `valuation.py` | tarifs éditeur officiels ; valeur de la collection |
 | `auth.py`, `config.py`, `runtime.py` | session et essais de connexion ; environnement ; table des secrets |
-| `db.py`, `migrations.py`, `dbcopy.py`, `backup.py` | connexion et schéma ; versions ; copies sans secrets ; sauvegardes |
+| `db.py`, `migrations.py`, `dbcopy.py`, `backup.py` | connexion et schéma ; versions ; copies sans secrets ; formats historiques et sauvegarde de nuit |
+| `vault.py`, `sealed.py`, `api_vault.py` | archive complète, aperçu, restauration et points de retour ; chiffrement ; routes ([guide](SAUVEGARDES.md)) |
+| `releases.py`, `apkfile.py`, `api_releases.py` | versions de l'application Android ; lecture et signature d'un APK ; routes ([guide](MISES-A-JOUR.md)) |
 | `catalog.py` | vue métier : statut, complétion, prix (`price_info`), manquants, suggestions |
 | `ledger.py`, `purchases.py`, `wishlist.py` | dépenses ; exemplaires, commandes, budget, plan d'achat ; envies |
 | `reading.py`, `stats.py`, `sheet.py`, `library.py` | lecture ; statistiques ; fiche série ; créations et imports locaux |

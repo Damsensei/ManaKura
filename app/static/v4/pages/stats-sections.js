@@ -111,7 +111,7 @@ function goalCard(ctx) {
   } else {
     body.push(h("p", { class: "small muted", text: "Fixez un nombre de tomes à lire cette année : la progression s'affiche ici, sans rappel ni pénalité." }));
   }
-  body.push(h("div", { class: "goal-form" }, Field({ label: `Objectif de lecture ${year}`, control: field }), save),
+  body.push(h("div", { class: "goal-form", "data-write": "prefs" }, Field({ label: `Objectif de lecture ${year}`, control: field }), save),
     ctx.extras.goalSource === "appareil" ? h("p", { class: "stats-legend-note", text: "Enregistré sur cet appareil seulement (serveur injoignable)." }) : null);
   return card(`Objectif annuel (${year}, toutes séries)`, ...body);
 }

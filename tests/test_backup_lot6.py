@@ -3,7 +3,10 @@ migration, refus d'une base plus récente que le code, proxy de confiance, calen
 import os
 import re
 import sqlite3
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -133,6 +136,118 @@ class PreMigrationPurge(Base):
         backup.run_scheduled()
         for folder in (self.nas, local):
             self.assertEqual(len(list(folder.glob("pre-migration-*.db"))), dbcopy.PRE_MIGRATION_KEEP)
+
+
+class FailingMigration(Base):
+    """Migration qui échoue à chaque démarrage : la copie d'origine reste, la base n'est pas recopiée pour rien."""
+
+    def setUp(self):
+        super().setUp()
+        self.fill()
+        with db.session() as connection:
+            db.set_meta(connection, "schema_version", str(migrations.LATEST - 3))
+        db.reset_for_tests()
+
+    def names(self):
+        return sorted(p.name for p in self.nas.iterdir())
+
+    def start(self, broken=True, stamp=None, action=lambda: db.session().__enter__()):
+        def fail(_connection):
+            raise RuntimeError("panne")
+        steps = [(n, fail if broken and n == migrations.LATEST else f) for n, f in migrations.MIGRATIONS]
+        db.reset_for_tests()
+        with mock.patch.object(migrations, "MIGRATIONS", steps), mock.patch.object(migrations.timeutil, "now") as now:
+            now.return_value.strftime.return_value = stamp or "20261227-120000"
+            if not broken:
+                with db.session() as connection:
+                    return migrations.current_version(connection)
+            with self.assertLogs("mangatrack.migrations", "ERROR"), self.assertRaises(RuntimeError):
+                action()
+
+    def test_unchanged_base_is_copied_once(self):
+        for second in range(8):
+            self.start(stamp=f"20261227-12000{second}")
+        old, middle = migrations.LATEST - 3, migrations.LATEST - 1
+        self.assertEqual(self.names(), [f"pre-migration-v{old}-20261227-120000-principale.db", f"pre-migration-v{middle}-20261227-120001-principale.db"])
+        self.assertEqual(self.start(broken=False), migrations.LATEST)
+        self.assertEqual(len(self.names()), 2)
+
+    def test_origin_survives_even_if_the_base_changes_every_time(self):
+        origin = f"pre-migration-v{migrations.LATEST - 3}-20261227-120000-principale.db"
+        for second in range(9):
+            self.start(stamp=f"20261227-12000{second}")
+            with closing(sqlite3.connect(config.DB_PATH)) as connection, connection:
+                connection.execute("INSERT OR REPLACE INTO meta VALUES('essai', ?)", (str(second),))
+            self.start(stamp=f"20261227-12000{second}", action=backup.run_scheduled)  # la purge de nuit non plus
+            self.assertIn(origin, self.names())
+        self.assertLessEqual(len([n for n in self.names() if n.startswith("pre-migration")]), dbcopy.PRE_MIGRATION_KEEP + 2)
+        self.start(broken=False, stamp="20261227-120100")
+        backup.run_scheduled()  # aboutie : règle ordinaire
+        self.assertNotIn(origin, self.names())
+
+    def test_truncated_copy_is_neither_reused_nor_left(self):
+        self.start()
+        good = self.nas / self.names()[0]
+        size = good.stat().st_size
+        with closing(sqlite3.connect(config.DB_PATH)) as connection, connection:
+            connection.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(migrations.LATEST - 3),))
+        good.write_bytes(good.read_bytes()[:size // 2])
+        self.start(stamp="20261227-120009")
+        self.assertIn(f"pre-migration-v{migrations.LATEST - 3}-20261227-120009-principale.db", self.names())
+        self.assertFalse([n for n in self.names() if n.endswith(".part")])
+
+
+class InterruptedCopy(Base):
+    """Dossier copie-xxxxxxxx laissé par un arrêt brutal : il contient la base avec ses secrets."""
+
+    def setUp(self):
+        super().setUp()
+        self.fill()
+        self.data = Path(config.DB_PATH).parent
+
+    def folder(self, name, *files, age=0):
+        path = self.data / name
+        path.mkdir()
+        for file in files:
+            (path / file).write_bytes(b"")
+        if age:
+            for item in (*path.iterdir(), path):
+                os.utime(item, (time.time() - age,) * 2)
+        return path
+
+    def restart(self):
+        db.reset_for_tests()
+        with db.session():
+            pass
+
+    def test_only_an_abandoned_one_is_erased(self):
+        erased = [self.folder("copie-abcd1234", "verrou.db", "copy.db", "copy.db-journal"), self.folder("copie-abcd_234", "copy.db", age=7200)]
+        kept = [self.folder("copie-abcd1235", "copy.db"),                    # sans verrou et récent : peut-être en cours
+                self.folder("copie-abcd1236", "verrou.db", "photo.png"),     # contenu inconnu
+                self.folder("copie-de-la-base", "verrou.db", "copy.db"),     # nom choisi par quelqu'un
+                self.folder("Copie-abcd1237x", "verrou.db"), self.data / "copie-abcd1238"]
+        kept[-1].write_bytes(b"un fichier")
+        self.restart()
+        self.assertEqual([p.exists() for p in erased], [False, False])
+        self.assertEqual([p.exists() for p in kept], [True] * len(kept))
+
+    def test_real_stop_during_the_copy(self):
+        """Un autre processus copie : son dossier est respecté tant qu'il vit, effacé après son arrêt brutal."""
+        code = ("import sys, time; from pathlib import Path; from app import migrations\n"
+                "with migrations._staging(Path(sys.argv[1])) as folder:\n"
+                "    (folder / 'copy.db').write_bytes(b'secret'); print(folder.name, flush=True); time.sleep(60)")
+        with subprocess.Popen([sys.executable, "-c", code, str(self.data)], stdout=subprocess.PIPE, text=True,
+                              cwd=Path(__file__).resolve().parents[1]) as other:
+            try:
+                folder = self.data / other.stdout.readline().strip()
+                self.assertTrue((folder / "copy.db").is_file())
+                self.restart()
+                self.assertTrue((folder / "copy.db").is_file())
+            finally:
+                other.kill()
+                other.wait()
+        self.restart()
+        self.assertFalse(folder.exists())
 
 
 class NewerDatabase(Base):

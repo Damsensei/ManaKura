@@ -1,13 +1,14 @@
 /* Paramètres — chaque réglage existe à un seul endroit (R-12 ; audit 2026-12, lot 4).
-   Rubriques : Collection et données (sauvegardes) · Importer / Exporter (parametres-transfert.js) · Prix et boutiques · Services connectés · Notifications ·
+   Rubriques : Collections et comptes · Importer / Exporter (parametres-transfert.js) · Sauvegardes (parametres-sauvegardes.js) · Synchronisation · Prix et boutiques · Services connectés · Notifications ·
    Apparence · Compte · Aide et diagnostic (parametres-aide.js) · Avancé (interrupteur : report ⇄, maintenance).
    « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les
-   anciennes adresses #/parametres/rapport et #/parametres/application mènent à « Aide et diagnostic ».
+   anciennes adresses #/parametres/rapport et #/parametres/application mènent à « Aide et diagnostic »,
+   #/parametres/donnees à « Sauvegardes ».
    Routes : #/parametres (liste sur mobile, 1re rubrique sur grand écran), #/parametres/<rubrique>. */
 
 import * as store from "../core/store.js";
 import * as offline from "../core/offline.js";
-import { download, get, request, send } from "../core/api.js";
+import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, EmptyState, ErrorState, Field, Menu, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
@@ -21,12 +22,12 @@ import { renderCollections } from "./parametres-collections.js";
 import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
 import { isApp } from "../core/android.js";
+import { isReadOnly, onCollections } from "../core/collections.js";
 import { diffState } from "../core/nav.js";
 
 export { isExpert };
 
 const SECTIONS = [
-  { id: "donnees", label: "Collection et données", hint: "Sauvegarde personnelle, base complète", icon: "database", render: renderData },
   { id: "collections", label: "Collections et comptes", hint: "Plusieurs collections, profils, partage", icon: "books", render: renderCollections },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
@@ -40,12 +41,15 @@ const SECTIONS = [
   { id: "avance", label: "Avancé", hint: "Report vers d'autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ].filter((s) => !(isApp && s.web)); // pas de compte dans l'application Android
 // Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
-// anciennes rubriques fusionnées dans « Aide et diagnostic ».
+// anciennes rubriques fusionnées dans une autre.
 const HIDDEN = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
 ];
-const ALIASES = { rapport: "aide", application: "aide" };
+const ALIASES = { rapport: "aide", application: "aide", donnees: "sauvegardes" };
 const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
+
+// Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
+const OWNED = new Set(["prix", "connecteurs", "notifications", "avance", "ecarts"]);
 
 const wide = () => window.matchMedia("(min-width: 1024px)").matches;
 let token = 0;
@@ -79,15 +83,21 @@ export function render(root, params, ctx) {
     PageHead(current && !wide() ? { title: current.label, back: { href: "#/parametres", label: "Paramètres" } } : { title: "Paramètres" }),
     layout));
   if (current) drawSection(current, content);
+  let locked = isReadOnly();
+  const offRights = onCollections(() => { if (locked !== isReadOnly()) { locked = isReadOnly(); if (current) drawSection(current, content); } });
   // Passage mobile ⇄ grand écran : la liste ou la rubrique doit rester cohérente.
   const mq = window.matchMedia("(min-width: 1024px)");
   const onChange = () => { if (!section) { root.replaceChildren(); render(root, params, ctx); } };
   mq.addEventListener("change", onChange);
-  return () => { mq.removeEventListener("change", onChange); window.removeEventListener("mt4:diffs-state", drawList); };
+  return () => { offRights(); mq.removeEventListener("change", onChange); window.removeEventListener("mt4:diffs-state", drawList); };
 }
 
 async function drawSection(section, content) {
   const mine = ++token;
+  if (isReadOnly() && OWNED.has(section.id)) {
+    content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), Notice({ text: "Ces réglages appartiennent à la collection et ne se modifient pas en lecture seule." }));
+    return;
+  }
   content.replaceChildren(Skeleton({ kind: "lines", count: 6 }));
   try {
     const nodes = await section.render(() => drawSection(section, content));
@@ -95,38 +105,9 @@ async function drawSection(section, content) {
     content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), ...[nodes].flat().filter(Boolean));
   } catch (error) {
     if (mine !== token) return;
-    content.replaceChildren(ErrorState({ message: error.message, onRetry: () => drawSection(section, content) }));
+    // Droit manquant : réessayer n'y changerait rien.
+    content.replaceChildren(error.status === 403 ? Notice({ text: error.message }) : ErrorState({ message: error.message, onRetry: () => drawSection(section, content) }));
   }
-}
-
-// ------------------------------------------------------------------ Ma collection et données
-async function renderData(redraw) {
-  const c = (await get("/api/sources")).counts || {};
-  const restoreInput = h("input", { type: "file", accept: "application/json,.json", class: "sr-only", id: "restore-file" });
-  restoreInput.addEventListener("change", () => guard(null, async () => {
-    const file = restoreInput.files[0];
-    restoreInput.value = "";
-    if (!file) return;
-    const ok = await confirmDialog({ title: "Restaurer cette sauvegarde ?", text: `Vos données personnelles (liste d'achats, notes, exemplaires, prêts, saisies locales, réglages) seront remplacées par celles de « ${file.name} ».`, confirmLabel: "Restaurer", danger: true });
-    if (!ok) return;
-    const r = await request("/api/backup/restore", { method: "POST", body: await file.text(), headers: { "Content-Type": "application/json" } }).then((x) => x.json());
-    const parts = Object.entries(r.restored || {}).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`);
-    toast(`Restauré : ${parts.join(", ") || "rien"}.`, { tone: "success" });
-    await store.load({ force: true });
-    redraw();
-  }));
-  const backupCard = card("Sauvegardes", "Tout ce qui est à vous tient dans la sauvegarde personnelle. Rangez-la où vous voulez (cloud, NAS…). Sauvegarde automatique chaque nuit, sans mot de passe ni clé, si un dossier de sauvegarde est configuré sur le serveur.",
-    h("div", { class: "btn-row" },
-      Button({ label: "Sauvegarde personnelle (.json)", icon: "download", variant: "primary", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/personal.json", "mangatrack-perso.json")) }),
-      h("label", { class: "btn", for: "restore-file" }, icon("upload"), "Restaurer…"), restoreInput),
-    h("details", { class: "disclosure" }, h("summary", { text: "Base complète (.db)" }),
-      h("div", { class: "stack-s" },
-        // Téléchargement par défaut expurgé (backup.sqlite_bytes(include_secrets=False), validation 4.0 P2).
-        Notice({ tone: "info", text: "Copie de toute la base (catalogue, collection, dépenses, réglages), sans les secrets : compte et mot de passe, clé de session, webhook Discord, clés et jetons en sont retirés. Restaurée, elle ramène à l'assistant de première installation (compte à recréer)." }),
-        h("div", {}, Button({ label: "Télécharger la base complète", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/full.sqlite", "mangatrack.db")) })))));
-
-  const summary = Notice({ text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence ; les sites externes ne sont que des sources facultatives.` });
-  return [summary, backupCard];
 }
 
 // ------------------------------------------------------------------ Budget, prix et boutiques
@@ -308,8 +289,10 @@ async function renderConnectors(redraw) {
   const groups = SERVICE_GROUPS.map((g) => ({ title: g.title, items: list.filter((c) => g.ids.includes(c.id)) }));
   const known = new Set(SERVICE_GROUPS.flatMap((g) => g.ids));
   groups.at(-1).items.push(...list.filter((c) => !known.has(c.id)));
+  const c = sources.counts || {};
   return [
-    Notice({ text: "Tout est facultatif : votre collection, vos achats et votre budget fonctionnent sans ces services. Un service inactif ne fait aucune requête. Les clés restent sur votre serveur et ne sont jamais réaffichées." }),
+    Notice({ text: "Tout est facultatif : votre collection, vos achats et votre budget fonctionnent sans ces services. Un service inactif ne fait aucune requête. Les clés restent sur votre serveur et ne sont jamais réaffichées." },
+      h("p", { class: "small", text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence.` })),
     h("section", { class: "card stack" }, groups.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3", text: g.title }),
       h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { sources, smtp, status, redraw })))))),
     apiTokenCard(status, redraw)];
@@ -643,6 +626,7 @@ async function renderAppearance() {
       { value: "fr", label: "Français" }, { value: "en", label: "Anglais" },
     ], onChange: (lang) => saveSettings({ content_language: lang }, null, `Résumés en ${lang === "fr" ? "français" : "anglais"}.`) }),
     h("p", { class: "muted small", text: "Français : Wikipédia FR (connecteur Wikipédia). Anglais : AniList (connecteur AniList)." }));
+  languageCard.dataset.write = ""; // réglage de la collection ; le thème, lui, est propre à l'appareil
   return [languageCard, card("Thème", "Mémorisé sur cet appareil.",
     Segmented({ label: "Thème", value: current, options: [
       { value: "auto", label: "Automatique", icon: "refresh" }, { value: "light", label: "Clair", icon: "palette" }, { value: "dark", label: "Sombre", icon: "palette" },

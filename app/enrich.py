@@ -219,8 +219,10 @@ def series_info(series_id, refresh=False, opener=None, with_wiki=True):
         raise EnrichError("Série inconnue.")
     title = series["title"]
     row = dict(row) if row else {"series_id": series_id, "anilist_manual": 0}
-    errors = []
-    if refresh or not _fresh(row.get("anilist_at")):
+    errors, changed = [], False
+    # Lecteur ou collection archivée : le cache, même ancien, sans requête ni écriture.
+    allowed = not db.READ_ONLY.get()
+    if allowed and (refresh or not _fresh(row.get("anilist_at"))):
         try:
             if row.get("anilist_manual") and row.get("anilist_id"):
                 media = anilist_fetch(anilist_id=row["anilist_id"], opener=opener)
@@ -231,21 +233,24 @@ def series_info(series_id, refresh=False, opener=None, with_wiki=True):
                 info["match"] = 1.0  # correspondance choisie par l'utilisateur
             row.update(anilist_id=info["anilist_id"] if info else None,
                        anilist_json=json.dumps(info, ensure_ascii=False) if info else None, anilist_at=timeutil.now_iso())
+            changed = True
         except EnrichError as error:
             errors.append(f"AniList : {error}")
-    if with_wiki and (refresh or not _fresh(row.get("wiki_at"))):
+    if allowed and with_wiki and (refresh or not _fresh(row.get("wiki_at"))):
         try:
             wiki = wiki_fetch(title, opener)
             row.update(wiki_json=json.dumps(wiki, ensure_ascii=False) if wiki else None, wiki_at=timeutil.now_iso())
+            changed = True
         except EnrichError as error:
             # 429 = Wikipédia demande de ralentir : on réessaiera à la prochaine ouverture.
             errors.append("Wikipédia : trop de requêtes, réessai plus tard" if "429" in str(error) else f"Wikipédia : {error}")
-    with db.session() as connection:
-        connection.execute(
-            """INSERT OR REPLACE INTO series_info(series_id, anilist_id, anilist_json, anilist_at, anilist_manual, wiki_json, wiki_at)
-               VALUES(?,?,?,?,?,?,?)""",
-            (series_id, row.get("anilist_id"), row.get("anilist_json"), row.get("anilist_at"),
-             row.get("anilist_manual") or 0, row.get("wiki_json"), row.get("wiki_at")))
+    if changed:
+        with db.session() as connection:
+            connection.execute(
+                """INSERT OR REPLACE INTO series_info(series_id, anilist_id, anilist_json, anilist_at, anilist_manual, wiki_json, wiki_at)
+                   VALUES(?,?,?,?,?,?,?)""",
+                (series_id, row.get("anilist_id"), row.get("anilist_json"), row.get("anilist_at"),
+                 row.get("anilist_manual") or 0, row.get("wiki_json"), row.get("wiki_at")))
     anilist = json.loads(row["anilist_json"]) if row.get("anilist_json") else None
     wiki = json.loads(row["wiki_json"]) if row.get("wiki_json") else None
     return {"anilist": anilist, "wiki": wiki, "synopsis": synopsis(wiki, anilist, content_language()),

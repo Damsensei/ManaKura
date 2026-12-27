@@ -20,8 +20,8 @@ export function render(root, params, ctx) {
   ctx.setTitle("Ajouter une série");
   const field = input({ name: "q", type: "search", maxlength: 200, placeholder: "Titre de la série", autocomplete: "off", enterkeyhint: "search", "aria-label": "Titre de la série", value: params.query?.q || "" });
   const results = h("div", { class: "stack-s", "aria-live": "polite" });
-  const mcHost = h("div");
-  const formHost = h("div");
+  const mcHost = h("div", { "data-write": true });
+  const formHost = h("div", { "data-write": true });
   let timer = null;
   let token = 0;
 
@@ -36,7 +36,7 @@ export function render(root, params, ctx) {
     h("section", { class: "card stack-s ajout-others" }, h("h2", { text: "Autres façons d'ajouter" }),
       h("div", { class: "btn-row" },
         Button({ label: "Scanner un code-barres", icon: "scan", href: href("/magasin", { scan: 1 }) }),
-        Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/transfert" })),
+        Button({ write: true, label: "Importer un fichier", icon: "upload", href: "#/parametres/transfert" })),
       h("p", { class: "muted xs", text: "Import : CSV, Excel ou liste d'ISBN, dans Paramètres › Importer / Exporter." }),
       mcHost)));
 
@@ -47,7 +47,7 @@ export function render(root, params, ctx) {
   connectors.then((c) => {
     if (!c.mangacollec || !mcHost.isConnected) return;
     const link = input({ name: "reference", type: "url", maxlength: "300", placeholder: "https://www.mangacollec.com/series/…", required: true });
-    const submit = Button({ label: "Suivre depuis ce lien", icon: "star", type: "submit" });
+    const submit = Button({ write: true, label: "Suivre depuis ce lien", icon: "star", type: "submit" });
     const form = h("form", { class: "stack-s" }, Field({ label: "Lien MangaCollec d'une série", control: link, help: "La série sera suivie, sans entrer dans la collection (aucun tome possédé)." }), h("div", { class: "btn-row" }, submit));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -71,7 +71,7 @@ export function render(root, params, ctx) {
     }
     const anilist = await online;
     if (mine !== token) return;
-    const createBtn = Button({ label: `Créer « ${q} » moi-même`, icon: "plus", variant: found.length ? "secondary" : "primary", onClick: () => showForm(q) });
+    const createBtn = Button({ write: true, label: `Créer « ${q} » moi-même`, icon: "plus", variant: found.length ? "secondary" : "primary", onClick: () => showForm(q) });
     results.replaceChildren(
       found.length ? h("ul", { class: "list card ajout-results" }, found.slice(0, 12).map((r) => h("li", { class: "list-row" },
         h("span", { class: "list-row-main" }, h("span", { text: r.title }),

@@ -88,7 +88,7 @@ export function PriceBlock(v) {
     const running = Boolean(data.job?.running);
     const plan = data.refresh || {};
     const off = !(on.shops || on.googlebooks);
-    const button = Button({ label: running ? "Comparaison en cours…" : "Actualiser les prix", icon: "refresh", size: "small",
+    const button = Button({ write: true, label: running ? "Comparaison en cours…" : "Actualiser les prix", icon: "refresh", size: "small",
       attrs: { disabled: running || off || !plan.possible, title: off ? "Connecteurs « Boutiques » et « Google Books » désactivés" : null },
       onClick: (event) => guard(event.currentTarget, compare) });
     // Une ligne par boutique configurée et par état trouvé (la meilleure offre) ; boutique non relevée = simple lien.

@@ -5,6 +5,7 @@
    d'autres pages (vue de bibliothèque, densité…) sont conservées. */
 
 import { get, send } from "../core/api.js";
+import { isArchive } from "../core/collections.js";
 
 const LOCAL = "mt4:prefs";
 let cache = null;
@@ -60,6 +61,7 @@ export async function setPref(path, value) {
   try { base = await get("/api/preferences", { noQueue: true }); } catch { base = cache?.prefs ?? readLocal(); }
   const next = place(base && typeof base === "object" ? base : {}, path, value);
   writeLocal(next);
+  if (isArchive()) { cache = { prefs: next, source: "appareil" }; return "appareil"; } // le serveur refuserait
   try {
     await send("/api/preferences", "PUT", next, { noQueue: true });
     cache = { prefs: next, source: "serveur" };

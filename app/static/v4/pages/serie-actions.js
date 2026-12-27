@@ -76,7 +76,7 @@ function purchasesToast(result) {
  */
 export function WishButton(seriesId, { wish = false, onChange } = {}) {
   let current = Boolean(wish);
-  const button = Button({ label: current ? "Dans mes envies" : "Ajouter à mes envies", icon: "star",
+  const button = Button({ write: true, label: current ? "Dans mes envies" : "Ajouter à mes envies", icon: "star",
     attrs: { "aria-pressed": String(current), class: "btn btn--ghost wish-btn" },
     onClick: () => guard(button, async () => {
       const next = !current;

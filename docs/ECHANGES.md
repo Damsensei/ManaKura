@@ -5,6 +5,11 @@
 Un export n'est pas une sauvegarde : il ne contient ni réglages, ni budgets, ni avis
 ([liste complète](FORMAT-CSV.md#ce-que-le-fichier-ne-transporte-pas)).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/importer-telephone-sombre.png">
+  <img alt="Navigateur sur téléphone : écran Importer / Exporter" src="images/importer-telephone-clair.png" width="280">
+</picture>
+
 ## Importer
 
 1. **Choisir un fichier…** (CSV, texte ou Excel `.xlsx`), ou « Coller une liste d'ISBN ».

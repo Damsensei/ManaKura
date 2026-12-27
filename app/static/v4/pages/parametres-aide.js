@@ -8,6 +8,7 @@
 import * as store from "../core/store.js";
 import { download, get, send } from "../core/api.js";
 import { isApp, updates } from "../core/android.js";
+import { isReadOnly } from "../core/collections.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, EmptyState, Field, Meter, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
@@ -94,7 +95,7 @@ function issueButton(data, r, redraw) {
     return Button({ label: `Ticket n° ${r.issue_number ?? "?"}`, icon: "external", size: "small", href: r.issue_url, attrs: { target: "_blank", rel: "noopener noreferrer" } });
   }
   if (data.github) {
-    return Button({ label: "Créer le ticket", icon: "upload", size: "small", variant: "primary", onClick: async (e) => {
+    return Button({ write: true, label: "Créer le ticket", icon: "upload", size: "small", variant: "primary", onClick: async (e) => {
       if (!await confirmDialog({ title: "Créer le ticket sur GitHub ?", text: `« ${r.title} » sera publié sur ${data.repo} (ticket public), sans votre adresse e-mail ni vos clés.`, confirmLabel: "Créer le ticket" })) return;
       const made = await guard(e.currentTarget, () => send(`/api/reports/${r.id}/github`, "POST", {}));
       if (made) { toast(`Ticket n° ${made.number} créé.`, { tone: "success" }); redraw(); }
@@ -110,7 +111,7 @@ function ReportList(data, redraw) {
   const all = items.map((r) => r.id).join(",");
   const tools = h("div", { class: "btn-row" },
     Button({ label: "Tout télécharger", icon: "download", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${all}`, "mangatrack-rapports.md")) }),
-    data.mail ? Button({ label: "Tout envoyer par e-mail", icon: "mail", onClick: (e) => mailReports(e.currentTarget, data, items.map((r) => r.id)) }) : null);
+    data.mail ? Button({ write: true, label: "Tout envoyer par e-mail", icon: "mail", onClick: (e) => mailReports(e.currentTarget, data, items.map((r) => r.id)) }) : null);
   const row = (r) => h("li", { class: "list-row report-row" },
     h("div", { class: "list-row-main" },
       h("div", { class: "row" }, h("strong", { text: r.title }), Tag(REPORT_KINDS[r.kind] || r.kind, { tone: r.kind === "bug" ? "missing" : "unreleased" }),
@@ -120,11 +121,11 @@ function ReportList(data, redraw) {
       issueButton(data, r, redraw),
       Button({ label: "Télécharger", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${r.id}`, `mangatrack-rapport-${r.id}.md`)) }),
       data.mail
-        ? Button({ label: "E-mail", icon: "mail", size: "small", onClick: (e) => mailReports(e.currentTarget, data, [r.id]) })
+        ? Button({ write: true, label: "E-mail", icon: "mail", size: "small", onClick: (e) => mailReports(e.currentTarget, data, [r.id]) })
         : Button({ label: "E-mail", icon: "mail", size: "small", href: mailtoUrl(data.mail_default_to, r) }),
-      Button({ label: r.status === "traite" ? "Rouvrir" : "Marquer traité", variant: "ghost", size: "small",
+      Button({ write: true, label: r.status === "traite" ? "Rouvrir" : "Marquer traité", variant: "ghost", size: "small",
         onClick: (e) => guard(e.currentTarget, async () => { await send(`/api/reports/${r.id}`, "PATCH", { status: r.status === "traite" ? "ouvert" : "traite" }); redraw(); }) }),
-      Button({ label: `Supprimer le rapport ${r.id}`, icon: "trash", variant: "ghost", size: "small", iconOnly: true,
+      Button({ write: true, label: `Supprimer le rapport ${r.id}`, icon: "trash", variant: "ghost", size: "small", iconOnly: true,
         onClick: async (e) => {
           if (!await confirmDialog({ title: "Supprimer ce rapport ?", text: `« ${r.title} » sera effacé.`, confirmLabel: "Supprimer", danger: true })) return;
           await guard(e.currentTarget, () => send(`/api/reports/${r.id}`, "DELETE"));
@@ -166,7 +167,7 @@ function relativeDate(value) {
 function updateCard(state, redraw) {
   const latest = state.latest;
   const intro = `Version installée : ${state.current}. MangaTrack consulte les versions publiées sur GitHub (${state.repo}) ; le serveur n'est jamais mis à jour automatiquement.`;
-  const check = Button({ label: "Vérifier maintenant", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => {
+  const check = Button({ write: true, label: "Vérifier maintenant", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => {
     const r = await send("/api/system/update/check", "POST", {});
     toast(r.update_available ? `Nouvelle version disponible : ${r.latest.version}.` : r.error ? `Vérification impossible : ${r.error}.` : "MangaTrack est à jour.", { tone: r.update_available ? "success" : "info" });
     redraw();
@@ -175,13 +176,14 @@ function updateCard(state, redraw) {
     await send("/api/connectors/github", "PUT", { enabled: on }).catch((e) => toast(e.message, { tone: "error" }));
     redraw();
   } });
+  toggle.dataset.write = "";
   let status;
   if (!state.enabled) status = h("p", { class: "small muted", text: "Vérification désactivée : activez-la pour être prévenu des nouvelles versions." });
   else if (state.update_available) {
     status = h("div", { class: "stack-s" },
       Notice({ tone: "ok", text: `Nouvelle version disponible : ${latest.name || latest.version}${latest.published_at ? `, publiée ${relativeDate(latest.published_at)}` : ""}.` }),
       latest.notes ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
-      h("p", { class: "small", text: "Pour l'installer : mettez à jour le déploiement (docker compose pull puis up -d, ou la tâche Semaphore), puis rechargez cette page." }),
+      h("p", { class: "small", text: "Pour l'installer : sur le serveur, git pull, docker compose up -d --build, puis docker compose restart proxy (ou la tâche Semaphore), puis rechargez cette page." }),
       h("div", { class: "btn-row" }, latest.url ? Button({ label: "Voir sur GitHub", icon: "external", href: latest.url, attrs: { target: "_blank", rel: "noopener noreferrer" } }) : null));
   } else {
     status = h("div", { class: "row" },
@@ -266,6 +268,24 @@ async function appCard(redraw) {
     : h("p", { class: "small muted", text: state.auto ? "Vérifiée et téléchargée une fois par jour, comme les mises à jour ci-dessus." : "Vérification automatique coupée (réglage ci-dessus)." }));
 }
 
+// ------------------------------------------------------------------ guides et à propos
+const REPO = "https://github.com/Damsensei/MangaTrack";
+const DOCS = `${REPO}/blob/main/docs/`;
+const GUIDES = [["Utiliser chaque écran", "utilisation.md"], ["Sur téléphone", "MOBILE.md"], ["Importer et exporter", "ECHANGES.md"], ["Sauvegarder", "SAUVEGARDES.md"],
+  ["Collections et partage", "COLLECTIONS.md"], ["Dépannage du serveur", "installation.md#dépannage"]];
+
+const guidesCard = () => card("Guides", "En ligne, sur GitHub.", h("div", { class: "btn-row" },
+  GUIDES.map(([label, path]) => Button({ label, icon: "external", size: "small", href: encodeURI(DOCS + path), attrs: { target: "_blank", rel: "noopener noreferrer" } }))));
+
+/** Sans droit d'écriture ici, aucun rapport ne peut être gardé : un ticket s'ouvre directement sur GitHub. */
+const ticketCard = () => card("Signaler un problème", "Ouvre un ticket sur GitHub (compte GitHub requis, ticket public). Rien n'est joint automatiquement.",
+  h("div", { class: "btn-row" }, Button({ label: "Ouvrir un ticket", icon: "external", href: `${REPO}/issues/new`, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
+
+// Aucune licence n'est encore choisie (docs/LICENCE-ETUDE.md) : ne rien annoncer ici tant que ce n'est pas décidé.
+const aboutCard = () => card("À propos", `MangaTrack ${document.querySelector('meta[name="app-version"]')?.content || ""}, projet personnel non affilié aux sites et services qu'il peut lire.`,
+  h("p", { class: "small", text: "Les informations et couvertures appartiennent à leurs sources." }),
+  h("p", { class: "small muted", text: "Polices : DM Sans et Plus Jakarta Sans, sous licence SIL OFL 1.1." }));
+
 // ------------------------------------------------------------------ informations techniques (repliées)
 async function technicalCard() {
   const [status, schema] = await Promise.all([store.loadStatus({ force: true }).catch(() => ({})), get("/api/system/schema").catch(() => null)]);
@@ -295,13 +315,18 @@ async function technicalCard() {
 }
 
 export async function renderHelp(redraw) {
-  const [reports, update, technical, app] = await Promise.all([
-    get("/api/reports"), isApp ? null : get("/api/system/update").catch(() => null), technicalCard(), appCard(redraw),
+  // Rapports, diagnostic et mises à jour du serveur : propriétaire seulement. Les guides, eux, sont pour tout le monde.
+  const reports = await get("/api/reports").catch((error) => { if (error.status === 403) return null; throw error; });
+  if (!reports) {
+    return [guidesCard(), ticketCard(), Notice({ text: "Diagnostic et mises à jour du serveur : réservés au propriétaire de la collection." }), await appCard(redraw), aboutCard()];
+  }
+  const [update, technical, app] = await Promise.all([
+    isApp ? null : get("/api/system/update").catch(() => null), technicalCard(), appCard(redraw),
   ]);
   return [
-    ReportForm(reports, redraw), ReportList(reports, redraw), DiagnosticCard(),
+    guidesCard(), isReadOnly() ? ticketCard() : ReportForm(reports, redraw), ReportList(reports, redraw), DiagnosticCard(),
     isApp ? null : update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
     app,
-    technical,
+    technical, aboutCard(),
   ];
 }

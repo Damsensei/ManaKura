@@ -12,6 +12,11 @@ import { date as fmtDate, num, percent, plural } from "./format.js";
 // ------------------------------------------------------------------ fabrique DOM
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/** Espaces insécables du français, à l'affichage seulement : pas de « ? » seul en début de ligne. Les attributs (value, placeholder,
+    href…) n'y passent jamais ; saisie, option (son texte peut être sa valeur) et texte à recopier restent exacts. */
+const EXACT = new Set(["TEXTAREA", "OPTION", "CODE", "PRE"]);
+const typo = (el, text) => (EXACT.has(el.tagName) ? String(text) : String(text).replace(/ (?=[?!:;»])/g, "\u00a0").replace(/« /g, "«\u00a0"));
+
 /**
  * h("button", { class: "btn", type: "button", on: { click }, vars: { "--p": 40 }, dataset: {…} }, enfants…)
  * Attributs : class, text, on, vars, dataset, aria-*, data-*, booléens (true → présent, false/null → absent).
@@ -21,7 +26,7 @@ export function h(tag, attrs = {}, ...children) {
   for (const [key, value] of Object.entries(attrs || {})) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "class") el.className = Array.isArray(value) ? value.filter(Boolean).join(" ") : value;
-    else if (key === "text") el.textContent = value;
+    else if (key === "text") el.textContent = typo(el, value);
     else if (key === "on") Object.entries(value).forEach(([ev, fn]) => fn && el.addEventListener(ev, fn));
     else if (key === "vars") Object.entries(value).forEach(([k, v]) => el.style.setProperty(k, String(v)));
     else if (key === "dataset") Object.entries(value).forEach(([k, v]) => { if (v !== undefined && v !== null) el.dataset[k] = v; });
@@ -36,7 +41,7 @@ export function h(tag, attrs = {}, ...children) {
 export function append(parent, children) {
   for (const child of [children].flat(Infinity)) {
     if (child === null || child === undefined || child === false || child === "") continue;
-    parent.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    parent.append(child instanceof Node ? child : document.createTextNode(typo(parent, child)));
   }
   return parent;
 }
@@ -68,11 +73,25 @@ export function hueOf(text) {
  * Button({ label, icon, variant: "primary"|"secondary"|"ghost"|"danger", size: "small", href,
  *          onClick, type, iconOnly, title, attrs })
  */
-export function Button({ label, icon: ico, variant = "secondary", size, href, onClick, type = "button", iconOnly = false, title, block = false, attrs = {} } = {}) {
+export function Button({ label, icon: ico, variant = "secondary", size, href, onClick, type = "button", iconOnly = false, title, block = false, write, attrs = {} } = {}) {
   const cls = ["btn", variant !== "secondary" && `btn--${variant}`, size === "small" && "btn--small", iconOnly && "btn--icon", block && "btn--block"];
   const content = [ico ? icon(ico) : null, iconOnly ? h("span", { class: "sr-only", text: label }) : label];
-  if (href) return h("a", { class: cls, href, title: title || (iconOnly ? label : null), ...attrs }, content);
-  return h("button", { class: cls, type, title: title || (iconOnly ? label : null), on: { click: onClick }, ...attrs }, content);
+  const mark = writeMark(write, href);
+  if (href) return h("a", { class: cls, href, title: title || (iconOnly ? label : null), ...mark, ...attrs }, content);
+  return h("button", { class: cls, type, title: title || (iconOnly ? label : null), on: { click: onClick }, ...mark, ...attrs }, content);
+}
+
+/**
+ * Collection en lecture seule (partagée en lecture ou archivée) : tout élément `data-write` disparaît (css/base.css), même si
+ * les droits arrivent après lui. Button, Chip et les entrées de Menu le posent avec `write: true` ; "prefs" ne masque que
+ * dans sa propre collection archivée, où les préférences sont figées avec elle. Ailleurs : h(…, { "data-write": true }).
+ */
+const writeMark = (write, href = "") => ({ "data-write": write || String(href || "").startsWith("#/ajout") });
+
+/** Formulaire laissé visible en lecture seule : ses champs se lisent, sans saisie possible. */
+export function readableForm(form) {
+  if (isReadOnly()) for (const control of form.elements) control.disabled = true;
+  return form;
 }
 
 /**
@@ -101,8 +120,8 @@ export function Tag(label, { tone, icon: ico, title } = {}) {
 }
 
 /** Chip interactif (filtre) : Chip("Seinen", { pressed, count, onClick, icon }). */
-export function Chip(label, { pressed = false, count, icon: ico, onClick, title } = {}) {
-  return h("button", { class: "chip", type: "button", "aria-pressed": String(Boolean(pressed)), title, on: { click: onClick } },
+export function Chip(label, { pressed = false, count, icon: ico, onClick, title, write } = {}) {
+  return h("button", { class: "chip", type: "button", "aria-pressed": String(Boolean(pressed)), title, ...writeMark(write), on: { click: onClick } },
     ico ? icon(ico) : null, label, count !== undefined ? h("span", { class: "chip-count", text: num(count) }) : null);
 }
 
@@ -419,7 +438,7 @@ export function Menu(anchor, items) {
   for (const item of items) {
     if (item === "sep") { menu.append(h("div", { class: "menu-sep", role: "separator" })); continue; }
     const content = [item.icon ? icon(item.icon) : null, h("span", {}, item.label, item.hint ? h("small", { text: item.hint }) : null)];
-    const attrs = { class: ["menu-item", item.danger && "danger"], role: "menuitem", tabindex: "-1", "aria-current": item.current ? "true" : null };
+    const attrs = { class: ["menu-item", item.danger && "danger"], role: "menuitem", tabindex: "-1", "aria-current": item.current ? "true" : null, ...writeMark(item.write, item.href) };
     menu.append(item.href
       ? h("a", { ...attrs, href: item.href, on: { click: close } }, content)
       : h("button", { ...attrs, type: "button", on: { click: () => { close(); anchor.focus(); item.onClick?.(); } } }, content));
@@ -432,7 +451,7 @@ export function Menu(anchor, items) {
   menu.style.setProperty("left", `${left}px`);
   menu.style.setProperty("top", `${below ? r.bottom + 6 : Math.max(8, r.top - mr.height - 6)}px`);
   anchor.setAttribute("aria-expanded", "true");
-  const entries = () => [...menu.querySelectorAll(".menu-item")];
+  const entries = () => [...menu.querySelectorAll(".menu-item")].filter((el) => el.offsetParent || el.getClientRects().length); // sans les actions masquées
   entries()[0]?.focus();
   const onKey = (e) => {
     const list = entries();

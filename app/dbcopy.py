@@ -10,7 +10,7 @@ PRE_MIGRATION_KEEP = 5
 # d'être restaurée, toutes les sessions antérieures sont alors invalidées.
 RESTORED_MARK = "copied_without_secrets"
 # Date, collection, rang dans la même seconde. Sans collection : nom d'avant les collections multiples.
-_PRE_MIGRATION = re.compile(r"pre-migration-v\d+-(\d{8}-\d{6})(?:-(principale|[0-9a-f]{16})(?:-(\d+))?)?\.db")
+_PRE_MIGRATION = re.compile(r"pre-migration-v(?P<version>\d+)-(?P<stamp>\d{8}-\d{6})(?:-(?P<collection>principale|[0-9a-f]{16})(?:-(?P<rank>\d+))?)?\.db")
 
 
 def pre_migration_target(directory, version, stamp, collection):
@@ -46,14 +46,28 @@ def strip_secrets(path):
         connection.execute("VACUUM")
 
 
-def purge_pre_migration(directory, collection="principale", keep=PRE_MIGRATION_KEEP):
-    """Garde les `keep` copies d'avant migration les plus récentes de cette collection, sans toucher à celles des autres
-    (dossier commun). Un ancien nom, sans collection, compte pour la collection par défaut. Tri par date du nom, pas
-    par nom : « v9 » suivrait « v10 ». Les fichiers renommés à la main ne sont jamais touchés."""
-    dated = []
+def pre_migration_copies(directory, collection="principale"):
+    """[(date, rang, nom, schéma, chemin)] des copies de cette collection, de la plus ancienne à la plus récente."""
+    found = []
     for path in Path(directory).glob("pre-migration-*.db"):
         match = _PRE_MIGRATION.fullmatch(path.name)
-        if match and (match.group(2) or "principale") == collection:
-            dated.append((match.group(1), int(match.group(3) or 1), path.name, path))
-    for *_, old in sorted(dated)[:-keep]:
-        old.unlink(missing_ok=True)
+        if match and (match["collection"] or "principale") == collection:
+            found.append((match["stamp"], int(match["rank"] or 1), path.name, int(match["version"]), path))
+    return sorted(found)
+
+
+def purge_pre_migration(directory, collection="principale", keep=PRE_MIGRATION_KEEP, unfinished=False):
+    """Garde les `keep` copies d'avant migration les plus récentes de cette collection, sans toucher à celles des autres
+    (dossier commun). Un ancien nom, sans collection, compte pour la collection par défaut. Tri par date du nom, pas
+    par nom : « v9 » suivrait « v10 ». Les fichiers renommés à la main ne sont jamais touchés.
+
+    `unfinished` (migration pas encore aboutie) : la première copie de chaque schéma reste aussi. Une migration interrompue
+    après une étape laisse un schéma intermédiaire, que l'ancienne version refuse : seule la copie d'origine y ramène."""
+    copies = pre_migration_copies(directory, collection)
+    first = {}
+    for *_, version, path in copies:
+        first.setdefault(version, path)
+    kept = set(first.values()) if unfinished else set()
+    for *_, old in copies[:-keep]:
+        if old not in kept:
+            old.unlink(missing_ok=True)

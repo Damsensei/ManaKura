@@ -139,12 +139,12 @@ export function render(body, params, ctx) {
       h("div", { class: "btn-row envie-actions" },
         prio,
         item.released ? Button({ label: "Comparer", icon: "euro", size: "small", attrs: { "aria-label": `Comparer les prix : ${title}` }, onClick: () => compare(item, title) }) : null,
-        item.released ? Button({ label: targetLabel(item.used_target), icon: "bell", size: "small", variant: "ghost", attrs: { "aria-label": `${targetLabel(item.used_target)} : ${title}` },
+        item.released ? Button({ write: true, label: targetLabel(item.used_target), icon: "bell", size: "small", variant: "ghost", attrs: { "aria-label": `${targetLabel(item.used_target)} : ${title}` },
           onClick: () => targetDialog(isSeries ? item : { id: item.todo_id, ref_id: item.id, target_price: item.used_target }, { onDone: isSeries ? draw : undefined }) }) : null,
-        isSeries ? Button({ label: "Ajouter à mes achats", icon: "cart", size: "small", onClick: () => purchaseDialog(item.series_id, item.title, { editionId: item.edition_id }) })
+        isSeries ? Button({ write: true, label: "Ajouter à mes achats", icon: "cart", size: "small", onClick: () => purchaseDialog(item.series_id, item.title, { editionId: item.edition_id }) })
           : Button({ label: "Voir ma liste", size: "small", variant: "ghost", href: "#/achats" }),
-        isSeries && item.following && item.edition_id ? Button({ label: "J'en possède", size: "small", variant: "ghost", onClick: () => ownedDialog(item.edition_id, item.title) }) : null,
-        isSeries && item.wish ? Button({ label: "Retirer des envies", icon: "x", size: "small", variant: "ghost", onClick: (event) => guard(event.currentTarget, async () => {
+        isSeries && item.following && item.edition_id ? Button({ write: true, label: "J'en possède", size: "small", variant: "ghost", onClick: () => ownedDialog(item.edition_id, item.title) }) : null,
+        isSeries && item.wish ? Button({ write: true, label: "Retirer des envies", icon: "x", size: "small", variant: "ghost", onClick: (event) => guard(event.currentTarget, async () => {
           await send(`/api/wishlist/series/${encodeURIComponent(item.series_id)}`, "PUT", { wish: false }, { noQueue: true });
           await draw();
         }, { success: "Retirée des envies." }) }) : null));

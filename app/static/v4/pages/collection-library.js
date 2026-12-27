@@ -7,6 +7,7 @@
 import * as store from "../core/store.js";
 import { download, send } from "../core/api.js";
 import { filter as searchFilter, HELP, unknownFieldsMessage } from "../core/search.js";
+import { isReadOnly } from "../core/collections.js";
 import { getView, resetView, savedScroll, setView } from "../core/state.js";
 import { href } from "../core/router.js";
 import { undoToast } from "../core/undo.js";
@@ -167,7 +168,7 @@ export function renderLibrary(container, params, ctx) {
   const sortSel = h("select", { class: "select lib-sort", "aria-label": "Trier par", on: { change: () => { const def = sorts()[sortSel.value]; save({ sort: sortSel.value, dir: def?.desc ? "desc" : "asc" }); refresh(); } } });
   const dirBtn = Button({ label: "Inverser l'ordre", icon: "chevron-down", variant: "ghost", iconOnly: true, onClick: () => { save({ dir: view.dir === "asc" ? "desc" : "asc" }); refresh(); } });
   const viewBtn = Button({ label: "Affichage", icon: "grid", onClick: (e) => openViewMenu(e.currentTarget), attrs: { "aria-haspopup": "menu" } });
-  const selectBtn = Button({ label: "Sélectionner", icon: "check", onClick: () => setSelecting(!selecting) });
+  const selectBtn = Button({ write: true, label: "Sélectionner", icon: "check", onClick: () => setSelecting(!selecting) });
   // Sous 768 px : une seule rangée (recherche + Filtres + Affichage) ; tri, mode, densité, unité et
   // sélection passent dans un Sheet « Affichage » (la barre complète .lib-tools est masquée en CSS).
   const mFilterBtn = Button({ label: "Filtres", icon: "filter", iconOnly: true, onClick: openFilters, attrs: { "aria-haspopup": "dialog", class: "btn btn--icon lib-mobile-only" } });
@@ -465,7 +466,7 @@ export function renderLibrary(container, params, ctx) {
     const n = selected.size;
     const noun = view.unit === "tomes" ? "tome" : "série";
     const disabled = n === 0;
-    const act = (label, ico, fn) => Button({ label, icon: ico, size: "small", onClick: (e) => fn(e.currentTarget), attrs: { disabled } });
+    const act = (label, ico, fn) => Button({ write: true, label, icon: ico, size: "small", onClick: (e) => fn(e.currentTarget), attrs: { disabled } });
     selBar.replaceChildren(
       h("div", { class: "lib-selbar-info" },
         h("strong", { text: `${num(n)} ${noun === "tome" ? (n > 1 ? "tomes sélectionnés" : "tome sélectionné") : (n > 1 ? "séries sélectionnées" : "série sélectionnée")}` }),
@@ -599,12 +600,12 @@ export function renderLibrary(container, params, ctx) {
         if (p.sort) save({ sort: p.sort, dir: p.dir || "asc" });
         applyFilters({ ...structuredClone(DEFAULTS.filters), ...(p.filters || {}) }, p.q || "");
       } });
-      chip.addEventListener("contextmenu", (e) => { e.preventDefault(); removeSaved(l, chip); });
+      chip.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!isReadOnly()) removeSaved(l, chip); });
       chips.push(chip);
     }
     const dirty = view.q || activeCount(view.filters);
-    chips.push(Chip("Enregistrer ce filtre", { icon: "plus", onClick: saveFilter, title: dirty ? "Enregistrer la recherche et les filtres actuels" : "Choisissez d'abord une recherche ou des filtres" }));
-    if (lists?.filters?.length) chips.push(Chip("Gérer", { icon: "edit", onClick: (e) => Menu(e.currentTarget, lists.filters.map((l) => ({ label: `Supprimer « ${l.name} »`, icon: "trash", danger: true, onClick: () => removeSaved(l) }))) }));
+    chips.push(Chip("Enregistrer ce filtre", { write: true, icon: "plus", onClick: saveFilter, title: dirty ? "Enregistrer la recherche et les filtres actuels" : "Choisissez d'abord une recherche ou des filtres" }));
+    if (lists?.filters?.length) chips.push(Chip("Gérer", { write: true, icon: "edit", onClick: (e) => Menu(e.currentTarget, lists.filters.map((l) => ({ label: `Supprimer « ${l.name} »`, icon: "trash", danger: true, onClick: () => removeSaved(l) }))) }));
     savedRow.replaceChildren(...chips);
     const n = activeCount(view.filters);
     for (const btn of [filterBtn, mFilterBtn]) {
@@ -739,10 +740,10 @@ export function renderLibrary(container, params, ctx) {
           ? group("Tableau", h("div", { class: "btn-row" },
             Button({ label: "Colonnes…", icon: "sliders", size: "small", onClick: () => { sheet.close("ok"); chooseColumns(); } }),
             Button({ label: "Exporter (Excel)", icon: "download", size: "small", onClick: () => exportTable() }),
-            Button({ label: "Envoyer par e-mail", icon: "mail", size: "small", onClick: () => { sheet.close("ok"); mailTable(); } })))
+            Button({ write: true, label: "Envoyer par e-mail", icon: "mail", size: "small", onClick: () => { sheet.close("ok"); mailTable(); } })))
           : group("Densité", Segmented({ label: "Densité", value: view.density, options: [{ value: "s", label: "Dense" }, { value: "m", label: "Normale" }, { value: "l", label: "Aérée" }],
             onChange: (d) => { save({ density: d }); results.className = `lib-results lib-density-${d}`; } })),
-        Button({ label: selecting ? "Terminer la sélection" : "Sélectionner des éléments", icon: "check", block: true, onClick: () => { sheet.close("ok"); setSelecting(!selecting); } }));
+        Button({ write: true, label: selecting ? "Terminer la sélection" : "Sélectionner des éléments", icon: "check", block: true, onClick: () => { sheet.close("ok"); setSelecting(!selecting); } }));
     };
     fill();
     const sheet = Sheet({ title: "Affichage", content: body, actions: [{ label: "Fermer", variant: "primary", value: "ok" }] });
@@ -754,7 +755,7 @@ export function renderLibrary(container, params, ctx) {
       ...MODES.map((m) => ({ label: m.label, icon: m.icon, hint: m.value === view.mode ? "Affichage actuel" : null, onClick: () => { save({ mode: m.value, limit: 0 }); drawToolbar(); draw({ keepLimit: false }); } })),
       ...(view.mode === "tableau" ? ["sep", { label: "Choisir les colonnes…", icon: "sliders", onClick: chooseColumns },
         { label: "Exporter ce tableau (Excel)", hint: "Lignes filtrées, colonnes affichées", icon: "download", onClick: () => exportTable() },
-        { label: "Envoyer ce tableau par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: () => mailTable() }] : []),
+        { write: true, label: "Envoyer ce tableau par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: () => mailTable() }] : []),
     ]);
   }
   /** Feuille de la vue Tableau (POST /api/export ou /api/mail) : lignes filtrées, colonnes choisies. */

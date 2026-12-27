@@ -25,6 +25,7 @@ def _b(value):
 
 
 SHRUNK = "mangacollec_shrunk"   # lecture suspecte, en attente d'une confirmation
+LEVEL = "mangacollec_level"     # pseudo demandé et plus haut niveau accepté de chaque liste
 _LISTS = (("possessions", "volume_id", "tomes"), ("follows", "edition_id", "éditions suivies"), ("box_possessions", "box_id", "coffrets"))
 
 
@@ -83,18 +84,58 @@ def _store_catalog(connection, store, fetched_series=None, fetched_author=None):
     return new
 
 
+def _level(connection, table):
+    """Plus grand nombre lu depuis le dernier accord : comparée à la seule lecture précédente, une page qui rétrécit un peu
+    chaque jour viderait la collection sans une question. Liste changée autrement (échange, restauration) : on repart d'elle."""
+    now = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 - noms internes
+    level, stored = (json.loads(db.get_meta(connection, LEVEL) or "null") or {}).get("lists", {}).get(table) or (now, now)
+    return level if stored == now else now
+
+
+def _keep_level(connection, collection, before, reset):
+    """Après enregistrement. `reset` : baisse acceptée ou autre profil, le niveau repart de ce qui vient d'être lu."""
+    lists = {}
+    for table, _, _ in _LISTS:
+        now = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 - noms internes
+        lists[table] = (now if reset and collection[table] is not None else max(now, before[table]), now)
+    db.set_meta(connection, LEVEL, json.dumps({"user": runtime.mangacollec_user(), "lists": lists}))
+
+
 def _losses(connection, collection):
-    """{table: (avant, après, perdus)} pour les listes de la source qui se vident ou fondent d'un coup."""
+    """{table: (avant, après, perdus)} pour les listes de la source qui se vident, ou fondent d'un coup ou peu à peu."""
     found = {}
     for table, key, _ in _LISTS:
         if collection[table] is None:
             continue
         before = {r[0] for r in connection.execute(f"SELECT {key} FROM {table}")}  # noqa: S608 - noms internes
         after = {r[key] for r in collection[table]}
-        lost = len(before - after)
-        if before and not after or lost > max(5, len(before) // 4):
-            found[table] = (len(before), len(after), lost)
+        level = _level(connection, table)
+        for total, lost in ((len(before), len(before - after)), (level, level - len(after))):
+            if total and not after or lost > max(5, total // 4) or lost >= 3 and lost * 2 > total:
+                found[table] = (total, len(after), lost)
+                break
     return found
+
+
+def _notable(connection, collection):
+    """Perte trop petite pour une question, assez pour mériter une copie de la base."""
+    for table, key, _ in _LISTS:
+        if collection[table] is not None:
+            before = {r[0] for r in connection.execute(f"SELECT {key} FROM {table}")}  # noqa: S608 - noms internes
+            if len(before - {r[key] for r in collection[table]}) >= 3:
+                return True
+    return False
+
+
+def _other_profile(connection, collection):
+    """L'utilisateur a changé de pseudo depuis la dernière lecture. Le pseudo demandé fait foi : le site peut renvoyer un
+    autre nom (ancien pseudo, casse), qui ferait passer chaque lecture pour un changement."""
+    asked, level = runtime.mangacollec_user().casefold(), json.loads(db.get_meta(connection, LEVEL) or "null")
+    if level:
+        return level["user"].casefold() != asked
+    old = (json.loads(db.get_meta(connection, "user") or "null") or {}).get("username")  # lu par une version antérieure
+    now = (collection["user"] or {}).get("username")
+    return bool(old) and old.casefold() not in (asked, (now or "").casefold())
 
 
 def _check_losses(connection, collection, accept):
@@ -102,8 +143,7 @@ def _check_losses(connection, collection, accept):
     losses = _losses(connection, collection)
     if not losses:
         return False
-    old = (json.loads(db.get_meta(connection, "user") or "null") or {}).get("username")
-    if old and collection["possessions"] and old.casefold() != runtime.mangacollec_user().casefold():
+    if collection["possessions"] and _other_profile(connection, collection):
         return False  # autre profil : le remplacement vient d'être confirmé à l'écran
     seen = json.loads(db.get_meta(connection, SHRUNK) or "null") or {}
     if accept and all(table in seen.get("losses", {}) and lost <= seen["losses"][table][2] for table, (_, _, lost) in losses.items()):
@@ -191,7 +231,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                  finished_at=None, error=None, new_volumes=0)
     new_volumes = []
     errors = []
-    joined = []  # tomes ajoutés à la main, réunis avec ceux de la source
+    joined, once = [], {}  # tomes ajoutés à la main, réunis avec ceux de la source ; une copie de la base au plus
     reported = 0
     try:
         with db.session() as connection:
@@ -205,16 +245,20 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
             collection = mangacollec.parse_collection(store, username)
             with db.session() as connection:
                 losing = _check_losses(connection, collection, accept)
-            if losing:
-                backup.snapshot("pre-source")  # la baisse est confirmée, mais reste rattrapable
+                other = _other_profile(connection, collection)
+                saving = losing or _notable(connection, collection)
+                level = {table: _level(connection, table) for table, _, _ in _LISTS}
+            if saving:
+                backup.snapshot("pre-source")  # même confirmée ou petite, la perte reste rattrapable
             with db.session() as connection:
                 db.set_meta(connection, SHRUNK, "null")
                 new_volumes += store_catalog(connection, store)
                 store_collection(connection, collection)
+                _keep_level(connection, collection, level, reset=losing or other)
                 db.set_meta(connection, "user", json.dumps(collection["user"], ensure_ascii=False))
                 db.set_meta(connection, "last_collection_sync", timeutil.now_iso())
             client.accepted()
-            joined += rejoin.run(copy=not joined)  # une copie de la base par synchronisation, avant la première réunion
+            joined += rejoin.run(once)
             try:
                 with db.session() as connection:
                     # Écarts « à reporter » désormais présents sur MangaCollec : fermés d'eux-mêmes.
@@ -241,7 +285,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                     with db.session() as connection:
                         new_volumes += store_catalog(connection, page, fetched_series=series_id)
                     client.accepted()
-                    joined += rejoin.run(copy=not joined)
+                    joined += rejoin.run(once)
                 except mangacollec.SourceChanged:
                     raise  # les autres pages seraient illisibles aussi : une seule suffit
                 except mangacollec.SourceError as error:
@@ -278,7 +322,10 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
         status = "ok" if not errors else "partiel"
         detail = f"{client.requests} pages lues, {len(followed_new)} nouveaux tomes suivis"
         if joined:
-            detail += f", {len(joined)} tome(s) ajouté(s) à la main réuni(s) avec ceux de la source"
+            with db.session() as connection:
+                marks = ",".join("?" * min(len(joined), 10))
+                names = [rejoin.name(connection, v) for v in connection.execute(f"SELECT * FROM volumes WHERE id IN ({marks})", joined[:10])]  # noqa: S608
+            detail += f", {len(joined)} tome(s) ajouté(s) à la main réuni(s) avec ceux de la source : {', '.join(names)}" + ("…" if len(joined) > 10 else "")
         with db.session() as connection:
             doubtful = rejoin.places(connection)
         if doubtful:

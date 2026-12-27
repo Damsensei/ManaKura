@@ -26,7 +26,7 @@ class _Server:
             def do_GET(self):
                 seen.append((self.path, self.headers.get("Authorization")))
                 port = self.server.server_address[1]
-                target = {"/ici": "/fin", "/ailleurs": f"http://localhost:{port}/fin"}.get(self.path)
+                target = {"/ici": "/fin", "/ailleurs": f"http://localhost:{port}/fin", "/standard": "http://autre.example/fin"}.get(self.path)
                 self.send_response(302 if target else 200)
                 if target:
                     self.send_header("Location", target)
@@ -44,6 +44,49 @@ class _Server:
     def __exit__(self, *args):
         self.server.shutdown()
         self.server.server_close()
+
+
+class ShopRedirects(Base):
+    """Ce qu'un site peut faire lire ensuite : jamais en clair après https, jamais un port inattendu."""
+
+    def read(self, url, *answers):
+        """polite_get avec des réponses simulées ; renvoie le résultat et les adresses demandées."""
+        asked, left = [], list(answers)
+
+        def fetch(current, *_, **__):
+            asked.append(current)
+            return left.pop(0)
+        with mock.patch.object(shops, "_fetch", fetch), mock.patch.object(pricing, "robots_allows", return_value=True), _names(["93.184.216.34"]):
+            return pricing.polite_get(url, polite=pricing.Polite(delay=0, sleep=lambda _: None)), asked
+
+    def test_clear_text_or_odd_port_after_a_redirect_is_not_read(self):
+        page = ("ok", "page", "https://b.example/x")
+        for target in ("http://a.example/x", "//a.example:8443/x", "https://a.example:6379/", "https://a.example:80/", "ftp://a.example/", "https://a.example:abc/", "https://[x/"):
+            with self.subTest(target):
+                got, asked = self.read("https://a.example/", ("redirect", target, ""), page)
+                self.assertEqual((got["status"], got["page"], asked), ("refuse", "", ["https://a.example/"]))
+        for source, target in (("https://a.example/", "https://b.example:443/x"), ("http://a.example/", "https://b.example/x"), ("http://a.example/", "/y")):
+            with self.subTest(target):
+                self.assertEqual(self.read(source, ("redirect", target, ""), page)[0]["status"], "ok")
+
+    def test_odd_port_only_from_the_administrator_settings(self):
+        page = ("ok", "page", "")
+        self.assertEqual(self.read("https://a.example:8443/x", page)[1], [])
+        with db.session() as connection:
+            db.set_setting(connection, "shops", [{"id": "a", "name": "A", "url": "https://a.example:8443/?q={isbn}"}])
+        self.assertEqual(self.read("https://a.example:8443/x", page)[0]["status"], "ok")
+        self.assertEqual(self.read("https://a.example:8443/x", ("redirect", "/y", ""), page)[0]["status"], "ok")
+        self.assertEqual(self.read("https://a.example:9000/x", page)[1], [])
+        with mock.patch.object(pricing.registry, "owned_by_admin", return_value=False):
+            self.assertEqual(self.read("https://a.example:8443/x", page)[1], [])
+
+    def test_robots_redirect_follows_the_same_rule(self):
+        handler, source = net.PublicRedirect(), urllib.request.Request("https://a.example/robots.txt")
+        with _names(["93.184.216.34"]):
+            self.assertIsNotNone(handler.redirect_request(source, None, 302, "", {}, "https://b.example/robots.txt"))
+            for target in ("http://a.example/robots.txt", "https://a.example:8443/robots.txt"):
+                with self.subTest(target), self.assertRaises(urllib.error.HTTPError):
+                    handler.redirect_request(source, None, 302, "", {}, target)
 
 
 class ReadJson(unittest.TestCase):
@@ -102,12 +145,11 @@ class CheckedConnection(unittest.TestCase):
 
     def test_name_that_turns_local_after_the_check_is_never_reached(self):
         with _Server() as web:
-            port = web.server.server_address[1]
             # Contrôle, puis connexion pour robots.txt, puis pour la page : le nom change avant l'une ou l'autre.
             for answers in ((self.PUBLIC, self.LOCAL), (self.PUBLIC, self.PUBLIC, self.LOCAL)):
                 reached, connect = self.joined(web)
                 with self.subTest(len(answers)), _names(*answers), connect:
-                    got = pricing.polite_get(f"http://boutique.example:{port}/fin", polite=pricing.Polite(delay=0, sleep=lambda _: None))
+                    got = pricing.polite_get("http://boutique.example/fin", polite=pricing.Polite(delay=0, sleep=lambda _: None))
                 self.assertEqual(reached, self.PUBLIC * (len(answers) - 2))
                 self.assertNotEqual(got["status"], "ok")
                 self.assertEqual(got["page"], "")
@@ -115,13 +157,12 @@ class CheckedConnection(unittest.TestCase):
     def test_redirect_to_a_name_that_turns_local(self):
         opener = net.public_opener(net.PublicRedirect)
         with _Server() as web:
-            port = web.server.server_address[1]
             reached, connect = self.joined(web)
             # 1re connexion, contrôle de la redirection, puis connexion suivante.
             with _names(self.PUBLIC, self.PUBLIC, self.LOCAL), connect, self.assertRaises(urllib.error.URLError) as caught:
-                opener(f"http://boutique.example:{port}/ailleurs", timeout=5)
+                opener("http://boutique.example/standard", timeout=5)
             self.assertIsInstance(caught.exception.reason, net.PrivateAddress)
-            self.assertEqual((reached, [path for path, _ in web.seen]), (self.PUBLIC, ["/ailleurs"]))
+            self.assertEqual((reached, [path for path, _ in web.seen]), (self.PUBLIC, ["/standard"]))
 
     def test_name_is_kept_for_host_and_certificate(self):
         with _Server() as web:
@@ -172,7 +213,7 @@ class CheckedConnection(unittest.TestCase):
     def test_addresses_that_lead_elsewhere(self):
         refused = ["64:ff9b::7f00:1", "64:ff9b::10.0.0.1", "64:ff9b::a9fe:a9fe", "64:ff9b:1::808:808", "::127.0.0.1", "::8.8.8.8", "::1", "::",
                    "2002:7f00:1::", "2002:808:808::", "2001:0:808:808::1", "fec0::1", "fe80::1", "fd00::1", "192.88.99.1", "::ffff:127.0.0.1",
-                   "::ffff:10.0.0.1", "::ffff:192.88.99.1", "100.64.0.1", "0.0.0.0", "224.0.0.1", "ff02::1", "169.254.169.254"]
+                   "::ffff:10.0.0.1", "::ffff:192.88.99.1", "::ffff:0:7f00:1", "::ffff:0:10.0.0.1", "::ffff:0:808:808", "100.64.0.1", "0.0.0.0", "224.0.0.1", "ff02::1", "169.254.169.254"]
         for address in refused:
             with self.subTest(address), _names([address]):
                 self.assertEqual(net.public_addresses("x.example", 443), [])
