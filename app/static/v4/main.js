@@ -299,7 +299,7 @@ async function watchSync() {
     if (!sync || sync.running) return;
     clearInterval(syncWatch);
     syncWatch = null;
-    if (sync.error) toast(`Synchronisation interrompue : ${sync.error}`, { tone: "error" });
+    if (sync.error) toast(status.source_changed ? sync.error : `Synchronisation interrompue : ${sync.error}`, { tone: "error" });
     else {
       toast("Synchronisation terminée.", { tone: "success" });
       store.load({ force: true }).catch(() => {});
@@ -311,6 +311,7 @@ window.addEventListener("mt4:sync", watchSync);
 // ------------------------------------------------------------------ application Android : échange avec le serveur
 // Le moteur échange seul ; ici, on affiche ce qui est arrivé et on signale les écarts à trancher.
 if (isApp) {
+  window.addEventListener("mt4:lien", (e) => { e.preventDefault(); navigate("/parametres/synchro"); });
   let revision = null;
   let told = 0;
   const follow = async () => {

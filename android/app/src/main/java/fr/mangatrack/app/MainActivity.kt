@@ -82,7 +82,8 @@ class MainActivity : Activity() {
         }
         CookieManager.getInstance().setCookie(started.origin, "${started.cookie}; Path=/; HttpOnly; SameSite=Strict")
         findViewById<View>(R.id.progress).visibility = View.GONE
-        if (state == null || web.restoreState(state) == null) load()
+        // Le port change s'il a été pris : l'ancienne adresse, et le cookie avec elle, iraient à l'application qui le tient.
+        if (state?.getString(ORIGIN) != started.origin || web.restoreState(state) == null) load()
     }
 
     private fun load() = engine?.let { web.loadUrl(it.origin + if (link != null) "/?lien=${System.nanoTime()}$SYNC_PAGE" else "/") }
@@ -90,7 +91,9 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         link = intent.data ?: return
-        load() // adresse chaque fois différente : la page est relue, et avec elle le nouveau code
+        if (engine == null) return // lu à l'ouverture de la page
+        // La page y va elle-même, après avoir demandé pour une saisie en cours. Sinon (erreur, page pas encore prête), la rouvrir.
+        web.evaluateJavascript("!window.dispatchEvent(new Event('mt4:lien', { cancelable: true }))") { if (it != "true") load() }
     }
 
     /** À défaut de lien, l'adresse saisie dans la 0.10.0, qui ne faisait qu'afficher ce serveur. */
@@ -263,6 +266,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(state: Bundle) {
         super.onSaveInstanceState(state)
         if (::web.isInitialized) web.saveState(state)
+        state.putString(ORIGIN, engine?.origin)
     }
 
     /** Arrivée et départ : occasion d'échanger avec le serveur, si une synchronisation est configurée. */
@@ -304,6 +308,7 @@ class MainActivity : Activity() {
         private const val CAMERA = 2
         private const val FOLDER = 3
         private const val DOCUMENT = 4
+        private const val ORIGIN = "origin"
         private const val SYNC_PAGE = "#/parametres/synchro"
     }
 }

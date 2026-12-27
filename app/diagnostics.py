@@ -21,7 +21,7 @@ import sys
 import zipfile
 from collections import deque
 
-from . import config, connectors, db, migrations, runtime, timeutil
+from . import config, connectors, db, mangacollec, migrations, runtime, timeutil
 
 LOG_LINES = 300
 _BUFFER = deque(maxlen=LOG_LINES)  # serveur et collection par défaut
@@ -160,6 +160,7 @@ def build(client=None):
         "python": sys.version.split()[0], "systeme": platform.system(), "architecture": platform.machine(),
         "tables": inventory,
         "connecteurs": health,
+        "source_illisible": mangacollec.changed(),
         "taches": [{"mode": j["mode"], "statut": j["status"], "debut": j["started_at"],
                     "duree_s": _duration(j["started_at"], j["finished_at"]),
                     "erreur": error_code(j["detail"]) if j["status"] != "ok" else None} for j in jobs],

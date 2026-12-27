@@ -30,7 +30,7 @@ async function renderPhone(redraw) {
 
 function joinCard(link, redraw) {
   const url = input({ name: "url", inputmode: "url", autocapitalize: "none", autocomplete: "off", spellcheck: "false", required: true, placeholder: "192.168.1.10:10020", value: link?.url || "" });
-  const code = input({ name: "code", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", required: true, minlength: "8", maxlength: "20", placeholder: "ABCD-EFGH", value: link?.code || "" });
+  const code = input({ name: "code", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", required: true, minlength: "8", maxlength: "20", placeholder: "ABCDE-FGHJK", value: link?.code || "" });
   return card("Synchroniser avec un serveur", "Facultatif : MangaTrack fonctionne entièrement sur ce téléphone. Avec un serveur MangaTrack, vos deux collections restent identiques, même après des modifications hors ligne.",
     form(async (_data, button) => {
       const found = await guard(button, () => send("/api/liaison/verifier", "POST", { url: url.value }));
@@ -125,12 +125,15 @@ function conflictsCard(conflicts, redraw) {
     c.deleted ? h("p", { class: "small", text: c.deleted === "telephone" ? "Supprimé sur ce téléphone, modifié sur le serveur." : "Modifié sur ce téléphone, supprimé sur le serveur." })
       : h("dl", { class: "kv" }, c.fields.flatMap((f) => [h("dt", { text: FIELD_NAMES[f.name] || f.name }),
         h("dd", { text: `téléphone : ${shown(f.name, f.mine)} · serveur : ${shown(f.name, f.theirs)}` })])),
+    h("ul", { class: "small stack-s list-plain" }, [["Garder le téléphone", c.effects.telephone], ["Garder le serveur", c.effects.serveur]].map(([label, effect]) => (
+      h("li", {}, h("strong", { text: `${label} : ` }), effect)))),
     h("div", { class: "btn-row" },
       Button({ label: "Garder le téléphone", size: "small", onClick: decide("telephone", c) }),
       Button({ label: "Garder le serveur", size: "small", onClick: decide("serveur", c) })));
-  return card(plural(conflicts.length, "écart à trancher", "écarts à trancher"), "La même information a été modifiée des deux côtés. Rien n'est écrasé tant que vous n'avez pas choisi.",
+  return card(plural(conflicts.length, "écart à trancher", "écarts à trancher"), "Le téléphone et le serveur se contredisent. Rien ne change tant que vous n'avez pas choisi.",
     h("ul", { class: "stack list-plain" }, conflicts.slice(0, 50).map(row)),
     conflicts.length > 50 ? h("p", { class: "small muted", text: `… et ${num(conflicts.length - 50)} autres.` }) : null,
+    conflicts.length > 1 ? h("p", { class: "small muted", text: "« Tout garder » applique le même choix à chaque écart, avec l'effet indiqué sur sa ligne." }) : null,
     conflicts.length > 1 ? h("div", { class: "btn-row" },
       Button({ label: "Tout garder du téléphone", variant: "ghost", onClick: decide("telephone") }),
       Button({ label: "Tout garder du serveur", variant: "ghost", onClick: decide("serveur") })) : null);

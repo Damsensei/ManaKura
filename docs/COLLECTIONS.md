@@ -72,6 +72,11 @@ remplace le mot de passe d'un compte.
 
 Un mot de passe fixé par le déploiement se change sur le serveur ([configuration](configuration.md)).
 
+## Plusieurs personnes sur le même navigateur
+
+Les modifications faites hors ligne restent rangées par compte. À la déconnexion, **Envoyer**, **Garder** ou **Effacer** décide de ce qu'elles
+deviennent ([détail](utilisation.md#apparence-compte-options-avancées)). Sur un appareil qui n'est pas à vous, envoyez-les ou effacez-les.
+
 ## Sur le téléphone, sans serveur
 
 L'application Android a des **profils** au lieu de comptes, chacun avec ses collections. **Un profil n'est pas une protection** : toute

@@ -111,6 +111,9 @@ class FakeClient:
         self._collection = collection or collection_store()
         self._series = series_pages or {}
 
+    def accepted(self):
+        pass
+
     def collection(self, username):
         self.requests += 1
         return self._collection

@@ -34,6 +34,7 @@ APK_NAME = "MangaTrack.apk"
 SHEET_NAME = "MangaTrack.json"   # publié avec l'APK : code et version de données connus avant de télécharger
 MAX_SIZE = 200 * 1024 * 1024
 MARGIN = 50 * 1024 * 1024
+STABLE = re.compile(r"v?[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}")   # « v0.12.0-rc1 » ou « nightly-… » ne sont pas proposées
 CHECK_EVERY = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
 DEFAULTS = {"download": True, "wifi": True, "install": False}
@@ -74,12 +75,25 @@ def _update(**values):
     _write("etat.json", {**_read("etat.json"), **values})
 
 
+_known = {}   # chemin → (état du fichier, empreinte)
+
+
+def _digest(path):
+    """Empreinte du fichier, relue au démarrage puis dès que sa taille, ses dates ou son inode changent."""
+    found = path.stat()
+    state = (found.st_size, found.st_mtime_ns, found.st_ctime_ns, found.st_ino)
+    if _known.get(path, (None,))[0] != state:
+        with open(path, "rb") as file:
+            _known[path] = (state, hashlib.file_digest(file, "sha256").hexdigest())
+    return _known[path][1]
+
+
 def ready():
-    """Dernier APK vérifié : {code, version, schema, size, sha256, path}, ou None."""
+    """Dernier APK vérifié : {code, version, schema, size, sha256, path}, ou None. Un fichier changé depuis n'est plus servi."""
     sheet = _read("fiche.json")
     try:
         path = directory() / f"MangaTrack-{int(sheet['code'])}.apk"
-        return {**sheet, "path": path} if path.stat().st_size == sheet["size"] else None
+        return {**sheet, "path": path} if path.stat().st_size == sheet["size"] and _digest(path) == sheet["sha256"] else None
     except (OSError, KeyError, TypeError, ValueError):
         return None
 
@@ -90,10 +104,27 @@ def installed():
 
 
 # ---- GitHub ------------------------------------------------------------------------------------------------
+def _expected(url):
+    """GitHub et ses serveurs de fichiers, en HTTPS."""
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ""
+    return parts.scheme == "https" and (host in ("github.com", "api.github.com") or host.endswith(".githubusercontent.com"))
+
+
+class _Redirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, target):
+        if not _expected(target):
+            raise ReleaseError("GitHub renvoie vers une adresse inattendue : téléchargement refusé.")
+        return super().redirect_request(request, fp, code, message, headers, target)
+
+
+_github = urllib.request.build_opener(_Redirects)
+
+
 def _open(url, opener=None, headers=None, timeout=30):
     request = urllib.request.Request(url, headers={"User-Agent": config.USER_AGENT, **(headers or {})})
     try:
-        return (opener or urllib.request.urlopen)(request, timeout=timeout)
+        return (opener or _github.open)(request, timeout=timeout)
     except urllib.error.HTTPError as error:
         if error.code in (403, 429):
             raise ReleaseError("GitHub limite les demandes : nouvel essai plus tard.", _retry_date(error.headers)) from None
@@ -126,23 +157,30 @@ def _asset_url(asset):
     return url if url.startswith(f"https://github.com/{config.UPDATE_REPO}/releases/download/") else None
 
 
+def _size(value):
+    """Taille annoncée, si elle est plausible (un booléen est un entier pour Python)."""
+    return value if type(value) is int and 0 < value <= MAX_SIZE else None
+
+
 def _sheet(value):
     """{code, schema} de la fiche publiée ; indicatif, revérifié dans l'APK."""
-    return {k: value[k] for k in ("code", "schema") if isinstance(value.get(k), int)} if isinstance(value, dict) else {}
+    return {k: value[k] for k in ("code", "schema") if type(value.get(k)) is int} if isinstance(value, dict) else {}
 
 
 def from_github(opener=None):
-    """Version stable la plus récente avec un APK, ou None. Brouillons et préversions sont ignorés."""
+    """Version stable la plus récente avec un APK, ou None. Brouillons, préversions, étiquettes autres que vX.Y.Z et
+    réponses de forme inattendue sont ignorés."""
     try:
         found = json.loads(_small(f"https://api.github.com/repos/{config.UPDATE_REPO}/releases?per_page=20", opener, 5_000_000,
                                   Accept="application/vnd.github+json"))
-    except ValueError:
+    except (ValueError, RecursionError):
         raise ReleaseError("Réponse de GitHub illisible.") from None
     usable = []
     for release in found if isinstance(found, list) else []:
-        if release.get("draft") or release.get("prerelease") or not updates.parse_version(release.get("tag_name")):
+        if not isinstance(release, dict) or release.get("draft") or release.get("prerelease") or not STABLE.fullmatch(str(release.get("tag_name"))):
             continue
-        assets = {a.get("name"): a for a in release.get("assets") or [] if a.get("state", "uploaded") == "uploaded" and _asset_url(a)}
+        listed = release.get("assets")
+        assets = {str(a.get("name")): a for a in (listed if isinstance(listed, list) else []) if isinstance(a, dict) and a.get("state", "uploaded") == "uploaded" and _asset_url(a)}
         if APK_NAME in assets:
             usable.append((updates.parse_version(release["tag_name"]), release, assets))
     if not usable:
@@ -152,15 +190,15 @@ def from_github(opener=None):
     digest = str(apk.get("digest") or "").removeprefix("sha256:")
     if not digest and f"{APK_NAME}.sha256" in assets:
         digest = _small(_asset_url(assets[f"{APK_NAME}.sha256"]), opener, 200).decode("ascii", "replace").split(" ")[0]
-    if not re.fullmatch(r"[0-9a-f]{64}", digest) or not 0 < int(apk.get("size") or 0) <= MAX_SIZE:
+    if not re.fullmatch(r"[0-9a-f]{64}", digest) or not _size(apk.get("size")):
         raise ReleaseError("La version publiée est incomplète (taille ou empreinte absente).")
     sheet = {}
     if SHEET_NAME in assets:
         with contextlib.suppress(ReleaseError, ValueError):
             sheet = _sheet(json.loads(_small(_asset_url(assets[SHEET_NAME]), opener, 4000)))
-    return {"source": "github", "version": release["tag_name"].removeprefix("v"), "name": release.get("name") or release["tag_name"],
-            "notes": str(release.get("body") or "")[:4000], "published_at": release.get("published_at"), "page": f"https://github.com/{config.UPDATE_REPO}/releases/tag/{urllib.parse.quote(release['tag_name'])}",
-            "url": _asset_url(apk), "size": int(apk["size"]), "sha256": digest, "code": None, "schema": None, **sheet}
+    return {"source": "github", "version": release["tag_name"].removeprefix("v"), "name": str(release.get("name") or release["tag_name"])[:200],
+            "notes": str(release.get("body") or "")[:4000], "published_at": str(release.get("published_at") or "")[:40] or None, "page": f"https://github.com/{config.UPDATE_REPO}/releases/tag/{urllib.parse.quote(release['tag_name'])}",
+            "url": _asset_url(apk), "size": apk["size"], "sha256": digest, "code": None, "schema": None, **sheet}
 
 
 # ---- serveur associé (téléphone) -----------------------------------------------------------------------------
@@ -182,7 +220,7 @@ def _linked():
 
 def _from_server(link, info):
     apk = (info or {}).get("apk")
-    if not isinstance(apk, dict) or not re.fullmatch(r"[0-9a-f]{64}", str(apk.get("sha256"))) or not isinstance(apk.get("size"), int):
+    if not isinstance(apk, dict) or not re.fullmatch(r"[0-9a-f]{64}", str(apk.get("sha256"))) or not _size(apk.get("size")):
         return None
     return {"source": "serveur", "version": str(apk.get("version"))[:20], "name": f"MangaTrack {str(apk.get('version'))[:20]}", "notes": "", "published_at": None,
             "page": None, "url": link["origin"] + "/telecharger/MangaTrack.apk", "size": apk["size"], "sha256": apk["sha256"], "code": None, "schema": None, **_sheet(apk)}
@@ -313,15 +351,11 @@ def forget_installed():
 
 
 def recheck():
-    """Fichier prêt, relu en entier juste avant l'installation. → {path, code, size, silent}, ou None (abîmé : effacé)."""
+    """Fichier prêt, relu en entier juste avant l'installation. → {path, code, size, silent}, ou None (absent ou changé)."""
+    _known.clear()
     kept = ready()
     if not kept:
         return None
-    with open(kept["path"], "rb") as file:
-        if hashlib.file_digest(file, "sha256").hexdigest() != kept["sha256"]:
-            file.close()
-            kept["path"].unlink(missing_ok=True)
-            return None
     return {"path": str(kept["path"]), "code": kept["code"], "size": kept["size"], "silent": settings()["install"]}
 
 
@@ -358,7 +392,7 @@ def fetch(force=False, opener=None):
                 raise ReleaseError(real["problem"])
             if not config.PHONE and not _newer(real):
                 raise ReleaseError("Cette version n'est pas plus récente que celle déjà proposée.")
-        except ReleaseError:
+        except Exception:  # refusé, ou illisible au point de faire échouer sa lecture : ne pas le garder
             partial.unlink(missing_ok=True)
             raise
         partial.replace(directory() / f"MangaTrack-{sheet['code']}.apk")

@@ -88,7 +88,7 @@ function phoneCards(own, state, link, redraw) {
 
 /** Phrase saisie deux fois, après l'avertissement. → phrase, ou null. */
 function newPhrase(min) {
-  const field = (name) => input({ name, type: "password", autocomplete: "new-password", minlength: String(min), maxlength: "500", required: true });
+  const field = (name) => input({ name, type: "password", autocomplete: "new-password", maxlength: "500", required: true });
   const first = field("phrase");
   const second = field("again");
   const show = Switch({ label: "Afficher", onChange: (on) => { first.type = on ? "text" : "password"; second.type = first.type; } });
@@ -99,6 +99,8 @@ function newPhrase(min) {
       Field({ label: "La même, une seconde fois", control: second }), show),
     actions: [{ label: "Annuler", variant: "ghost", value: null }, { label: "J'ai noté ma phrase", variant: "primary", onClick: (_e, modal) => {
       if (!first.reportValidity()) return;
+      // Même compte que app/sealed.py : sans les espaces autour, un accent composé pour un seul caractère.
+      if ([...first.value.normalize("NFKC").trim()].length < min) { toast(`Phrase trop courte : ${min} caractères au moins, sans compter les espaces au début et à la fin.`, { tone: "error" }); return; }
       if (first.value !== second.value) { toast("Les deux phrases sont différentes.", { tone: "error" }); return; }
       modal.close(first.value);
     } }],
@@ -212,7 +214,7 @@ async function chooseTarget(found, state) {
   const done = await Modal({
     title: found.missing.length ? "Sauvegarde partielle" : "Contenu de la sauvegarde",
     content: h("div", { class: "stack" },
-      found.missing.length ? Notice({ tone: "warn", text: `Cette sauvegarde n'est pas complète : ${named(found.missing.map((c) => c.name))} n'y figure pas (illisible ce jour-là). Rien ne sera changé à cette collection.` }) : null,
+      found.missing.length ? Notice({ tone: "warn", text: `Cette sauvegarde n'est pas complète : ${named(found.missing.map((c) => c.name))} n'y figure pas (illisible ce jour-là). Si elle existe ici, elle restera telle quelle.` }) : null,
       h("p", { class: "small muted", text: found.created_at ? `Faite le ${dateTime(found.created_at)} · version ${found.app_version}` : "Base d'une version précédente, sans couvertures" }),
       h("ul", { class: "list" }, found.collections.map((c) => h("li", { class: "list-row" }, h("span", { class: "list-row-main" }, h("span", { text: c.name }), h("small", { text: quantities(c) }))))),
       whole ? Segmented({ label: "Remplacer", value: "all", options: [{ value: "all", label: "Tout remplacer" }, { value: "one", label: "Une seule collection" }], onChange: (v) => { all = v === "all"; describe(); if (rights) rights.hidden = !all; } }) : null,

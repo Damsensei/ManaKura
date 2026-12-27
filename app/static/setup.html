@@ -18,13 +18,13 @@
   <main class="login-card">
     <img class="login-logo" src="/assets/brand-symbol.png" alt="" width="112" height="112">
     <h1>Première <span class="accent">installation</span></h1>
-    <p class="muted">Créez votre compte. Cette page disparaît définitivement une fois l'installation terminée.</p>
+    <p class="muted">Créez votre compte. Vous ajouterez ensuite vos mangas à la main, en scannant leur code-barres ou depuis un fichier. Cette page ne s'affiche qu'une fois.</p>
     <form id="setup-form">
       <label>Utilisateur <input name="username" autocomplete="username" required value="admin" pattern="[\w.@\-]+"></label>
       <label>Mot de passe (10 caractères minimum) <input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
       <label>Confirmation <input name="confirm" type="password" autocomplete="new-password" minlength="10" required></label>
       <label>Source connectée (facultatif) <input name="mangacollec_user" id="mc-user" placeholder="Pseudo MangaCollec public" pattern="[\w.\-]*" aria-describedby="mc-help"></label>
-      <p class="muted" id="mc-help">Laissez vide pour tout gérer ici. Une source se connecte quand vous voulez dans Paramètres › Services connectés.</p>
+      <p class="muted" id="mc-help">Laissez vide si vous n'en avez pas l'usage : MangaTrack fonctionne sans. Se règle aussi plus tard, dans Paramètres › Services connectés.</p>
       <label>Webhook Discord (facultatif) <input name="discord_webhook" id="discord" type="url" placeholder="https://discord.com/api/webhooks/…"></label>
       <button class="btn primary" type="submit">Terminer l'installation</button>
       <p id="setup-error" class="error" role="alert"></p>

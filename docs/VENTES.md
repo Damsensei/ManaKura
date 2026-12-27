@@ -25,7 +25,13 @@ Un exemplaire en vente **reste dans votre collection** et compte toujours dans v
 - L'exemplaire quitte le stock.
 - Le résumé affiche la **recette**, puis le **net reçu** une fois les frais retirés.
 - La recette va au registre, à part des dépenses : elle n'augmente pas votre budget.
-- Un prix laissé vide reste « prix inconnu » ; il n'est jamais inventé. Ses frais, eux, comptent comme une dépense.
+
+### Prix inconnu
+
+Un prix laissé vide n'est jamais inventé : la vente est marquée « prix inconnu », et la recette affiche « inconnue » si aucune vente n'a de
+prix. Ses **frais comptent alors comme une dépense**. Quand le prix est connu, ils se déduisent de la recette.
+
+Pour compléter un prix oublié : **Annuler la vente**, puis **Vendu…** de nouveau avec le prix, les frais et la date.
 
 Si un seul exemplaire de la demande est refusé, rien n'est enregistré, et chaque refus est expliqué.
 
@@ -50,7 +56,18 @@ reste visible, marquée « Vente annulée ».
 
 - Dans une collection partagée, un contributeur peut vendre ; un lecteur voit les ventes sans pouvoir agir ([droits](COLLECTIONS.md#partager-une-collection)).
 - Mettre en vente, vendre et annuler demandent une connexion au serveur. Dans l'application Android, tout se fait sur le téléphone.
-- Un exemplaire vendu sur un appareil et prêté sur un autre avant la synchronisation est signalé « à vérifier » dans Vendus. Sur le
-  téléphone, **Paramètres › Synchronisation** demande quel côté garder. De même si un double est vendu d'un côté et le premier
-  exemplaire retiré de l'autre : il n'en resterait aucun.
-- Une vente dont l'exemplaire a été supprimé sur un autre appareil reste comptée, marquée « à vérifier ». Vous pouvez l'annuler.
+
+### « Vente à vérifier » après une synchronisation
+
+Le téléphone et le serveur ont fait deux choses incompatibles avant de se retrouver. Rien n'est défait sans vous : le choix se fait sur le
+téléphone, dans **Paramètres › Synchronisation**, et vaut ensuite des deux côtés.
+
+| Ce qui s'est passé | Garder le côté de la vente | Garder l'autre côté |
+| --- | --- | --- |
+| Vendu d'un côté, **prêté** de l'autre | la vente reste, le prêt est noté rendu aujourd'hui | la vente est annulée, le prêt continue |
+| Double vendu d'un côté, **premier exemplaire retiré** de l'autre : il n'en resterait aucun | la vente reste, le premier exemplaire revient | la vente est annulée, le double revient en stock ; le premier reste retiré |
+
+« Garder le téléphone » et « Garder le serveur » désignent l'appareil : l'écran rappelle ce que chacun a fait.
+
+**Exemplaire supprimé sur un autre appareil** : la vente reste comptée, marquée « à vérifier » dans Vendus. Vous pouvez l'annuler ;
+l'exemplaire ne reviendra pas, sa recette et ses frais quittent le registre.

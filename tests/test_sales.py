@@ -475,7 +475,9 @@ class TwoDevicesTests(LinkBase):
             purchases.delete_copy(self.server.sql("SELECT id FROM copies")[0][0])
         self.sell(self.phone, 5)
         self.settle()
-        self.conflict("copies")
+        self.assertEqual(self.conflict("copies")["effects"], {
+            "telephone": "la fiche est remise sur le serveur.",
+            "serveur": "la fiche est supprimée du téléphone. Sa vente reste comptée, marquée « à vérifier »."})
         with self.phone:
             link.resolve("serveur")
         self.settle()
@@ -513,6 +515,9 @@ class TwoDevicesTests(LinkBase):
         self.settle()
         found = self.conflict("sales")
         self.assertIn("Vente à vérifier, plus aucun exemplaire · Série fictive", found["label"])
+        self.assertEqual(found["effects"], {
+            "telephone": "la vente reste, le premier exemplaire revient dans la collection.",
+            "serveur": "la vente est annulée et l'exemplaire revient en stock, le premier exemplaire reste retiré."})
         self.assertEqual(found["fields"], [{"name": "Modification", "mine": "exemplaire vendu", "theirs": "premier exemplaire retiré"}])
         for world in (self.server, self.phone):  # rien n'est défait avant le choix
             self.assertEqual(self.state(world), (("vendu", 5), 1, 5))
@@ -556,6 +561,8 @@ class TwoDevicesTests(LinkBase):
         found = self.conflict("sales")
         self.assertIn("Vente à vérifier, exemplaire prêté", found["label"])
         self.assertEqual(found["fields"][0]["theirs"], "exemplaire prêté à Ami")
+        self.assertEqual(found["effects"], {"telephone": "la vente reste, le prêt est noté rendu aujourd'hui.",
+                                            "serveur": "la vente est annulée et l'exemplaire revient en stock, le prêt reste en cours."})
         with self.server, db.session() as connection:
             self.assertIn("à vérifier", sales.overview(connection)["sales"][0]["check"])
         with self.phone:

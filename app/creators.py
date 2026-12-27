@@ -89,7 +89,8 @@ def fetch(key, client=None, opener=None):
 
 
 def _from_mangacollec(identifier, client=None):
-    store = (client or mangacollec.Client()).author(identifier)
+    client = client or mangacollec.Client()
+    store = client.author(identifier)
     rows = lambda name: {r["id"]: r for r in mangacollec.records(store, name)}  # noqa: E731
     author, series, jobs, types = rows("authors").get(identifier), rows("series"), rows("jobs"), rows("types")
     if not author:
@@ -103,6 +104,7 @@ def _from_mangacollec(identifier, client=None):
               "released_on": first.get(s["id"]), "language": "fr", "kind": (types.get(s.get("type_id")) or {}).get("title"),
               "url": f"{config.MANGACOLLEC_BASE}/series/{s['id']}"}
              for t in mangacollec.records(store, "tasks") if t.get("author_id") == identifier and (s := series.get(t.get("series_id")))]
+    client.accepted()
     return {"name": catalog_module.author_label({"first_name": author.get("first_name"), "name": author.get("name")}), "aliases": [],
             "url": f"{config.MANGACOLLEC_BASE}/authors/{identifier}", "more": False}, works
 
@@ -128,8 +130,9 @@ def _from_anilist(identifier, opener=None):
             "more": bool((media.get("pageInfo") or {}).get("hasNextPage"))}, works
 
 
-def _fetch_all(keys, client=None, opener=None):
+def _fetch_all(keys, client=None, opener=None, auto=False):
     errors = []
+    client = client or mangacollec.Client(auto=auto)  # commun : une page illisible arrête les suivantes
     for key in keys:
         try:
             fetch(key, client, opener)
@@ -441,7 +444,7 @@ def tick(client=None, opener=None):
                 left -= 1
                 registry.set_meta("createur-essai:" + key, _stamp())  # une source en panne n'est pas rappelée chaque minute
                 with db.use(home):
-                    failed |= {e["key"] for e in _fetch_all([key], client, opener)}
+                    failed |= {e["key"] for e in _fetch_all([key], client, opener, auto=True)}
             if None in row["sources"].values() or any((_meta(k).get("checked_at") or "") > (row["checked_at"] or "") for k in row["sources"]):
                 _evaluate(row, user_id, failed)
         _send(user_id, owned, opener)

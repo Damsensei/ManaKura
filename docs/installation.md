@@ -39,17 +39,19 @@ Semaphore des projets :
 
 Au premier déploiement, aucun compte n'existe : la première visite de
 `https://192.168.1.162:10020` ouvre l'assistant **Première installation** (utilisateur et
-mot de passe ; pseudo d'une source connectée et webhook Discord facultatifs). Le compte et la clé de
+mot de passe ; source connectée et webhook Discord facultatifs, à laisser vides sans hésiter). Le compte et la clé de
 session sont enregistrés dans le volume de données ; l'assistant **disparaît
 définitivement** et ne revient pas aux déploiements suivants (le volume est conservé).
-Si une source connectée est renseignée, la première synchronisation démarre aussitôt. Sinon, MangaTrack
-s'utilise entièrement sans elle : aucune page de cette source n'est lue, et vous pouvez la connecter plus tard
-dans **Paramètres › Services connectés**.
+L'accueil propose ensuite d'ajouter une série à la main, de scanner un code-barres ou d'importer un fichier
+([Démarrer](utilisation.md#démarrer)). Une source se connecte plus tard, si vous le voulez, dans
+**Paramètres › Services connectés** : sa lecture dépend du site et peut s'arrêter s'il change
+([sources et limites](sources-et-limites.md)). Sans source, aucun site de collection n'est contacté.
 
-Garde-fous : l'assistant n'accepte que les adresses du réseau local (privées), et un seul
-compte peut être créé (le second essai reçoit 409). Faire la première visite juste après
+Garde-fous : l'assistant n'accepte que les adresses du réseau local (privées), et ne crée
+qu'un compte (le second essai reçoit 409) ; les suivants s'ajoutent dans
+**Paramètres › Collections et comptes** ([guide](COLLECTIONS.md#donner-un-compte-à-quelquun)). Faire la première visite juste après
 le déploiement. Ensuite, le mot de passe se change dans
-**Paramètres › Compte**, le pseudo et le webhook dans **Paramètres › Services connectés**.
+**Paramètres › Compte**, la source et le webhook dans **Paramètres › Services connectés**.
 
 Pour réinstaller de zéro (rare) : supprimer le volume `mangatrack_manga_data`, ce
 qui efface aussi la liste d'achats et les réglages.
@@ -73,7 +75,7 @@ une variable de Semaphore ne vide pas le fichier déjà écrit sur l'hôte.
 
 | Variable | Défaut |
 | --- | --- |
-| `mangatrack_mangacollec_user` | vide : saisi dans l'assistant, modifiable dans l'interface (valeur de départ seulement) |
+| `mangatrack_mangacollec_user` | vide : aucune source. Valeur de départ facultative, modifiable dans l'interface |
 | `mangatrack_https_port` | `10020` |
 | `mangatrack_admin_user` | `admin` |
 | `mangatrack_sync_hour` / `mangatrack_notify_hour` | `4` / `9` |
@@ -97,7 +99,7 @@ cd /opt/apps/mangatrack          # copie de ce dossier (sans .venv, data, secret
 
 # 1. Variables non secrètes
 cp .env.example .env
-vi .env                                  # MANGACOLLEC_USER, SITE_ADDRESS, HTTPS_PORT…
+vi .env                                  # SITE_ADDRESS, HTTPS_PORT… (MANGACOLLEC_USER peut rester vide)
 
 # 2. Image
 docker compose build
@@ -121,8 +123,7 @@ docker run --rm --user root -v /etc/mangatrack:/bootstrap mangatrack:local \
 
 1. Ouvrir `https://192.168.1.162:10020` depuis le réseau local → assistant de première
    installation (ou page de connexion si un mot de passe a été imposé).
-2. Ajoutez une première série, scannez un tome ou importez un fichier ([Démarrer](utilisation.md#démarrer)). Avec une source
-   connectée, la première synchronisation prend quelques minutes : une page à la fois, 2 s de pause entre deux.
+2. Ajoutez une première série à la main, scannez un tome ou importez un fichier ([Démarrer](utilisation.md#démarrer)).
 
 ### Certificat HTTPS
 
@@ -196,8 +197,8 @@ n'installe rien lui-même.
 
 À sauvegarder ensemble : le volume `mangatrack_manga_data` (compte, clé de
 session, webhook, liste d'achats, prix relevés, réglages, historique des alertes) et
-`/etc/mangatrack`. Les données
-lues chez une source connectée se reconstruisent par une synchronisation.
+`/etc/mangatrack`. Ne comptez pas sur une source connectée pour reconstruire votre collection : si le site change,
+ses données ne peuvent plus être relues.
 
 ```sh
 docker run --rm -v mangatrack_manga_data:/data -v "$PWD":/backup alpine \
@@ -219,8 +220,8 @@ DMS-PROD s'appliquent aussi à ce volume.
 | Symptôme | Cause probable |
 | --- | --- |
 | Synchronisation « erreur : Collection publique introuvable » | pseudo erroné ou profil privé : la source doit afficher votre collection sans connexion |
-| « Structure de page MangaCollec inattendue » | le site a changé son format : voir [sources-et-limites](sources-et-limites.md) |
-| Éditeur « ? » | page série pas encore lue : attendre la fin de la synchronisation complète |
-| Aucune idée proposée | les pages auteurs n'ont pas encore été lues (synchronisation complète) |
+| « MangaCollec a changé ses pages » (avant : « Structure de page inattendue ») | rien à réparer chez vous : la collection est intacte. Continuez à la main, par ISBN ou par fichier ; voir [sources et limites](sources-et-limites.md) |
+| Éditeur « ? » | avec une source connectée, page de la série pas encore lue. Sinon, corrigez l'éditeur sur la fiche |
+| Aucune idée proposée | activez AniList dans Services connectés ; les suggestions du catalogue viennent, elles, d'une source connectée |
 | Prix « bloqué (anti-robot) » | normal pour certaines boutiques : utiliser le lien |
 | Connexion refusée 429 | 5 échecs en 15 min depuis la même IP : patienter |

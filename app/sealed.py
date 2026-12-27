@@ -11,6 +11,7 @@ import unicodedata
 
 import nacl.bindings as sodium
 from nacl.exceptions import CryptoError
+from nacl.exceptions import RuntimeError as SodiumRefusal
 from nacl.pwhash import argon2id
 from nacl.utils import random as random_bytes
 
@@ -32,10 +33,21 @@ class Damaged(ValueError):
     pass
 
 
+class NoMemory(ValueError):
+    pass
+
+
+def _typed(phrase):
+    """Même phrase quel que soit le clavier : « é » peut être un ou deux caractères Unicode. Ne plus changer cette
+    règle : les sauvegardes déjà chiffrées ne s'ouvriraient plus."""
+    return unicodedata.normalize("NFKC", phrase or "").strip()
+
+
 def _key(phrase, salt, operations, memory):
-    # Même phrase quel que soit le clavier : « é » peut être un ou deux caractères Unicode.
-    typed = unicodedata.normalize("NFKC", phrase).strip().encode("utf-8")
-    return argon2id.kdf(sodium.crypto_secretstream_xchacha20poly1305_KEYBYTES, typed, salt, opslimit=operations, memlimit=memory)
+    try:
+        return argon2id.kdf(sodium.crypto_secretstream_xchacha20poly1305_KEYBYTES, _typed(phrase).encode("utf-8"), salt, opslimit=operations, memlimit=memory)
+    except (SodiumRefusal, MemoryError) as error:
+        raise NoMemory("Mémoire insuffisante pour chiffrer ou déchiffrer : fermez d'autres applications, puis réessayez.") from error
 
 
 def is_sealed(path):
@@ -44,7 +56,8 @@ def is_sealed(path):
 
 
 def check_phrase(phrase):
-    if len(unicodedata.normalize("NFKC", phrase or "").strip()) < MIN_PHRASE:
+    """Seule règle, appliquée aussi à la phrase gardée par Android (Vault.kt)."""
+    if len(_typed(phrase)) < MIN_PHRASE:
         raise ValueError(f"Phrase secrète trop courte : {MIN_PHRASE} caractères au minimum.")
 
 

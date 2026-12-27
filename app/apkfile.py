@@ -14,7 +14,8 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
-V2, V3 = 0x7109871A, 0xF05368C0
+V2, V3, V31 = 0x7109871A, 0xF05368C0, 0x1B93AD61
+_V3_EXPECTED, _V31_EXPECTED = 0xBEEFF00D, 0x559F8B02   # attributs signés : « ce fichier porte aussi une signature v3 », « v3.1 »
 _MAGIC = b"APK Sig Block 42"
 _CHUNK = 1024 * 1024
 
@@ -76,7 +77,10 @@ def _sections(data):
         length = struct.unpack_from("<Q", data, at)[0]
         if length < 4 or at + 8 + length > directory - 24:
             raise BadApk("bloc de signature abîmé")
-        found[struct.unpack_from("<I", data, at + 8)[0]] = data[at + 12:at + 8 + length]
+        name = struct.unpack_from("<I", data, at + 8)[0]
+        if name in found:  # Android lit le premier, un autre outil le dernier : lequel serait vérifié ?
+            raise BadApk("bloc de signature en double")
+        found[name] = data[at + 12:at + 8 + length]
         at += 8 + length
     return start, directory, end, found
 
@@ -128,6 +132,11 @@ def _signer(block, is_v3, data, sections):
     certificates = list(content.blocks())
     if is_v3 and content.take(8) != bounds:
         raise BadApk("signature incohérente")
+    for entry in content.blocks():
+        entry = _Reader(entry)
+        attribute = entry.number()
+        if attribute == _V31_EXPECTED or (attribute == _V3_EXPECTED and not is_v3 and entry.number() == 3 and V3 not in sections[3]):
+            raise BadApk("une de ses signatures a été retirée")
     if not checked or not certificates:
         raise BadApk("algorithme de signature inconnu")
     for algorithm in checked:
@@ -193,6 +202,8 @@ def identify(path):
         data = file.read()
     try:
         sections = _sections(data)
+        if V31 in sections[3]:  # changement de clé : Android suivrait cette signature, que rien ici ne vérifie
+            raise BadApk("signature v3.1 non prise en charge")
         blocks = [(key, sections[3][key]) for key in (V2, V3) if key in sections[3]]
         signers = {_signer(block, key == V3, data, sections) for key, block in blocks}
         if len(signers) != 1:
@@ -201,7 +212,9 @@ def identify(path):
             if archive.getinfo("AndroidManifest.xml").file_size > 5_000_000:
                 raise BadApk("manifeste illisible")
             return {**_manifest(archive.read("AndroidManifest.xml")), "signer": signers.pop()}
+    except BadApk:
+        raise
     except InvalidSignature as error:
         raise BadApk("signature invalide") from error
-    except (struct.error, IndexError, KeyError, UnicodeDecodeError, zipfile.BadZipFile) as error:
+    except Exception as error:  # noqa: BLE001 - fichier non fiable : ce qui ne se lit pas est refusé, quelle qu'en soit la raison
         raise BadApk("APK illisible") from error

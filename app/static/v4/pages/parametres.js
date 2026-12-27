@@ -347,7 +347,7 @@ async function toggleService(c, checked, box, sources, redraw) {
   const mc = c.id === "mangacollec";
   // Couper MangaCollec retire de la collection les tomes qui n'ont pas été adoptés : confirmation.
   if (mc && !checked && sources.counts?.mangacollec_possessions && !await confirmDialog({ title: "Désactiver MangaCollec ?",
-    text: "Sans « Adopter en local » au préalable, ses tomes disparaissent de la collection (réversible en réactivant).", confirmLabel: "Désactiver", danger: true })) {
+    text: "Sans « Adopter en local » au préalable, ses tomes, coffrets et suivis disparaissent de la collection (réversible en réactivant).", confirmLabel: "Désactiver", danger: true })) {
     box.checked = true;
     return;
   }
@@ -408,11 +408,25 @@ function smtpPane(smtp, redraw) {
     } }) : null)), test);
 }
 
+/** Lecture suspecte (la source se vide d'un coup) : rien n'a été effacé, l'utilisateur tranche. */
+function shrunkNotice({ losses }) {
+  const names = { possessions: "tomes", follows: "éditions suivies", box_possessions: "coffrets" };
+  const text = Object.entries(losses).map(([table, [before, after]]) => `${num(after)} ${names[table]} au lieu de ${num(before)}`).join(", ");
+  return Notice({ tone: "warn", text: `Rien n'a été effacé, mais MangaCollec montre soudain ${text}. Vérifiez votre profil sur le site avant d'accepter.` },
+    Button({ label: "Accepter cette baisse", variant: "danger", onClick: async (e) => {
+      const button = e.currentTarget;
+      if (!await confirmDialog({ title: "Accepter cette baisse ?", text: `Les tomes, suivis ou coffrets qui ne sont plus sur MangaCollec quitteront votre collection (${text}). Vos ajouts faits dans MangaTrack restent. Une copie de la base est gardée.`, confirmLabel: "Accepter", danger: true })) return;
+      if (await guard(button, () => send("/api/sync", "POST", { mode: "rapide", accept: true }, { noQueue: true }))) window.dispatchEvent(new CustomEvent("mt4:sync"));
+    } }));
+}
+
 /** Profil MangaCollec : pseudo, synchronisation, adoption en local. */
 function mangacollecPane(c, sources, status, redraw) {
   const mc = sources.mangacollec || {};
   const count = sources.counts?.mangacollec_possessions || 0;
   return h("div", { class: "stack-s" },
+    mc.changed ? Notice({ tone: "warn", text: `MangaCollec a changé ses pages (constaté le ${date(mc.changed.since)}, dernier essai le ${date(mc.changed.tried)}). Votre collection est intacte et reste utilisable : gardez ce service actif, il n'y a rien à faire. Les tomes cochés là-bas, les nouveaux tomes et les dates de sortie ne sont plus mis à jour. MangaTrack réessaie une fois par jour.` }) : null,
+    mc.shrunk ? shrunkNotice(mc.shrunk) : null,
     mc.user ? h("p", { class: "muted small", text: `Profil ${mc.user} · ${plural(count, "tome")} · synchronisé ${date(mc.last_sync)}` }) : null,
     status.account?.user_locked ? Tag("Pseudo choisi sur le serveur synchronisé", { icon: "sync" }) : form(async (data, button) => {
       const user = String(data.get("mc") || "").trim();

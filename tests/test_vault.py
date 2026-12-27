@@ -89,7 +89,7 @@ class ContentTests(VaultBase):
         for name, blob in blobs.items():
             for secret in (b"SECRET-", b"hachage", auth.credentials()[1].encode()):
                 self.assertNotIn(secret, blob, name)
-        self.assertFalse((vault.home() / "envoi").exists())  # rien ne reste après l'envoi
+        self.assertEqual(list((vault.home() / "envoi").iterdir()), [])  # rien ne reste après l'envoi
 
     def test_whole_archive_restores_on_an_empty_instance(self):
         content = self.archive(phrase=PHRASE)
@@ -190,6 +190,26 @@ class ContentTests(VaultBase):
             phone.saved()
             self.assertFalse(Path(made["path"]).exists())
 
+    def test_two_backups_at_once_do_not_erase_each_other(self):
+        first, real = vault.create(), vault._write
+
+        def write(*args):
+            real(*args)
+            vault.clear(first["path"])  # le téléchargement de la première finit pendant l'écriture de la seconde
+        with mock.patch.object(vault, "_write", write):
+            second = vault.create()
+        self.assertEqual((Path(first["path"]).exists(), Path(second["path"]).exists()), (False, True))
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(vault.nightly(folder, 3), [])
+            self.assertEqual(len(list(Path(folder).glob("mangatrack-complet-*.zip"))), 1)
+        self.assertTrue(Path(second["path"]).exists())
+        old = Path(second["path"]).parent  # téléchargement jamais fini
+        os.utime(old, (1, 1))
+        vault.clear(vault.create()["path"])
+        self.assertFalse(old.exists())
+        vault.clear(Path(config.DB_PATH))  # jamais autre chose qu'une archive de travail
+        self.assertIn("maison-1", owned())
+
     def test_nightly_backup_holds_every_collection(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, BACKUP_DIR=folder), mock.patch.object(backup, "KEEP", 1):
             (Path(folder) / "mangatrack-complet-20200101-000000.zip").write_bytes(b"ancienne")
@@ -279,6 +299,46 @@ class RefusalTests(VaultBase):
         self.assertEqual(self.client.post(f"/api/coffre/depot/{found['id']}/ouvrir", json={"phrase": PHRASE}, headers=H).status_code, 200)
         self.assertEqual(self.client.post("/api/coffre/archive", json={"whole": True, "phrase": "court"}, headers=H).status_code, 422)
 
+    def test_one_rule_for_the_phrase(self):
+        """Ce que le téléphone garde (Vault.kt appelle `phrase_problem`) doit passer au moment de chiffrer."""
+        for phrase in ("abcdefghijk ", "e\u0301" * 6, " " * 20, "", None):
+            self.assertIn("trop courte", phone.phrase_problem(phrase))
+        for phrase in ("abcdefghijkl", "e\u0301" * 12, "\u00e9" * 12):
+            self.assertIsNone(phone.phrase_problem(phrase))
+        # Des sauvegardes existent avec cette dérivation : la changer les rendrait illisibles.
+        with mock.patch.object(sealed.argon2id, "kdf", return_value=b"k" * 32) as kdf:
+            sealed._key("  Cerisier e\u0301te\u0301 \ufb01n ", b"s" * 16, 4, 8192)
+        self.assertEqual(kdf.call_args.args[1], "Cerisier \u00e9t\u00e9 fin".encode())
+
+    def test_memory_refused_by_the_system(self):
+        content = self.archive(phrase=PHRASE)
+        found = self.deposit(content).json()
+        for error in (sealed.SodiumRefusal("Unexpected library error"), MemoryError()):
+            with mock.patch.object(sealed.argon2id, "kdf", side_effect=error):
+                for path, values in ((f"/api/coffre/depot/{found['id']}/ouvrir", {"phrase": PHRASE}), ("/api/coffre/archive", {"whole": True, "phrase": PHRASE})):
+                    response = self.client.post(path, json=values, headers=H)
+                    self.assertEqual(response.status_code, 422)
+                    self.assertIn("Mémoire insuffisante", response.json()["detail"])
+
+    def test_numbers_and_compressions_never_written_by_mangatrack(self):
+        for change in (lambda m: next(iter(m["files"].values())).update(size=float("inf")), lambda m: m["collections"][0].update(covers=float("inf"))):
+            out = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(self.archive())) as source, zipfile.ZipFile(out, "w") as target:
+                for name in source.namelist():
+                    data = source.read(name)
+                    if name == "manifeste.json":
+                        manifest = json.loads(data)
+                        change(manifest)
+                        data = json.dumps(manifest)
+                    target.writestr(name, data)
+            self.refused(out.getvalue(), "manifeste incomplet")
+        for method in (zipfile.ZIP_LZMA, zipfile.ZIP_BZIP2):
+            out = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(self.archive())) as source, zipfile.ZipFile(out, "w", method) as target:
+                for name in source.namelist():
+                    target.writestr(name, source.read(name))
+            self.refused(out.getvalue(), "contenu anormal")
+
     def test_truncated_or_altered_files(self):
         with db.session():
             covers.receive("cd" * 16 + ".png", PNG + os.urandom(300_000))  # plusieurs blocs chiffrés
@@ -365,7 +425,7 @@ class RefusalTests(VaultBase):
         with mock.patch.object(vault, "_write", side_effect=OSError(errno.ENOSPC, "plein")):
             response = self.client.post("/api/coffre/archive", json={"whole": True}, headers=H)
             self.assertIn("insuffisant", response.json()["detail"])
-        self.assertFalse((vault.home() / "envoi").exists())
+        self.assertEqual(list((vault.home() / "envoi").iterdir()), [])
 
 
 class SwitchTests(VaultBase):
@@ -394,6 +454,69 @@ class SwitchTests(VaultBase):
         # Le fichier déposé est toujours là : second essai.
         self.assertEqual(self.client.post(f"/api/coffre/depot/{token}/restaurer", json={"whole": True}, headers=H).status_code, 200)
         self.assertNotIn("apres", owned())
+
+    def test_a_switch_that_never_started_leaves_no_return_point(self):
+        """Un point de retour vide, choisi ensuite, viderait la collection."""
+        real = Path.write_text
+        for name in ("bascule.part", "retour.json"):
+            token = self.prepared()
+
+            def full(path, *args, _name=name, **kwargs):
+                if path.name == _name:
+                    raise OSError(errno.ENOSPC, "plein")
+                return real(path, *args, **kwargs)
+            with self.subTest(name), mock.patch.object(Path, "write_text", full):
+                response = self.client.post(f"/api/coffre/depot/{token}/restaurer", json={"whole": True}, headers=H)
+                self.assertEqual(response.status_code, 422)
+                self.assertIn("insuffisant", response.json()["detail"])
+            self.assertEqual((vault.returns(), list(vault.home().glob("retour-*"))), ([], []))
+            self.assertIn("apres", owned())
+
+    def test_incomplete_return_points_are_neither_shown_nor_used(self):
+        self.assertEqual(self.restore(self.prepared()), 200)
+        name = vault.returns()[0]["name"]
+        (vault.home() / name / "comptes.db").unlink()
+        self.assertEqual(vault.returns(), [])
+        before = owned()
+        with self.assertRaises(LookupError):
+            vault.go_back(name)
+        self.assertEqual(owned(), before)
+
+    def test_stop_while_the_return_point_is_erased(self):
+        class Cut(BaseException):
+            pass
+        token, real = self.prepared(), vault.shutil.rmtree
+
+        def cut(path, *args, **kwargs):
+            if Path(path).parent == vault.home() and not Path(path).name == "envoi":
+                raise Cut
+            return real(path, *args, **kwargs)
+        with mock.patch.object(vault, "_check", side_effect=OSError("panne")), mock.patch.object(vault.shutil, "rmtree", cut), self.assertRaises(Cut):
+            vault.restore(token)
+        vault._close_all()
+        own("saisi-ensuite")
+        vault._close_all()
+        self.assertFalse(vault.recover())  # déjà défaite : le journal resté là ne se rejoue pas
+        self.assertLessEqual({"apres", "saisi-ensuite"}, owned())
+        self.assertEqual((vault.returns(), [p.name for p in vault.home().iterdir() if p.name not in ("depots", "envoi")]), ([], []))
+
+    def test_journal_that_cannot_be_erased(self):
+        token, real = self.prepared(), Path.unlink
+
+        def stuck(path, *args, **kwargs):
+            if path.name == "bascule.json":
+                raise OSError(errno.EIO, "panne")
+            return real(path, *args, **kwargs)
+        with mock.patch.object(Path, "unlink", stuck):
+            self.assertEqual(self.restore(token), 422)  # défaite tout de suite, et dite
+            self.assertIn("apres", owned())
+        own("saisi-ensuite")
+        covers.receive(COVER, PNG)  # dossier « absent » au moment de la bascule : rejouer le journal l'effacerait
+        vault._close_all()
+        self.assertFalse(vault.recover())
+        self.assertLessEqual({"apres", "saisi-ensuite"}, owned())
+        self.assertTrue((covers.directory() / COVER).exists())
+        self.assertEqual(self.restore(token), 200)
 
     def test_power_cut_at_every_step_is_undone_at_the_next_start(self):
         class Cut(BaseException):
@@ -713,6 +836,21 @@ class RightsTests(AccessBase):
                             target.writestr(name, json.dumps({**json.loads(source.read(name)), **change}) if name == "manifeste.json" else source.read(name))
                     refused = self.admin.post("/api/coffre/depot", content=out.getvalue())
                     self.assertEqual((refused.status_code, "incohérent" in refused.text), (422, True), change)
+            finally:
+                db.reset_for_tests()
+
+    def test_partial_archive_leaves_nobody_without_a_collection(self):
+        _, lea = self.account("lea")
+        self.damage(registry.visible(lea)[0]["id"])
+        content = self.archive()
+        with tempfile.TemporaryDirectory() as folder, mock.patch.multiple(config, DATA_DIR=Path(folder), DB_PATH=Path(folder) / "t.db"):
+            db.reset_for_tests()
+            try:
+                auth.create_account("damien", PASSWORD)
+                self.admin = self.connect(auth.issue("damien"))
+                self.restore(content)
+                self.admin.patch(f"/api/comptes/{lea}", json={"disabled": False, "password": PASSWORD})
+                self.assertEqual(self.login("lea")[1].get("/api/data").status_code, 200)
             finally:
                 db.reset_for_tests()
 

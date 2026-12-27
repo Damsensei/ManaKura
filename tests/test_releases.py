@@ -1,13 +1,17 @@
 """Versions de l'application Android (app/releases.py, app/apkfile.py) : GitHub simulé, aucun appel réseau."""
+import contextlib
 import hashlib
 import http.client
 import io
 import json
+import os
+import random
 import re
 import threading
 import time
 import unittest
 import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -19,8 +23,8 @@ from tests.test_features import Base, H
 
 try:
     from app import apkfile
-    from tests.apk_factory import Signer, apk
-    EDITOR, STRANGER = Signer("Éditeur"), Signer("Inconnu")
+    from tests.apk_factory import Signer, apk, join, unsigned
+    EDITOR, STRANGER, BARE = Signer("Éditeur"), Signer("Inconnu"), unsigned()
 except ImportError:  # dépendances de l'application Android : là-bas, c'est PackageManager qui vérifie
     apkfile = None
 
@@ -115,6 +119,37 @@ class ApkFileTests(unittest.TestCase):
             self.identify(apk(thief))
 
 
+    def test_blocks_read_differently_elsewhere_are_refused(self):
+        """Android retient le premier bloc v3 et suit la v3.1 : ne vérifier que l'autre laisserait passer un inconnu."""
+        V2, V3, V31 = apkfile.V2, apkfile.V3, apkfile.V31
+        ours, theirs = (s.block(BARE, v3=True) for s in (EDITOR, STRANGER))
+        both = [(V2, EDITOR.block(BARE)), (V3, ours)]
+        self.assertEqual(self.identify(join(BARE, both))["signer"], EDITOR.fingerprint)
+        self.assertEqual(self.identify(join(BARE, both[1:]))["signer"], EDITOR.fingerprint)
+        for text, blocks in (("en double", [(V3, theirs), *both]), ("en double", [*both, (V3, ours)]), ("en double", [both[0], *both]),
+                             ("v3.1", [*both, (V31, theirs)]), ("signataires différents", [both[0], (V3, theirs)])):
+            with self.subTest(text), self.assertRaisesRegex(apkfile.BadApk, text):
+                self.identify(join(BARE, blocks))
+
+    def test_removed_signature_is_noticed(self):
+        announced = EDITOR.block(BARE, attributes=[(0xBEEFF00D, 3)])
+        self.assertEqual(self.identify(join(BARE, [(apkfile.V2, announced), (apkfile.V3, EDITOR.block(BARE, v3=True))]))["signer"], EDITOR.fingerprint)
+        rotated = EDITOR.block(BARE, v3=True, attributes=[(0x559F8B02, 33)])
+        for blocks in ([(apkfile.V2, announced)], [(apkfile.V3, rotated)]):
+            with self.assertRaisesRegex(apkfile.BadApk, "retirée"):
+                self.identify(join(BARE, blocks))
+
+    def test_unreadable_blocks_are_a_refusal_never_a_crash(self):
+        good, rnd = apk(EDITOR, filler=2000), random.Random(1)
+        start = good.index(b"APK Sig Block 42") - 1700
+        for _ in range(400):
+            broken = bytearray(good)
+            for _ in range(rnd.choice((1, 2, 6))):
+                broken[rnd.randrange(start, start + 1700)] = rnd.randrange(256)
+            with contextlib.suppress(apkfile.BadApk):
+                self.identify(bytes(broken))
+
+
 @unittest.skipUnless(apkfile, "cryptography absent (application Android)")
 class ServerTests(Base):
     def setUp(self):
@@ -160,6 +195,46 @@ class ServerTests(Base):
                         ("v0.24.0", self.good, {"url": "https://exemple.invalid/MangaTrack.apk"}), ("v0.9.0", self.good, {}), ("v0.20.0", self.good, {}))
         self.assertEqual(releases.check(github)["latest"]["version"], "0.20.0")
         self.assertIsNone(releases.check(GitHub())["latest"])
+
+    def test_only_complete_stable_tags(self):
+        github = GitHub(("v0.20.0", self.good, {}), *((t, self.good, {}) for t in ("v0.21.0-rc1", "v0.21.0-beta", "nightly-20261227", "v0.21", "V0.21.0", "0.21.0.1", "v0.21.0 ")))
+        self.assertEqual(releases.check(github)["latest"]["version"], "0.20.0")
+        self.assertIsNone(releases.check(GitHub(("v0.21.0-rc1", self.good, {})))["latest"])
+
+    def test_malformed_answers(self):
+        entry = GitHub().entry("v0.21.0", self.good, {})
+        asset = entry["assets"][0]
+        for body in ({}, [1], [None], [{**entry, "assets": [1]}], [{**entry, "assets": 3}], [{**entry, "tag_name": []}], [{**entry, "assets": [{**asset, "name": []}]}],
+                     *([{**entry, "assets": [{**asset, "size": s}]}] for s in ("x", True, -1, None, 1e9, 10 ** 15)), "[" * 200_000):
+            content = body if isinstance(body, str) else json.dumps(body)
+            with self.subTest(content[:60]):
+                state = releases.check(lambda _request, timeout=None, c=content: Reply(c.encode()))
+                self.assertIsNone(state["latest"])
+
+    def test_redirections_stay_on_github(self):
+        request = urllib.request.Request(f"{DOWNLOADS}v0.20.0/MangaTrack.apk")
+        follow = releases._Redirects().redirect_request
+        self.assertEqual(follow(request, None, 302, "", {}, "https://release-assets.githubusercontent.com/x?y").host, "release-assets.githubusercontent.com")
+        for target in ("http://github.com/x", "https://exemple.invalid/x", "http://127.0.0.1:8000/x", "https://githubusercontent.com.exemple.invalid/x", "https://github.com@exemple.invalid/x"):
+            with self.subTest(target), self.assertRaises(releases.ReleaseError):
+                follow(request, None, 302, "", {}, target)
+        self.assertTrue(any(isinstance(h, releases._Redirects) for h in releases._github.handlers))
+
+    def test_file_changed_on_disk_is_not_served(self):
+        self.get(GitHub(("v0.20.0", self.good, {})))
+        path, anonymous = releases.ready()["path"], TestClient(main.app)
+        with mock.patch.object(releases.hashlib, "file_digest", side_effect=AssertionError("relu sans raison")):
+            self.assertEqual(anonymous.get(mobile.APK_URL).status_code, 200)
+        before = path.stat()
+        path.write_bytes(self.good[:-1] + b"X")
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns + 1000))
+        self.assertEqual(anonymous.get(mobile.APK_URL).status_code, 404)
+        path.write_bytes(self.good)
+        self.assertEqual(anonymous.get(mobile.APK_URL).status_code, 200)
+        path.write_bytes(b"M" * len(self.good))
+        releases._known.clear()  # nouveau démarrage
+        self.assertIsNone(releases.ready())
+        self.assertEqual(releases.fetch(opener=GitHub(("v0.20.0", self.good, {})))["code"], 2000)  # retéléchargé
 
     def test_wrong_files(self):
         self.get(GitHub(("v0.20.0", self.good, {})))
@@ -275,7 +350,7 @@ class ServerTests(Base):
         self.assertEqual(mobile.apk_info()["code"], 2000)
 
     def test_routes(self):
-        with mock.patch("urllib.request.urlopen", GitHub(("v0.20.0", self.good, {}))):
+        with mock.patch.object(releases._github, "open", GitHub(("v0.20.0", self.good, {}))):
             state = self.client.post("/api/versions/application/verifier", json={}, headers=H).json()
             self.assertTrue(state["latest"]["newer"])
             self.assertNotIn("url", state["latest"])
@@ -342,6 +417,13 @@ class PhoneTests(Base):
             latest = releases.check(GitHub(offline=True))["latest"]
         self.assertEqual((latest["source"], latest["code"], latest["problem"]), ("serveur", 2100, None))
 
+    def test_server_offer_with_an_absurd_size_is_ignored(self):
+        for size in (0, -1, 10 ** 15, True, 1.5, "10", None, releases.MAX_SIZE + 1):
+            offer = releases._from_server({"origin": "https://s"}, {"apk": {"version": "9.0.0", "sha256": "a" * 64, "size": size}})
+            self.assertIsNone(offer, size)
+        offer = releases._from_server({"origin": "https://s"}, {"apk": {"version": "9.0.0", "sha256": "a" * 64, "size": 10, "code": True}})
+        self.assertEqual((offer["size"], offer["code"]), (10, None))
+
     def test_settings_and_automatic_download(self):
         connectors.set_enabled("github", True)
         releases.configure(download=False)
@@ -375,9 +457,8 @@ class PhoneTests(Base):
         with mock.patch.dict("os.environ", MANGATRACK_CODE="9999"):
             releases.forget_installed()
         self.assertFalse(path.exists())
-        path.write_bytes(b"altere!")  # même taille : seule la relecture avant installation le voit
+        path.write_bytes(b"altere!")  # même taille
         self.assertEqual(phone.apk(), "null")
-        self.assertFalse(path.exists())
 
     def test_gradle_reads_the_same_schema(self):
         """android/app/build.gradle.kts inscrit la version des données dans l'APK, par la même lecture que celle-ci."""

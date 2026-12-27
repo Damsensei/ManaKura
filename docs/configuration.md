@@ -4,14 +4,14 @@
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `MANGACOLLEC_USER` | vide | pseudo MangaCollec **de départ** (facultatif) ; il se change dans Paramètres › Services connectés, et la saisie l'emporte toujours. Sans pseudo, cette source n'est jamais lue et le reste de l'application fonctionne |
+| `MANGACOLLEC_USER` | vide | **à laisser vide** sauf si vous utilisez ce connecteur : pseudo de départ, que la saisie dans Paramètres › Services connectés remplace toujours. Vide, la source n'est jamais lue et le reste fonctionne ([limites actuelles](sources-et-limites.md)) |
 | `MANGATRACK_SECRETS_DIR` | `./secrets` | répertoire des secrets facultatifs, monté en lecture seule |
 | `SITE_ADDRESS` | `192.168.1.162` | adresse servie par Caddy (certificat interne) |
 | `HTTPS_PORT` | `10020` | port publié |
 | `BIND_ADDRESS` | `0.0.0.0` | interface d'écoute |
 | `ADMIN_USER` | `admin` | identifiant de connexion |
 | `TZ` | `Europe/Paris` | fuseau des dates et des tâches planifiées |
-| `SYNC_HOUR` | `4` | heure de la synchronisation complète quotidienne |
+| `SYNC_HOUR` | `4` | heure de la lecture quotidienne d'une source connectée, s'il y en a une |
 | `NOTIFY_HOUR` | `9` | heure des alertes de sortie |
 | `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages d'une source synchronisée |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails ; facultatif, se règle aussi dans l'interface. `SMTP_HOST` défini : le déploiement l'emporte en bloc et verrouille la saisie. Port 465 : SSL direct |

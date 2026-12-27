@@ -550,17 +550,43 @@ def tick():
 
 
 # ---- écarts --------------------------------------------------------------------------------------
+# Action d'un côté → (ce qu'elle devient si on garde ce côté, si on garde l'autre).
+_OUTCOMES = {"vente": ("la vente reste", "la vente est annulée et l'exemplaire revient en stock"),
+             "possession": ("le premier exemplaire reste retiré", "le premier exemplaire revient dans la collection"),
+             "pret": ("le prêt reste en cours", "le prêt est noté rendu aujourd'hui"),
+             None: ("l'exemplaire supprimé ne revient pas", "l'exemplaire supprimé ne revient pas")}
+
+
+def _effects(connection, row, mine, theirs, merged):
+    """Ce que fait chaque choix, dit avant de choisir : {telephone, serveur}."""
+    sides = ("telephone", "serveur")
+    if row["key"].startswith(DOUBT):
+        def outcome(kept):
+            parts = [_OUTCOMES[kind][side != kept] for side in sides for kind, _ in merged["undo"][side]]
+            return ", ".join(dict.fromkeys(parts)) + "."
+        return {side: outcome(side) for side in sides}
+    if mine is not None and theirs is not None:
+        return {"telephone": "ces valeurs du téléphone remplacent celles du serveur.", "serveur": "ces valeurs du serveur remplacent celles du téléphone."}
+    here, there = "téléphone", "serveur"
+    changed, gone = ("telephone", "serveur") if theirs is None else ("serveur", "telephone")
+    sold = row["tbl"] == "copies" and sales.active(connection, row["key"])
+    return {changed: f"la fiche est remise sur le {there if theirs is None else here}.",
+            gone: f"la fiche est supprimée du {here if theirs is None else there}." + (
+                " Sa vente reste comptée, marquée « à vérifier »." if sold else "")}
+
+
 def conflicts():
     with db.session() as connection:
         result = []
         for row in connection.execute("SELECT * FROM sync_conflicts ORDER BY found_at, tbl, key").fetchall():
-            mine, theirs = json.loads(row["mine"]), json.loads(row["theirs"])
+            mine, theirs, merged = (json.loads(row[c]) for c in ("mine", "theirs", "merged"))
             label = records.describe(connection, row["tbl"], row["key"], mine or theirs)
             if row["key"].startswith(DOUBT):
-                label = label.replace("Vente", f"Vente à vérifier, {json.loads(row['merged'])['why']}", 1)
+                label = label.replace("Vente", f"Vente à vérifier, {merged['why']}", 1)
             result.append({"table": row["tbl"], "key": row["key"], "label": label,
                            "deleted": "telephone" if mine is None else "serveur" if theirs is None else None,
-                           "fields": [{"name": f, "mine": mine.get(f), "theirs": theirs.get(f)} for f in json.loads(row["fields"])]})
+                           "fields": [{"name": f, "mine": mine.get(f), "theirs": theirs.get(f)} for f in json.loads(row["fields"])],
+                           "effects": _effects(connection, row, mine, theirs, merged)})
         return result
 
 

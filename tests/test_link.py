@@ -70,6 +70,7 @@ class LinkBase(unittest.TestCase):
         for key in ("error", "last_ok", "blocked", "apk"):
             link.state[key] = None
         link._last.update(covers=False)
+        devices._failures.clear()
 
     def tearDown(self):
         self.stack.close()
@@ -416,13 +417,36 @@ class PairingTests(LinkBase):
             code = devices.new_code()
             self.assertEqual(attempt(code.lower()), 201)
             self.assertEqual(attempt(code), 403)
+            devices._failures.clear()
             code = devices.new_code()
             for _ in range(devices.MAX_TRIES):
                 self.assertEqual(attempt("AAAA-AAAA"), 403)
-            self.assertEqual(attempt(code), 403)
+            self.assertEqual(attempt(code), 429)  # même un bon code attend : sinon la limite ne servirait à rien
+            # Une autre adresse n'est pas gênée, et le code de la première n'a pas été annulé.
+            self.assertIsNotNone(devices._use_code(code, "203.0.113.9"))
+            devices._failures.clear()
             code = devices.new_code()
             with mock.patch.object(devices.time, "time", return_value=devices.time.time() + devices.CODE_SECONDS + 1):
                 self.assertEqual(attempt(code), 403)
+
+    def test_tries_are_limited_by_address_then_for_the_whole_server(self):
+        with self.server:
+            code = devices.new_code()
+            self.assertEqual((len(code), len(set(devices.ALPHABET))), (10, 31))
+            for number in range(devices.MAX_TRIES):  # adresses d'un même /64 : une seule source
+                self.assertIsNone(devices._use_code("AAAAAAAAAA", f"2001:db8:1:2::{number:x}"))
+            with self.assertRaises(devices.TooManyTries):
+                devices._use_code(code, "2001:db8:1:2:ffff::1")
+            for number in range(devices.MAX_TRIES_ALL - devices.MAX_TRIES):
+                self.assertIsNone(devices._use_code("AAAAAAAAAA", f"198.51.{number // 250}.{number % 250}"))
+            for _ in range(20):
+                with self.assertRaises(devices.TooManyTries):
+                    devices._use_code(code, "203.0.113.9")
+            self.assertEqual(len(devices._failures), devices.MAX_TRIES_ALL)  # rien de plus en mémoire
+            later = devices.time.time() + devices.CODE_SECONDS + 1
+            with mock.patch.object(devices.time, "time", return_value=later):
+                code = devices.new_code()
+                self.assertIsNotNone(devices._use_code(code, "203.0.113.9"))
 
     def test_token_opens_the_exchange_only_and_can_be_revoked(self):
         self.pair()

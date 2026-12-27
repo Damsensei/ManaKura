@@ -7,10 +7,11 @@ Modes :
 """
 import json
 import logging
+import sqlite3
 import threading
 from datetime import datetime, timedelta
 
-from . import config, connectors, db, mangacollec, new_editions, runtime, sources_diff, timeutil
+from . import backup, config, connectors, db, mangacollec, new_editions, runtime, sources_diff, timeutil
 
 log = logging.getLogger("mangatrack.sync")
 
@@ -23,77 +24,107 @@ def _b(value):
     return None if value is None else int(bool(value))
 
 
+SHRUNK = "mangacollec_shrunk"   # lecture suspecte, en attente d'une confirmation
+_LISTS = (("possessions", "volume_id", "tomes"), ("follows", "edition_id", "éditions suivies"), ("box_possessions", "box_id", "coffrets"))
+
+
+class Shrunk(mangacollec.SourceError):
+    """La source ne montre presque plus rien de ce qu'elle montrait : rien n'est effacé sans l'accord de l'utilisateur."""
+
+
+def _upsert(connection, table, row, once=()):
+    """Insère ou met à jour ; une valeur vide n'efface jamais une valeur connue. `once` : colonnes fixées à la création."""
+    changes = ", ".join(f"{c}=COALESCE(NULLIF(excluded.{c}, ''), {table}.{c})" for c in row if c != "id" and c not in once)
+    connection.execute(f"INSERT INTO {table}({', '.join(row)}) VALUES({', '.join('?' * len(row))}) "  # noqa: S608 - noms internes
+                       f"ON CONFLICT(id) DO UPDATE SET {changes}", tuple(row.values()))
+
+
 def store_catalog(connection, store, fetched_series=None, fetched_author=None):
+    """Enregistre une page. SourceChanged si une valeur n'a pas le type attendu (la transaction est alors annulée)."""
+    try:
+        return _store_catalog(connection, store, fetched_series, fetched_author)
+    except (sqlite3.InterfaceError, sqlite3.ProgrammingError, TypeError) as error:
+        raise mangacollec.SourceChanged("valeur de type inattendu dans le catalogue") from error
+
+
+def _store_catalog(connection, store, fetched_series=None, fetched_author=None):
     """Insère ou met à jour toutes les entités du store ; retourne les ids des tomes nouveaux."""
     now = timeutil.now_iso()
     new_editions.remember(connection, new_editions.detect(connection, list(mangacollec.records(store, "editions"))))
-    for item in mangacollec.records(store, "types"):
-        connection.execute("INSERT OR REPLACE INTO types VALUES(?,?)", (item["id"], item.get("title")))
-    for item in mangacollec.records(store, "kinds"):
-        connection.execute("INSERT OR REPLACE INTO kinds VALUES(?,?)", (item["id"], item.get("title")))
-    for item in mangacollec.records(store, "jobs"):
-        connection.execute("INSERT OR REPLACE INTO jobs VALUES(?,?)", (item["id"], item.get("title")))
+    for name in ("types", "kinds", "jobs"):
+        for item in mangacollec.records(store, name):
+            _upsert(connection, name, {"id": item["id"], "title": item.get("title")})
     for item in mangacollec.records(store, "publishers"):
-        connection.execute("INSERT OR REPLACE INTO publishers VALUES(?,?,?)",
-                           (item["id"], item.get("title"), _b(item.get("closed"))))
+        _upsert(connection, "publishers", {"id": item["id"], "title": item.get("title"), "closed": _b(item.get("closed"))})
     for item in mangacollec.records(store, "authors"):
-        connection.execute(
-            """INSERT INTO authors(id, name, first_name, fetched_at) VALUES(?,?,?,?)
-               ON CONFLICT(id) DO UPDATE SET name=excluded.name, first_name=excluded.first_name,
-               fetched_at=COALESCE(excluded.fetched_at, authors.fetched_at)""",
-            (item["id"], item.get("name"), item.get("first_name"),
-             now if item["id"] == fetched_author else None))
+        _upsert(connection, "authors", {"id": item["id"], "name": item.get("name"), "first_name": item.get("first_name"),
+                                        "fetched_at": now if item["id"] == fetched_author else None})
     for item in mangacollec.records(store, "series"):
         kinds = item.get("kinds_ids")
-        connection.execute(
-            """INSERT INTO series(id, title, type_id, adult, kinds_ids, editions_count, fetched_at)
-               VALUES(?,?,?,?,?,?,?)
-               ON CONFLICT(id) DO UPDATE SET title=excluded.title, type_id=excluded.type_id,
-               adult=excluded.adult, kinds_ids=COALESCE(excluded.kinds_ids, series.kinds_ids),
-               editions_count=excluded.editions_count,
-               fetched_at=COALESCE(excluded.fetched_at, series.fetched_at)""",
-            (item["id"], item.get("title"), item.get("type_id"), _b(item.get("adult_content")),
-             json.dumps(kinds) if kinds else None, item.get("editions_count"),
-             now if item["id"] == fetched_series else None))
+        _upsert(connection, "series", {
+            "id": item["id"], "title": item.get("title"), "type_id": item.get("type_id"), "adult": _b(item.get("adult_content")),
+            "kinds_ids": json.dumps(kinds) if kinds else None, "editions_count": item.get("editions_count"),
+            "fetched_at": now if item["id"] == fetched_series else None})
     for item in mangacollec.records(store, "tasks"):
-        connection.execute("INSERT OR REPLACE INTO tasks VALUES(?,?,?,?)",
-                           (item["id"], item.get("series_id"), item.get("author_id"), item.get("job_id")))
+        _upsert(connection, "tasks", {k: item.get(k) for k in ("id", "series_id", "author_id", "job_id")})
     for item in mangacollec.records(store, "editions"):
-        connection.execute(
-            "INSERT OR REPLACE INTO editions VALUES(?,?,?,?,?,?,?,?,?,?)",
-            (item["id"], item.get("series_id"), item.get("title"), item.get("publisher_id"),
-             item.get("parent_edition_id"), item.get("volumes_count"), item.get("last_volume_number"),
-             _b(item.get("commercial_stop")), _b(item.get("not_finished")), item.get("follow_editions_count")))
+        _upsert(connection, "editions", {
+            **{k: item.get(k) for k in ("id", "series_id", "title", "publisher_id", "parent_edition_id", "volumes_count", "last_volume_number")},
+            "commercial_stop": _b(item.get("commercial_stop")), "not_finished": _b(item.get("not_finished")),
+            "follow_count": item.get("follow_editions_count")})
     known = {row[0] for row in connection.execute("SELECT id FROM volumes")}
     new = []
     for item in mangacollec.records(store, "volumes"):
         if item["id"] not in known:
             new.append(item["id"])
-        connection.execute(
-            """INSERT INTO volumes(id, edition_id, number, title, release_date, isbn, asin, image_url,
-                   nb_pages, not_sold, popularity, first_seen)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-               ON CONFLICT(id) DO UPDATE SET edition_id=excluded.edition_id, number=excluded.number,
-               title=excluded.title, release_date=excluded.release_date, isbn=excluded.isbn,
-               asin=excluded.asin, image_url=excluded.image_url,
-               nb_pages=COALESCE(excluded.nb_pages, volumes.nb_pages), not_sold=excluded.not_sold,
-               popularity=excluded.popularity""",
-            (item["id"], item.get("edition_id"), item.get("number"), item.get("title"),
-             item.get("release_date"), item.get("isbn"), item.get("asin"), item.get("image_url"),
-             item.get("nb_pages"), _b(item.get("not_sold")), item.get("possessions_count"), now))
+        _upsert(connection, "volumes", {
+            **{k: item.get(k) for k in ("id", "edition_id", "number", "title", "release_date", "isbn", "asin", "image_url", "nb_pages")},
+            "not_sold": _b(item.get("not_sold")), "popularity": item.get("possessions_count"), "first_seen": now}, once=("first_seen",))
     return new
 
 
+def _losses(connection, collection):
+    """{table: (avant, après, perdus)} pour les listes de la source qui se vident ou fondent d'un coup."""
+    found = {}
+    for table, key, _ in _LISTS:
+        if collection[table] is None:
+            continue
+        before = {r[0] for r in connection.execute(f"SELECT {key} FROM {table}")}  # noqa: S608 - noms internes
+        after = {r[key] for r in collection[table]}
+        lost = len(before - after)
+        if before and not after or lost > max(5, len(before) // 4):
+            found[table] = (len(before), len(after), lost)
+    return found
+
+
+def _check_losses(connection, collection, accept):
+    """Une réponse lisible peut être fausse (page partielle, profil vidé par une panne) : la perte se confirme."""
+    losses = _losses(connection, collection)
+    if not losses:
+        return False
+    old = (json.loads(db.get_meta(connection, "user") or "null") or {}).get("username")
+    if old and collection["possessions"] and old.casefold() != runtime.mangacollec_user().casefold():
+        return False  # autre profil : le remplacement vient d'être confirmé à l'écran
+    seen = json.loads(db.get_meta(connection, SHRUNK) or "null") or {}
+    if accept and all(table in seen.get("losses", {}) and lost <= seen["losses"][table][2] for table, (_, _, lost) in losses.items()):
+        return True
+    names = {table: name for table, _, name in _LISTS}
+    text = ", ".join(f"{names[t]} : {after} au lieu de {before}" for t, (before, after, _) in losses.items())
+    error = Shrunk(f"MangaCollec montre soudain beaucoup moins de choses ({text}). Rien n'a été effacé ici. Vérifiez votre profil là-bas, puis "
+                   "confirmez dans Paramètres › Services connectés si c'est normal.")
+    error.pending = {"losses": losses, "at": timeutil.now_iso()}
+    raise error
+
+
 def store_collection(connection, collection):
-    connection.execute("DELETE FROM follows")
-    connection.executemany("INSERT OR REPLACE INTO follows VALUES(?,?)",
-                           [(f["edition_id"], _b(f.get("following", True))) for f in collection["follows"]])
-    connection.execute("DELETE FROM possessions")
-    connection.executemany("INSERT OR REPLACE INTO possessions VALUES(?,?)",
-                           [(p["volume_id"], p.get("created_at")) for p in collection["possessions"]])
-    connection.execute("DELETE FROM box_possessions")
-    connection.executemany("INSERT OR REPLACE INTO box_possessions VALUES(?,?)",
-                           [(p["box_id"], p.get("created_at")) for p in collection["box_possessions"]])
+    """Remplace les listes lues. Une liste absente de la page (None) laisse celle d'avant."""
+    for table, key, _ in _LISTS:
+        rows = collection[table]
+        if rows is None:
+            continue
+        connection.execute(f"DELETE FROM {table}")  # noqa: S608 - noms internes
+        connection.executemany(f"INSERT OR REPLACE INTO {table} VALUES(?,?)",  # noqa: S608
+                               [(r[key], _b(r.get("following", True)) if table == "follows" else r.get("created_at")) for r in rows])
 
 
 def collection_series(connection):
@@ -144,16 +175,17 @@ def due_authors(connection, force=False):
     return [row["id"] for row in rows if force or not row["fetched_at"] or row["fetched_at"] < limit]
 
 
-def run(mode="complet", client=None, notifier=None, on_editions=None):
+def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False, accept=False):
     """Exécute une synchronisation ; refuse un second lancement concurrent.
 
     `notifier(ids)` : nouveaux tomes suivis ; `on_editions()` : appelé après chaque synchronisation
-    réussie, pour annoncer les rééditions en attente (new_editions)."""
+    réussie, pour annoncer les rééditions en attente (new_editions). `auto` : lancée par le planificateur.
+    `accept` : l'utilisateur confirme la forte baisse montrée par la lecture précédente (Shrunk)."""
     with _start:
         if state["running"]:
             return False
         state["running"] = True
-    client = client or mangacollec.Client()
+    client = client or mangacollec.Client(auto=auto)
     started = timeutil.now_iso()
     state.update(running=True, mode=mode, step="Collection", done=0, total=1, started_at=started,
                  finished_at=None, error=None, new_volumes=0)
@@ -171,10 +203,16 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
             store = client.collection(username)
             collection = mangacollec.parse_collection(store, username)
             with db.session() as connection:
+                losing = _check_losses(connection, collection, accept)
+            if losing:
+                backup.snapshot("pre-source")  # la baisse est confirmée, mais reste rattrapable
+            with db.session() as connection:
+                db.set_meta(connection, SHRUNK, "null")
                 new_volumes += store_catalog(connection, store)
                 store_collection(connection, collection)
                 db.set_meta(connection, "user", json.dumps(collection["user"], ensure_ascii=False))
                 db.set_meta(connection, "last_collection_sync", timeutil.now_iso())
+            client.accepted()
             try:
                 with db.session() as connection:
                     # Écarts « à reporter » désormais présents sur MangaCollec : fermés d'eux-mêmes.
@@ -200,6 +238,9 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
                     page = client.series(series_id)
                     with db.session() as connection:
                         new_volumes += store_catalog(connection, page, fetched_series=series_id)
+                    client.accepted()
+                except mangacollec.SourceChanged:
+                    raise  # les autres pages seraient illisibles aussi : une seule suffit
                 except mangacollec.SourceError as error:
                     errors.append(str(error))
                 state["done"] += 1
@@ -212,6 +253,8 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
                     page = client.author(author_id)
                     with db.session() as connection:
                         store_catalog(connection, page, fetched_author=author_id)
+                except mangacollec.SourceChanged:
+                    raise  # les autres pages seraient illisibles aussi : une seule suffit
                 except mangacollec.SourceError as error:
                     errors.append(str(error))
                 state["done"] += 1
@@ -235,18 +278,48 @@ def run(mode="complet", client=None, notifier=None, on_editions=None):
             detail += f", {reported} report(s) vérifié(s) sur MangaCollec"
         if errors:
             detail += f", {len(errors)} erreurs : " + " ; ".join(errors[:5])
+    except mangacollec.SourceError as error:
+        status, detail = "erreur", str(error)
+        state["error"] = detail
+        _refused(client, error)
     except Exception as error:  # noqa: BLE001 - le journal de synchro doit tout capturer
         log.exception("Synchronisation en échec")
         status, detail = "erreur", str(error)
         state["error"] = detail
     finally:
         finished = timeutil.now_iso()
+        if client.requests:
+            connectors.report("mangacollec", status == "ok", detail)
         with db.session() as connection:
             connection.execute("INSERT INTO sync_log(started_at, finished_at, mode, status, detail) VALUES(?,?,?,?,?)",
                                (started, finished, mode, status, detail))
             connection.execute("DELETE FROM sync_log WHERE id NOT IN (SELECT id FROM sync_log ORDER BY id DESC LIMIT 50)")
         state.update(running=False, step="", finished_at=finished)
     return True
+
+
+def _refused(client, error):
+    """Lecture refusée : ce qu'il faut en garder, et l'annoncer une seule fois si le site a changé."""
+    if isinstance(error, Shrunk):
+        with db.session() as connection:
+            db.set_meta(connection, SHRUNK, json.dumps(error.pending))
+        return
+    log.warning("Source MangaCollec non lue : %s", getattr(error, "detail", None) or type(error).__name__)
+    if not isinstance(error, mangacollec.SourceChanged):
+        return
+    if client.requests and not client.stopped:  # vue seulement au moment d'enregistrer
+        client.refuse(error)
+    since = (mangacollec.changed() or {}).get("since")
+    with db.session() as connection:
+        told = db.get_meta(connection, "mangacollec_changed_told") == since
+        db.set_meta(connection, "mangacollec_changed_told", since)
+    if not told:
+        from . import notify  # import tardif : seul cet avis en a besoin
+        notify.notify_source_changed(str(error))
+
+
+def shrunk(connection):
+    return json.loads(db.get_meta(connection, SHRUNK) or "null")
 
 
 def _followed(connection, volume_ids):
@@ -261,8 +334,8 @@ def _followed(connection, volume_ids):
               AND v.id IN ({marks})""", [timeutil.today()] + list(volume_ids))]
 
 
-def run_async(mode, notifier=None, on_editions=None):
+def run_async(mode, notifier=None, on_editions=None, accept=False):
     if state["running"]:
         return False
-    db.spawn(run, "synchro-source", mode=mode, notifier=notifier, on_editions=on_editions)
+    db.spawn(run, "synchro-source", mode=mode, notifier=notifier, on_editions=on_editions, accept=accept)
     return True

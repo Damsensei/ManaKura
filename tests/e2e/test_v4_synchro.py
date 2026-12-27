@@ -53,6 +53,81 @@ class ServerSyncScreenTests(unittest.TestCase):
                 self.assertEqual(external, [])
                 self.assertEqual([e for e in errors if "favicon" not in e], [])
 
+    def test_sale_doubts_say_what_each_button_does(self):
+        """Écran du téléphone : pont Android simulé, écarts produits par un vrai échange (tests/test_sales.py)."""
+        conflicts = real_conflicts()
+        self.assertEqual(len(conflicts), 3)
+        state = {"linked": True, "origin": "https://serveur.example", "server_collection": "Ma collection", "conflicts": 3, "version": "0",
+                 "running": False, "error": None, "sent": 0, "received": 0, "blocked": None, "outdated": None, "revision": 1,
+                 "last_ok": "2026-12-27T10:00:00+01:00", "update": None}
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        for width, scheme in ((390, "light"), (1440, "light"), (390, "dark")):
+            with self.subTest(width=width, scheme=scheme):
+                context, page, _, _ = self.open(width, 900)
+                page.set_default_timeout(8000)
+                chosen = []
+                try:
+                    page.emulate_media(color_scheme=scheme)
+                    page.add_init_script("""window.MangaTrackApp = { postMessage(m) { if (typeof m !== 'string') return;
+                        const { id } = JSON.parse(m); setTimeout(() => this.onmessage({ data: JSON.stringify({ id, value: null }) })); } };""")
+
+                    def answer(route):
+                        if route.request.method == "POST":
+                            chosen.append(route.request.post_data_json)
+                            route.fulfill(json={"resolved": 1})
+                        else:
+                            route.fulfill(json=conflicts)
+                    page.route("**/api/liaison", lambda r: r.fulfill(json=state))
+                    page.route("**/api/liaison/conflits", answer)
+                    page.goto("/#/parametres/synchro")
+                    page.reload()
+                    self.settle(page)
+                    rows = page.locator(".sync-conflict")
+                    self.assertEqual(rows.count(), 3)
+                    for row, conflict in zip(rows.all(), conflicts):
+                        text = row.inner_text()
+                        for part in (conflict["label"], f"Garder le téléphone : {conflict['effects']['telephone']}", f"Garder le serveur : {conflict['effects']['serveur']}"):
+                            self.assertIn(part, text)
+                    self.assert_no_overflow(page, f"écarts {width}")
+                    self.assert_clean_view(page, f"écarts {width}")
+                    page.screenshot(path=str(SHOTS / f"ecarts-ventes-{width}-{scheme}.png"), full_page=True)
+                    rows.first.get_by_role("button", name="Garder le serveur").click()
+                    page.get_by_text("Choix enregistré").wait_for()
+                    self.assertEqual(chosen, [{"choice": "serveur", "table": conflicts[0]["table"], "key": conflicts[0]["key"]}])
+                finally:
+                    context.close()
+
+
+def real_conflicts():
+    """Un écart de chaque sorte : tome vidé des deux côtés, exemplaire prêté ailleurs, exemplaire supprimé ailleurs."""
+    from app import db, link, purchases
+    from tests.test_sales import TwoDevicesTests
+
+    def emptied(case):
+        with case.server, db.session() as c:
+            c.execute("INSERT OR REPLACE INTO local_possessions VALUES(?,0,'2026-05-02')", (case.volume,))
+
+    def lent(case):
+        with case.server, db.session() as c:
+            c.execute("INSERT INTO loans(volume_id, borrower, lent_at, copy_uid) VALUES(?,'Camille F.','2026-05-01',?)", (case.volume, case.copy))
+
+    def deleted(case):
+        with case.server:
+            purchases.delete_copy(case.server.sql("SELECT id FROM copies")[0][0])
+    found = []
+    for there in (emptied, lent, deleted):
+        case = TwoDevicesTests("conflict")
+        case.setUp()
+        try:
+            there(case)
+            case.sell(case.phone, 5)
+            case.settle()
+            with case.phone:
+                found += link.conflicts()
+        finally:
+            case.tearDown()
+    return found
+
 
 if __name__ == "__main__":
     unittest.main()

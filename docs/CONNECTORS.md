@@ -10,11 +10,12 @@ succès, dernière erreur). API : `GET /api/connectors`, `PUT /api/connectors/{i
   SMTP). Les sources publiques sans configuration (AniList, Wikipédia, Open Library,
   Google Books, aperçus boutiques) sont **désactivées** sur une installation neuve.
 - Installation existante migrée (v3) : état antérieur conservé pour ne rien casser.
-- Désactiver MangaCollec écarte aussi ses données lues (après « Adopter en local », rien n'est perdu).
+- Désactiver MangaCollec écarte aussi ses données lues ; la réactiver les ramène. Après « Adopter en local », tomes, coffrets et
+  suivis restent dans tous les cas.
 
 | Id | Capacités | Point d'appel gardé | Conditions |
 | --- | --- | --- | --- |
-| `mangacollec` | catalogue, import, sorties, recherche | `mangacollec.Client.page`, `sync.run` | pages publiques, 1 requête à la fois, pause, pas d'API privée ni de jeton |
+| `mangacollec` | catalogue, import, sorties, recherche | `mangacollec.Client.page`, `sync.run` | **lecture interrompue, constat du 27/12/2026** (pages sans données) : un essai par jour, voir [sources-et-limites.md](sources-et-limites.md) ; pages publiques, 1 requête à la fois, pause, pas d'API privée ni de jeton |
 | `anilist` | recherche, infos, recommandations, note de référence (repli), casting | `enrich._http_json`, `enrich_collection` ; `references.anilist_details` (note `averageScore`/10, tags « Demographic » sans filtre de rang, `staff` et `characters` ≤ 25, cache 30 j `book_info` clé `anilist:<série>`) | API GraphQL publique, lots limités, crédit « Données : AniList » |
 | `mangaupdates` | note de référence, infos | `mangaupdates._call` (`references.series_reference`, `/api/series/{id}/reference`) | API publique officielle `api.mangaupdates.com/v1`, sans compte ; crédit « Données : MangaUpdates » affiché ; 1 requête/s ; cache 30 j (`book_info`, clé `mangaupdates:<série>`, introuvable 7 j) ; UA de l'application ; seul le titre de la série est envoyé |
 | `wikipedia` | infos | `enrich._http_json` | API REST Wikimedia |
@@ -42,7 +43,8 @@ dans Paramètres › Services connectés (ou secret de déploiement, prioritaire
 
 ## Suivi des créateurs
 `app/creators.py` lit la page d'une personne suivie chez `mangacollec` (page auteur publique) et `anilist` (API publique, 25 œuvres les plus
-récentes), si le connecteur est actif dans une collection dont la personne est propriétaire. Une lecture par créateur et par jour au plus. Guide :
+récentes), si le connecteur est actif dans une collection dont la personne est propriétaire. Lecture `mangacollec` interrompue (27/12/2026) : seul
+`anilist` répond. Une lecture par créateur et par jour au plus. Guide :
 [CREATEURS.md](CREATEURS.md).
 
 ## Imports (sources fichiers)

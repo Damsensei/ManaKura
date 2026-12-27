@@ -1,4 +1,4 @@
-"""Petits APK signés (schéma v2) avec des clés jetables, pour les tests de app/apkfile.py et app/releases.py."""
+"""Petits APK signés (schémas v2 et v3) avec des clés jetables, pour les tests de app/apkfile.py et app/releases.py."""
 import datetime
 import hashlib
 import io
@@ -25,21 +25,33 @@ class Signer:
                             .sign(self.key, hashes.SHA256()).public_bytes(serialization.Encoding.DER))
         self.fingerprint = hashlib.sha256(self.certificate).hexdigest()
 
-    def sign(self, unsigned):
+    def block(self, unsigned, v3=False, attributes=()):
+        """Contenu d'un bloc de signature. `attributes` : [(identifiant, nombre)] signés avec le reste."""
         end = unsigned.rfind(b"PK\x05\x06")
         directory = struct.unpack_from("<I", unsigned, end + 16)[0]
         digests = [hashlib.sha256(b"\xa5" + struct.pack("<I", len(c)) + c).digest() for part in (unsigned[:directory], unsigned[directory:end], unsigned[end:])
                    for c in (part[i:i + 1048576] for i in range(0, len(part), 1048576))]
         top = hashlib.sha256(b"\x5a" + struct.pack("<I", len(digests)) + b"".join(digests)).digest()
-        signed = _lp(_lp(struct.pack("<I", 0x0103) + _lp(top))) + _lp(_lp(self.certificate)) + _lp(b"")
+        signed = _lp(_lp(struct.pack("<I", 0x0103) + _lp(top))) + _lp(_lp(self.certificate))
+        bounds = struct.pack("<II", 24, 2**31 - 1) if v3 else b""
+        signed += bounds + _lp(b"".join(_lp(struct.pack("<II", *a)) for a in attributes))
         signature = self.key.sign(signed, padding.PKCS1v15(), hashes.SHA256())
         public = self.key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-        block = _lp(_lp(_lp(signed) + _lp(_lp(struct.pack("<I", 0x0103) + _lp(signature))) + _lp(public)))
-        pair = struct.pack("<QI", len(block) + 4, 0x7109871A) + block
-        size = len(pair) + 24
-        tail = bytearray(unsigned[end:])
-        struct.pack_into("<I", tail, 16, directory + size + 8)
-        return unsigned[:directory] + struct.pack("<Q", size) + pair + struct.pack("<Q", size) + b"APK Sig Block 42" + unsigned[directory:end] + bytes(tail)
+        return _lp(_lp(_lp(signed) + bounds + _lp(_lp(struct.pack("<I", 0x0103) + _lp(signature))) + _lp(public)))
+
+    def sign(self, unsigned):
+        return join(unsigned, [(0x7109871A, self.block(unsigned))])
+
+
+def join(unsigned, blocks):
+    """APK portant ces blocs de signature : [(identifiant, contenu)]."""
+    end = unsigned.rfind(b"PK\x05\x06")
+    directory = struct.unpack_from("<I", unsigned, end + 16)[0]
+    pairs = b"".join(struct.pack("<QI", len(b) + 4, k) + b for k, b in blocks)
+    size = len(pairs) + 24
+    tail = bytearray(unsigned[end:])
+    struct.pack_into("<I", tail, 16, directory + size + 8)
+    return unsigned[:directory] + struct.pack("<Q", size) + pairs + struct.pack("<Q", size) + b"APK Sig Block 42" + unsigned[directory:end] + bytes(tail)
 
 
 def _axml(package, code, version, schema):
@@ -65,9 +77,13 @@ def _axml(package, code, version, schema):
     return struct.pack("<HHI", 3, 8, 8 + len(content)) + content
 
 
-def apk(signer, code=2000, version="0.20.0", schema=None, package="fr.mangatrack.app", filler=300_000):
+def unsigned(code=2000, version="0.20.0", schema=None, package="fr.mangatrack.app", filler=300_000):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:
         archive.writestr("AndroidManifest.xml", _axml(package, code, version, schema))
         archive.writestr("assets/contenu.bin", bytes(i * 7 % 251 for i in range(filler)))
-    return signer.sign(out.getvalue())
+    return out.getvalue()
+
+
+def apk(signer, *args, **values):
+    return signer.sign(unsigned(*args, **values))

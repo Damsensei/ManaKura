@@ -23,7 +23,7 @@ const QUEUEABLE = [
   ["POST", /^\/api\/volumes\/[^/]+\/(read|read-until)$/],
   ["POST", /^\/api\/todos$/], ["PATCH", /^\/api\/todos\/\d+$/],
 ];
-const ctx = { db: null, user: null, known: false, offline: false, replaying: null, switching: Promise.resolve(), notify: () => {}, reconnect: new Set() };
+const ctx = { db: null, user: null, known: false, offline: false, leaving: false, replaying: null, switching: Promise.resolve(), notify: () => {}, reconnect: new Set() };
 
 function openDb(name) {
   return new Promise((resolve, reject) => {
@@ -103,7 +103,8 @@ async function adopt(name) {
 
 /** Compte et collection confirmés par le serveur (/api/status) : { id, username }. Un appel à la fois. */
 export function setUser(account, collection = null) {
-  if (isApp || !("indexedDB" in window)) return Promise.resolve();
+  // Lecture en cours à la déconnexion : sa réponse ne doit pas recréer la base qui vient d'être effacée.
+  if (isApp || ctx.leaving || !("indexedDB" in window)) return Promise.resolve();
   const run = ctx.switching.then(() => switchUser(account, collection));
   ctx.switching = run.catch(() => {});
   return run;
@@ -310,6 +311,7 @@ export async function purge({ keep = false } = {}) {
 
 /** Déconnexion complète : purge locale puis fin de session serveur. */
 export async function logout({ keep = false } = {}) {
+  ctx.leaving = true;
   await purge({ keep }).catch(() => {});
   await request("/api/logout", { method: "POST", body: {} }).catch(() => {});
   location.href = "/login";

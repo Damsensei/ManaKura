@@ -15,6 +15,9 @@
 - **Créateurs suivis** : fiche d'un auteur et alerte quand une source connectée cite une nouvelle œuvre.
 - **Plusieurs collections, comptes et partage** : une collection se partage en lecture ou en modification, se met en archive et se restaure ([guide](docs/COLLECTIONS.md)).
 - **À vendre** : mise en vente des doubles, vente avec prix et frais, annulation. La dernière copie et une copie prêtée sont refusées ([guide](docs/VENTES.md)).
+- **Lecture de MangaCollec interrompue** (constat du 27/12/2026, le site a changé ses pages) : message clair, collection intacte, un essai automatique par
+  jour. Une source qui se vide d'un coup n'efface plus rien sans votre accord ([détails](docs/sources-et-limites.md)).
+- **Bouton Retour** : il ferme la fenêtre ouverte et vous laisse sur la page ; une saisie non enregistrée n'est plus perdue sans question.
 - **Serveur muet** : une page qui n'obtient pas de réponse l'annonce au bout de 30 secondes et propose « Réessayer », au lieu de rester en chargement.
 - **Guide d'utilisation** réécrit par besoin, index de la documentation revu.
 - **Compte MangaCollec modifiable** dans Paramètres › Services connectés, même s'il vient du déploiement :

@@ -26,7 +26,7 @@ Trois façons de remplir la collection, à combiner :
 
 - **Ajouter une série** : ＋ › Ajouter une série. Cherchez le titre. S'il n'est pas connu, créez la série : le titre et les tomes
   possédés (« 1-5, 7 ») suffisent.
-- **Scanner** : ＋ › Scanner, puis visez le code-barres au dos du tome. Pour toute une étagère, activez
+- **Scanner** : ＋ › Scanner, puis visez le code-barres au dos du tome, ou saisissez son ISBN. Pour toute une étagère, activez
   [Inventaire](#inventaire).
 - **Importer** : ＋ › Importer, avec un fichier CSV ou Excel, ou une liste d'ISBN ([guide](ECHANGES.md)).
 
@@ -50,7 +50,8 @@ Le retour du navigateur ramène au même endroit, avec les mêmes filtres.
 
 La dernière copie de la collection reste consultable. Lecture, possession, suivi et liste d'achats peuvent encore
 être modifiés : les changements partent au retour du réseau.
-Le budget, le plan et les prix ont besoin du serveur. Dans l'application Android, tout est sur le téléphone : seules les recherches en
+Elles sont rangées par compte : une autre personne qui se connecte sur le même navigateur ne les voit pas et ne les envoie pas.
+Le budget, le plan, les prix et les ventes ont besoin du serveur. Dans l'application Android, tout est sur le téléphone : seules les recherches en
 ligne demandent une connexion.
 
 ## Accueil
@@ -250,6 +251,8 @@ Tout ce qui relie MangaTrack à l'extérieur, par catégorie : séries et inform
 son interrupteur, ses conditions et son dernier résultat. Un service coupé ne fait aucune requête ; seule la source des tarifs
 éditeur (Bibliothèque nationale de France) reste toujours active. Liste complète : [Connecteurs](CONNECTORS.md).
 
+- **Une source peut s'arrêter** si son site change. Votre collection reste intacte et utilisable ; seul ce qui venait de cette source n'est
+  plus mis à jour.
 - **Votre saisie l'emporte.** Une synchronisation ne remplace jamais vos corrections, prix, prêts ou notes.
 - **Adopter en local** copie dans MangaTrack ce que vous suivez et possédez sur une source synchronisée. Vous pouvez ensuite la couper sans
   rien perdre. La couper sans adopter masque ses tomes, jusqu'à ce que vous la réactiviez.
@@ -272,8 +275,9 @@ d'e-mail se règlent dans Services connectés.
 ### Apparence, compte, options avancées
 
 - **Apparence** : thème automatique, clair ou sombre ; langue des résumés.
-- **Compte** : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. S'il reste des modifications non envoyées, vous choisissez
-  de les envoyer, de les garder pour votre prochaine connexion ou de les effacer. Absent de l'application Android.
+- **Compte** : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
+  S'il reste des modifications faites hors ligne, la déconnexion demande quoi en faire : **Envoyer** les transmet d'abord, et vous laisse
+  connecté si l'envoi échoue ; **Garder** les laisse dans ce navigateur jusqu'à votre prochaine connexion ; **Effacer** les perd.
   Changer le mot de passe laisse ouverts le jeton d'API, le calendrier, la liste cadeaux et les téléphones, sauf si vous cochez « Révoquer aussi
   ces accès ».
 - **Avancé** : report d'un changement vers des outils sans connecteur, maintenance.

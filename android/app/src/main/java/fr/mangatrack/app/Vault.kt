@@ -37,7 +37,6 @@ class VaultProblem(message: String, val retry: Boolean = false) : IOException(me
 object Vault {
     private const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     private const val KEY = "coffre"
-    private const val MIN_PHRASE = 12 // comme app/sealed.py
 
     /** Stockage de l'appareil. Toute autre source peut envoyer le fichier ailleurs : chiffrement obligatoire. */
     private val LOCAL = setOf("com.android.externalstorage.documents", "com.android.providers.downloads.documents", "com.android.providers.media.documents")
@@ -94,7 +93,8 @@ object Vault {
     // ---- phrase secrète : gardée pour les copies programmées, chiffrée par une clé qui ne quitte pas ce téléphone
     fun setPhrase(context: Context, phrase: String) {
         if (phrase.isEmpty()) return prefs(context).edit().remove("phrase").apply()
-        if (phrase.length < MIN_PHRASE) throw VaultProblem("Phrase trop courte : $MIN_PHRASE caractères au moins.")
+        // Règle du moteur (app/sealed.py), celle qui jugera chaque copie : Kotlin compte autrement les accents et les espaces.
+        Engine.phone(context).callAttr("phrase_problem", phrase)?.let { throw VaultProblem(it.toString()) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
         val sealed = cipher.iv + cipher.doFinal(phrase.toByteArray())
         prefs(context).edit().putString("phrase", Base64.encodeToString(sealed, Base64.NO_WRAP)).remove("error").apply()

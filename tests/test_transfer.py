@@ -343,6 +343,51 @@ class SafetyTests(TransferCase):
             transfer.undo(done["import_id"])
             self.assertEqual(self.rows("SELECT COUNT(*) FROM volumes"), [(0,)])
 
+    def test_sale_without_its_copy_survives_a_round_trip(self):
+        self.existing()
+        uid, other = self.copy(), self.copy()
+        with db.session() as c:
+            sales.sell(c, "demande-1", [{"copy": uid, "price": 9, "fees": 2, "sold_at": "2026-01-05", "channel": "Bourse"}])
+            sales.sell(c, "demande-2", [{"copy": other, "price": None, "fees": 3, "sold_at": "2026-01-06"}])
+            for copy in (uid, other):  # supprimés sur un autre appareil
+                number = c.execute("SELECT id FROM copies WHERE uid=?", (copy,)).fetchone()[0]
+                c.execute("DELETE FROM copies WHERE id=?", (number,))
+                ledger.sync_copy(c, number)
+                sales.settle(c, copy)
+
+        def state():
+            with db.session() as c:
+                view = sales.overview(c)
+                return (view["summary"], [(s["uid"], s["price"], s["fees"], s["sold_at"], s["channel"], s["check"]) for s in view["sales"]],
+                        sales.stock(c, [self.volume]), [tuple(r) for r in c.execute(
+                            "SELECT source, source_id, kind, amount, booked_on FROM ledger ORDER BY source_id, kind")])
+        expected, content = state(), transfer.export()
+        self.assertEqual((expected[0]["to_check"], expected[0]["net"], len(expected[3])), (2, 4, 2))
+        with db.use(OTHER):
+            shown, done = self.load(content)
+            self.assertEqual((shown["errors"], shown["conflicts"], shown["unmatched"]), ([], [], []))
+            self.assertEqual(state(), expected)
+            self.assertEqual(self.rows("SELECT COUNT(*) FROM copies"), [(0,)])
+            self.assertIsNone(self.load(content)[1]["import_id"])  # second import : rien à écrire
+            self.assertEqual(state(), expected)
+            self.assertEqual(transfer.export(), content)
+            # Fichier plus ancien, où l'exemplaire était encore en stock : il ne revient pas, la vente fait foi.
+            old = self.load(self.lines({"level": "exemplaire", "id": uid, "status": "possede", "quantity": "1"}))[1]
+            self.assertIn("vendu ici", old["conflicts"][0]["text"])
+            self.assertEqual((state()[0]["net"], state()[2]), (4, expected[2]))
+            transfer.undo(old["import_id"])
+            transfer.undo(done["import_id"])
+            self.assertEqual(self.rows("SELECT COUNT(*) FROM sales"), [(0,)])
+            self.assertEqual(self.rows("SELECT COUNT(*) FROM ledger"), [(0,)])
+        self.assertEqual(self.load(content)[1]["changes"], 0)
+
+    def test_sale_whose_copy_was_refused_in_the_same_file_is_not_imported(self):
+        self.existing()
+        done = self.load(self.lines({"level": "exemplaire", "id": "ex-1", "status": "inconnu"},
+                                    {"level": "vente", "id": "v-1", "copy_id": "ex-1", "sold": "5,00"}))[1]
+        self.assertIn("vente sans son exemplaire", str(done["unmatched"]))
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM sales"), [(0,)])
+
     def test_removed_volume_is_not_resurrected(self):
         v = self.seed()
         content = transfer.export()

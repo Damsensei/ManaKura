@@ -112,7 +112,7 @@ export function render(root, params, ctx) {
   const formSlot = h("div", { class: "stats-filters-slot" }, form);
   const filterLabel = () => { const n = Object.values(filters).filter(Boolean).length; return n ? `Filtrer (${n})` : "Filtrer"; };
   const filterBtn = Button({ label: filterLabel(), icon: "filter", attrs: { class: "btn stats-filter-btn", "aria-haspopup": "dialog" }, onClick: () => {
-    sheet = Sheet({ title: "Filtrer les statistiques", content: form, onClose: () => { sheet = null; formSlot.append(form); } });
+    sheet = Sheet({ title: "Filtrer les statistiques", content: form, keepsDraft: true, onClose: () => { sheet = null; formSlot.append(form); } });
   } });
   let sheet = null;
   form.addEventListener("submit", (event) => {

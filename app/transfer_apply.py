@@ -45,6 +45,7 @@ class Import:
     def __init__(self, connection, rows, options=None, choices=None, own=True):
         self.c = connection
         self.rows, self.own = rows, own
+        self.listed_copies = {r.get("id") for r in rows if r["level"] == "exemplaire"}
         self.options = {**OPTIONS, **(options or {})}
         self.choices = choices or {}
         self.cat = catalog_module.Catalog(connection)
@@ -533,6 +534,9 @@ class Import:
         ledger.sync_copy(self.c, copy_id)
         self._booked(row, "copie", copy_id, not values["purchase_date"])
         self.counts["copies"] += 1
+        if status != "vendu" and sales.active(self.c, uid):  # vendu ici, puis supprimé : il ne revient pas en stock
+            sales.settle(self.c, uid)
+            self.conflict(row, f"{self.label(row)} : exemplaire vendu ici (vente conservée)")
 
     def _insert(self, table, columns):
         columns = {k: v for k, v in columns.items() if v is not None}
@@ -661,7 +665,9 @@ class Import:
         copy = self.c.execute("SELECT * FROM copies WHERE uid=?", (copy_uid,)).fetchone()
         price, sold_at = self.money(row, "sold"), self.value(row, "sold_at", fmt.day)
         cancelled = self.value(row, "cancelled", fmt.day)
-        if copy is None or copy["volume_id"] != volume_id:
+        # Exemplaire absent aussi du fichier : supprimé depuis la vente, qui reste valable et « à vérifier » (app/sales.py).
+        orphan = copy is None and copy_uid not in self.listed_copies
+        if not orphan and (copy is None or copy["volume_id"] != volume_id):
             raise Skip(f"{self.label(row)} : vente sans son exemplaire")
         known = self.c.execute("SELECT * FROM sales WHERE uid=?", (uid,)).fetchone()
         if known is not None:
@@ -672,9 +678,9 @@ class Import:
             else:
                 self.counts["same"] += 1
             return
-        if not _SAFE_ID.fullmatch(uid):
+        if not _SAFE_ID.fullmatch(uid) or not _SAFE_ID.fullmatch(copy_uid):
             raise Skip(f"{self.label(row)} : vente sans identifiant")
-        if not cancelled and (copy["status"] != "vendu" or sales.active(self.c, copy_uid)):
+        if not cancelled and (not orphan and copy["status"] != "vendu" or sales.active(self.c, copy_uid)):
             self.conflict(row, f"{self.label(row)} : exemplaire en stock ou déjà vendu autrement ici (vente non importée)")
             return
         self._insert("sales", {"uid": uid, "copy_uid": copy_uid, "volume_id": volume_id, "price": price, "fees": self.money(row, "fees") or 0,

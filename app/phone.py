@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 _running = {}
+_made = None   # archive de travail confiée à Vault.kt
 
 
 def _listen(directory):
@@ -91,16 +92,31 @@ def _recover():
 def save(phrase=None):
     """Sauvegarde complète vérifiée, à copier par Vault.kt. → JSON {path, name, size, sha256, encrypted, missing}.
     `missing` : noms des collections illisibles, absentes de cette copie."""
+    global _made
     _recover()
     from . import vault
     made = vault.create(phrase or None)
+    _made = made["path"]
     return json.dumps({k: made[k] for k in ("path", "name", "size", "sha256", "encrypted", "missing")})
 
 
 def saved():
-    """Copie faite ou abandonnée : l'archive de travail est effacée."""
+    """Copie faite ou abandonnée : son archive de travail est effacée. Vault.kt n'en traite qu'une à la fois."""
+    global _made
     from . import vault
-    vault.clear()
+    if _made:
+        vault.clear(_made)
+        _made = None
+
+
+def phrase_problem(phrase):
+    """Ce qui empêche de garder cette phrase, ou None : même règle qu'au moment de chiffrer."""
+    from . import sealed
+    try:
+        sealed.check_phrase(phrase)
+    except ValueError as error:
+        return str(error)
+    return None
 
 
 def update_settings():

@@ -213,7 +213,7 @@ def overview(connection):
         if sale["cancelled_at"]:
             return None
         if sale["copy_uid"] not in known:
-            return "Exemplaire supprimé sur un autre appareil : vente à vérifier."
+            return "Exemplaire supprimé depuis la vente : à vérifier."
         borrowed = lent.get(sale["copy_uid"])
         return f"Noté prêté à {borrowed} sur un autre appareil : à vérifier." if borrowed else None
     sales = [{**place(r["volume_id"]), "uid": r["uid"], "copy": r["copy_uid"], "price": r["price"], "fees": r["fees"], "channel": r["channel"],

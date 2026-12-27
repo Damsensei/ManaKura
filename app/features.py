@@ -280,10 +280,12 @@ def add_series(values: AddSeriesInput):
         else:
             series_id, edition_id = ident, None
         page = client.series(series_id)
+        described = mangacollec.records(page, "series")
+    except mangacollec.SourceChanged as error:
+        raise HTTPException(status_code=502, detail=f"{error} En attendant, ajoutez la série par une recherche ou à la main.") from error
     except mangacollec.SourceError as error:
         raise HTTPException(status_code=502, detail=f"MangaCollec : {error}") from error
     # La série fait foi telle qu'elle est décrite dans la page (et non l'identifiant saisi).
-    described = mangacollec.records(page, "series")
     if len(described) == 1:
         series_id = described[0]["id"]
     with db.session() as connection:
@@ -296,6 +298,7 @@ def add_series(values: AddSeriesInput):
             edition_id = row["id"]
         connection.execute("INSERT OR REPLACE INTO local_follows VALUES(?,?,?)", (edition_id, 1, timeutil.now_iso()))
         title = connection.execute("SELECT title FROM series WHERE id=?", (series_id,)).fetchone()["title"]
+    client.accepted()
     library.record("ajout", series_id)
     return {"series_id": series_id, "edition_id": edition_id, "title": title}
 
@@ -589,7 +592,10 @@ def sources():
         }
         enabled = library.mangacollec_enabled(connection)
         last = db.get_meta(connection, "last_collection_sync")
-    return {"mangacollec": {"user": runtime.mangacollec_user(), "enabled": enabled, "last_sync": last},
+        shrunk = sync.shrunk(connection) if enabled else None
+    changed = mangacollec.changed() if enabled else None
+    return {"mangacollec": {"user": runtime.mangacollec_user(), "enabled": enabled, "last_sync": last,
+                            "changed": {k: changed[k] for k in ("since", "tried")} if changed else None, "shrunk": shrunk},
             "counts": counts, "imports": imports}
 
 

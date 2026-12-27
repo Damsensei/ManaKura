@@ -8,7 +8,7 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
-import { href, navigate } from "../core/router.js";
+import { goBack, isLeaving, href, navigate } from "../core/router.js";
 import { Button, Cover, ErrorState, Field, Gauge, Legend, Menu, Notice, PageHead, Segmented, Sheet, Switch, Tabs, Tag, VolumeTile, confirmDialog, guard, h, icon, select, toast } from "../core/ui.js";
 import { eur, plural } from "../core/format.js";
 import { addTodos, cameFrom, isFavorite, loadLists, setFavorite, smartBack, useCss } from "./collection-shared.js";
@@ -454,8 +454,8 @@ export function update(params) {
     content: VolumePanel(v, { refresh }),
     onClose: (reason) => {
       if (sheet === panel) sheet = null;
-      if (reason === "route") return;
-      if (back?.params.id === currentId && !back.params.volumeId) history.back();
+      if (reason === "route" || isLeaving()) return;
+      if (back?.params.id === currentId && !back.params.volumeId) goBack();
       else navigate(href("/serie", currentId), { fresh: false, replace: true });
     },
   });

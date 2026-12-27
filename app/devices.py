@@ -6,9 +6,11 @@ ne contacte jamais un téléphone. Toute écriture est refusée si une fiche a c
 comparaison faite par le téléphone : rien n'est écrasé sans qu'il l'ait vu."""
 import hashlib
 import hmac
+import ipaddress
 import secrets
 import threading
 import time
+from collections import deque
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -21,16 +23,22 @@ from .schemas import BaseModel, Field
 router = APIRouter()
 Auth = [Depends(auth.require_user)]
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sans I, L, O, 0, 1
+CODE_LENGTH = 10
 CODE_SECONDS = 600
+# Essais erronés par tranche de 10 minutes, par adresse puis pour tout le serveur. Au-delà, plus aucun code n'est
+# examiné, mais aucun n'est annulé. Recherche au hasard : au pire 300 essais pendant la vie d'un code, sur 31^10
+# valeurs, soit moins d'une chance sur 2 700 milliards (docs/SECURITY.md).
 MAX_TRIES = 5
+MAX_TRIES_ALL = 300
 _lock = threading.Lock()
-_codes = {}  # collection → {value, expires, tries} : le code dit à quelle collection le téléphone s'associe
+_failures = deque()  # (heure, adresse), MAX_TRIES_ALL au plus
+_codes = {}  # collection → {value, expires} : le code dit à quelle collection le téléphone s'associe
 
 
 def new_code():
     with _lock:
-        value = "".join(secrets.choice(ALPHABET) for _ in range(8))
-        _codes[db.COLLECTION.get()] = {"value": value, "expires": time.time() + CODE_SECONDS, "tries": 0}
+        value = "".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH))
+        _codes[db.COLLECTION.get()] = {"value": value, "expires": time.time() + CODE_SECONDS}
         return value
 
 
@@ -48,21 +56,36 @@ def forget_codes(user_id):
             _codes.pop(collection, None)
 
 
-def _use_code(text):
-    """Collection visée, une seule fois ; None sinon. Une erreur compte pour tous les codes en attente : chacun est
-    annulé après MAX_TRIES essais, d'où qu'ils viennent."""
-    typed = "".join(c for c in text.upper() if c.isalnum())
+class TooManyTries(Exception):
+    pass
+
+
+def _source(address):
+    """Une box ou un hébergeur dispose de tout un /64 en IPv6 : ses adresses comptent pour une."""
+    try:
+        ip = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return address
+    if ip.version == 6 and not ip.ipv4_mapped:
+        return str(ipaddress.ip_network((ip, 64), strict=False))
+    return str(ip.version == 6 and ip.ipv4_mapped or ip)
+
+
+def _use_code(text, address):
+    """Collection visée, une seule fois ; None si le code ne vaut rien. TooManyTries avant même de le comparer."""
+    typed, source = "".join(c for c in text.upper() if c.isalnum()), _source(address)
     with _lock:
+        while _failures and _failures[0][0] <= time.time() - CODE_SECONDS:
+            _failures.popleft()
+        if len(_failures) >= MAX_TRIES_ALL or sum(1 for _, s in _failures if s == source) >= MAX_TRIES:
+            raise TooManyTries
         for collection, code in list(_codes.items()):
             if time.time() > code["expires"]:
                 del _codes[collection]
             elif hmac.compare_digest(typed.encode(), code["value"].encode()):
                 del _codes[collection]
                 return collection
-            else:
-                code["tries"] += 1
-                if code["tries"] >= MAX_TRIES:
-                    del _codes[collection]
+        _failures.append((time.time(), source))
     return None
 
 
@@ -100,7 +123,7 @@ def devices_list():
 @router.post("/api/appareils/code", dependencies=Auth)
 def devices_code():
     code = new_code()
-    return {"code": f"{code[:4]}-{code[4:]}", "minutes": CODE_SECONDS // 60}
+    return {"code": f"{code[:5]}-{code[5:]}", "minutes": CODE_SECONDS // 60}
 
 
 @router.delete("/api/appareils/{device_id}", dependencies=Auth)
@@ -117,9 +140,12 @@ class PairInput(BaseModel):
 
 
 @router.post("/api/appareils/associer", status_code=201)
-def devices_pair(values: PairInput):
+def devices_pair(values: PairInput, request: Request):
     """Public : seul un code valide, demandé par l'utilisateur connecté, donne un jeton."""
-    collection = _use_code(values.code)
+    try:
+        collection = _use_code(values.code, request.client.host if request.client else "?")
+    except TooManyTries:
+        raise HTTPException(status_code=429, detail="Trop de codes erronés : réessayez dans 10 minutes, avec un nouveau code.") from None
     if not collection:
         raise HTTPException(status_code=403, detail="Code inconnu ou expiré : demandez-en un nouveau sur le serveur.")
     token, device_id = "md_" + secrets.token_urlsafe(32), secrets.token_hex(8)

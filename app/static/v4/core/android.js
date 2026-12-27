@@ -2,7 +2,8 @@
    l'application, seulement pour son moteur embarqué ; absent dans un navigateur.
    Protocole : un message JSON { t, id, … }, suivi d'un ArrayBuffer si `bytes` vaut true ;
    réponse JSON { id, value } ou { id, error }.
-   Événement `mt4:retour` : la fenêtre reprend la main après un écran d'Android (réglage, confirmation). */
+   Événement `mt4:retour` : la fenêtre reprend la main après un écran d'Android (réglage, confirmation).
+   Événement `mt4:lien` : un lien mangatrack://synchro attend (pendingLink) ; l'annuler dit à l'application que la page s'en charge. */
 
 const bridge = window.MangaTrackApp;
 export const isApp = Boolean(bridge);

@@ -68,7 +68,7 @@ def vault_archive(values: ArchiveInput, request: Request):
     return FileResponse(made["path"], media_type="application/octet-stream" if made["encrypted"] else "application/zip", filename=made["name"],
                         headers={"X-Backup-SHA256": made["sha256"],  # noms encodés : un en-tête n'accepte pas les accents
                                  **({"X-Backup-Missing": quote(json.dumps(made["missing"], ensure_ascii=False))} if made["missing"] else {})},
-                        background=BackgroundTask(vault.clear))
+                        background=BackgroundTask(vault.clear, made["path"]))
 
 
 @router.post("/depot", dependencies=Auth, status_code=201)

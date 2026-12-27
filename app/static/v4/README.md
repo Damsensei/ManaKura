@@ -76,6 +76,9 @@ export function update(params, ctx) { … return true; }
 - `render` peut être `async` ; le routeur gère l'erreur (carte « Réessayer ») et l'annulation
   si l'utilisateur change de page entre-temps.
 - Les données sont **déjà chargées** au premier rendu (`main.js` attend `store.load()`).
+- **Fenêtres et Retour** : une `Modal` ou `Sheet` ouverte pose une entrée d'historique (`trackWindow`, router.js). Retour ferme celle du
+  dessus ; un lien ou `navigate` les ferme d'abord. Rien à faire dans les pages, sauf depuis `onClose` : `goBack()` au lieu de
+  `history.back()`. Une saisie modifiée est demandée avant d'être perdue, sauf par un bouton de `actions` ou avec `keepsDraft`.
 - **Défilement** : restauré automatiquement au Retour navigateur (clic sur un lien = haut de page).
   Une page qui affiche par tranches doit mémoriser sa limite (`setView`) pour que la hauteur
   permette la restauration (`savedScroll(key)` donne la position visée).

@@ -50,10 +50,11 @@ def _tick():
         never_synced = db.get_meta(connection, "last_collection_sync") is None
         last_sync_day = db.get_meta(connection, "scheduled_sync_day")
         last_notify_day = db.get_meta(connection, "scheduled_notify_day")
-    if never_synced or (now.hour >= config.SYNC_HOUR and last_sync_day != today):
+    # Une fois par jour, y compris si la première lecture a échoué : sinon elle serait redemandée chaque minute.
+    if last_sync_day != today and (never_synced or now.hour >= config.SYNC_HOUR):
         with db.session() as connection:
             db.set_meta(connection, "scheduled_sync_day", today)
-        sync.run("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
+        sync.run("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions, auto=True)
         enrich.enrich_collection(limit=40)  # AniList/Wikipédia, par lots polis
     with db.session() as connection:
         last_bnf_day = db.get_meta(connection, "scheduled_bnf_day")

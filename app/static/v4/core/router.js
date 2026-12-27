@@ -52,8 +52,94 @@ export function href(...parts) {
   return `#${path.startsWith("/") ? path : `/${path}`}${qs ? `?${qs}` : ""}`;
 }
 
+// ------------------------------------------------------------------ fenêtres et bouton Retour
+/* Une fenêtre ouverte (ui.js) pose une entrée d'historique à la même adresse : Retour tombe dessus et ferme la fenêtre
+   au lieu de changer de page, y compris dans l'application Android (web.goBack()). `align` accorde l'historique avec les
+   fenêtres ouvertes : l'entrée est retirée après une fermeture normale. history.state = { window: rang, page: repère } ;
+   le repère, commun à la page et à ses fenêtres, distingue Retour d'un vrai changement de page. */
+const windows = []; // { ask() → fermée ?, close() }, la dernière est au-dessus
+const trail = { depth: 0, page: null, moving: null, leaving: false, after: null };
+
+/** Fermeture en vue d'un changement de page : la fenêtre n'a pas à naviguer elle-même. */
+export const isLeaving = () => trail.leaving;
+
+/** Déclare une fenêtre ouverte. Renvoie la fonction à appeler dès sa fermeture. */
+export function trackWindow(entry) {
+  windows.push(entry);
+  align();
+  return () => {
+    windows.splice(windows.indexOf(entry), 1);
+    setTimeout(align, 0); // une fenêtre peut en ouvrir une autre en se fermant : même entrée réutilisée
+  };
+}
+
+function align() {
+  if (trail.moving) return;
+  if (trail.depth > windows.length) {
+    // Un déplacement peut être annulé par le navigateur (page en cours de chargement) : ne pas l'attendre sans fin.
+    trail.moving = setTimeout(landed, 1000);
+    history.go(windows.length - trail.depth);
+    return;
+  }
+  if (!trail.depth && windows.length) {
+    trail.page = `${Date.now()}-${Math.random()}`;
+    history.replaceState({ ...history.state, window: 0, page: trail.page }, "");
+  }
+  while (trail.depth < windows.length) history.pushState({ window: ++trail.depth, page: trail.page }, "");
+  if (!windows.length && trail.after) {
+    const go = trail.after;
+    trail.after = null;
+    go();
+  }
+}
+
+function landed() {
+  clearTimeout(trail.moving);
+  trail.moving = null;
+  trail.depth = history.state?.window || 0;
+  align();
+}
+
+function onPop() {
+  const { window: level = 0, page = null } = history.state || {};
+  if (!trail.page || page !== trail.page) { // autre page : ses fenêtres ne survivent pas (adresse saisie, saut dans l'historique)
+    trail.page = page;
+    trail.leaving = true;
+    [...windows].reverse().forEach((w) => w.close());
+    trail.leaving = false;
+    clearTimeout(trail.moving);
+    trail.moving = null;
+    trail.depth = level;
+    setTimeout(align, 0);
+    return;
+  }
+  // Filtres changés fenêtre ouverte (setQuery) : l'adresse de la page suit.
+  const key = `#${routerState.current?.key || "/"}`;
+  if (location.hash !== key) history.replaceState(history.state, "", key);
+  if (trail.moving) { landed(); return; }
+  const back = level < trail.depth;
+  trail.depth = level;
+  if (back && windows.length > level) windows[windows.length - 1].ask().then(align);
+  else align();
+}
+
+/** Ferme les fenêtres (en demandant pour une saisie en cours), libère l'historique, puis exécute `go`. */
+async function leave(go) {
+  trail.leaving = true;
+  try {
+    while (windows.length) if (!await windows[windows.length - 1].ask()) return;
+  } finally { trail.leaving = false; }
+  trail.after = go;
+  align();
+}
+const covered = () => windows.length > 0 || trail.depth > 0 || Boolean(trail.moving);
+
+/** Page précédente, depuis une fenêtre qui se ferme. */
+export const goBack = () => { leave(() => history.back()); };
+
 /** Navigue. `replace` = sans nouvelle entrée d'historique ; `fresh:false` = restaurer le défilement. */
 export function navigate(target, { replace = false, fresh = true } = {}) {
+  if (covered()) { leave(() => navigate(target, { replace, fresh })); return; }
   const hashValue = target.startsWith("#") ? target : `#${target}`;
   routerState.fresh = fresh;
   if (replace) {
@@ -161,9 +247,18 @@ export function start(root) {
   // Un clic sur un lien interne = nouvelle destination (haut de page) ; Retour = restauration.
   document.addEventListener("click", (event) => {
     const a = event.target.closest?.("a[href^='#/']");
-    if (a && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && a.hash !== location.hash) routerState.fresh = true;
+    if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (covered()) {
+      event.preventDefault();
+      if (a.hash === location.hash) leave(null); else navigate(a.hash);
+    } else if (a.hash !== location.hash) routerState.fresh = true;
   });
+  window.addEventListener("popstate", onPop); // avant hashchange
   window.addEventListener("hashchange", onChange);
   window.addEventListener("pagehide", () => routerState.current && saveScroll(routerState.current.key));
+  // Page rechargée fenêtre ouverte : son entrée reste dans l'historique, sans la fenêtre.
+  trail.page = history.state?.page || null;
+  trail.depth = history.state?.window || 0;
   onChange();
+  align();
 }

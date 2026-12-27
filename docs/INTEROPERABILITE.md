@@ -10,7 +10,7 @@ Règle : un sens n'est dit **compatible** que s'il a été essayé avec un vrai 
 | --- | --- | --- |
 | Tableur, autre logiciel | par l'assistant (CSV, XLSX) | CSV MangaTrack, classeur Excel |
 | Bubble (bubblebd.com) | par l'assistant — non essayé avec un vrai fichier | préparé : liste d'ISBN/EAN — non essayé |
-| MangaCollec | sans fichier ; lecture de la page publique par le connecteur | sans fichier ; report guidé à la main |
+| MangaCollec | sans fichier ; lecture de la page publique **interrompue** (constat du 27/12/2026) | sans fichier ; report guidé à la main |
 
 ## Bubble
 
@@ -39,11 +39,14 @@ Application de suivi de BD, comics et mangas. Sans rapport avec bubble.io (créa
 
 ### MangaCollec → MangaTrack
 
+**Interrompu, constat du 27/12/2026** : les pages publiques ne contiennent plus les données. MangaTrack réessaie une fois par jour ; rien ne dit
+que ce soit définitif. Ce qui a déjà été lu reste en place : [sources-et-limites.md](sources-et-limites.md).
+
 - Sources : [site](https://www.mangacollec.com/), [blog](https://blog.mangacollec.com/) dont
   [FAQ n° 2 du 21/05/2020](https://blog.mangacollec.com/2020-05-21-faq-2),
   [fiche App Store](https://apps.apple.com/fr/app/mangacollec/id1178656045) (version 2.23.0).
 - Aucun export de fichier n'y est documenté. S'il en existe un derrière la connexion, il manque un exemplaire anonymisé pour l'étudier.
-- Voie existante : le connecteur lit la collection **publique** d'un pseudo (suivis, possessions, coffrets), puis « Adopter en local »
+- Voie prévue quand les pages sont lisibles : le connecteur lit la collection **publique** d'un pseudo (suivis, possessions, coffrets), puis « Adopter en local »
   la rend indépendante. Ce n'est pas un import de fichier.
 - Champs perdus : lectures, notes, prix payés, exemplaires, prêts, qui ne sont pas lus sur la page publique.
 

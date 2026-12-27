@@ -165,6 +165,23 @@ class PrivateMailServerTests(AccessBase):
                     self.assertEqual(reached, expected)
 
 
+    def test_server_without_ipv6_reaches_the_next_address(self):
+        tried = []
+
+        def connect(address, *_args, **_kwargs):
+            tried.append(address[0])
+            raise OSError(101, "Network is unreachable") if ":" in address[0] else ConnectionRefusedError()
+
+        for security in ("none", "ssl"):
+            tried.clear()
+            with db.use(self.collection), db.session() as connection:
+                db.set_meta(connection, "smtp_settings", json.dumps({**SERVER, "security": security}))
+            with self.subTest(security), db.use(self.collection), mock.patch.object(socket, "create_connection", connect), \
+                    mock.patch.object(socket, "getaddrinfo", resolves("2606:2800:220:1::1", "93.184.216.34")), self.assertRaises(ConnectionRefusedError):
+                exports.send_mail(["a@example.org"], "Objet", "Texte")
+            self.assertEqual(tried, ["2606:2800:220:1::1", "93.184.216.34"])
+
+
 class SourceProfileTests(AccessBase):
     """Le profil lu chez la source peut contenir une adresse e-mail : elle ne sort d'aucune lecture."""
     EMAIL = "marque-email@example.org"

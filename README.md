@@ -23,12 +23,12 @@ application auto-hébergée, gratuite et sans publicité.
 
 - 📚 **Votre collection vous appartient** : MangaTrack est la référence. Les sites externes
   sont des connecteurs facultatifs, jamais obligatoires.
+- ✍️ **Commencez comme vous voulez** : ajoutez une série à la main, scannez un code-barres, saisissez un ISBN ou importez un
+  fichier CSV ou Excel.
 - 🔎 **Recherche naturelle** : tapez « Boruto tome 4 », un ISBN ou `editeur:kana lu:non`.
 - 💶 **Budget réel** : ce que vous avez payé, ce qui est engagé, ce qu'il reste ce mois-ci et
   quoi acheter en priorité.
 - 🏪 **Mode magasin** : scannez un code-barres en librairie, MangaTrack vous dit si vous l'avez déjà.
-- 🔄 **Écarts entre sources** : MangaTrack compare votre collection à vos sources connectées et vous guide pour les
-  mettre à jour.
 - 📱 **Ordinateur et téléphone** : barre latérale complète et pleine largeur sur grand écran,
   application installable sur le téléphone.
 - 🔒 **Vous choisissez ce qui se connecte** : chaque service s'active un par un. Un seul est actif d'office, le catalogue
@@ -43,12 +43,13 @@ application auto-hébergée, gratuite et sans publicité.
 | Savoir quoi lire ensuite | **Collection › Lecture** et « Continuer ma lecture » sur l'accueil |
 | Gérer mes achats | **Achats** : liste d'achats, envies, budget du mois, plan d'achat, calendrier des sorties (.ics) |
 | Ne pas racheter un tome en boutique | **Mode magasin** : scan ou « titre tome N » |
-| Suivre mes prêts et doublons | **Collection › Prêts / Doublons** |
+| Suivre mes prêts, vendre mes doubles | **Collection › Prêts / Doublons / À vendre** ([guide](docs/VENTES.md)) |
+| Séparer ou partager des collections | **Paramètres › Collections et comptes** ([guide](docs/COLLECTIONS.md)) |
 | Comprendre ma collection | **Statistiques** : valeur, complétion, rythme de lecture et d'achat, éditeurs, auteurs… |
-| Garder mes sources connectées à jour | **Écarts entre sources** : choisir qui a raison, puis suivre le guide de mise à jour |
 | Suivre un auteur | **Collection › Créateurs suivis** : ses nouvelles œuvres citées par vos sources connectées |
 | Importer ou exporter ma collection | **Paramètres › Importer / Exporter** : CSV, Excel ou liste d'ISBN, avec aperçu et annulation ([guide](docs/ECHANGES.md)) |
 | Sauvegarder | **Paramètres › Collection et données** : sauvegarde personnelle ou base complète |
+| Comparer avec une source connectée, si j'en ai une | **Écarts entre sources** : choisir qui a raison, puis suivre le guide |
 | Savoir s'il existe une nouvelle version | **Paramètres › Aide et diagnostic** |
 | Signaler un bug ou proposer une idée | **Paramètres › Aide et diagnostic** : rapport à télécharger, envoyer par e-mail ou ouvrir en ticket GitHub |
 
@@ -92,7 +93,8 @@ docker compose up -d --build
 ```
 
 Ouvrez ensuite `https://<adresse-de-la-machine>:10020` : l'assistant de **première installation**
-crée votre compte (aucun mot de passe à préparer), puis vous propose d'ajouter vos premières séries.
+crée votre compte (aucun mot de passe à préparer), puis vous propose d'ajouter vos premières séries à la main, de scanner vos tomes
+ou d'importer un fichier. Aucune source à connecter.
 
 Détails (certificat HTTPS, notifications Discord ou e-mail, sauvegardes, Ansible/Semaphore) :
 [docs/installation.md](docs/installation.md).
@@ -128,7 +130,7 @@ validez, puis la synchronisation suivante vérifie. Détails : [docs/sources-et-
 
 | Pour… | Lire |
 | --- | --- |
-| Utiliser l'application | [Utilisation](docs/utilisation.md) · [Importer et exporter](docs/ECHANGES.md) · [Créateurs suivis](docs/CREATEURS.md) · [Sources et limites](docs/sources-et-limites.md) · [Comparatif](docs/comparatif.md) |
+| Utiliser l'application | [Utilisation](docs/utilisation.md) · [Importer et exporter](docs/ECHANGES.md) · [Créateurs suivis](docs/CREATEURS.md) · [Collections et partage](docs/COLLECTIONS.md) · [Ventes](docs/VENTES.md) · [Sources et limites](docs/sources-et-limites.md) · [Comparatif](docs/comparatif.md) |
 | L'installer et l'exploiter | [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Sécurité](docs/SECURITY.md) |
 | Suivre son évolution | [Journal des versions](CHANGELOG.md) · [Feuille de route](docs/ROADMAP.md) · [Mobile](docs/MOBILE.md) |
 | Contribuer | [Architecture](docs/architecture.md) · [API](docs/API-V4.md) · [Modèle de données](docs/DATA-MODEL.md) · [Connecteurs](docs/CONNECTORS.md) · [Design system](docs/DESIGN-SYSTEM.md) |

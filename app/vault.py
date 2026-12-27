@@ -138,12 +138,15 @@ def _write(target, files, manifest):
 
 
 def create(phrase=None, collection=None):
-    """Archive vérifiée dans coffre/envoi/. `collection` : cette seule collection. → {path, name, size, sha256, manifest}."""
+    """Archive vérifiée, dans son propre dossier de coffre/envoi/ : une autre sauvegarde peut partir pendant qu'on la copie.
+    L'appelant l'efface (`clear`). `collection` : cette seule collection. → {path, name, size, sha256, manifest}."""
     if phrase:
         sealed.check_phrase(phrase)
     with _exclusive():
-        out = home() / "envoi"
-        shutil.rmtree(out, ignore_errors=True)
+        for old in (home() / "envoi").glob("*"):  # restes d'un arrêt ou d'un téléchargement coupé
+            if time.time() - old.stat().st_mtime > DEPOSIT_HOURS * 3600:
+                shutil.rmtree(old, ignore_errors=True)
+        out = home() / "envoi" / secrets.token_hex(8)
         work = out / "copie"
         work.mkdir(parents=True)
         try:
@@ -155,9 +158,11 @@ def create(phrase=None, collection=None):
             shutil.rmtree(work, ignore_errors=True)
 
 
-def clear():
-    """Efface l'archive de travail, une fois copiée ailleurs."""
-    shutil.rmtree(home() / "envoi", ignore_errors=True)
+def clear(path):
+    """Efface cette archive de travail (`path` rendu par `create`), une fois copiée ailleurs."""
+    folder = Path(path).parent
+    if folder.parent == home() / "envoi":
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def _create(out, work, phrase, collection):
@@ -246,7 +251,7 @@ def nightly(directory, keep):
         finally:
             partial.unlink(missing_ok=True)
     finally:
-        clear()
+        clear(made["path"])
     for old in sorted(Path(directory).glob(f"mangatrack-{made['manifest']['scope']}-*.zip"))[:-keep]:
         old.unlink(missing_ok=True)
     return made["missing"]
@@ -311,7 +316,7 @@ def inspect(token, phrase=None):
                 _need(received.stat().st_size)
                 try:
                     sealed.unseal(received, clear, phrase)
-                except (sealed.WrongPhrase, sealed.Damaged) as error:
+                except (sealed.WrongPhrase, sealed.Damaged, sealed.NoMemory) as error:
                     raise VaultError(str(error)) from error
                 source = clear
             zone.mkdir()
@@ -344,7 +349,8 @@ def _unpack(source, zone):
             names = [i.filename for i in infos]
             if MANIFEST not in names:
                 raise VaultError("Ce fichier n'est pas une sauvegarde complète de MangaTrack.")
-            if len(names) != len(set(names)) or len(names) > MAX_FILES or archive.getinfo(MANIFEST).file_size > MAX_MANIFEST:
+            # Une sauvegarde n'emploie que ces deux méthodes ; les autres décompresseurs n'ont pas à lire un fichier inconnu.
+            if any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in infos) or len(names) != len(set(names)) or len(names) > MAX_FILES or archive.getinfo(MANIFEST).file_size > MAX_MANIFEST:
                 raise VaultError("Sauvegarde refusée : contenu anormal.")
             manifest = _manifest(json.loads(archive.read(MANIFEST)))
             files = manifest["files"]
@@ -390,7 +396,7 @@ def _manifest(data):
         scope = {"complet": "complet", "partiel": "partiel", "collection": "collection"}[data["scope"]]
         result = {"format": FORMAT, "version": data["version"], "schema": data["schema"], "scope": scope, "created_at": str(data["created_at"])[:40],
                   "app_version": str(data["app_version"])[:20], "origin": str(data.get("origin", ""))[:20], "collections": listed, "missing": missing, "files": files}
-    except (KeyError, TypeError, ValueError, AttributeError) as error:
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError) as error:
         raise VaultError("Sauvegarde refusée : manifeste incomplet.") from error
     if any(not MEMBER.fullmatch(n) or f["size"] < 0 for n, f in files.items()):
         raise VaultError("Sauvegarde refusée : nom de fichier interdit.")
@@ -523,18 +529,43 @@ def restore(token, target=None, source=None):
         label = {"scope": "collection" if target is not None else "complet", "target": target,
                  "reason": "Avant une restauration"}
         _switch(ready, target, list(pairs.values()), label, untouched=[c["id"] for c in preview.get("missing", [])] if target is None else [])
+        if target is None and preview["scope"] == "partiel":
+            _give_a_collection()
     discard(token)
     chosen = [archived[i] for i in pairs]
     return {"scope": label["scope"], "collections": [{k: c[k] for k in ("name", "volumes", "copies", "read", "purchases")} for c in chosen]}
 
 
+def _give_a_collection():
+    """Sa seule collection manquait à l'archive et n'existe pas ici : ce compte en reçoit une vide, comme un nouveau.
+    Sans collection, il ne pourrait plus rien ouvrir."""
+    with registry.session() as connection:
+        alone = [r[0] for r in connection.execute("SELECT id FROM users WHERE id NOT IN (SELECT owner_id FROM collections)")]
+    for user in alone:
+        registry.create_collection(user, "Ma collection")
+
+
 def returns():
-    """Points de retour, du plus récent au plus ancien."""
+    """Points de retour, du plus récent au plus ancien. Un point sans toutes ses bases (bascule en cours ou jamais
+    faite) n'en est pas un : y revenir viderait la collection."""
     found = []
     for folder in sorted(home().glob("retour-*"), reverse=True):
-        with contextlib.suppress(OSError, ValueError):
-            found.append({"name": folder.name, **json.loads((folder / "retour.json").read_text(encoding="utf-8"))})
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            point = json.loads((folder / "retour.json").read_text(encoding="utf-8"))
+            bases = point.pop("bases", [registry.FILE] if point["scope"] == "complet" else [_items(point["target"])[0]])
+            if all((folder / b).is_file() for b in bases):
+                found.append({"name": folder.name, **point})
     return found
+
+
+def _erase(folder):
+    """Efface un point de retour. Il perd d'abord son nom : un arrêt au milieu ne laisse pas un point incomplet."""
+    gone = home() / f"efface-{secrets.token_hex(6)}"
+    try:
+        folder.rename(gone)
+    except OSError:
+        gone = folder
+    shutil.rmtree(gone, ignore_errors=True)
 
 
 def go_back(name):
@@ -665,16 +696,22 @@ def _switch(ready, target, collections, label, own_point=False, untouched=()):
         items = [i for c in involved for i in _items(c)] + (REGISTRY_ITEMS if complete else [])
         _graft(ready, collections, complete, own_point, untouched)
         point = home() / f"retour-{timeutil.now().strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
-        point.mkdir(parents=True)
         present = [c["id"] for c in _collections() if c["id"] in involved] if complete else [target]
-        (point / "retour.json").write_text(json.dumps({**label, "at": timeutil.now_iso(), "collections": present, "untouched": kept}, ensure_ascii=False), encoding="utf-8")
-        db.replaced([*involved, *([db.REGISTRY] if complete else [])])
-        _close_all()  # vide aussi les journaux -wal dans les bases
+        bases = [i for i in items if i.endswith(".db") and (root / i).exists()]
         journal = home() / "bascule.json"
-        plan = {"point": point.name, "items": items, "absent": [i for i in items if not (root / i).exists()]}
-        temporary = journal.with_suffix(".part")
-        temporary.write_text(json.dumps(plan), encoding="utf-8")
-        temporary.replace(journal)
+        try:
+            point.mkdir(parents=True)
+            (point / "retour.json").write_text(json.dumps({**label, "at": timeutil.now_iso(), "collections": present, "untouched": kept, "bases": bases},
+                                                          ensure_ascii=False), encoding="utf-8")
+            db.replaced([*involved, *([db.REGISTRY] if complete else [])])
+            _close_all()  # vide aussi les journaux -wal dans les bases
+            plan = {"point": point.name, "items": items, "absent": [i for i in items if not (root / i).exists()]}
+            temporary = journal.with_suffix(".part")
+            temporary.write_text(json.dumps(plan), encoding="utf-8")
+            temporary.replace(journal)
+        except BaseException:  # rien n'a bougé : ce point n'aurait rien à rendre
+            _erase(point)
+            raise
         try:
             for item in items:
                 if (root / item).exists():
@@ -689,26 +726,33 @@ def _switch(ready, target, collections, label, own_point=False, untouched=()):
                     _counts(connection)
             if complete and {c["id"] for c in _collections()} != {*collections, *kept}:
                 raise VaultError("Le registre restauré ne correspond pas aux collections.")
+            journal.unlink()  # la bascule est faite ; s'il reste, le prochain démarrage la déferait : autant la défaire ici
         except BaseException as error:
             log.exception("Restauration abandonnée : état précédent remis en place")
             recover()
             if isinstance(error, VaultError) or not isinstance(error, Exception):
                 raise
             raise VaultError("Restauration abandonnée : vos données d'avant sont en place.") from error
-        journal.unlink()
     for old in sorted(home().glob("retour-*"))[:-KEEP_RETURNS]:
-        shutil.rmtree(old, ignore_errors=True)
+        _erase(old)
 
 
 def recover():
-    """Défait une bascule interrompue (arrêt, coupure). À appeler avant la première ouverture d'une base."""
+    """Défait une bascule interrompue (arrêt, coupure). À appeler avant la première ouverture d'une base.
+    Un journal ne vaut que tant que son point de retour existe : le rejouer effacerait ce qui a été saisi depuis."""
     journal = home() / "bascule.json"
+    for old in home().glob("efface-*"):
+        shutil.rmtree(old, ignore_errors=True)
     if not journal.exists():
         return False
     with db.LOCK:
         _close_all()
         plan = json.loads(journal.read_text(encoding="utf-8"))
         root, point = Path(config.DATA_DIR), home() / plan["point"]
+        if not point.exists():  # déjà défaite, seul le journal n'avait pu être effacé
+            with contextlib.suppress(OSError):
+                journal.unlink()
+            return False
         for item in plan["items"]:
             live, saved = root / item, point / item
             if saved.exists() or item in plan["absent"]:
@@ -719,8 +763,12 @@ def recover():
                 if saved.exists():
                     live.parent.mkdir(parents=True, exist_ok=True)
                     saved.replace(live)
-        journal.unlink()
-        shutil.rmtree(point, ignore_errors=True)
+        _erase(point)
+        try:
+            journal.unlink()
+        except OSError:
+            if point.exists():  # ni l'un ni l'autre ne s'efface : le dire, plutôt que rejouer ce journal plus tard en silence
+                raise
     log.warning("Bascule interrompue : l'état d'avant la restauration a été remis en place.")
     return True
 

@@ -41,8 +41,8 @@ class Throttle:
             self.sleep(slot - now)
 
 
-def public_url(url, resolver=socket.getaddrinfo):
-    """Garde SSRF : http(s), sans identifiants, et toutes les adresses de l'hôte sont publiques.
+def public_url(url, resolver=None):
+    """Contrôle à la saisie et avant une lecture (la connexion revérifie, `public_connect`) : http(s), sans identifiants, et toutes les adresses de l'hôte sont publiques.
     Un nom qui ne se résout pas passe (la requête échouera d'elle-même : « injoignable »)."""
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
@@ -53,14 +53,46 @@ def public_url(url, resolver=socket.getaddrinfo):
         return True
 
 
-def public_addresses(host, port, resolver=socket.getaddrinfo):
+# Adresses qui passent pour publiques mais relaient vers une autre : compatibles IPv4, site local, 6to4, Teredo, NAT64 privé.
+_RELAYS = tuple(map(ipaddress.ip_network, ("::/96", "fec0::/10", "2002::/16", "2001::/32", "64:ff9b:1::/48", "192.88.99.0/24")))
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _public(address):
+    """Adresse d'Internet ? Une IPv4 portée par une IPv6 est jugée elle-même : `::ffff:…` et le NAT64 commun, que
+    les réseaux mobiles sans IPv4 donnent pour tous les sites."""
+    ip = ipaddress.ip_address(address)
+    if ip.version == 6 and (ip.ipv4_mapped or ip in _NAT64):
+        return _public(ip.ipv4_mapped or ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+    return ip.is_global and not ip.is_multicast and not any(ip in network for network in _RELAYS if network.version == ip.version)
+
+
+def public_addresses(host, port, resolver=None):
     """Adresses de l'hôte, ou [] si l'une d'elles est locale, privée ou réservée. OSError si le nom ne se résout pas."""
-    found = [info[4][0].split("%", 1)[0] for info in resolver(host, port, type=socket.SOCK_STREAM)]
+    found = [info[4][0].split("%", 1)[0] for info in (resolver or socket.getaddrinfo)(host, port, type=socket.SOCK_STREAM)]
     try:
-        public = all(ip.is_global and not ip.is_multicast for ip in map(ipaddress.ip_address, found))
+        return list(dict.fromkeys(found)) if all(map(_public, found)) else []
     except ValueError:
         return []
-    return list(dict.fromkeys(found)) if public else []
+
+
+class PrivateAddress(OSError):
+    """Connexion refusée : l'hôte a une adresse locale, privée ou réservée."""
+
+
+def public_connect(address, timeout=socket.getdefaulttimeout(), source_address=None):
+    """`socket.create_connection` vers l'une des adresses vérifiées, jamais vers le nom : une seconde résolution
+    pourrait répondre autre chose. L'appelant garde le nom pour le certificat et l'en-tête Host."""
+    host, port = address
+    found = public_addresses(host, port)
+    if not found:
+        raise PrivateAddress("Adresse non publique refusée.")
+    for ip in found[:-1]:
+        try:
+            return socket.create_connection((ip, port), timeout, source_address)
+        except OSError:  # réseau injoignable compris : serveur sans IPv6 devant un nom qui en a une
+            continue
+    return socket.create_connection((found[-1], port), timeout, source_address)
 
 
 PRIVATE_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
@@ -82,6 +114,43 @@ def shop_url_problem(url):
     except ValueError:
         pass                  # nom de domaine : résolu et revérifié à chaque lecture
     return None
+
+
+class _Checked:
+    """Connexions limitées aux adresses publiques : toutes (`always`), ou celles des requêtes marquées `public_only`.
+    Derrière un proxy choisi par l'administrateur, c'est lui qui résout les noms : sa propre adresse n'est pas filtrée."""
+    always = True
+
+    def do_open(self, http_class, req, **options):
+        if not (self.always or getattr(req, "public_only", False)) or req.has_proxy() or getattr(req, "_tunnel_host", None):
+            return super().do_open(http_class, req, **options)
+
+        def connect(host, **values):
+            connection = http_class(host, **values)
+            connection._create_connection = public_connect
+            return connection
+        return super().do_open(connect, req, **options)
+
+
+class PublicHTTP(_Checked, urllib.request.HTTPHandler):
+    pass
+
+
+class PublicHTTPS(_Checked, urllib.request.HTTPSHandler):
+    pass
+
+
+class _MarkedHTTP(PublicHTTP):
+    always = False
+
+
+class _MarkedHTTPS(PublicHTTPS):
+    always = False
+
+
+def public_opener(redirects):
+    """Lecture d'une adresse choisie par un utilisateur ou par un site : chaque connexion est vérifiée."""
+    return urllib.request.build_opener(redirects, PublicHTTP, PublicHTTPS).open
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -106,14 +175,17 @@ class ApiRedirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         source, target = urllib.parse.urlparse(req.full_url), urllib.parse.urlparse(newurl)
-        if (source.scheme, source.netloc.lower()) != (target.scheme, target.netloc.lower()) and (
+        elsewhere = (source.scheme, source.netloc.lower()) != (target.scheme, target.netloc.lower())
+        if elsewhere and (
                 req.has_header("Authorization") or target.scheme != "https" or not public_url(newurl)):
             raise urllib.error.HTTPError(newurl, 403, "Redirection refusée", headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        following = super().redirect_request(req, fp, code, msg, headers, newurl)
+        following.public_only = elsewhere or getattr(req, "public_only", False)  # hôte donné par la réponse, pas par nous
+        return following
 
 
 # Tout `urllib.request.urlopen` de l'application passe par cette règle.
-urllib.request.install_opener(urllib.request.build_opener(ApiRedirect))
+urllib.request.install_opener(urllib.request.build_opener(ApiRedirect, _MarkedHTTP, _MarkedHTTPS))
 
 
 def read_json(request, opener=None, timeout=15, limit=5_000_000):

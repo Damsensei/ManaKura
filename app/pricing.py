@@ -10,7 +10,7 @@ Règles réseau (docs/DECISIONS.md) :
   sinon celui de l'application (app/shops.py) ;
 - robots.txt lu (cache 24 h, RFC 9309 : jokers `*`/`$`, règle la plus longue) et respecté avant
   toute page ; illisible = pas de requête ; chaque redirection est revérifiée (hôte, robots.txt) ;
-- adresses non publiques refusées (garde SSRF : boutiques et redirections) ;
+- adresses non publiques refusées (boutiques et redirections), puis connexion à l'adresse vérifiée ;
 - 3 à 5 s, au hasard, entre deux requêtes vers un même domaine ; délai d'attente court ;
 - refus (401/403/429/503, défi anti-robot, robots.txt) = statut `refuse` + lien direct,
   jamais de contournement ;
@@ -142,8 +142,8 @@ class Robots:
         return True if best is None else best[1]
 
 
-_PAGE_OPENER = urllib.request.build_opener(net.NoRedirect).open
-_ROBOTS_OPENER = urllib.request.build_opener(net.PublicRedirect).open
+_PAGE_OPENER = net.public_opener(net.NoRedirect)
+_ROBOTS_OPENER = net.public_opener(net.PublicRedirect)
 
 
 def _network(request, timeout, redirects=False):

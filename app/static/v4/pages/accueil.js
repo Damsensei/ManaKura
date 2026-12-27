@@ -43,8 +43,9 @@ export function normalizeLayout(raw) {
 function greeting() {
   const hour = new Date().getHours();
   const status = store.status();
-  const sync = (isApp || status?.user) && status?.sync?.finished_at;  // sans source connectée, rien n'a été synchronisé
-  return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} ! Voici votre bibliothèque manga.`, sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
+  const sync = (isApp || status?.user) && !status?.sync?.error && status?.sync?.finished_at;  // sans source connectée, rien n'a été synchronisé
+  return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} ! Voici votre bibliothèque manga.`, status?.source_changed ? "Votre source connectée n'est plus lisible pour l'instant : votre collection reste intacte (Paramètres › Services connectés)."
+    : sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
 }
 
 /** Bande de chiffres clés : un coup d'œil sur la collection, chaque chiffre mène à sa liste. */
@@ -76,7 +77,7 @@ function FirstRun() {
     { n: 2, title: "Ou scannez vos tomes", text: "Le code-barres au dos d'un tome suffit ; en librairie, le mode magasin vous dit si vous l'avez déjà.", action: Button({ label: "Scanner un code-barres", icon: "scan", href: "#/magasin?scan=1" }) },
     { n: 3, title: "Vous avez déjà une liste ?", text: "Importez un fichier CSV, Excel ou une liste d'ISBN.", action: Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/transfert" }) },
     { n: 4, title: "Facultatif : votre budget du mois", text: "MangaTrack vous dira ce qu'il vous reste à dépenser et quoi acheter en priorité.", action: Button({ label: "Définir mon budget", icon: "euro", href: "#/achats/budget" }) },
-    ...(!isApp && !store.status()?.user ? [{ n: 5, title: "Facultatif : connecter une source", text: "Votre collection est déjà suivie sur un autre service ? MangaTrack peut la lire. Sinon, tout fonctionne sans.", action: Button({ label: "Services connectés", icon: "plug", href: "#/parametres/connecteurs" }) }] : []),
+    ...(!isApp && !store.status()?.user ? [{ n: 5, title: "Facultatif : connecter un service", text: "Résumés, prix, alertes : chaque service s'active un par un. Votre collection fonctionne sans aucun d'eux.", action: Button({ label: "Services connectés", icon: "plug", href: "#/parametres/connecteurs" }) }] : []),
     ...(isApp ? [{ n: 5, title: "Vous avez un serveur MangaTrack ?", text: "Associez ce téléphone pour retrouver votre collection et garder les deux à jour. Sinon, tout fonctionne ici.", action: Button({ label: "Synchroniser", icon: "sync", href: "#/parametres/synchro" }) }] : []),
   ];
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },

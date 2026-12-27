@@ -15,7 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, connectors, db, devices, diagnostics, exports, features, link, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, catalog, config, connectors, db, devices, diagnostics, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
@@ -336,6 +336,7 @@ def status(request: Request):
     return {"me": user, "collection": {"id": collection["id"], "name": collection["name"], "role": collection["role"],
                                        "archived": bool(collection["archived_at"])},
             "sync": dict(sync.state), "log": log, "user": runtime.mangacollec_user(),
+            "source_changed": bool(connectors.is_enabled("mangacollec") and mangacollec.changed()),
             "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"] if owner else "",
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
                         # Pseudo MangaCollec : fixé par le serveur sur un téléphone synchronisé, jamais par le déploiement.
@@ -348,10 +349,11 @@ def status(request: Request):
 
 class SyncInput(BaseModel):
     mode: Literal["rapide", "complet", "force"] = "complet"
+    accept: bool = False  # forte baisse montrée par la lecture précédente, confirmée à l'écran
 
 
 @app.post("/api/sync", dependencies=[Auth])
 def start_sync(values: SyncInput):
-    if not sync.run_async(values.mode, notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions):
+    if not sync.run_async(values.mode, notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions, accept=values.accept):
         raise HTTPException(status_code=409, detail="Une synchronisation est déjà en cours.")
     return {"status": "started"}

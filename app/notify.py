@@ -196,6 +196,18 @@ def notify_new_editions(opener=None):
         return len(items)
 
 
+def notify_source_changed(message, opener=None):
+    """Source devenue illisible : un seul message, et jamais d'échec pour si peu."""
+    with db.session() as connection:
+        if not enabled(connection) or not connectors.is_enabled("discord", connection):
+            return False
+    try:
+        return post({"username": "MangaTrack", "embeds": [{"title": "Source connectée illisible", "color": COLOR, "description": message}]}, opener)
+    except NotifyError:
+        log.warning("Avis de source illisible non envoyé")
+        return False
+
+
 def notify_creators(works, opener=None):
     """Nouvelles œuvres de créateurs suivis, dans le Discord de la collection courante (choisie par creators.py)."""
     post({"username": "MangaTrack", "embeds": [{

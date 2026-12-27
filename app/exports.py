@@ -125,32 +125,26 @@ def public_server_only():
 def private_server(host, port):
     """Contrôle à la saisie ; un nom introuvable passe, la connexion le revérifie."""
     try:
-        return host.lower().endswith(("localhost", *net.PRIVATE_SUFFIXES)) or not net.public_addresses(host, port, socket.getaddrinfo)
+        return host.lower().endswith(("localhost", *net.PRIVATE_SUFFIXES)) or not net.public_addresses(host, port)
     except (OSError, UnicodeError):
         return False
 
 
-class _PublicOnly:
-    """Se connecte à l'adresse vérifiée, pas au nom : une seconde résolution pourrait répondre autre chose.
-    smtplib garde le nom demandé pour contrôler le certificat."""
+def _public_socket(host, port, timeout, source):
+    try:
+        return net.public_connect((host, port), timeout, source)
+    except net.PrivateAddress:
+        raise RuntimeError(PRIVATE_SERVER) from None
+
+
+class _PublicSMTP(smtplib.SMTP):
     def _get_socket(self, host, port, timeout):
-        addresses = net.public_addresses(host, port, socket.getaddrinfo)
-        if not addresses:
-            raise RuntimeError(PRIVATE_SERVER)
-        for address in addresses[:-1]:
-            try:
-                return super()._get_socket(address, port, timeout)
-            except (TimeoutError, ConnectionError):
-                continue
-        return super()._get_socket(addresses[-1], port, timeout)
+        return _public_socket(host, port, timeout, self.source_address)
 
 
-class _PublicSMTP(_PublicOnly, smtplib.SMTP):
-    pass
-
-
-class _PublicSMTPSSL(_PublicOnly, smtplib.SMTP_SSL):
-    pass
+class _PublicSMTPSSL(smtplib.SMTP_SSL):
+    def _get_socket(self, host, port, timeout):
+        return self.context.wrap_socket(_public_socket(host, port, timeout, self.source_address), server_hostname=self._host)
 
 
 def send_mail(recipients, subject, body, filename=None, content=None, sender=None, mimetype=XLSX):

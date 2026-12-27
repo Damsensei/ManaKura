@@ -43,6 +43,6 @@ importées.
 **Aucun échange avec un autre service n'a encore été essayé en réel.** Ce que chacun documente, ce qui est préparé et ce qui manque est
 noté dans [Interopérabilité](INTEROPERABILITE.md). Avant un import chez un service, vérifiez ce qu'il crée ou remplace.
 
-Une source connectée se lit autrement, sans fichier : [Services connectés](utilisation.md#services-connectés).
+Une source connectée se lit sans fichier, quand son site le permet ([limites](sources-et-limites.md)). L'import de fichier n'en dépend pas.
 
 Détail du format, colonne par colonne : [Format CSV MangaTrack](FORMAT-CSV.md), avec un [exemple fictif](exemples/mangatrack-v1.csv).

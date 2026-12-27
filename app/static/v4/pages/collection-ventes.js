@@ -155,7 +155,7 @@ export function renderSales(host, params) {
       CollectionTarget({ label: "Ventes de la collection" }),
       h("dl", { class: "card sale-summary" }, [
         ["En vente", num(s.listed), s.asking ? `${eur(s.asking)} demandés` : ""], ["Vendus", num(s.sold), [s.unknown_price ? `${num(s.unknown_price)} sans prix` : "", s.to_check ? `${num(s.to_check)} à vérifier` : ""].filter(Boolean).join(" · ")],
-        ["Recette", s.revenue == null ? "inconnue" : eur(s.revenue), s.fees ? `${eur(s.fees)} de frais` : ""], ["Net reçu", s.net == null ? "inconnu" : eur(s.net), s.unknown_price ? "sans les prix inconnus" : "à part des dépenses"],
+        ["Recette", s.revenue == null ? "inconnue" : eur(s.revenue), s.fees ? `${eur(s.fees)} de frais` : ""], ["Net reçu", s.net == null ? "inconnu" : eur(s.net), s.unknown_price ? "hors recettes inconnues" : "à part des dépenses"],
       ].map(([label, value, hint]) => h("div", {}, h("dt", { text: label }), h("dd", { class: "num", text: value }), h("dd", { class: "muted xs", text: hint })))),
       h("div", { class: "sale-tools" },
         Segmented({ label: "Exemplaires affichés", value: view, options: [

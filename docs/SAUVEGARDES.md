@@ -65,7 +65,8 @@ Une collection dont le fichier est abîmé n'empêche pas de sauvegarder les aut
 est nommée à l'écran et dans le manifeste, et le fichier s'appelle `mangatrack-partiel-…` au lieu de `mangatrack-complet-…`. Une copie
 partielle n'efface jamais une copie complète, la nuit comme sur le téléphone.
 
-En restaurant une copie partielle, l'aperçu rappelle ce qui manque, et la collection absente reste telle qu'elle est. Pour réparer celle
+En restaurant une copie partielle, l'aperçu rappelle ce qui manque, et la collection absente reste telle qu'elle est ici. Si elle
+n'existe pas ici, elle n'apparaît pas, et son propriétaire reçoit au besoin une collection vide. Pour réparer celle
 qui est abîmée, restaurez-la seule depuis votre dernière copie complète.
 
 ## Phrase secrète

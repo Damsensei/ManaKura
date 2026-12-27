@@ -10,8 +10,34 @@ MangaCollec.
 
 ### Lecture de MangaCollec
 
+> **Interrompue, constat du 27/12/2026.** Les pages publiques lues ce jour-là (accueil, planning, séries, fiche d'un tome)
+> répondent, mais ne contiennent plus les données : le navigateur les charge après coup. MangaTrack ne peut donc plus lire ce site
+> pour l'instant. Votre collection reste intacte. MangaTrack réessaie une fois par jour et reprend seul si les pages redeviennent
+> lisibles. Il n'appelle pas l'API privée du site, n'en extrait aucun jeton et ne se fait pas passer pour un navigateur.
+
+**Ce qui continue sans cette source**
+
+| Besoin | Sans elle | Avec quoi |
+| --- | --- | --- |
+| Tomes possédés, lecture, prêts, achats, budget | oui | MangaTrack seul |
+| Dates de sortie déjà connues, calendrier, alertes | oui ; une date se corrige à la main | MangaTrack seul |
+| Ajouter une série | oui, sauf en collant un lien MangaCollec | recherche AniList, ou saisie à la main |
+| Ajouter un tome à une série créée dans MangaTrack | oui | à la main |
+| Ajouter un nouveau tome à une édition venue de MangaCollec | **pas depuis la fiche** ; par l'import d'un fichier (série, tome, possédé) | Paramètres › Importer / Exporter |
+| Reconnaître un ISBN inconnu | en partie | Open Library, Google Books, à activer ; un tome connu est reconnu sans réseau |
+| Prix éditeur | oui | BnF, toujours active |
+| Couvertures | celles déjà connues tant que leur adresse répond ; sinon image choisie à la main | fichier ou adresse https |
+| Nouveaux tomes et nouvelles éditions en France, nouvelles dates | **non**, aucune autre source ne les fournit | — |
+| Créateurs suivis | en partie : œuvres, sans les sorties françaises | AniList |
+| Tomes cochés sur MangaCollec | **non** | les cocher dans MangaTrack |
+
+**Faut-il désactiver la source ?** Non : active, elle garde tout ce qui a été lu. Désactivée sans précaution, ses tomes, coffrets et
+suivis quittent l'affichage ; ils reviennent en la réactivant. « Adopter en local » les copie d'abord dans votre collection : la
+désactiver ensuite ne change plus rien. La copie elle-même ne s'annule pas d'un clic, mais elle ne retire rien, et vos choix faits
+dans MangaTrack l'emportent si la source revient.
+
 MangaCollec n'offre pas d'API publique documentée. MangaTrack lit **les mêmes pages publiques
-qu'un navigateur non connecté** : chaque page contient l'état de l'application sérialisé
+qu'un navigateur non connecté**. Jusqu'en décembre 2026, chaque page contenait l'état de l'application sérialisé
 dans `globalThis.APP$SERVERDATA.DATA_STORE` (catalogue normalisé + collection publique).
 
 - Seules les pages `/user/<pseudo>/collection`, `/series/<id>` et `/authors/<id>` sont lues,
@@ -23,9 +49,14 @@ dans `globalThis.APP$SERVERDATA.DATA_STORE` (catalogue normalisé + collection p
 - Le profil doit être public. Les lectures, prêts et envies ne figurent pas dans la page
   publique de collection et ne sont donc pas repris.
 
-**Fragilité** : si MangaCollec change la structure de ses pages, la synchronisation
-échoue proprement (« Structure de page MangaCollec inattendue ») et les données
-précédentes restent consultables. L'adaptation se fait dans `app/mangacollec.py`.
+**Si la structure des pages change** (`mangacollec.SourceChanged`) : la lecture s'arrête à la première page inattendue, puis un seul
+essai automatique par jour pour tout le serveur ; « Synchroniser… » reste possible. Un seul message Discord est envoyé. La cause
+technique figure dans le diagnostic.
+
+**Si la source se vide d'un coup** : une liste vide, ou plus d'un quart (et plus de 5) des tomes, suivis ou coffrets disparus d'une
+lecture à l'autre, n'efface rien sans votre accord dans Paramètres › Services connectés ; une copie de la base est faite avant. Une
+liste absente ou une valeur vide ne remplace jamais une valeur connue. Contrepartie : une date retirée par la source reste
+affichée jusqu'à la suivante.
 
 Usage strictement personnel : respecter les conditions d'utilisation de MangaCollec et
 ne pas réduire `SYNC_DELAY_SECONDS`.

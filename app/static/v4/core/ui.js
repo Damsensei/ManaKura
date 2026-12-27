@@ -6,6 +6,7 @@
 import { withCollection } from "./api.js";
 import { STATE_LABELS, volumeState } from "./store.js";
 import { collections, currentCollection, hasSeveral, isReadOnly, onCollections, openCollection } from "./collections.js";
+import { trackWindow } from "./router.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
 
 // ------------------------------------------------------------------ fabrique DOM
@@ -301,12 +302,12 @@ export function toast(message, { tone = "info", action, duration } = {}) {
 }
 
 // ------------------------------------------------------------------ Modal, Sheet
-function overlay(kind, { title, content, actions = [], onClose, label } = {}) {
+function overlay(kind, { title, content, actions = [], onClose, label, keepsDraft = false } = {}) {
   const dialog = h("dialog", { class: kind, "aria-label": label || title });
   const body = h("div", { class: "overlay-body" });
   append(body, typeof content === "function" ? content() : content);
   const head = h("header", { class: "overlay-head" }, h("h2", { text: title }),
-    Button({ label: "Fermer", icon: "x", variant: "ghost", iconOnly: true, onClick: () => close("fermer") }));
+    Button({ label: "Fermer", icon: "x", variant: "ghost", iconOnly: true, onClick: () => ask("fermer") }));
   dialog.append(head, body);
   let foot = null;
   if (actions.length) {
@@ -319,16 +320,40 @@ function overlay(kind, { title, content, actions = [], onClose, label } = {}) {
   function close(value) {
     if (closed) return;
     closed = true;
+    release();
     toastHost(dialog);
     if (dialog.open) dialog.close();
     dialog.remove();
     onClose?.(value);
     resolveClosed(value);
   }
-  dialog.addEventListener("cancel", (e) => { e.preventDefault(); close("echap"); });
-  dialog.addEventListener("click", (e) => { if (e.target === dialog) close("dehors"); }); // clic sur le fond
+  // Saisie non enregistrée : champ encore affiché dont la valeur a changé. Hors formulaire, listes et cases s'appliquent aussitôt.
+  const before = new Map();
+  const valueOf = (el) => (el.matches("[type=checkbox], [type=radio]") ? el.checked : el.value);
+  const drafts = "input:not([type=search]), textarea, form select";
+  body.addEventListener("focusin", (e) => { if (e.target.matches(drafts) && !before.has(e.target)) before.set(e.target, valueOf(e.target)); });
+  const unsaved = () => [...before].some(([el, value]) => body.contains(el) && (el.form || !el.matches("[type=checkbox], [type=radio]")) && valueOf(el) !== value);
+  let asking = false;
+  /** Fermeture qui n'est pas un choix explicite : demande avant de perdre une saisie. → fermée ? */
+  async function ask(value = "echap") {
+    if (closed) return true;
+    if (asking) return false;
+    if (!keepsDraft && unsaved()) {
+      asking = true;
+      const lose = await confirmDialog({ title: "Abandonner la saisie ?", text: "Ce que vous avez saisi dans cette fenêtre n'est pas enregistré.", confirmLabel: "Abandonner", cancelLabel: "Continuer la saisie", danger: true });
+      asking = false;
+      if (!lose) return false;
+    }
+    close(value);
+    return true;
+  }
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); ask("echap"); });
+  // Le navigateur peut fermer lui-même la fenêtre (second Échap de suite dans Chrome), sans « cancel » annulable.
+  dialog.addEventListener("close", (e) => { if (e.target === dialog && !closed) { dialog.showModal(); ask("echap"); } });
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) ask("dehors"); }); // clic sur le fond
   document.body.append(dialog);
   dialog.showModal();
+  const release = trackWindow({ ask: () => ask("echap"), close: () => close("echap") });
   toastHost();
   const api = { el: dialog, body, foot, close, closed: closedPromise };
   return api;
@@ -337,7 +362,7 @@ function overlay(kind, { title, content, actions = [], onClose, label } = {}) {
 /** Modal — formulaires courts et confirmations : Modal({ title, content, actions:[{label, variant, value, onClick(e, modal)}], onClose }) → { el, body, close(value), closed } */
 export const Modal = (options) => overlay("modal", options);
 
-/** Sheet — panneau latéral (desktop) / feuille du bas (mobile), même API que Modal. */
+/** Sheet — panneau latéral (desktop) / feuille du bas (mobile), même API que Modal. `keepsDraft` : la saisie survit à la fermeture. */
 export const Sheet = (options) => overlay("sheet", options);
 
 /** Confirmation : await confirmDialog({ title, text, confirmLabel, danger }) → true/false. */
@@ -397,7 +422,7 @@ export function Menu(anchor, items) {
     const attrs = { class: ["menu-item", item.danger && "danger"], role: "menuitem", tabindex: "-1", "aria-current": item.current ? "true" : null };
     menu.append(item.href
       ? h("a", { ...attrs, href: item.href, on: { click: close } }, content)
-      : h("button", { ...attrs, type: "button", on: { click: () => { close(); item.onClick?.(); } } }, content));
+      : h("button", { ...attrs, type: "button", on: { click: () => { close(); anchor.focus(); item.onClick?.(); } } }, content));
   }
   document.body.append(menu);
   const r = anchor.getBoundingClientRect();

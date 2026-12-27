@@ -183,6 +183,47 @@ class Lot9Tests(unittest.TestCase):
         for width in (390, 1440):
             self.visit(width, services)
 
+    def test_unreadable_source_is_explained_and_a_drop_is_confirmed(self):
+        def look(context, page, width):
+            sent = []
+
+            def sources(route):
+                body = route.fetch().json()
+                body["mangacollec"].update(user="lecteur", changed={"since": "2026-12-27T05:00:00+01:00", "tried": "2026-12-28T05:00:00+01:00"},
+                                           shrunk={"losses": {"possessions": [512, 3, 509]}, "at": "2026-12-28T05:00:00+01:00"})
+                route.fulfill(json=body)
+
+            def status(route):
+                route.fulfill(json={**route.fetch().json(), "user": "lecteur", "source_changed": True})
+
+            def start(route):
+                sent.append(route.request.post_data_json)
+                route.fulfill(json={"status": "started"})
+            page.route("**/api/sources", sources)
+            page.route("**/api/status", status)
+            page.route("**/api/sync", start)
+            page.goto("/#/")
+            page.reload()
+            self.settle(page)
+            page.get_by_text("Votre source connectée n'est plus lisible").first.wait_for()
+            page.goto("/#/parametres/connecteurs")
+            self.settle(page)
+            row = page.locator('[data-connector="mangacollec"]')
+            row.locator("summary").click()
+            row.get_by_text("Votre collection est intacte").wait_for()
+            row.get_by_text("3 tomes au lieu de 512").wait_for()
+            self.assert_no_overflow(page, "source illisible")
+            page.screenshot(path=str(SHOTS / f"source-illisible-{width}.png"))
+            row.get_by_role("button", name="Accepter cette baisse").click()
+            page.get_by_role("button", name="Annuler").click()
+            self.assertEqual(sent, [])
+            row.get_by_role("button", name="Accepter cette baisse").click()
+            page.get_by_role("button", name="Accepter", exact=True).click()
+            page.wait_for_timeout(300)
+            self.assertEqual(sent, [{"mode": "rapide", "accept": True}])
+        for width in (390, 1440):
+            self.visit(width, look)
+
     def test_mangacollec_account_is_changed_after_confirmation(self):
         def change(context, page, width):
             sent = []
