@@ -14,7 +14,7 @@ import urllib.request
 import uuid
 import zipfile
 
-from . import catalog as catalog_module, config, connectors, db, net, timeutil
+from . import catalog as catalog_module, config, connectors, db, ledger, net, overrides, timeutil
 
 LOCAL = "local-"
 STATUSES = ("en_cours", "terminee", "arret")
@@ -275,27 +275,47 @@ def _unrecord(connection, action, series_id, detail):
         connection.execute("DELETE FROM outbox WHERE id=?", (row["id"],))
 
 
-def add_volume(edition_id, number=None, release_date=None, isbn=None, owned=False):
-    """Ajoute un tome à une édition locale (nouvelle sortie)."""
-    if not is_local(edition_id):
-        raise ValueError("Seules les éditions créées dans l'addon se complètent à la main (les autres suivent leur source).")
+def add_volume(edition_id, number=None, release_date=None, isbn=None, owned=False, numbers="", paid_price=None):
+    """Ajoute un ou plusieurs tomes à une édition, créée ici ou venue d'une source. Si la source finit par citer le même
+    tome, les deux sont réunis (app/rejoin.py)."""
+    isbn = overrides.FIELDS["volume"][1]["isbn"](isbn)
+    wanted = sorted(parse_numbers(numbers, limit=200)) if numbers.strip() else []
+    if wanted and wanted[-1] > 10000:
+        raise ValueError("Numéro : 10 000 au maximum.")
+    if len(wanted) > 1 and isbn:
+        raise ValueError("Un ISBN désigne un seul tome : ajoutez ce tome à part.")
+    if paid_price is not None and not owned:
+        raise ValueError("Prix payé : cochez « Je l'ai ».")
+    now = timeutil.now_iso()
     with db.session() as connection:
-        if not connection.execute("SELECT 1 FROM editions WHERE id=?", (edition_id,)).fetchone():
+        edition = connection.execute("SELECT series_id FROM editions WHERE id=?", (edition_id,)).fetchone()
+        if not edition:
             raise ValueError("Édition inconnue.")
-        last = connection.execute("SELECT MAX(number) FROM volumes WHERE edition_id=?", (edition_id,)).fetchone()[0] or 0
-        number = int(number or last + 1)
-        volume_id = new_id()
-        connection.execute(
-            "INSERT INTO volumes(id, edition_id, number, title, release_date, isbn, asin, image_url, nb_pages, not_sold, popularity, first_seen, date_precision) "
-            "VALUES(?,?,?,NULL,?,?,NULL,NULL,NULL,0,0,?,?)",
-            (volume_id, edition_id, number, release_date or timeutil.today(), isbn or None, timeutil.now_iso(),
-             None if release_date else "paru"))
-        connection.execute("UPDATE editions SET volumes_count=MAX(COALESCE(volumes_count,0), ?) WHERE id=?", (number, edition_id))
-        if owned:
-            connection.execute("INSERT OR REPLACE INTO local_possessions VALUES(?,1,?)", (volume_id, timeutil.now_iso()))
-        series_id = connection.execute("SELECT series_id FROM editions WHERE id=?", (edition_id,)).fetchone()["series_id"]
-    record("possede" if owned else "ajout", series_id, f"t.{number}")
-    return {"volume_id": volume_id, "number": number}
+        here = connection.execute("SELECT number, isbn FROM volumes WHERE edition_id=?", (edition_id,)).fetchall()
+        known = {r["number"] for r in here}
+        wanted = wanted or [max([n for n in known if n is not None], default=0) + 1 if number is None else number]
+        twice = [n for n in wanted if n in known]
+        if twice:
+            raise ValueError(f"Déjà dans cette édition : t.{_ranges(twice)}. Rien n'a été ajouté.")
+        if isbn and any(catalog_module.isbn_key(r["isbn"]) == isbn.upper() for r in here):
+            raise ValueError("Cet ISBN est déjà celui d'un tome de cette édition.")
+        added = []
+        for one in wanted:
+            volume_id = new_id()
+            connection.execute(
+                "INSERT INTO volumes(id, edition_id, number, title, release_date, isbn, asin, image_url, nb_pages, not_sold, popularity, first_seen, date_precision) "
+                "VALUES(?,?,?,NULL,?,?,NULL,NULL,NULL,0,0,?,?)",
+                (volume_id, edition_id, one, release_date or timeutil.today(), isbn, now, None if release_date else "paru"))
+            if owned:
+                connection.execute("INSERT OR REPLACE INTO local_possessions VALUES(?,1,?)", (volume_id, now))
+            if paid_price is not None:
+                connection.execute("INSERT INTO volume_notes(volume_id, paid_price, updated_at) VALUES(?,?,?)", (volume_id, paid_price, now))
+                ledger.sync_volume_note(connection, volume_id)
+            added.append({"volume_id": volume_id, "number": one})
+        connection.execute("UPDATE editions SET volumes_count=MAX(COALESCE(volumes_count,0), ?) WHERE id=?", (wanted[-1], edition_id))
+    if owned or is_local(edition_id):  # un tome que la source ignore, non possédé, n'est pas à y reporter
+        record("possede" if owned else "ajout", edition["series_id"], f"t.{_ranges(wanted)}")
+    return {**added[0], "volumes": added}
 
 
 def update_volume(volume_id, release_date=None, isbn=None):

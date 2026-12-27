@@ -23,7 +23,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from . import auth, backup, config, covers, db, migrations, net, records, registry, runtime, sales, timeutil, updates
+from . import auth, backup, config, covers, db, migrations, net, records, registry, rejoin, runtime, sales, timeutil, updates
 from .schemas import BaseModel, Field
 
 log = logging.getLogger("mangatrack.link")
@@ -226,6 +226,47 @@ def _set_base(connection, table, key, content):
                            (table, key, records.fingerprint(content), kept))
 
 
+def _align(link, mine, theirs):
+    """Tome ajouté à la main puis cité par la source (app/rejoin.py) : si un seul des deux appareils a réuni les deux fiches,
+    l'autre le fait d'abord. Comparés avant, une note modifiée ici et déplacée là-bas passerait pour supprimée d'un côté."""
+    def alone(a, b):
+        found = [k for k in a["external_ids"] if k.startswith("volume|") and k.endswith(f"|{rejoin.SOURCE}") and k not in b["external_ids"]]
+        return {k: k.split("|")[1] for k in found if k.split("|")[1] in b["volumes"]}  # l'autre a encore l'ancien tome
+    learn, teach = alone(theirs, mine), alone(mine, theirs)
+    if not learn and not teach:
+        return False
+    if learn:
+        rows = _fetch(link, [("external_ids", k) for k in learn], theirs)
+        into = [r["external_id"] for r in rows["external_ids"].values() if r["external_id"] not in mine["volumes"]]
+        rows.update(_fetch(link, [("volumes", v) for v in into], theirs))
+        backup.snapshot("pre-fusion", keep=3)
+        with db.session() as connection:
+            records.apply(connection, rows, {t: dict.fromkeys(items) for t, items in rows.items()})
+        rejoin.run(copy=False)
+    if teach:
+        with db.session() as connection:
+            rows = records.read(connection, {"external_ids": list(teach)})
+            into = [r["external_id"] for r in rows["external_ids"].values() if r["external_id"] not in theirs["volumes"]]
+            rows.update(records.read(connection, {"volumes": into}))
+        _call(link, "POST", "/api/appareils/echange/ecrire", {"changes": rows, "expected": {t: dict.fromkeys(items) for t, items in rows.items()}})
+    with db.session() as connection:
+        moved = rejoin.known(connection)
+        for old in {*learn.values(), *teach.values()}:
+            _move_base(connection, old, moved[old])
+    return True
+
+
+def _move_base(connection, old, new):
+    """Les deux appareils ont déplacé ce qui était attaché à l'ancien tome : leur dernier état commun aussi."""
+    rows = connection.execute("SELECT * FROM sync_base WHERE tbl<>'external_ids' AND instr(key || COALESCE(content, ''), ?)", (old,)).fetchall()
+    for row in rows:
+        connection.execute("DELETE FROM sync_base WHERE tbl=? AND key=?", (row["tbl"], row["key"]))
+        key = row["key"].replace(old, new)
+        taken = key != row["key"] and connection.execute("SELECT 1 FROM sync_base WHERE tbl=? AND key=?", (row["tbl"], key)).fetchone()
+        if row["content"] and row["tbl"] != "volumes" and not taken:
+            _set_base(connection, row["tbl"], key, json.loads(row["content"].replace(old, new)))
+
+
 def _compare(mine, theirs, base):
     """Range chaque fiche : déjà d'accord, à recevoir, à envoyer, modifiée des deux côtés."""
     agreed, pull, push, both = [], [], [], []
@@ -344,7 +385,7 @@ def _undo(connection, actions):
             connection.execute("UPDATE loans SET returned_at=? WHERE copy_uid=? AND returned_at IS NULL", (timeutil.today(), key))
 
 
-def _pass(link, answer=None):
+def _pass(link, answer=None, align=True):
     """Un aller-retour. → nombre de fiches échangées."""
     mine = records.index()
     with db.session() as connection:
@@ -363,6 +404,8 @@ def _pass(link, answer=None):
         with db.session() as connection:
             records.adopt_twins(connection, twins)
         mine = records.index()
+    if align and _align(link, mine, theirs):
+        return 1  # recommencer la comparaison
     agreed, pull, push, both = _compare(mine, theirs, base)
 
     for direction, pairs, there in (("recus", pull, theirs), ("envoyes", push, mine)):
@@ -483,9 +526,9 @@ def run(answer=None):
     state.update(running=True, sent=0, received=0)
     try:
         moved, tries = 0, 0
-        for _ in range(8):
+        for turn in range(8):
             try:
-                count = _pass(link, answer)
+                count = _pass(link, answer, align=turn < 4)  # réunion impossible d'un côté : échanger quand même
             except records.Stale:  # quelqu'un a écrit entre-temps : comparer de nouveau
                 tries += 1
                 if tries == 4:

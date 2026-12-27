@@ -4,7 +4,7 @@ en une requête et sans réseau (l'enrichissement AniList/Wikipédia n'est lu qu
 Séries liées et univers sont calculés ici, à la demande, et non plus dans /api/data."""
 import json
 
-from . import catalog as catalog_module, db, demographics, enrich, ledger
+from . import catalog as catalog_module, db, demographics, enrich, ledger, rejoin
 
 
 def _todo_view(todo):
@@ -27,6 +27,7 @@ def build(series_id):
                  if r["ref_id"] in volume_ids]
         lines = [line for line in ledger.rows(connection)
                  if line["volume_id"] in volume_ids or (line["box_id"] and line["box_id"] in box_ids)]
+        doubles = rejoin.doubts(connection, edition_ids)
         language = enrich.content_language(connection)
         lists = [dict(r) for r in connection.execute(
             """SELECT l.id, l.kind, l.name FROM list_items i JOIN lists l ON l.id = i.list_id
@@ -87,6 +88,7 @@ def build(series_id):
                      "completion": round(100 * owned / (owned + sum(e["missing"] for e in collected))) if owned else 0,
                      "read_rate": round(100 * read / owned) if owned else 0},
         "editions": editions,
+        "doubles": doubles,
         "upcoming": upcoming[:20],
         "related": cat.related(series_id),
         "universe": cat.universe(series_id),

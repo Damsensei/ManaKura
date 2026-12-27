@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 
-from . import backup, catalog as catalog_module, db, library, sales, timeutil, transfer_apply, transfer_csv as fmt
+from . import backup, catalog as catalog_module, db, library, rejoin, sales, timeutil, transfer_apply, transfer_csv as fmt
 
 KEEP_PENDING, PENDING_SECONDS = 8, 3600
 KEEP_JOURNALS = 5
@@ -356,6 +356,7 @@ def undo(import_id):
     refused = Conflict("Des données de cet import ont été modifiées depuis : annulation impossible sans les perdre. "
                        f"L'instantané d'avant l'import est conservé ({journal['snapshot']}).")
     with db.session() as connection:
+        changes = rejoin.journal(connection, changes)
         current = _dump(connection)
         for table, rows in changes.items():
             if any(current.get(table, {}).get(k) != after for k, (_, after) in rows.items()):

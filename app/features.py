@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, runtime, shops, sync, timeutil
+from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, rejoin, runtime, shops, sync, timeutil
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -299,6 +299,7 @@ def add_series(values: AddSeriesInput):
         connection.execute("INSERT OR REPLACE INTO local_follows VALUES(?,?,?)", (edition_id, 1, timeutil.now_iso()))
         title = connection.execute("SELECT title FROM series WHERE id=?", (series_id,)).fetchone()["title"]
     client.accepted()
+    rejoin.run()
     library.record("ajout", series_id)
     return {"series_id": series_id, "edition_id": edition_id, "title": title}
 
@@ -546,14 +547,26 @@ def series_todos(series_id: str, values: SeriesTodosInput):
 
 class AddVolumeInput(BaseModel):
     number: Optional[int] = Field(default=None, ge=0, le=10000)
+    numbers: str = Field(default="", max_length=200)  # plusieurs à la fois : « 4-6, 8 »
     release_date: Optional[str] = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")
     isbn: Optional[str] = Field(default=None, max_length=20)
     owned: bool = False
+    paid_price: Optional[float] = Field(default=None, ge=0, le=10000)  # par tome
 
 
 @router.post("/api/local/editions/{edition_id}/volumes", dependencies=Auth, status_code=201)
 def add_local_volume(edition_id: str, values: AddVolumeInput):
-    return _guard(library.add_volume, edition_id, values.number, values.release_date, values.isbn, values.owned)
+    return _guard(library.add_volume, edition_id, values.number, values.release_date, values.isbn, values.owned, values.numbers, values.paid_price)
+
+
+class SameVolumeInput(BaseModel):
+    into: Optional[str] = Field(default=None, max_length=80)  # vide : deux tomes différents
+
+
+@router.post("/api/volumes/{volume_id}/doublon", dependencies=Auth)
+def decide_duplicate(volume_id: str, values: SameVolumeInput):
+    """Tome ajouté à la main et tome de la source : le même, ou non."""
+    return _guard(rejoin.decide, volume_id, values.into)
 
 
 @router.delete("/api/local/series/{series_id}", dependencies=Auth)

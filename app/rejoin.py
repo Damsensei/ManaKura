@@ -6,6 +6,7 @@ téléphone et serveur et permet de rattacher ce qui désignerait encore l'ancie
 
 Rapprochement par ISBN, puis par numéro, dans la même édition. Au moindre doute rien n'est réuni : `doubts` le signale
 sur la fiche de la série, et l'utilisateur tranche (`decide`)."""
+import json
 import logging
 
 from . import backup, catalog as catalog_module, db, ledger, overrides, timeutil
@@ -82,6 +83,17 @@ def doubts(connection, edition_ids):
             for v, others, why in _pairs(connection) if why and v["edition_id"] in edition_ids]
 
 
+def places(connection):
+    """« Naruto t.4 » pour chaque doublon à trancher."""
+    result = []
+    for volume, _, why in _pairs(connection):
+        if why:
+            title = connection.execute("SELECT s.title FROM editions e JOIN series s ON s.id=e.series_id WHERE e.id=?", (volume["edition_id"],)).fetchone()
+            name = f"t.{volume['number']}" if volume["number"] is not None else volume["title"] or "tome sans numéro"
+            result.append(f"{title[0] if title else '?'} {name}")
+    return result
+
+
 # ---- réunion ---------------------------------------------------------------------------------------
 def known(connection):
     """{ancien tome local: tome de la source}"""
@@ -98,17 +110,28 @@ def _late(connection):
 
 def run(copy=True):
     """Réunit ce qui peut l'être sans doute, en une transaction, après une copie de la base. → tomes réunis."""
+    try:
+        return _run(copy)
+    except db.Replaced:
+        raise
+    except Exception:  # noqa: BLE001 - un doublon de plus vaut mieux qu'une synchronisation ou une restauration perdue
+        log.exception("Réunion des tomes ajoutés à la main en échec")
+        return []
+
+
+def _run(copy):
     with db.session() as connection:
         if not (_late(connection) or any(why is None for *_, why in _pairs(connection))):
             return []
     if copy:
         backup.snapshot("pre-fusion", keep=3)
     with db.session() as connection:  # relu : la base a pu changer pendant la copie
-        pairs = _late(connection) + [(v["id"], others[0]["id"]) for v, others, why in _pairs(connection) if why is None]
-        for old, new in pairs:
+        pairs = {v["id"]: others[0]["id"] for v, others, why in _pairs(connection) if why is None}
+        pairs.update(_late(connection))
+        for old, new in pairs.items():
             _join(connection, old, new)
     log.info("%s tome(s) ajouté(s) à la main réuni(s) avec leur source", len(pairs))
-    return [new for _, new in pairs]
+    return list(pairs.values())
 
 
 def decide(volume_id, into=None):
@@ -222,10 +245,13 @@ def _todos(connection, old, new):
 
 def journal(connection, changes):
     """Journal d'un import dont des tomes ont été réunis depuis : ce que l'import a écrit se trouve sur le tome de la source."""
-    import json
     moved = {old: new for old, new in known(connection).items() if json.dumps([old]) in changes.get("volumes", {})}
     if not moved:
         return changes
+    for old, new in moved.items():  # valeurs venues du fichier, devenues des corrections
+        _, row = changes["volumes"][json.dumps([old])]
+        connection.executemany("DELETE FROM overrides WHERE entity='volume' AND entity_id=? AND field=? AND value=?",
+                               [(new, field, str(value)) for field, value in (row or {}).items()])
     changes = {**changes, "volumes": {k: v for k, v in changes["volumes"].items() if json.loads(k)[0] not in moved}}
     text = json.dumps(changes, ensure_ascii=False)
     for old, new in moved.items():

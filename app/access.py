@@ -213,6 +213,7 @@ _TABLE = {
         POST /api/local/series/create
         DELETE /api/local/series/{series_id}
         POST /api/local/editions/{edition_id}/volumes
+        POST /api/volumes/{volume_id}/doublon
         POST /api/series/{series_id}/editions
         POST /api/series/{series_id}/todos
         POST /api/series/{series_id}/remove

@@ -11,7 +11,7 @@ import sqlite3
 import threading
 from datetime import datetime, timedelta
 
-from . import backup, config, connectors, db, mangacollec, new_editions, runtime, sources_diff, timeutil
+from . import backup, config, connectors, db, mangacollec, new_editions, rejoin, runtime, sources_diff, timeutil
 
 log = logging.getLogger("mangatrack.sync")
 
@@ -191,6 +191,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                  finished_at=None, error=None, new_volumes=0)
     new_volumes = []
     errors = []
+    joined = []  # tomes ajoutés à la main, réunis avec ceux de la source
     reported = 0
     try:
         with db.session() as connection:
@@ -213,6 +214,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                 db.set_meta(connection, "user", json.dumps(collection["user"], ensure_ascii=False))
                 db.set_meta(connection, "last_collection_sync", timeutil.now_iso())
             client.accepted()
+            joined += rejoin.run(copy=not joined)  # une copie de la base par synchronisation, avant la première réunion
             try:
                 with db.session() as connection:
                     # Écarts « à reporter » désormais présents sur MangaCollec : fermés d'eux-mêmes.
@@ -239,6 +241,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                     with db.session() as connection:
                         new_volumes += store_catalog(connection, page, fetched_series=series_id)
                     client.accepted()
+                    joined += rejoin.run(copy=not joined)
                 except mangacollec.SourceChanged:
                     raise  # les autres pages seraient illisibles aussi : une seule suffit
                 except mangacollec.SourceError as error:
@@ -266,7 +269,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                 db.set_meta(connection, "initial_sync_done", "1")
                 followed_new = []
             else:
-                followed_new = _followed(connection, set(new_volumes))
+                followed_new = _followed(connection, set(new_volumes) - set(joined))
         state["new_volumes"] = len(followed_new)
         if followed_new and notifier:
             notifier(followed_new)
@@ -274,6 +277,12 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
             on_editions()
         status = "ok" if not errors else "partiel"
         detail = f"{client.requests} pages lues, {len(followed_new)} nouveaux tomes suivis"
+        if joined:
+            detail += f", {len(joined)} tome(s) ajouté(s) à la main réuni(s) avec ceux de la source"
+        with db.session() as connection:
+            doubtful = rejoin.places(connection)
+        if doubtful:
+            detail += f", doublon possible à vérifier sur la fiche : {', '.join(doubtful[:5])}"
         if reported:
             detail += f", {reported} report(s) vérifié(s) sur MangaCollec"
         if errors:

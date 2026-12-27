@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from . import auth, backup, config, covers, db, migrations, mobile, records, registry, runtime, timeutil
+from . import auth, backup, config, covers, db, migrations, mobile, records, registry, rejoin, runtime, timeutil
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -202,7 +202,8 @@ def exchange_write(values: WriteInput, device: dict = Device):
         with db.session() as connection:
             connection.execute("UPDATE devices SET snapshot_day=? WHERE id=?", (timeutil.today(), device["id"]))
             skipped = records.apply(connection, values.changes, values.expected)
-            return {"skipped": skipped}
+        rejoin.run()  # tome ajouté sur le téléphone que la source d'ici connaît
+        return {"skipped": skipped}
     except records.Stale as error:
         raise HTTPException(status_code=412, detail="La collection a changé pendant l'échange.") from error
     except ValueError as error:

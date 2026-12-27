@@ -129,6 +129,14 @@ Toucher un tome ouvre son détail, sous la grille sur grand écran, dans un vole
 Sous les tomes, « Outils de l'édition » marque une plage de tomes, fixe un prix unitaire, ajoute un tome ou crée un coffret ;
 « Créer une autre édition » sert aux perfect, collector et rééditions.
 
+**Un tome vient de sortir et n'est pas dans la fiche ?** « Outils de l'édition » › « Nouveau tome » : son numéro, ou plusieurs (« 13-15 »).
+Date, ISBN et prix payé sont facultatifs. Cela marche aussi pour une série venue d'une source connectée, même quand cette source ne
+répond plus. Quand elle cite à son tour ce tome, MangaTrack réunit les deux et garde tout ce que vous aviez noté : exemplaires, achats,
+prêts, lecture, notes, couverture. Seule la date de sortie devient celle de la source.
+
+S'il y a un doute (ISBN différents, tome sans numéro, achat noté des deux côtés), rien n'est réuni : la carte « Éditions » de la fiche
+vous demande si c'est le même tome. Un ISBN inconnu scanné en magasin ne s'ajoute pas directement à une édition : passez par la fiche.
+
 **Retirer une série** (menu ⋯) la masque, avec son retour possible. « Supprimer définitivement » n'existe que pour une série
 que vous avez créée.
 

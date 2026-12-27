@@ -4,7 +4,10 @@ Serveur Uvicorn isolé de tests/e2e/test_e2e.py (base temporaire, connecteurs co
 externe bloqué). Chaque scénario crée sa propre série locale par l'API : aucun ordre imposé.
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_serie -v
 """
+import contextlib
+import sqlite3
 import unittest
+from pathlib import Path
 
 from tests.e2e import test_e2e as base
 
@@ -289,6 +292,55 @@ class SerieBrowserTests(base.BrowserTests):
         finally:
             context.close()
         self.finish(external, errors)
+
+    def test_new_volumes_and_duplicate_in_an_edition_of_a_source(self):
+        for width in (390, 1440):
+            with self.subTest(width=width):
+                self._source_edition(width)
+
+    def _source_edition(self, width):
+        sid, eid = f"s-source-{width}", f"e-source-{width}"
+        base_file = next(Path(self.tmp.name).glob("*.db"))
+        with contextlib.closing(sqlite3.connect(base_file, timeout=30)) as db, db:
+            db.execute("INSERT INTO series(id, title) VALUES(?, ?)", (sid, f"Série d'une source {width}"))
+            db.execute("INSERT INTO editions(id, series_id) VALUES(?, ?)", (eid, sid))
+            db.execute("INSERT INTO volumes(id, edition_id, number, release_date) VALUES(?, ?, 1, '2026-01-05')", (f"{eid}-1", eid))
+        context, page, external, errors = self.open(width, 900)
+        page.set_default_timeout(8000)
+        try:
+            context.request.put(f"/api/editions/{eid}/follow", headers=H, data={"following": True})
+            self.goto(page, sid)
+            tools = page.locator(f'.edition-tools[data-edition-id="{eid}"]')
+            tools.locator("summary").first.click()
+            new = tools.get_by_role("form", name="Nouveau tome")
+            new.get_by_label("Numéro(s)").fill("1-2")
+            new.get_by_role("button", name="Ajouter le tome").click()
+            page.get_by_text("Déjà dans cette édition : t.1. Rien n'a été ajouté.").wait_for()
+            new.get_by_label("Numéro(s)").fill("2-3")
+            new.get_by_label("Prix payé par tome (€)").fill("7,20")
+            new.get_by_text("Je l'ai", exact=True).click()
+            new.get_by_role("button", name="Ajouter le tome").click()
+            page.get_by_text("Tomes 2-3 ajoutés (possédés).").wait_for()
+            self.assertEqual({n: v["state"] for n, v in self.volumes(context, eid).items() if n > 1}, {2: "possede", 3: "possede"})
+            new.get_by_label("Numéro(s)").fill("4")
+            new.get_by_label("ISBN").fill("9782000000019")
+            new.get_by_text("Je l'ai", exact=True).click()
+            new.get_by_role("button", name="Ajouter le tome").click()
+            page.get_by_text("Tome 4 ajouté (possédé).").wait_for()
+            # La source cite un tome 4 d'un autre ISBN : question posée, puis un seul tome.
+            with contextlib.closing(sqlite3.connect(base_file, timeout=30)) as db, db:
+                db.execute("INSERT INTO volumes(id, edition_id, number, isbn, release_date) VALUES(?, ?, 4, '9782000000026', '2026-06-05')", (f"{eid}-4", eid))
+            self.goto(page, sid)
+            page.get_by_text("Doublon possible (même numéro, mais ISBN différents)").wait_for()
+            self.shot(page, f"{width}-doublon")
+            page.get_by_role("button", name="C'est le même tome").click()
+            page.get_by_text("Tomes réunis, vos données sont gardées.").wait_for()
+            page.get_by_text("Doublon possible").wait_for(state="detached")
+            four = [v for v in context.request.get("/api/data").json()["volumes"] if v["edition_id"] == eid and v["number"] == 4]
+            self.assertEqual([(v["id"], v["state"]) for v in four], [(f"{eid}-4", "possede")])
+        finally:
+            context.close()
+        self.finish(external, [e for e in errors if "422" not in e])
 
     # ------------------------------------------------------------------ favori, priorité, manquants, suppression
     def test_favorite_priority_missing_to_list_and_delete_local_series(self):

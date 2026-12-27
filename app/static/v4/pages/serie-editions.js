@@ -1,17 +1,17 @@
 /* Outils d'édition de la fiche série (appelés par serie.js) :
    - EditionTools(édition) dans chaque bloc d'édition : suivre / ne plus suivre, prix unitaire,
-     plage « 3-12 » possédés ou non, coffrets (liste, posséder, créer), nouveau tome (édition locale) ;
-   - SeriesEditions() sous les grilles : autres éditions à suivre, créer une autre édition ;
+     plage « 3-12 » possédés ou non, coffrets (liste, posséder, créer), nouveaux tomes ;
+   - SeriesEditions() sous les grilles : doublons à trancher, autres éditions à suivre, créer une autre édition ;
    - deleteLocalSeries() : suppression définitive d'une série locale (menu ⋯ de la fiche).
    Les coffrets et les éditions non suivies viennent de GET /api/series/{id}/sheet (fourni par ctx.sheet()).
    Contrats : PUT /api/editions/{id}/follow {following}, PUT /api/editions/{id}/price {unit_price},
    POST /api/editions/{id}/owned-range {numbers, owned}, GET|POST /api/boxes, PUT /api/boxes/{id}/owned {owned},
-   POST /api/local/editions/{id}/volumes {number?, release_date?, isbn?, owned}, POST /api/series/{id}/editions,
+   POST /api/local/editions/{id}/volumes {numbers?, release_date?, isbn?, owned, paid_price?}, POST /api/volumes/{id}/doublon {into}, POST /api/series/{id}/editions,
    DELETE /api/local/series/{id}. */
 import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { Button, Check, Field, Notice, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
-import { eur, ranges } from "../core/format.js";
+import { date, eur, ranges } from "../core/format.js";
 import { undoToast } from "../core/undo.js";
 import { moneyInput, readMoney, sourceLabel } from "./achats-common.js";
 
@@ -139,30 +139,32 @@ export function EditionTools(edition, ctx) {
     await ctx.reload();
   }, { success: "Coffret créé." }));
 
-  // Nouveau tome (édition locale seulement : les autres suivent leur source).
-  let volumeForm = null;
-  if (isLocal(edition.id)) {
-    const last = Math.max(0, ...store.volumesOf(edition.id).map((v) => Number(v.number) || 0));
-    const vol = {
-      number: input({ name: "number", type: "number", min: "0", max: "10000", inputmode: "numeric", placeholder: String(last + 1) }),
-      day: input({ name: "release_date", type: "date" }),
-      isbn: input({ name: "isbn", maxlength: "20", inputmode: "numeric", autocomplete: "off" }),
-    };
-    let owned = false;
-    volumeForm = form("Nouveau tome", [
-      h("div", { class: "form-grid form-grid--compact" },
-        Field({ label: "Numéro", control: vol.number, help: `Vide : tome ${last + 1}.` }), Field({ label: "Date de sortie", control: vol.day, help: "Vide : aujourd'hui (paru)." }),
-        Field({ label: "ISBN", control: vol.isbn })),
-      Check({ label: "Je l'ai", name: "owned", onChange: (on) => { owned = on; } }),
-      h("div", { class: "btn-row" }, Button({ label: "Ajouter le tome", icon: "plus", size: "small", type: "submit" })),
-    ], (el, button) => guard(button, async () => {
-      const number = vol.number.value.trim() ? Number(vol.number.value) : null;
-      if (number !== null && (!Number.isInteger(number) || number < 0)) throw new Error("Numéro : nombre entier attendu.");
-      const result = await send(`/api/local/editions/${eid}/volumes`, "POST", { number, release_date: vol.day.value || null, isbn: vol.isbn.value.trim() || null, owned }, { noQueue: true });
-      toast(`Tome ${result.number} ajouté${owned ? " (possédé)" : ""}.`, { tone: "success" });
-      await ctx.reload();
-    }));
-  }
+  // Nouveaux tomes. Édition d'une source : le serveur réunira chacun avec celui de la source quand elle le citera.
+  const vol = {
+    numbers: input({ name: "numbers", maxlength: "200", inputmode: "numeric", autocomplete: "off", placeholder: "13 ou 13-15" }),
+    day: input({ name: "release_date", type: "date" }),
+    isbn: input({ name: "isbn", maxlength: "20", inputmode: "numeric", autocomplete: "off" }),
+    paid: moneyInput("paid_price", ""),
+  };
+  const ownedBox = Check({ label: "Je l'ai", name: "owned" });
+  const volumeForm = form("Nouveau tome", [
+    isLocal(edition.id) ? null : h("p", { class: "muted small", text: "Pour un tome que la source ne connaît pas encore. Quand elle l'aura, les deux n'en feront qu'un et vos données seront gardées." }),
+    h("div", { class: "form-grid form-grid--compact" },
+      Field({ label: "Numéro(s)", control: vol.numbers, help: "Vide : le tome suivant." }), Field({ label: "Date de sortie", control: vol.day, help: "Vide : déjà paru." }),
+      Field({ label: "ISBN", control: vol.isbn, help: "Pour un seul tome." }), Field({ label: "Prix payé par tome (€)", control: vol.paid, help: "Si vous l'avez." })),
+    ownedBox,
+    h("div", { class: "btn-row" }, Button({ label: "Ajouter le tome", icon: "plus", size: "small", type: "submit" })),
+  ], (el, button) => guard(button, async () => {
+    const owned = el.elements.owned.checked;
+    const result = await send(`/api/local/editions/${eid}/volumes`, "POST", {
+      numbers: vol.numbers.value.trim() ? readRange(vol.numbers, "Numéro(s)") : "", release_date: vol.day.value || null,
+      isbn: vol.isbn.value.trim() || null, owned, paid_price: readMoney(el, "paid_price", "Prix payé"),
+    }, { noQueue: true });
+    el.reset();
+    const added = result.volumes.map((v) => v.number);
+    toast(added.length > 1 ? `Tomes ${ranges(added)} ajoutés${owned ? " (possédés)" : ""}.` : `Tome ${added[0]} ajouté${owned ? " (possédé)" : ""}.`, { tone: "success" });
+    await ctx.reload();
+  }));
 
   const section = (title, ...children) => h("section", { class: "stack-s serie-tool" }, h("h4", { class: "small serie-tool-title", text: title }), ...children);
   const el = h("details", { class: "disclosure edition-tools", dataset: { editionId: edition.id } },
@@ -172,7 +174,7 @@ export function EditionTools(edition, ctx) {
       section("Prix", priceForm),
       section("Possession par plage", rangeForm),
       section("Coffrets", boxes, h("details", { class: "disclosure" }, h("summary", { text: "Créer un coffret" }), boxForm)),
-      volumeForm ? section("Nouveau tome", volumeForm) : null));
+      section("Nouveau tome", volumeForm)));
   el.refresh = refresh;
   refresh();
   return el;
@@ -207,8 +209,24 @@ export async function deleteLocalSeries({ seriesId, title, button, onDeleted }) 
  */
 export function SeriesEditions(ctx) {
   const others = h("div", { class: "stack-s" });
+  // Tome ajouté à la main que la source semble connaître : rien n'est réuni sans certitude.
+  const name = (v) => [v.number != null ? `tome ${v.number}` : "sans numéro", v.title, v.isbn ? `ISBN ${v.isbn}` : null, v.release_date ? date(v.release_date) : null].filter(Boolean).join(" · ");
+  const settle = (button, id, into, success) => guard(button, async () => {
+    await send(`/api/volumes/${enc(id)}/doublon`, "POST", { into }, { noQueue: true });
+    await ctx.reload();
+  }, { success });
+  const doubles = h("div", { class: "stack-s" });
+  function drawDoubles(list) {
+    doubles.replaceChildren(...list.map((v) => Notice({ tone: "warn", text: `Doublon possible (${v.why}). Votre tome : ${name(v)}. Dans la source : ${v.candidates.map(name).join(" ; ")}.` },
+      h("div", { class: "btn-row", dataset: { doubleId: v.id } },
+        v.candidates.slice(0, 4).map((o) => Button({ label: v.candidates.length > 1 ? `C'est ${name(o)}` : "C'est le même tome", size: "small", variant: "primary",
+          onClick: (event) => settle(event.currentTarget, v.id, o.id, "Tomes réunis, vos données sont gardées.") })),
+        Button({ label: "Deux tomes différents", size: "small", variant: "ghost", onClick: (event) => settle(event.currentTarget, v.id, null, "Les deux tomes sont gardés.") })))));
+  }
+
   function refresh() {
     const info = ctx.sheet();
+    drawDoubles(info?.doubles || []);
     const list = info ? info.editions.filter((e) => !e.in_collection) : [];
     others.replaceChildren(...(list.length ? [
       h("h3", { class: "h3", text: "Autres éditions" }),
@@ -251,6 +269,7 @@ export function SeriesEditions(ctx) {
 
   const el = h("section", { class: "card stack-s serie-editions" },
     h("h2", { class: "h3", text: "Éditions" }),
+    doubles,
     others,
     h("details", { class: "disclosure" }, h("summary", { text: "Créer une autre édition" }),
       Notice({ text: "Perfect, collector, réédition… La nouvelle édition est suivie ; ses tomes sont créés d'après le nombre de tomes parus." }), create));

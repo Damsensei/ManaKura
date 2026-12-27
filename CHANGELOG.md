@@ -17,6 +17,8 @@
 - **À vendre** : mise en vente des doubles, vente avec prix et frais, annulation. La dernière copie et une copie prêtée sont refusées ([guide](docs/VENTES.md)).
 - **Lecture de MangaCollec interrompue** (constat du 27/12/2026, le site a changé ses pages) : message clair, collection intacte, un essai automatique par
   jour. Une source qui se vide d'un coup n'efface plus rien sans votre accord ([détails](docs/sources-et-limites.md)).
+- **Ajouter un tome à une série venue d'une source**, sans attendre qu'elle le cite : un ou plusieurs numéros, date, ISBN, prix payé. Quand la source le
+  cite, les deux tomes sont réunis et vos données gardées ; un cas douteux vous est demandé sur la fiche.
 - **Bouton Retour** : il ferme la fenêtre ouverte et vous laisse sur la page ; une saisie non enregistrée n'est plus perdue sans question.
 - **Serveur muet** : une page qui n'obtient pas de réponse l'annonce au bout de 30 secondes et propose « Réessayer », au lieu de rester en chargement.
 - **Guide d'utilisation** réécrit par besoin, index de la documentation revu.

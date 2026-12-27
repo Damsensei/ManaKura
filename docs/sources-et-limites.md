@@ -23,7 +23,7 @@ MangaCollec.
 | Dates de sortie déjà connues, calendrier, alertes | oui ; une date se corrige à la main | MangaTrack seul |
 | Ajouter une série | oui, sauf en collant un lien MangaCollec | recherche AniList, ou saisie à la main |
 | Ajouter un tome à une série créée dans MangaTrack | oui | à la main |
-| Ajouter un nouveau tome à une édition venue de MangaCollec | **pas depuis la fiche** ; par l'import d'un fichier (série, tome, possédé) | Paramètres › Importer / Exporter |
+| Ajouter un nouveau tome à une édition venue d'une source | oui ; réuni avec celui de la source quand elle le cite | à la main, fiche de la série › Outils de l'édition |
 | Reconnaître un ISBN inconnu | en partie | Open Library, Google Books, à activer ; un tome connu est reconnu sans réseau |
 | Prix éditeur | oui | BnF, toujours active |
 | Couvertures | celles déjà connues tant que leur adresse répond ; sinon image choisie à la main | fichier ou adresse https |

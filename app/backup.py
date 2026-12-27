@@ -150,6 +150,8 @@ def restore_personal(data, snapshot_first=True):
             restored["ledger"] = "reconstruit"
         if isinstance(data.get("preferences"), dict):
             db.set_meta(connection, "preferences", json.dumps(data["preferences"], ensure_ascii=False))
+    from . import rejoin  # import local : rejoin copie la base avec ce module
+    rejoin.run()  # fichier d'avant la réunion d'un tome ajouté à la main avec celui de la source
     return restored
 
 
