@@ -17,6 +17,8 @@ Paramètres › Aide et diagnostic › **Application Android**.
 **Vérifier maintenant** marche sans aucun de ces réglages. **Plus tard** masque le rappel pendant une semaine. Un téléchargement
 interrompu reprend où il s'est arrêté.
 
+**Depuis la 0.11.0**, ces réglages n'existent pas encore : touchez Paramètres › Aide et diagnostic › **Chercher une mise à jour**.
+
 La première fois, Android demande d'autoriser MangaTrack à installer des applications, puis de confirmer chaque installation. **Android a
 toujours le dernier mot** : même avec le dernier réglage actif, il peut exiger une confirmation, et l'installation n'est jamais garantie
 silencieuse. Refuser ne perd rien : le fichier vérifié reste prêt.
@@ -36,7 +38,8 @@ préversions sont ignorés, comme toute étiquette autre que `vX.Y.Z` (`v0.12.0-
 3. `versionCode` supérieur à celui installé.
 4. Signature : la même que l'application installée. Un serveur la compare au certificat de publication inscrit dans son code.
 
-Android contrôle de nouveau la signature à l'installation.
+Android contrôle de nouveau la signature à l'installation. Un fichier refusé est effacé et n'est plus téléchargé automatiquement ; vous
+pouvez toujours le redemander, et une version suivante est cherchée normalement.
 
 ### Version de données
 
@@ -72,4 +75,7 @@ Changer le schéma de la base impose un nouvel APK : sinon le serveur propose un
   version plus ancienne, préversion, schéma différent, stockage plein, cache du serveur.
 - **Émulateur Android 15, avec des clés de signature jetables** : signature étrangère refusée, autorisation, annulation puis nouvel essai,
   installation avec données conservées, installation application fermée, version optimisée (R8).
-- **Pas essayé** : téléphone réel, autres versions d'Android, APK signé par la clé de publication, publication complète par la CI.
+- **Émulateur, avec le vrai GitHub et la version publique 0.11.0** (27 décembre 2026) : recherche, téléchargement, coupure et reprise, taille et
+  empreinte, question sans Wi-Fi, tâche automatique application fermée. L'application d'essai avait une autre signature : elle a refusé
+  l'installation, comme prévu.
+- **Pas essayé** : installation d'un APK signé par la clé de publication depuis GitHub, téléphone réel, autres versions d'Android.

@@ -333,21 +333,28 @@ def _verify(offer, path):
         digest = hashlib.file_digest(file, "sha256").hexdigest()
     if path.stat().st_size != offer["size"] or digest != offer["sha256"]:
         raise ReleaseError("Fichier refusé : il ne correspond pas à la version publiée.")
-    found = identify(path)
-    if found["package"] != PACKAGE:
-        raise ReleaseError("Fichier refusé : ce n'est pas l'application MangaTrack.")
-    if not found["trusted"]:
-        raise ReleaseError("Fichier refusé : il n'est pas signé par l'éditeur de MangaTrack.")
-    if config.PHONE and found["code"] <= installed():
-        raise ReleaseError("Cette version n'est pas plus récente que celle installée.")
+    try:
+        found = identify(path)
+        if found["package"] != PACKAGE:
+            raise ReleaseError("Fichier refusé : ce n'est pas l'application MangaTrack.")
+        if not found["trusted"]:
+            raise ReleaseError("Fichier refusé : il n'est pas signé par l'éditeur de MangaTrack.")
+        if config.PHONE and found["code"] <= installed():
+            raise ReleaseError("Cette version n'est pas plus récente que celle installée.")
+    except ReleaseError as error:  # fichier conforme à l'annonce : le reprendre donnerait la même réponse
+        _update(refused={"sha256": digest, "reason": str(error)})
+        raise
     return {"code": found["code"], "version": found["version"], "schema": found["schema"], "size": offer["size"], "sha256": digest}
 
 
 def forget_installed():
-    """Au démarrage du téléphone : le fichier d'une mise à jour faite ne sert plus."""
+    """Au démarrage du téléphone : le fichier d'une mise à jour faite ne sert plus, ni l'erreur qui la concernait."""
     kept = ready()
     if kept and kept["code"] <= installed():
         kept["path"].unlink(missing_ok=True)
+    state = _read("etat.json")
+    if state.get("error") and state.get("latest") and not _newer(state["latest"]):
+        _update(error=None)
 
 
 def recheck():
@@ -397,7 +404,7 @@ def fetch(force=False, opener=None):
             raise
         partial.replace(directory() / f"MangaTrack-{sheet['code']}.apk")
         _write("fiche.json", sheet)
-        _update(latest=real, error=None)
+        _update(latest=real, error=None, refused=None)
         for old in directory().glob("MangaTrack-*.apk"):
             if old.name != f"MangaTrack-{sheet['code']}.apk":
                 with contextlib.suppress(OSError):  # encore lu par quelqu'un (Windows) : retiré la fois suivante
@@ -454,8 +461,11 @@ def tick(opener=None):
     try:
         if check(opener)["error"]:
             return None
-        latest = _read("etat.json").get("latest")
+        state = _read("etat.json")
+        latest, refused = state.get("latest"), state.get("refused") or {}
         if latest and not latest.get("problem") and _newer(latest) and (not config.PHONE or settings()["download"]):
+            if refused.get("sha256") == latest["sha256"]:  # déjà refusé : seule une demande explicite le reprend
+                raise ReleaseError(refused["reason"])
             return fetch(opener=opener)
     except ReleaseError as error:
         _update(error=str(error), retry_at=error.retry)
@@ -479,6 +489,14 @@ def configure(auto=None, postpone=None, **values):
     return status()
 
 
+def _started(offer):
+    """Un téléchargement interrompu de cette version attend-il sa suite ?"""
+    try:
+        return (directory() / f"{offer['sha256']}.part").stat().st_size > 0
+    except OSError:
+        return False
+
+
 def status():
     from . import mobile
     state, latest = _read("etat.json"), _read("etat.json").get("latest")
@@ -486,7 +504,7 @@ def status():
     if kept and config.PHONE and installed() and kept["code"] <= installed():
         kept = None  # déjà installée
     if latest:
-        latest = {k: v for k, v in latest.items() if k != "url"} | {"newer": _newer(latest)}
+        latest = {k: v for k, v in latest.items() if k != "url"} | {"newer": _newer(latest), "started": _started(latest)}
     return {"phone": config.PHONE, "installed": {"version": config.APP_VERSION, "code": installed() or None}, "auto": enabled(), **settings(),
             "checked_at": state.get("checked_at"), "error": state.get("error"), "retry_at": state.get("retry_at"), "latest": latest,
             "ready": {k: kept[k] for k in ("code", "version", "size", "sha256")} if kept else None, "progress": dict(progress),

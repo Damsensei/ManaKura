@@ -231,3 +231,13 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
   Les couvertures fictives des captures ne modifient pas les couvertures réelles.
 - Suite : validation du rendu par le propriétaire ; reconstruire et tester APK, puis
   commit/push et déploiement seulement sur autorisation explicite.
+
+## Mission Sakura, fin du code — 27 décembre 2026 (Claude)
+
+- Livré dans `main`, non publié : identité finie, comptes et collections, ventes, échanges, créateurs suivis, sauvegardes, mises à jour depuis
+  GitHub. Matrice, limites et essais : [BILAN-SAKURA](BILAN-SAKURA.md).
+- Dernier lot, après `597456b` : essai de la mise à jour avec le vrai GitHub, puis quatre corrections dans `releases.py` et
+  `parametres-aide.js` (réseau relu au clic, fichier refusé non repris chaque jour, libellé « Reprendre », ancienne erreur effacée).
+- Preuves : 714 tests serveur, 688 sous Pydantic 1, 148 parcours navigateur, aucun échec ; émulateur Android 15.
+- Non testé : vrai téléphone, clé de publication, stockages en ligne, image Docker, vraie collection.
+- Suite : décisions du propriétaire ([BACKLOG](BACKLOG.md), dernière section), puis publication sur accord.

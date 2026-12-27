@@ -214,7 +214,8 @@ async function appCard(redraw) {
   });
   const fetchIt = async (e) => {
     const button = e.currentTarget;
-    if (phone?.metered && state.wifi && !await confirmDialog({ title: "Télécharger sans Wi-Fi ?", text: `${bytes(latest.size)} sur votre forfait mobile.`, confirmLabel: "Télécharger" })) return;
+    const network = isApp ? await updates.state() : null; // le réseau a pu changer depuis l'affichage
+    if (network?.metered && state.wifi && !await confirmDialog({ title: "Télécharger sans Wi-Fi ?", text: `${bytes(latest.size)} sur votre forfait mobile.`, confirmLabel: "Télécharger" })) return;
     if (latest.problem && !await confirmDialog({ title: "Mettre à jour quand même ?", text: latest.problem, confirmLabel: "Télécharger" })) return;
     if (await guard(button, () => act("/telecharger", { force: Boolean(latest.problem) }))) redraw();
   };
@@ -256,7 +257,7 @@ async function appCard(redraw) {
   waiting && !phone.allowed ? h("p", { class: "small", text: "Android doit d'abord autoriser MangaTrack à installer des applications : activez l'option, revenez ici, puis installez." }) : null,
   h("div", { class: "btn-row" },
     waiting ? Button({ label: phone.allowed ? `Installer la version ${waiting.version}` : "Ouvrir le réglage d'Android", icon: "download", variant: "primary", onClick: install }) : null,
-    offered && !progress.running ? Button({ label: progress.error ? "Reprendre le téléchargement" : `Télécharger (${bytes(latest.size)})`, icon: "download", variant: "primary", onClick: fetchIt }) : null,
+    offered && !progress.running ? Button({ label: latest.started ? "Reprendre le téléchargement" : `Télécharger (${bytes(latest.size)})`, icon: "download", variant: "primary", onClick: fetchIt }) : null,
     Button({ label: "Vérifier maintenant", icon: "refresh", attrs: { disabled: progress.running }, onClick: check }),
     isApp && (waiting || offered) && !state.postponed ? Button({ label: "Plus tard", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: () => set({ postpone: 7 }) }) : null),
   state.postponed ? h("p", { class: "small muted", text: "Rappel reporté d'une semaine." }) : null,

@@ -265,7 +265,9 @@ class ServerTests(Base):
             self.get(github)
         self.assertIn("reprendra", str(caught.exception))
         self.assertIsNone(releases.ready())
+        self.assertTrue(releases.status()["latest"]["started"])
         self.assertEqual(releases.fetch(opener=github)["code"], 2000)
+        self.assertFalse(releases.status()["latest"]["started"])
         self.assertEqual(github.ranges, [None, "bytes=131072-"])
 
     def test_github_limit_and_no_network_keep_the_last_apk(self):
@@ -296,6 +298,26 @@ class ServerTests(Base):
         releases._update(**dict.fromkeys(("checked_at", "attempted_at"), (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()))
         releases.tick(github)
         self.assertEqual(len(github.calls), count + 1)  # relu, pas retéléchargé
+
+    def test_refused_file_is_not_downloaded_again_every_day(self):
+        connectors.set_enabled("github", True)
+        github = GitHub(("v0.20.0", apk(STRANGER, 2000, "0.20.0", migrations.LATEST), {}))
+        for _ in range(2):
+            self.assertIsNone(releases.tick(github))
+            self.assertIn("pas signé", releases.status()["error"])
+            releases._update(checked_at=None, attempted_at=None)
+        self.assertEqual(len(github.ranges), 1)
+        with self.assertRaises(releases.ReleaseError):
+            releases.fetch(opener=github)  # demande explicite : toujours possible
+        self.assertEqual(len(github.ranges), 2)
+        self.assertEqual(releases.tick(GitHub(("v0.20.0", self.good, {})))["code"], 2000)  # fichier republié
+
+    def test_damaged_transfer_is_tried_again(self):
+        connectors.set_enabled("github", True)
+        releases.tick(GitHub(("v0.20.0", self.good, {}), served=self.good[:5000] + b"\0" + self.good[5001:]))
+        self.assertIn("ne correspond pas", releases.status()["error"])
+        releases._update(checked_at=None, attempted_at=None)
+        self.assertEqual(releases.tick(GitHub(("v0.20.0", self.good, {})))["code"], 2000)
 
     def test_two_downloads_at_once_and_readers(self):
         github = GitHub(("v0.20.0", self.good, {}))
@@ -402,6 +424,17 @@ class PhoneTests(Base):
         self.assertEqual(releases.status()["ready"]["code"], 2000)
         with mock.patch.dict("os.environ", MANGATRACK_CODE="2000"):
             self.assertIsNone(releases.status()["ready"])  # installée depuis
+
+    def test_old_error_goes_away_once_installed(self):
+        self.identity["trusted"] = False
+        connectors.set_enabled("github", True)
+        releases.tick(self.github)
+        self.assertFalse(releases.status()["latest"]["started"])  # refusé : rien à reprendre
+        releases.forget_installed()
+        self.assertIn("pas signé", releases.status()["error"])
+        with mock.patch.object(config, "APP_VERSION", "0.20.0"):  # installée autrement
+            releases.forget_installed()
+        self.assertIsNone(releases.status()["error"])
 
     def test_linked_server_with_other_data_needs_a_confirmation(self):
         with mock.patch.object(releases, "_linked", return_value=({"origin": "https://s"}, {"schema": 21, "apk": None})):
