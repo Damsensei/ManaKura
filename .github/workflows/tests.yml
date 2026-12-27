@@ -115,7 +115,7 @@ jobs:
               json.dump({k: found[k] for k in ("version", "code", "schema")}, file)
           PY
           (cd app/apk && sha256sum MangaTrack.apk) > MangaTrack.apk.sha256
-          printf '%s\n' "Application Android : téléchargez **MangaTrack.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un (0.11 ou plus récent), associez-le dans Paramètres › Synchronisation." \
+          printf '%s\n' "Application Android : téléchargez **MangaTrack.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un, mettez-le à la même version, puis associez-le dans Paramètres › Synchronisation." \
             "" "Guide : https://github.com/$GITHUB_REPOSITORY/blob/main/docs/MOBILE.md" \
             "Changements : https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md" > notes.md
           gh release create "v$version" --target "$GITHUB_SHA" --title "MangaTrack $version (bêta)" --notes-file notes.md \

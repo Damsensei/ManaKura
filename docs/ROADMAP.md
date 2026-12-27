@@ -11,8 +11,8 @@
 | 6 — P1/P2 UX & mobile | interface v3, E2E 1280/390 px, PWA hors serveur + file + purge | ✅ (mode magasin dédié : B-01) |
 | 7 | Sécurité, qualité, livraison : revue, pip-audit, docs | ✅ (image Docker : CI) |
 | Android (0.11, bêta) | application autonome et synchronisation facultative avec un serveur ([guide](MOBILE.md)) | ✅ |
-| Sakura | nouvelle identité sur le site et l'application | 🔄 expérimental : dans le code, pas encore publié |
-| Prochaine version | import et export élargis, créateurs suivis, ventes, plusieurs collections et partage, sauvegardes chiffrées et programmées, mises à jour Android | 🔄 expérimental : dans le code, pas encore publié |
+| Sakura | nouvelle identité sur le site et l'application | ✅ 0.12, bêta |
+| 0.12, bêta | import et export élargis, créateurs suivis, ventes, plusieurs collections et partage, sauvegardes chiffrées et programmées, mises à jour Android | ✅ |
 | Prévu | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » | ⬜ |
 | Suite | [Backlog](BACKLOG.md) | ⬜ |
 

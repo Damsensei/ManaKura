@@ -4,8 +4,7 @@ Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment é
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.11.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
-| **Expérimental** | écrit et testé dans le code, **pas encore dans une version publiée** |
+| **Livré** | dans la version 0.12.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -60,15 +59,15 @@ du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le nav
 | Synchronisation téléphone et serveur | sans objet | application ouverte | sans objet | Livré |
 | Liste cadeaux et agenda publiés en ligne | non | depuis le serveur | oui | Livré |
 | Jeton d'API en lecture seule | non | depuis le serveur | oui | Livré |
-| Identité visuelle Sakura | oui | oui | oui | Expérimental |
-| Import avec colonnes à associer, annulation | oui | oui | oui | Expérimental |
-| Ventes des doubles | oui | oui, écarts tranchés sur le téléphone | oui | Expérimental |
-| Créateurs suivis | application ouverte | par le serveur | oui | Expérimental |
-| Plusieurs collections | oui, par profils sans mot de passe | oui | oui, par comptes | Expérimental |
-| Partage entre comptes | non | depuis le serveur | oui | Expérimental |
-| Sauvegarde complète, chiffrée au choix | oui | oui | oui | Expérimental |
-| Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, chiffrée si une phrase est définie | Expérimental |
-| Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Expérimental pour la recherche automatique |
+| Identité visuelle Sakura | oui | oui | oui | Livré |
+| Import avec colonnes à associer, annulation | oui | oui | oui | Livré |
+| Ventes des doubles | oui | oui, écarts tranchés sur le téléphone | oui | Livré |
+| Créateurs suivis | application ouverte | par le serveur | oui | Livré |
+| Plusieurs collections | oui, par profils sans mot de passe | oui | oui, par comptes | Livré |
+| Partage entre comptes | non | depuis le serveur | oui | Livré |
+| Sauvegarde complète, chiffrée au choix | oui | oui | oui | Livré |
+| Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, chiffrée si une phrase est définie | Livré |
+| Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Livré |
 | Application iPhone, magasins d'applications | — | — | site sur l'écran d'accueil | Prévu |
 | « Synchroniser avec MangaTrack » (service en ligne) | non | non | non | Prévu |
 
@@ -79,11 +78,11 @@ scan, synchronisation, sauvegarde et mise à jour ; les autres écrans sont ceux
 
 | Échange | Preuve | État |
 | --- | --- | --- |
-| CSV MangaTrack, export puis réimport | vérifié | Expérimental |
-| Tableur, autre logiciel (CSV, Excel) avec colonnes à associer | vérifié avec des fichiers fictifs | Expérimental |
-| Liste d'ISBN, import et export | vérifié dans MangaTrack ; non vérifié chez un autre service | Expérimental |
-| Bubble → MangaTrack | **non vérifié** : aucun vrai fichier disponible | Expérimental |
-| MangaTrack → Bubble | **non vérifié** : demande un compte | Expérimental |
+| CSV MangaTrack, export puis réimport | vérifié | Livré |
+| Tableur, autre logiciel (CSV, Excel) avec colonnes à associer | vérifié avec des fichiers fictifs | Livré |
+| Liste d'ISBN, import et export | vérifié dans MangaTrack ; non vérifié chez un autre service | Livré |
+| Bubble → MangaTrack | **non vérifié** : aucun vrai fichier disponible | Livré |
+| MangaTrack → Bubble | **non vérifié** : demande un compte | Livré |
 | MangaCollec → MangaTrack | lecture **interrompue** depuis le 27/12/2026, aucun fichier documenté | À l'arrêt |
 | MangaTrack → MangaCollec | report à la main, guidé ; aucun fichier documenté | Livré |
 

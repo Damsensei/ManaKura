@@ -4,10 +4,13 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
-## Non publié
+## 0.12.0 — identité Sakura, collections, ventes et sauvegardes (bêta)
 
+- **À faire une fois** : mettre à jour le serveur et l'application ensemble. Depuis l'application 0.11.0, touchez Paramètres › Aide et
+  diagnostic › « Chercher une mise à jour ». Migration v22, automatique, avec une copie de la base faite avant.
+- **Valeur estimée** : un double mis en vente reste compté dans le stock et la valeur jusqu'à sa vente ; elle peut donc monter un peu.
 - **Nouvelle identité Sakura** sur le site et l'application : logo, couleurs, polices et icônes, en clair et en sombre. La connexion, la première
-  installation et la liste cadeaux publique la suivent aussi. L'APK 0.11.0 garde l'ancienne ; elle arrivera avec le prochain.
+  installation et la liste cadeaux publique la suivent aussi.
 - **Plus facile au doigt** : liens, légendes et tris de 44 px au moins sur téléphone et tablette, aucun texte sous 12 px, onglet ouvert toujours visible.
 - **Icônes** : favicon net à toutes les tailles et icône dédiée sur l'écran d'accueil de l'iPhone.
 - **Importer / Exporter** : un seul écran, à la place des cartes de « Collection et données ». Colonnes à associer pour le tableau d'un autre logiciel, aperçu

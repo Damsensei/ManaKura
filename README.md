@@ -78,10 +78,7 @@ Le guide complet des écrans est dans [docs/utilisation.md](docs/utilisation.md)
 
 ### Dans l'application Android
 
-L'application et le site partagent cette interface. Le nouveau design arrivera dans le prochain APK : la version 0.11.0 à télécharger
-affiche encore l'ancien.
-
-Captures de ce prochain APK, sur un émulateur Android 15, avec des données fictives :
+L'application et le site partagent cette interface. Captures sur un émulateur Android 15, avec des données fictives :
 
 <p align="center">
   <img alt="Application Android sur émulateur, thème clair : accueil, chiffres clés et prochaines lectures" src="docs/images/apk-accueil-clair.png" width="30%">
@@ -101,8 +98,7 @@ Captures de ce prochain APK, sur un émulateur Android 15, avec des données fic
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.11.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, application Android autonome, synchronisation avec un serveur |
-| **Expérimental** (dans le code, pas encore publié) | nouveau design, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, mises à jour Android automatiques |
+| **Livré** (0.12.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.

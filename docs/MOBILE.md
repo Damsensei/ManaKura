@@ -9,9 +9,6 @@
 
 ## Installer l'application Android
 
-Le nouveau design et les sauvegardes programmées arriveront dans le prochain APK : la version 0.11.0 ne les contient pas
-([état de chaque fonction](FONCTIONS.md#fonctions-par-mode)).
-
 Android 10 ou plus récent, processeur 64 bits (arm64), environ 25 Mo.
 
 1. Téléchargez `MangaTrack.apk`, au choix :
@@ -29,7 +26,7 @@ essayés. Guide : [Sauvegarder](SAUVEGARDES.md#sur-le-téléphone).
 
 ## Synchroniser avec votre serveur (facultatif)
 
-Le serveur et l'application doivent être en 0.11 ou plus récent, et le téléphone doit joindre le serveur (même Wi-Fi ou VPN).
+Le serveur et l'application doivent être à la même version, et le téléphone doit joindre le serveur (même Wi-Fi ou VPN).
 
 1. Sur le serveur : **Paramètres › Synchronisation › Associer un téléphone**. Un code s'affiche, valable 10 minutes.
 2. Dans l'application : **Paramètres › Synchronisation**, saisissez l'adresse du serveur (par exemple `192.168.1.162:10020`) et le code.
