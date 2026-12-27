@@ -1,4 +1,5 @@
 """Sauvegarde complète et restauration (app/vault.py, app/sealed.py) : contenu, secrets, refus, retour arrière, coupure."""
+import asyncio
 import contextlib
 import contextvars
 import errno
@@ -585,6 +586,25 @@ class SwitchTests(VaultBase):
         point = vault.returns()[0]["name"]
         with db.working(), self.assertRaises(vault.Busy):
             vault.go_back(point)
+
+    def test_next_request_of_a_reused_connection_is_not_taken_for_an_old_one(self):
+        """uvicorn : la requête suivante hérite du contexte de celle qui a précédé la restauration."""
+        def later():
+            db.begin()
+            with db.LOCK:
+                db._replacements += 1
+                db._replaced.update(dict.fromkeys((db.DEFAULT, db.REGISTRY), db._replacements))
+            with self.assertRaises(db.Replaced), db.session():
+                pass
+            request = main.Request({"type": "http", "method": "GET", "path": "/api/data", "query_string": b"",
+                                    "headers": [(b"cookie", f"{auth.COOKIE}={auth_cookie}".encode())]})
+
+            async def answer(_request):
+                return main.JSONResponse({"ok": True})
+            return asyncio.run(main.security(request, answer)).status_code
+        with mock.patch.object(config, "PHONE", True):
+            auth_cookie = auth.issue(auth.PHONE_USER)
+            self.assertEqual(contextvars.copy_context().run(later), 200)
 
     def test_a_task_asked_during_the_switch_starts_after_it(self):
         token = self.prepared()

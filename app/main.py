@@ -110,6 +110,9 @@ async def refused_write(request: Request, error: sqlite3.OperationalError):
 
 @app.middleware("http")
 async def security(request: Request, call_next):
+    # Sur une connexion réutilisée, uvicorn lance la requête dans le contexte de la précédente, peut-être d'avant une
+    # restauration : sans cela, elle serait prise pour elle (db.Replaced). `access.enforce` date ensuite celle-ci.
+    db.SINCE.set(None)
     if config.PHONE and not auth.read(request.cookies.get(auth.COOKIE)):
         return JSONResponse({"detail": "Réservé à l'application MangaTrack de ce téléphone."}, status_code=403)
     # Les cookies sont SameSite=Strict ; l'en-tête exigé bloque en plus les formulaires cross-site.

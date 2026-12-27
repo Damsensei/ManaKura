@@ -259,9 +259,14 @@ class MainActivity : Activity() {
     @Deprecated("Retour prédictif désactivé dans le manifeste")
     @SuppressLint("GestureBackNavigation")
     override fun onBackPressed() {
-        if (findViewById<View>(R.id.error).visibility != View.VISIBLE && web.canGoBack()) web.goBack()
-        else @Suppress("DEPRECATION") super.onBackPressed()
+        if (findViewById<View>(R.id.error).visibility == View.VISIBLE) return quit()
+        if (web.canGoBack()) return web.goBack()
+        // Android ne voit pas la fenêtre d'une page jamais touchée (ouverte par un lien) ; la page, elle, la ferme.
+        web.evaluateJavascript("history.state?.window > 0 && (history.back(), true)") { if (it != "true") quit() }
     }
+
+    @Suppress("DEPRECATION")
+    private fun quit() = super.onBackPressed()
 
     override fun onSaveInstanceState(state: Bundle) {
         super.onSaveInstanceState(state)
