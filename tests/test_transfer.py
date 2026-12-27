@@ -371,14 +371,13 @@ class SafetyTests(TransferCase):
             self.assertIsNone(self.load(content)[1]["import_id"])  # second import : rien à écrire
             self.assertEqual(state(), expected)
             self.assertEqual(transfer.export(), content)
+            transfer.undo(done["import_id"])
+            self.assertEqual((self.rows("SELECT COUNT(*) FROM sales"), self.rows("SELECT COUNT(*) FROM ledger")), ([(0,)], [(0,)]))
+            self.load(content)
             # Fichier plus ancien, où l'exemplaire était encore en stock : il ne revient pas, la vente fait foi.
             old = self.load(self.lines({"level": "exemplaire", "id": uid, "status": "possede", "quantity": "1"}))[1]
             self.assertIn("vendu ici", old["conflicts"][0]["text"])
             self.assertEqual((state()[0]["net"], state()[2]), (4, expected[2]))
-            transfer.undo(old["import_id"])
-            transfer.undo(done["import_id"])
-            self.assertEqual(self.rows("SELECT COUNT(*) FROM sales"), [(0,)])
-            self.assertEqual(self.rows("SELECT COUNT(*) FROM ledger"), [(0,)])
         self.assertEqual(self.load(content)[1]["changes"], 0)
 
     def test_sale_whose_copy_was_refused_in_the_same_file_is_not_imported(self):

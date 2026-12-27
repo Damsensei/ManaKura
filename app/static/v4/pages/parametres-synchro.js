@@ -69,7 +69,8 @@ function linkedCard(state, redraw) {
     redraw();
   });
   const status = state.running ? Tag("Échange en cours…", { icon: "sync" })
-    : state.error ? Tag("En attente", { tone: "loan", icon: "alert" }) : Tag("À jour", { tone: "read", icon: "check" });
+    : state.error ? Tag("En attente", { tone: "loan", icon: "alert" })
+      : state.conflicts ? Tag(plural(state.conflicts, "écart à trancher", "écarts à trancher"), { tone: "loan", icon: "alert" }) : Tag("À jour", { tone: "read", icon: "check" });
   if (state.running) setTimeout(() => { if (location.hash.includes("/parametres/synchro")) redraw(); }, 2000);
   const gone = state.blocked && (state.blocked.direction === "recus"
     ? { text: `${plural(state.blocked.count, "élément présent", "éléments présents")} sur ce téléphone n'existe plus sur le serveur. C'est normal après un grand tri ; pas après une restauration du serveur.`,

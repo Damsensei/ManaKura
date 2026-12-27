@@ -16,6 +16,9 @@ class Page:
     def __init__(self, author, *works, job="Auteur"):
         self.author_id, self.works, self.job, self.calls = author, list(works), job, 0
 
+    def accepted(self):
+        pass
+
     def author(self, author_id):
         self.calls += 1
         if self.works is None:

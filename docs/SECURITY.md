@@ -14,7 +14,7 @@
 | Routes v3 (`app/standalone.py`) | toutes avec `Depends(auth.require_user)` | ✅ |
 | SQL dynamique | noms de colonnes uniquement depuis listes blanches (`overrides.FIELDS`, `COPY_FIELDS`, `PRAGMA table_info`) ; valeurs paramétrées | ✅ |
 | XSS | interface v4 : éléments créés par `h()` (texte jamais interprété comme HTML) ; ancienne interface à `innerHTML` retirée | ✅ (lot 7) |
-| SSRF | les adresses de boutiques saisies par l'utilisateur sont lues par le serveur : `https://` sans identifiants, hôte local/IP non publique refusés à l'enregistrement (`net.shop_url_problem`) ; à chaque lecture, toutes les adresses résolues doivent être publiques (`net.public_url`) et chaque redirection est revérifiée (pages : à la main ; robots.txt : 5 au plus, publiques). Limite connue : rebinding DNS entre la vérification et la connexion. Couvertures : `https://` seulement, affichées côté navigateur | ✅ (lot 2, 26/12/2026) |
+| SSRF | les adresses de boutiques saisies par l'utilisateur sont lues par le serveur : `https://` sans identifiants, hôte local/IP non publique refusés à l'enregistrement (`net.shop_url_problem`) ; à chaque lecture, toutes les adresses résolues doivent être publiques (`net.public_url`) et chaque redirection est revérifiée (pages : à la main ; robots.txt : 5 au plus, publiques). La connexion se fait vers une adresse vérifiée, jamais vers une seconde résolution du nom (`net.public_connect`, partagé avec l'envoi d'e-mails et avec les redirections des API vers un autre hôte). Refusées aussi : IPv4 compatible, 6to4, Teredo, site local, NAT64 menant à une adresse privée. Derrière un proxy choisi par l'administrateur, c'est lui qui résout les noms. Couvertures : `https://` seulement, affichées côté navigateur | ✅ (lot 2, 26/12/2026) |
 | Imports / restauration | taille bornée (413), 50 000 lignes max, aperçu sans écriture | ✅ corrigé |
 | Restauration personnelle | n'insère jamais de ligne de source externe ; colonnes filtrées | ✅ |
 | Service worker | coquille seulement (`/`, `/assets/*`), jamais `/api/*` ; pas de réponse redirigée (login) mise en cache | ✅ |
@@ -67,6 +67,10 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
   refusées après résolution du nom, à la saisie et à chaque connexion. Un administrateur peut utiliser un relais local.
 - **Essais de mot de passe** : changer son mot de passe est limité comme la connexion (5 essais par 15 minutes), par compte.
 - **Code d'association** : annulé quand le compte est désactivé ou reçoit un nouveau mot de passe, même s'il est réactivé ensuite.
+  Dix caractères parmi 31, 10 minutes, un seul usage. Essais erronés sur 10 minutes : 5 par adresse (un /64 en IPv6), 300 pour tout le
+  serveur ; au-delà, 429 et plus aucun code n'est examiné, mais aucun n'est annulé. Au pire 300 essais pendant la vie d'un code sur
+  31¹⁰ ≈ 8,2 × 10¹⁴ valeurs : 3,7 × 10⁻¹³ par code, contre 5,9 × 10⁻¹² avant (8 caractères, 5 essais). Risque accepté : une soixantaine
+  d'adresses peuvent bloquer les associations tant qu'elles insistent, sans rien obtenir.
 
 Risque accepté : une écriture gardée après déconnexion reste lisible dans le navigateur par qui a accès à l'appareil.
 
@@ -88,7 +92,7 @@ Risque accepté : une écriture gardée après déconnexion reste lisible dans l
 
 - Moteur sur `127.0.0.1` dans l'application : toute requête sans le cookie remis à la WebView reçoit un 403, page d'accueil comprise.
 - Synchronisation : un jeton par téléphone (empreinte seule sur le serveur), révocable, limité à `/api/appareils/echange/` ; code
-  d'association à usage unique, 10 minutes, 5 essais. Compte, clés et jetons ne circulent pas. Le jeton est retiré des copies sans secrets.
+  d'association à usage unique, 10 minutes, essais limités. Compte, clés et jetons ne circulent pas. Le jeton est retiré des copies sans secrets.
 - L'application embarque Starlette 0.50, dernière version compatible avec Pydantic 1 ; le serveur a la version corrigée. Cinq failles
   connues, sans effet ici : `StaticFiles`, `HTTPEndpoint`, `request.form()` et `request.url` ne sont pas utilisés. **Lire le chemin dans
   `request.scope["path"]`, jamais dans `request.url`.** La CI signale toute nouvelle faille.

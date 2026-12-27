@@ -71,7 +71,7 @@ qui est abîmée, restaurez-la seule depuis votre dernière copie complète.
 
 ## Phrase secrète
 
-12 caractères au moins ; quatre ou cinq mots sans rapport font une bonne phrase. Elle ouvre la copie sur n'importe quel appareil, sans
+12 caractères au moins, sans compter les espaces au début et à la fin ; quatre ou cinq mots sans rapport font une bonne phrase. Elle ouvre la copie sur n'importe quel appareil, sans
 compte ni service.
 
 **Phrase perdue, sauvegarde perdue.** Personne ne peut la retrouver ni la contourner. Notez-la ailleurs que sur le téléphone. Changer de

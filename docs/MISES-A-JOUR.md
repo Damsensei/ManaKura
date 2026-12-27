@@ -26,7 +26,7 @@ Collections, réglages et association au serveur sont conservés. Désinstaller 
 ### D'où vient le fichier
 
 De la version stable publiée sur GitHub, ou de votre serveur s'il est associé et propose une version au moins aussi récente. Brouillons et
-préversions sont ignorés. Aucune donnée de votre collection n'est envoyée.
+préversions sont ignorés, comme toute étiquette autre que `vX.Y.Z` (`v0.12.0-rc1`, `nightly-…`). Aucune donnée de votre collection n'est envoyée.
 
 ### Ce qui est vérifié avant toute installation
 

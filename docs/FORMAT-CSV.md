@@ -81,6 +81,7 @@ donné à plusieurs tomes du fichier ne sert plus à les reconnaître. Un créat
 
 Règles : ce qui manque est créé ; un champ vide ici est complété ; une valeur différente est signalée et **conservée** (option pour la
 remplacer, sauf achats et ventes) ; rien n'est effacé ; un tome retiré ou vendu ici ne revient pas par un import.
+Une vente dont l'exemplaire n'est ni ici ni dans le fichier est reprise seule : comptée, « à vérifier », sans rien remettre en stock.
 
 Limites : 30 Mo, 100 000 lignes (50 000 pour un classeur Excel), 10 000 caractères par cellule.
 

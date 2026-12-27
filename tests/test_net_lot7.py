@@ -88,26 +88,27 @@ class CheckedConnection(unittest.TestCase):
     """L'adresse jointe est celle qui a été vérifiée, quoi que réponde ensuite le nom."""
     PUBLIC, LOCAL = ["93.184.216.34"], ["127.0.0.1"]
 
-    def setUp(self):
-        self.polite = pricing.Polite(delay=0, sleep=lambda _: None)
-
     def joined(self, server):
         """Connexions notées ; une adresse publique mène au serveur d'essai, comme sur Internet."""
-        real, reached = socket.create_connection, []
+        reached = []
 
-        def connect(address, *args, **kwargs):
+        def connect(address, *_):
             reached.append(address[0])
-            return real(("127.0.0.1", server.server.server_address[1]), *args, **kwargs)
+            link = socket.socket()
+            link.settimeout(5)
+            link.connect(("127.0.0.1", server.server.server_address[1]))
+            return link
         return reached, mock.patch.object(socket, "create_connection", connect)
 
     def test_name_that_turns_local_after_the_check_is_never_reached(self):
         with _Server() as web:
             port = web.server.server_address[1]
-            for answers in ((self.PUBLIC, self.LOCAL), (self.PUBLIC, self.PUBLIC, self.LOCAL), (self.PUBLIC, self.PUBLIC, self.PUBLIC, self.LOCAL)):
+            # Contrôle, puis connexion pour robots.txt, puis pour la page : le nom change avant l'une ou l'autre.
+            for answers in ((self.PUBLIC, self.LOCAL), (self.PUBLIC, self.PUBLIC, self.LOCAL)):
                 reached, connect = self.joined(web)
                 with self.subTest(len(answers)), _names(*answers), connect:
                     got = pricing.polite_get(f"http://boutique.example:{port}/fin", polite=pricing.Polite(delay=0, sleep=lambda _: None))
-                self.assertNotIn("127.0.0.1", reached)
+                self.assertEqual(reached, self.PUBLIC * (len(answers) - 2))
                 self.assertNotEqual(got["status"], "ok")
                 self.assertEqual(got["page"], "")
 
