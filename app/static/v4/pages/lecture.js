@@ -94,6 +94,7 @@ function item(e, reload, queue) {
     e.unread > 1 ? { label: "Lu jusqu'au…", hint: "Cocher plusieurs tomes d'un coup", icon: "check", onClick: () => readUntil(e, reload) } : null,
     next && !queue && !e.in_queue ? { label: "À lire ensuite", hint: "Ajouter à la pile à lire", icon: "plus",
       onClick: () => guard(null, async () => { await send(queueUrl, "POST", {}); await reload(); }, { success: "Ajouté à la pile à lire." }) } : null,
+    readVolumes(e.edition_id).length ? { label: "Retirer une lecture…", hint: "Tome coché par erreur, ou à relire", icon: "x", onClick: () => unread(e, readVolumes(e.edition_id), reload) } : null,
   ].filter(Boolean);
   const actions = [
     next ? Button({ write: true, label: `Lu : t.${next.number}`, icon: "check", size: "small", attrs: { "aria-label": `Lu : t.${next.number}, ${e.series}` },
@@ -130,6 +131,28 @@ function readUntil(e, reload) {
     }, { success: `${e.series} : lectures enregistrées.` }) }] });
 }
 
+/** Tomes lus d'une édition, du dernier au premier. */
+const readVolumes = (editionId) => store.volumesOf(editionId).filter((v) => v.read).sort((a, b) => (b.number ?? 0) - (a.number ?? 0));
+
+/** Correction : un tome lu, ou tous ceux proposés, redeviennent « à lire ». La possession ne change pas. */
+function unread(e, volumes, reload) {
+  const all = volumes.length > 1 ? [["tous", `Les ${num(volumes.length)} tomes`]] : [];
+  const choice = select({ name: "tome", value: volumes[0].id }, [...volumes.map((v) => [v.id, `Tome ${v.number ?? "unique"}`]), ...all]);
+  Modal({ title: `${e.series} : retirer une lecture`,
+    content: h("div", { class: "stack" }, Field({ label: "Tome à remettre « à lire »", control: choice, help: "La date de lecture est effacée. Le tome reste dans votre collection." })),
+    actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Retirer", variant: "primary", icon: "x", onClick: (ev, modal) => guard(ev.currentTarget, async () => {
+      const chosen = choice.value === "tous" ? volumes : volumes.filter((v) => v.id === choice.value);
+      try {
+        for (const v of chosen) {
+          await store.mutate({ apply: () => store.patchVolume(v.id, { read: false, read_at: null }), revalidate: false,
+            run: () => send(`/api/volumes/${encodeURIComponent(v.id)}/read`, "POST", { read: false }) });
+        }
+      } finally { store.revalidate({ delay: 0 }); }
+      modal.close(true);
+      await reload?.();
+    }, { success: `${e.series} : lecture retirée.` }) }] });
+}
+
 /** Lectures datées, regroupées par jour et par édition. */
 export function readingEvents() { return eventsBy("read_at", (v) => v.read); }
 /** Regroupe des tomes par jour et édition : [{ day, edition, volumes }], du plus récent au plus ancien. */
@@ -157,5 +180,7 @@ function history() {
   return [...days].map(([day, list]) => h("section", { class: "stack-s" }, SectionHead({ title: date(day) }),
     h("ul", { class: "list card" }, list.map((e) => h("li", { class: "list-row" },
       h("a", { class: "lib-thumb", href: seriesHref(e.edition.series_id), tabindex: "-1", "aria-hidden": "true" }, Cover({ src: e.volumes[0].image || e.edition.cover, title: e.edition.series })),
-      h("div", { class: "list-row-main" }, h("a", { class: "lib-row-title", href: seriesHref(e.edition.series_id), text: editionTitle(e.edition) }), h("small", { text: volumeRange(e.volumes) })))))));
+      h("div", { class: "list-row-main" }, h("a", { class: "lib-row-title", href: seriesHref(e.edition.series_id), text: editionTitle(e.edition) }), h("small", { text: volumeRange(e.volumes) })),
+      Button({ write: true, label: `Retirer une lecture, ${e.edition.series}`, icon: "x", variant: "ghost", size: "small", iconOnly: true,
+        onClick: () => unread(e.edition, [...e.volumes].sort((a, b) => (b.number ?? 0) - (a.number ?? 0))) }))))));
 }

@@ -137,6 +137,38 @@ class HomeAndReadingTests(unittest.TestCase):
             self.settle(page)
             page.locator("[data-widget=lectures] .shelf-title", has_text="Rattrapage Test").wait_for()
             self.assert_no_overflow(page, "accueil")
+
+            def state():
+                mine = [v for v in context.request.get("/api/data").json()["volumes"] if v["edition_id"] == made["edition_id"]]
+                self.assertEqual({v["state"] for v in mine}, {"possede"})  # retirer une lecture ne retire jamais le tome
+                return sorted(v["number"] for v in mine if v["read"])
+
+            # Retirer une lecture : le dernier tome lu est proposé d'abord, depuis la liste…
+            page.goto("/#/lecture")
+            self.settle(page)
+            row = page.locator(".lib-read-item", has_text="Rattrapage Test")
+            row.get_by_role("button", name="Autres actions").click()
+            page.get_by_role("menuitem", name="Retirer une lecture…").click()
+            page.get_by_role("dialog").get_by_role("button", name="Retirer", exact=True).click()
+            row.get_by_role("button", name="Lu : t.4").wait_for()
+            self.assertEqual(state(), [1, 2, 3])
+            # … un tome précis, puis tous, depuis « Lus récemment ».
+            page.goto("/#/lecture/historique")
+            self.settle(page)
+            line = page.locator(".list-row", has_text="Rattrapage Test")
+            line.get_by_text("t. 1-3").wait_for()
+            self.assert_no_overflow(page, "historique")
+            line.get_by_role("button", name="Retirer une lecture").click()
+            page.get_by_role("dialog").get_by_label("Tome à remettre").select_option(label="Tome 1")
+            page.get_by_role("dialog").get_by_role("button", name="Retirer", exact=True).click()
+            line.get_by_text("t. 2-3").wait_for()
+            self.assertEqual(state(), [2, 3])
+            line.get_by_role("button", name="Retirer une lecture").click()
+            page.get_by_role("dialog").get_by_label("Tome à remettre").select_option(label="Les 2 tomes")
+            page.get_by_role("dialog").get_by_role("button", name="Retirer", exact=True).click()
+            line.wait_for(state="detached")
+            page.get_by_role("dialog").wait_for(state="detached")
+            self.assertEqual(state(), [])
             self.assertEqual((external, errors), ([], []))
         finally:
             context.close()

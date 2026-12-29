@@ -4,6 +4,11 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.13.1 — retirer une lecture (bêta)
+
+- **Lecture** : « Retirer une lecture… » dans le menu ⋯ d'une série, et une croix sur chaque ligne de « Lus récemment ». Un tome, ou tous ceux de la
+  ligne, redeviennent « à lire » ; ils restent dans la collection.
+
 ## 0.13.0 — accueil simple, rubrique Lecture, Paramètres rangés (bêta)
 
 - **Accueil simple** : derniers ajouts, dernières lectures et dernières sorties, rien d'autre. « Ajouter un widget » propose le reste (chiffres clés,

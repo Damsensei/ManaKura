@@ -176,9 +176,10 @@ que vous avez créée.
 Tout ce qui se lit, sans le reste de la collection.
 
 - **À lire** : « Que lire ? » propose au hasard une série possédée dont aucun tome n'est lu ; puis votre pile, dans l'ordre que vous voulez, et les
-  séries en cours. « Lu : t.N » coche le prochain tome ; le menu ⋯ contient « Lu jusqu'au… », pour en cocher plusieurs d'un coup.
+  séries en cours. « Lu : t.N » coche le prochain tome ; le menu ⋯ contient « Lu jusqu'au… », pour en cocher plusieurs d'un coup,
+  et « Retirer une lecture… », pour remettre un tome « à lire » sans le sortir de la collection.
 - **Pas commencées** et **Terminées** : les séries que vous possédez, avec un filtre par titre.
-- **Lus récemment** : vos lectures datées, jour par jour.
+- **Lus récemment** : vos lectures datées, jour par jour ; la croix d'une ligne retire une lecture.
 
 ## Mode magasin
 
