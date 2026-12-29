@@ -1,22 +1,78 @@
-/* L'histoire (#/histoire) : une planche de manga, cases à trait épais, trame de points dans les coins. */
-.histoire { max-width: 860px; }
-.histoire-planche { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; grid-template-columns: minmax(0, 1fr); }
-.histoire-case {
-  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-5) var(--sp-4);
-  border: 3px solid var(--text); border-radius: var(--r-s); background: var(--surface);
+/* L'histoire (#/histoire) : couverture, puis quatre chapitres illustrés, cases à trait épais et ombre décalée.
+   Dessins : classes s-* posées par pages/histoire.js, couleurs du thème seulement. */
+.story { gap: var(--sp-6); max-width: 1000px; margin-inline: auto; }
+
+/* ---- couverture */
+.story-hero {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-6) var(--sp-4);
+  text-align: center; border-radius: var(--r-l); background: linear-gradient(150deg, var(--brand-hero), var(--brand-hero-end));
 }
-.histoire-case::after {
-  content: ""; position: absolute; right: 0; bottom: 0; width: 45%; height: 70%; pointer-events: none; opacity: .35;
-  background: radial-gradient(circle, var(--brand) 1.5px, transparent 2px) 0 0 / 9px 9px;
-  mask-image: linear-gradient(to top left, #000, transparent 65%);
+.story-hero::before {
+  content: ""; position: absolute; inset: auto 0 0; height: 60%; opacity: .22;
+  background: radial-gradient(circle, var(--brand) 1.6px, transparent 2px) 0 0 / 11px 11px; mask-image: linear-gradient(to top, #000, transparent);
 }
-.histoire-case p { margin: 0; max-width: 48ch; }
-.histoire-case .histoire-num { color: var(--brand); font-size: var(--fs-s); font-weight: var(--fw-bold); }
-.histoire-title { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-bold); }
-.histoire-case.is-next { border-style: dashed; }
-.histoire-case .histoire-suite { align-self: flex-end; z-index: 1; font-size: var(--fs-l); font-weight: var(--fw-bold); }
+.story-hero > * { position: relative; margin: 0; }
+.story-hero .back-link { align-self: flex-start; margin-top: calc(-1 * var(--sp-4)); }
+.story-logo { width: min(44vw, 190px); height: auto; }
+.story-hero h1 { font-size: clamp(2.6rem, 11vw, 4.6rem); line-height: 1.05; letter-spacing: -.03em; }
+.story-kicker, .story-num {
+  align-self: center; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); background: var(--brand); color: var(--brand-ink);
+  font-size: var(--fs-s); font-weight: var(--fw-bold);
+}
+.story-lead { font-size: var(--fs-l); color: var(--text); }
+.story-petals { position: absolute !important; inset: 0; }
+.story-petals span {
+  position: absolute; top: -24px; width: 16px; height: 12px; border-radius: 80% 10% 80% 10%; background: var(--brand-petal);
+  animation: story-fall 11s linear infinite;
+}
+.story-petals span:nth-child(1) { left: 6%; animation-delay: -1s; }
+.story-petals span:nth-child(2) { left: 17%; animation-delay: -7s; animation-duration: 14s; }
+.story-petals span:nth-child(3) { left: 28%; animation-delay: -4s; }
+.story-petals span:nth-child(4) { left: 41%; animation-delay: -9s; animation-duration: 13s; }
+.story-petals span:nth-child(5) { left: 55%; animation-delay: -2s; animation-duration: 15s; }
+.story-petals span:nth-child(6) { left: 66%; animation-delay: -6s; }
+.story-petals span:nth-child(7) { left: 77%; animation-delay: -10s; animation-duration: 12s; }
+.story-petals span:nth-child(8) { left: 86%; animation-delay: -3s; animation-duration: 14s; }
+.story-petals span:nth-child(9) { left: 95%; animation-delay: -8s; }
+@keyframes story-fall { to { transform: translate(-70px, 560px) rotate(420deg); } }
+
+/* ---- chapitres */
+.story-chapters { display: grid; gap: var(--sp-6); margin: 0; padding: 0 8px 8px 0; list-style: none; }
+.story-chapter {
+  display: grid; border: 3px solid var(--text); border-radius: var(--r-l); background: var(--surface); box-shadow: 8px 8px 0 var(--brand-petal);
+}
+.story-chapter:nth-child(even) { box-shadow: 8px 8px 0 var(--brand); }
+.story-frame { overflow: hidden; aspect-ratio: 400 / 260; border-radius: calc(var(--r-l) - 3px) calc(var(--r-l) - 3px) 0 0; border-bottom: 3px solid var(--text); background: linear-gradient(150deg, var(--brand-hero), var(--brand-hero-end)); }
+.story-art { display: block; width: 100%; height: 100%; }
+.story-text { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-3); padding: 0 var(--sp-5) var(--sp-5); min-width: 0; }
+.story-text > * { margin: 0; }
+.story-text > p { font-size: var(--fs-l); line-height: 1.55; }
+.story-text h2 { font-size: var(--fs-3xl); line-height: 1.1; letter-spacing: -.02em; }
+.story-text > .story-num { align-self: flex-start; margin-top: -18px; border: 3px solid var(--text); font-size: var(--fs-s); line-height: 1.4; position: relative; }
+.story-chapter.is-next { border-style: dashed; }
+.story-text > .story-next { align-self: flex-end; color: var(--brand); font-size: var(--fs-2xl); font-weight: var(--fw-bold); rotate: -4deg; }
+.story-end { display: flex; justify-content: center; }
 @media (min-width: 768px) {
-  .histoire-planche { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .histoire-case:nth-child(4n + 1), .histoire-case:nth-child(4n) { grid-column: span 3; }
-  .histoire-case:nth-child(4n + 2), .histoire-case:nth-child(4n + 3) { grid-column: span 2; }
+  .story-chapter { grid-template-columns: 1.1fr 1fr; }
+  .story-frame { height: 100%; min-height: 300px; border-bottom: 0; border-right: 3px solid var(--text); border-radius: calc(var(--r-l) - 3px) 0 0 calc(var(--r-l) - 3px); }
+  .story-text { padding: var(--sp-6); }
+  .story-text > .story-num { margin-top: 0; }
+  .story-chapter:nth-child(even) .story-frame { order: 1; border-right: 0; border-left: 3px solid var(--text); border-radius: 0 calc(var(--r-l) - 3px) calc(var(--r-l) - 3px) 0; }
 }
+
+/* ---- dessins */
+.s-line { stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
+.s-ink { fill: var(--text); }
+.s-paper { fill: var(--surface); }
+.s-brand { fill: var(--brand); }
+.s-coral { fill: var(--brand-coral); }
+.s-petal, .s-petal-fill { fill: var(--brand-petal); }
+.s-petal { stroke: var(--brand-coral); stroke-width: 1.5; }
+.s-peach { fill: var(--brand-peach); }
+.s-read { fill: var(--st-read); }
+.s-tick { fill: none; stroke: var(--surface); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.s-rope { fill: none; stroke: var(--text); stroke-width: 4; }
+.s-missing { fill: var(--surface-2); stroke: var(--brand); stroke-width: 3; stroke-dasharray: 8 6; }
+.s-ground { fill: var(--brand); opacity: .18; }
+.s-rays { fill: var(--brand); opacity: .2; }
+.s-word { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; }

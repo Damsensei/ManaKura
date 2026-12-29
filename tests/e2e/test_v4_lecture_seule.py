@@ -93,7 +93,7 @@ class ReadOnlyBrowserTests(base.BrowserTests):
                 page.get_by_role("heading", name=title).wait_for()
             self.assertEqual(page.get_by_text("Télécharger le diagnostic").count(), 0)
             self.go(page, "parametres/mises-a-jour")
-            page.get_by_role("heading", name="Serveur", exact=True).wait_for()
+            page.get_by_role("heading", name="Version du site", exact=True).wait_for()
             self.assertEqual(page.get_by_text("Vérifier automatiquement").count(), page.locator("[data-write]").get_by_text("Vérifier automatiquement").count())
             self.assertEqual(page.get_by_label("Commande de mise à jour").count(), 0)
             # Ce qui lui appartient reste possible.

@@ -11,7 +11,7 @@ sa confirmation. **Plus tard** masque l'annonce pendant une semaine. Le même bo
 
 | Réglage | Au départ | Effet |
 | --- | --- | --- |
-| Vérifier automatiquement (une fois par jour) | non | cherche une version, même application fermée |
+| Vérifier automatiquement (une fois par jour) | non | cherche une version : une fois par jour application fermée, au plus une fois par heure quand vous l'ouvrez |
 | Me prévenir quand une version est disponible | oui | une notification, même application fermée, et l'annonce sur l'accueil ; coupé, il ne reste que cette page |
 | Télécharger automatiquement | oui | si la vérification automatique est active |
 | Seulement en Wi-Fi | oui | sinon, le forfait mobile peut servir ; un téléchargement demandé à la main pose la question |
@@ -63,8 +63,8 @@ garde vos modifications : elles partent au premier échange suivant.
 ## Sur un serveur
 
 L'image Docker contient un APK. Si le connecteur « GitHub » est actif, le serveur cherche aussi chaque jour une version plus récente, la
-vérifie et la garde dans `DATA_DIR/apk/` (volume de données, donc conservée quand l'image change). L'administrateur peut lancer la recherche
-depuis Paramètres › Mises à jour › Application Android. Le serveur propose le plus récent des deux fichiers ; une panne ou un fichier refusé laisse le
+vérifie et la garde dans `DATA_DIR/apk/` (volume de données, donc conservée quand l'image change). Paramètres › Mises à jour
+n'en rappelle que le numéro. Le serveur propose le plus récent des deux fichiers ; une panne ou un fichier refusé laisse le
 précédent en place. Limite de GitHub atteinte : nouvel essai à la date qu'il indique.
 
 Une version dont les données ne correspondent pas à celles du serveur n'est pas prise automatiquement.

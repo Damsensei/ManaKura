@@ -218,7 +218,7 @@ class BackupScreenTests(unittest.TestCase):
                         try:
                             page.emulate_media(color_scheme=theme)
                             self.visit(page, section)
-                            page.get_by_role("heading", name="Application Android" if section == "mises-a-jour" else "Restaurer").wait_for()
+                            page.get_by_role("heading", name="Version du site" if section == "mises-a-jour" else "Restaurer").wait_for()
                             self.assert_clean_view(page, f"{section} {width}")
                             self.assert_no_overflow(page, f"{section} {width}")
                             page.screenshot(path=str(SHOTS / f"{section}-{width}-{theme}.png"), full_page=True)

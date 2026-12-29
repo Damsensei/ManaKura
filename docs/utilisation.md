@@ -363,8 +363,8 @@ d'e-mail se règlent sur le même écran.
 
 ### Mises à jour
 
-- **Serveur** : recherche d'une nouvelle version ; il ne s'installe jamais seul. « Me prévenir sur cet appareil » affiche ou coupe le message à l'ouverture.
-- **Application Android** : chercher, télécharger et installer une version, choisir ce qui se fait seul et si l'application vous prévient
+- **Sur le site** : version installée et dernière version publiée ; rien ne s'installe seul. Le numéro de la dernière application Android est rappelé. « Me prévenir sur cet appareil » affiche ou coupe le message à l'ouverture.
+- **Dans l'application Android** : chercher, télécharger et installer une version, choisir ce qui se fait seul et si l'application vous prévient
   ([guide](MISES-A-JOUR.md)).
 
 ### Aide et diagnostic

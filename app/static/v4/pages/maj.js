@@ -8,9 +8,9 @@ import { Button, Meter, Modal, Notice, h, toast } from "../core/ui.js";
 import { bytes } from "../core/format.js";
 
 const APP = "/api/versions/application";
-const ASKED = "mt4:maj-question"; // la recherche quotidienne n'est proposée qu'une fois par téléphone
+const ASKED = "mt4:maj-question"; // la recherche automatique n'est proposée qu'une fois par téléphone
 const ASKED_NOTIFY = "mt4:maj-notification"; // idem pour l'autorisation des notifications
-const DAY = 24 * 3600 * 1000;
+const FRESH = 3600 * 1000;
 const read = () => get(APP, { noQueue: true });
 const post = (path, body = {}) => send(`${APP}${path}`, "POST", body, { noQueue: true });
 const configure = (values) => send(APP, "PUT", values, { noQueue: true });
@@ -28,6 +28,10 @@ export function pendingUpdate({ latest, ready }) {
   if (latest?.newer) return { ...latest, ready: ready?.sha256 === latest.sha256 };
   return ready ? { ...ready, ready: true } : null;
 }
+
+/** Faut-il rechercher en ouvrant l'écran ? Au plus une fois par heure (une version peut suivre l'autre le même jour), jamais sur
+    le forfait mobile si « Seulement en Wi-Fi ». Application fermée : une fois par jour (releases.tick). */
+export const isStale = (state, phone) => state.auto && Date.now() > Math.max((Date.parse(state.checked_at) || 0) + FRESH, Date.parse(state.retry_at) || 0) && !(state.wifi && phone?.metered);
 
 /** État donné par Android. Une installation réussie n'y est signalée qu'une fois : annoncée ici, d'où que vienne l'appel. */
 export async function phoneState() {
@@ -125,7 +129,7 @@ export async function updateNotice() {
   const slot = h("div", { dataset: { testid: "maj" } });
   const draw = async (now = false) => {
     let state = await read();
-    if (now || (state.auto && Date.now() - (Date.parse(state.checked_at) || 0) > DAY && !(state.wifi && (await phoneState())?.metered))) state = await post("/verifier");
+    if (now || isStale(state, state.auto ? await phoneState() : null)) state = await post("/verifier");
     const update = pendingUpdate(state);
     if (update && state.notify && !state.postponed) {
       slot.replaceChildren(Notice({ tone: "ok" }, h("p", { text: `MangaTrack ${update.version} est disponible${update.ready ? ", déjà téléchargée" : ""}.` }), h("div", { class: "btn-row" },
@@ -139,7 +143,7 @@ export async function updateNotice() {
         if (!auto) return;
         try { await configure({ auto: true }); await updates.plan(); await allowNotices(); await draw(true); } catch (error) { toast(error.message, { tone: "error" }); }
       };
-      slot.replaceChildren(Notice({}, h("p", { text: "Être prévenu des nouvelles versions ? MangaTrack les cherchera une fois par jour sur GitHub, sans rien envoyer de votre collection." }), h("div", { class: "btn-row" },
+      slot.replaceChildren(Notice({}, h("p", { text: "Être prévenu des nouvelles versions ? MangaTrack les cherchera sur GitHub, sans rien envoyer de votre collection." }), h("div", { class: "btn-row" },
         Button({ label: "Oui, me prévenir", size: "small", variant: "primary", onClick: answer(true) }), Button({ label: "Non merci", size: "small", variant: "ghost", onClick: answer(false) }))));
     } else if (state.auto && state.notify && !localStorage.getItem(ASKED_NOTIFY) && (await phoneState())?.notify === false) {
       const answer = (yes) => () => { localStorage.setItem(ASKED_NOTIFY, "1"); slot.replaceChildren(); if (yes) updates.notify(); };

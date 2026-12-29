@@ -456,14 +456,18 @@ def tick(opener=None):
     state = _read("etat.json")
     if not enabled() or not _past(state.get("retry_at")):
         return None
-    if not _past(state.get("checked_at"), CHECK_EVERY) or not _past(state.get("attempted_at"), RETRY_AFTER):
+    # Téléphone : l'accueil vient peut-être de chercher (maj.js) ; il reste à télécharger ce qu'il a trouvé.
+    recent = not _past(state.get("checked_at"), CHECK_EVERY)
+    if (recent and not config.PHONE) or not _past(state.get("attempted_at"), RETRY_AFTER):
         return None
     try:
-        if check(opener)["error"]:
+        if not recent and check(opener)["error"]:
             return None
         state = _read("etat.json")
         latest, refused = state.get("latest"), state.get("refused") or {}
         if latest and not latest.get("problem") and _newer(latest) and (not config.PHONE or settings()["download"]):
+            if recent and (kept := ready()) and kept["sha256"] == latest["sha256"]:
+                return kept
             if refused.get("sha256") == latest["sha256"]:  # déjà refusé : seule une demande explicite le reprend
                 raise ReleaseError(refused["reason"])
             return fetch(opener=opener)

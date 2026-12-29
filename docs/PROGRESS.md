@@ -287,3 +287,10 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : 763 tests serveur, 171 parcours navigateur, aucun échec ; captures en 360, 390, 820 et 1440 px ; émulateur Android 15 pour la notification
   (version x86_64, clé d'essai).
 - Non testé : vrai téléphone. Reste : déploiement Semaphore, sur accord.
+
+## 0.15.1 — 29 décembre 2026 (Claude)
+
+- Application : recherche d'une version à l'ouverture, au plus une fois par heure (`maj.js › isStale`) ; `releases.tick` télécharge ensuite ce que l'accueil a
+  trouvé. Site : une seule carte « Version du site ». Page `#/histoire` illustrée. APK 1501, schéma v22.
+- Preuves : 764 tests serveur, 172 parcours navigateur, aucun échec ; mise à jour 0.15.0 → 0.15.1 sur émulateur (version x86_64, clé d'essai).
+- Non testé : vrai téléphone. Reste : déploiement Semaphore, sur accord.

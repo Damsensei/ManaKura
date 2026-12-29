@@ -2,6 +2,7 @@
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_mise_a_jour -v"""
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from tests.e2e import test_e2e as base
 
@@ -98,6 +99,19 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual((external, errors), ([], []))
         finally:
             context.close()
+
+    def test_home_page_searches_again_after_an_hour(self):
+        """Une version peut suivre l'autre le même jour ; avant une heure, ou sur le forfait mobile en Wi-Fi seul, rien n'est demandé."""
+        ago = lambda minutes: (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+        for minutes, wifi, expected in ((90, False, True), (30, False, False), (90, True, False)):
+            with self.subTest(minutes=minutes, wifi=wifi):
+                context, page, state, _external, _errors = self.phone(auto=True, wifi=wifi, checked_at=ago(minutes))
+                try:
+                    page.wait_for_timeout(600)
+                    self.assertEqual("/verifier" in [a[0] for a in state["asked"]], expected)
+                    self.assertEqual(page.get_by_text("MangaTrack 9.9.9 est disponible").count(), int(expected))
+                finally:
+                    context.close()
 
     def test_refusal_is_remembered_and_nothing_is_searched(self):
         context, page, state, _external, _errors = self.phone()
@@ -207,6 +221,10 @@ class UpdateTests(unittest.TestCase):
             page.reload()
             self.settle(page)
             self.assertIn("docker compose up -d --build", page.get_by_label("Commande de mise à jour").input_value())
+            # Le site ne gère que sa version ; de l'application, il ne reste que le numéro.
+            self.assertEqual(page.locator(".settings-content .card").count(), 1)
+            page.locator(".settings-content dt", has_text="Application Android").wait_for()
+            self.assertEqual(page.get_by_role("button", name="Télécharger").count(), 0)
             self.assert_no_overflow(page, "commande")
         finally:
             context.close()

@@ -469,6 +469,19 @@ class PhoneTests(Base):
         self.assertEqual(releases.tick(self.github)["code"], 2000)
         self.assertFalse(releases.configure(postpone=0)["postponed"])
 
+    def test_download_follows_a_search_made_by_the_home_page(self):
+        """L'accueil a cherché il y a deux heures : la tâche télécharge sans redemander, puis ne refait rien."""
+        connectors.set_enabled("github", True)
+        releases.check(self.github)
+        old = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+        releases._update(checked_at=old, attempted_at=old)
+        with mock.patch.object(releases, "check") as check:
+            self.assertEqual(releases.tick(self.github)["code"], 2000)
+            asked = len(self.github.ranges)
+            releases.tick(self.github)
+            check.assert_not_called()
+        self.assertEqual(len(self.github.ranges), asked)
+
     def test_phone_tasks(self):
         """Ce que Jobs.kt et Updates.kt demandent au moteur."""
         connectors.set_enabled("github", True)

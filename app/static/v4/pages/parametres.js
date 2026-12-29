@@ -33,7 +33,7 @@ const SECTIONS = [
   { id: "apparence", label: "Apparence", hint: "Thème clair ou sombre, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail, rappels de sortie", icon: "bell", render: renderNotifications },
   { id: "collections", label: "Collections et comptes", hint: isApp ? "Plusieurs collections, profils" : "Collections, partage, mot de passe", icon: "books", render: renderPeople },
-  { id: "mises-a-jour", label: "Mises à jour", hint: isApp ? "Version installée, notification" : "Serveur, application Android, notification", icon: "refresh", render: renderUpdates },
+  { id: "mises-a-jour", label: "Mises à jour", hint: `Version ${document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || ""}`, icon: "refresh", render: renderUpdates },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
   { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur MangaTrack, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },

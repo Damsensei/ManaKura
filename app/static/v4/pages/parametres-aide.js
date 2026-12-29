@@ -174,10 +174,11 @@ const ticketCard = () => card("Signaler un problème", "Ouvre un ticket sur GitH
 function versionDoor() {
   let count = 0;
   let last = 0;
+  let hint;
   return h("button", { class: "version-door", type: "button", text: `MangaTrack ${document.querySelector('meta[name="app-version"]')?.content || ""}`, on: { click: () => {
     count = Date.now() - last < 1500 ? count + 1 : 1;
     last = Date.now();
-    if (count >= 5) navigate("/histoire"); else if (count === 3) toast("Encore deux…", { duration: 1200 });
+    if (count >= 5) { hint?.(); navigate("/histoire"); } else if (count === 3) hint = toast("Encore deux…", { duration: 1200 });
   } } });
 }
 

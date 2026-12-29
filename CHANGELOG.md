@@ -4,6 +4,13 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.15.1 — mises à jour plus rapides à arriver (bêta)
+
+- **Application** : une nouvelle version est cherchée à l'ouverture, au plus une fois par heure au lieu d'une fois par jour. Paramètres affiche la version
+  installée, sans ouvrir la rubrique.
+- **Site** : Mises à jour ne parle plus que de la version du site, avec un simple rappel de la dernière version de l'application.
+- La page cachée a maintenant une couverture et des dessins.
+
 ## 0.15.0 — mises à jour à part, écrans allégés sur téléphone (bêta)
 
 - **Mises à jour** a sa propre rubrique dans Paramètres. « Aide et diagnostic » garde les guides, les signalements et le diagnostic.
