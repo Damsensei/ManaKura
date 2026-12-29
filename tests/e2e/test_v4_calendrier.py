@@ -67,8 +67,10 @@ class CalendarBrowserTests(unittest.TestCase):
                     page.get_by_role("button", name="Par mois", exact=True).click()
                     page.locator(".mcal").wait_for(state="detached")
                     page.locator("[data-testid=previsionnel] .plan-month").first.wait_for()
+                    self.assertTrue(context.request.put("/api/preferences", headers=H, data={"home": {"shown": ["sorties"]}}).ok)
                     # Accueil : mini-calendrier du widget « Prochaines sorties ».
                     page.goto("/#/")
+                    page.reload()
                     page.locator("[data-widget=sorties] .mcal").wait_for()
                     self.assert_no_overflow(page, f"accueil-{width}")
                     page.locator("[data-widget=sorties]").screenshot(path=str(SHOTS / f"e2e-accueil-{width}.png"))

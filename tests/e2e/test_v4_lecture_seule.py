@@ -45,7 +45,7 @@ class ReadOnlyBrowserTests(base.BrowserTests):
         refused = []
         page.on("response", lambda r: refused.append(f"{r.status} {r.request.method} {r.url}")
                 if r.status in (403, 423) and (r.request.method != "GET" or "/info" in r.url) else None)
-        for route in ("", "collection", "collection/lecture", "collection/prets", "collection/doublons", "achats", "achats/envies", "achats/budget", "achats/plan",
+        for route in ("", "collection", "lecture", "lecture/a-commencer", "lecture/historique", "collection/prets", "collection/doublons", "achats", "achats/envies", "achats/budget", "achats/plan",
                       f"serie/{series}", f"serie/{series}/infos", f"serie/{series}/tome/{ids[0]}", f"serie/{series}/tome/{ids[2]}", "magasin?q=9782505000013", "ajout",
                       "stats/lecture", "parametres/synchro", "parametres/apparence", "parametres/prix"):
             with self.subTest(route=route):
@@ -100,9 +100,9 @@ class ReadOnlyBrowserTests(base.BrowserTests):
             page.get_by_role("dialog").get_by_role("button", name="Suivre").click()
             page.get_by_role("button", name="Ne plus suivre").wait_for()
             self.go(page, "")
-            page.get_by_role("button", name="Personnaliser").click()
+            page.get_by_role("button", name="Ajouter un widget").click()
             with page.expect_response(lambda r: r.url.endswith("/api/preferences") and r.request.method == "PUT") as saved:
-                page.get_by_role("button", name="Masquer «").first.click()
+                page.get_by_role("dialog").get_by_role("button", name="Retirer «").first.click()
             self.assertEqual(saved.value.status, 200)
         finally:
             context.close()

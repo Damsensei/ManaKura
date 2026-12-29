@@ -100,14 +100,14 @@ small { font-size: max(.83em, var(--fs-xs)); }
   position: fixed; inset: auto 0 0 0; z-index: 30;
   height: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center;
   background: var(--surface);
   border-top: 1px solid var(--border);
   box-shadow: var(--sh-2);
 }
 .nav-link {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: var(--bottombar-h); min-width: var(--tap);
+  min-height: var(--bottombar-h); min-width: 0;
   color: var(--muted); text-decoration: none; font-size: var(--fs-xs); font-weight: var(--fw-semi);
   border-radius: var(--r-m);
 }
@@ -115,7 +115,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .nav-link:hover { color: var(--text); }
 .nav-link[aria-current="page"] { color: var(--brand); }
 .nav-link[aria-current="page"] .nav-ico-wrap { background: var(--brand-soft); }
-.nav-ico-wrap { display: grid; place-items: center; width: 56px; height: 30px; border-radius: var(--r-pill); transition: background var(--dur) var(--ease); }
+.nav-ico-wrap { display: grid; place-items: center; width: min(56px, 100%); height: 30px; border-radius: var(--r-pill); transition: background var(--dur) var(--ease); }
 .nav-add-wrap { display: grid; place-items: center; }
 .nav-add {
   display: grid; place-items: center;
@@ -326,6 +326,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 
 /* Onglets de page remplacés par la barre latérale (la fiche série garde les siens). */
 .is-desktop .app-main nav.tabs[aria-label="Vues de la collection"],
+.is-desktop .app-main nav.tabs[aria-label="Vues de la lecture"],
 .is-desktop .app-main nav.tabs[aria-label="Rubriques des achats"],
 .is-desktop .app-main nav.tabs[aria-label="Sections des statistiques"],
 .is-desktop .settings-layout .settings-nav { display: none !important; }

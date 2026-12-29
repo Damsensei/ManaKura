@@ -9,13 +9,13 @@ import * as store from "../core/store.js";
 import { download, get, send } from "../core/api.js";
 import { isApp, updates } from "../core/android.js";
 import { isReadOnly } from "../core/collections.js";
-import { href } from "../core/router.js";
 import {
   Button, Check, EmptyState, Field, Meter, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
 } from "../core/ui.js";
 import { bytes, dateTime, num, plural } from "../core/format.js";
 import { clientContext } from "../core/diagnostics.js";
 import { card, form, submit } from "./parametres-common.js";
+import { servicesCard } from "./parametres-services.js";
 
 // ------------------------------------------------------------------ signaler un problème
 const REPORT_KINDS = { bug: "Bug", idee: "Idée" };
@@ -133,8 +133,7 @@ function ReportList(data, redraw) {
         } })));
   const hint = data.github
     ? "« Créer le ticket » publie le rapport sur GitHub avec votre jeton, une seule fois par rapport."
-    : h("span", {}, "Ticket GitHub : ouvre un ticket prérempli (compte GitHub requis). Pour le créer directement, ajoutez un jeton dans ",
-      h("a", { href: href("/parametres", "connecteurs"), text: "Services connectés" }), ".");
+    : h("span", {}, "Ticket GitHub : ouvre un ticket prérempli (compte GitHub requis). Pour le créer directement, ajoutez un jeton dans « Tickets GitHub directs », plus bas.");
   return h("section", { class: "card stack" },
     h("div", { class: "stack-s" }, h("h3", { text: `Mes rapports (${open.length} ouvert${open.length > 1 ? "s" : ""} sur ${items.length})` }),
       h("p", { class: "muted small" }, hint)),
@@ -321,13 +320,16 @@ export async function renderHelp(redraw) {
   if (!reports) {
     return [guidesCard(), ticketCard(), Notice({ text: "Diagnostic et mises à jour du serveur : réservés au propriétaire de la collection." }), await appCard(redraw), aboutCard()];
   }
-  const [update, technical, app] = await Promise.all([
+  const [update, technical, app, github] = await Promise.all([
     isApp ? null : get("/api/system/update").catch(() => null), technicalCard(), appCard(redraw),
+    // Sur un serveur, l'interrupteur de ce service est déjà celui de la carte « Mises à jour ».
+    isReadOnly() ? null : servicesCard("Tickets GitHub directs", "Facultatif : avec un jeton, vos rapports deviennent des tickets en un clic.", ["github"], redraw, { toggle: isApp }),
   ]);
   return [
-    guidesCard(), isReadOnly() ? ticketCard() : ReportForm(reports, redraw), ReportList(reports, redraw), DiagnosticCard(),
+    isApp ? app : null,
     isApp ? null : update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
-    app,
-    technical, aboutCard(),
+    isApp ? null : app,
+    guidesCard(), isReadOnly() ? ticketCard() : ReportForm(reports, redraw), ReportList(reports, redraw), github,
+    DiagnosticCard(), technical, aboutCard(),
   ];
 }

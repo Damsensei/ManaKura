@@ -143,6 +143,10 @@ a.list-row:hover { background: var(--surface-2); }
 }
 .cover-initials { font-family: var(--font-title); font-weight: var(--fw-bold); font-size: clamp(1.1rem, 4vw, 1.8rem); letter-spacing: -.03em; line-height: 1; color: color-mix(in srgb, var(--tint) 70%, var(--text)); }
 .cover-title { font-size: var(--fs-xs); font-weight: var(--fw-semi); line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+/* Vignettes de liste : trop petites pour un titre, qui est déjà écrit à côté. */
+.lib-thumb .cover-title, .lib-thumb .cover-num { display: none; }
+.lib-thumb .cover-initials { font-size: var(--fs-xs); }
+.lib-thumb, .idea-cover { text-decoration: none; }
 .cover-num { font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); font-size: var(--fs-s); }
 
 /* Vignette de couverture à largeur fixe */

@@ -30,7 +30,7 @@ def post(payload, opener=None):
     if not webhook:
         raise NotifyError("Webhook Discord non configuré (Réglages → Compte et intégrations).")
     if not connectors.is_enabled("discord"):
-        raise NotifyError("Connecteur Discord désactivé (Paramètres › Services connectés).")
+        raise NotifyError("Connecteur Discord désactivé (Paramètres › Notifications).")
     request = urllib.request.Request(
         webhook, data=json.dumps(payload).encode(), method="POST",
         headers={"Content-Type": "application/json", "User-Agent": config.USER_AGENT})

@@ -562,7 +562,8 @@ class SalesBrowserTests(base.BrowserTests):
                     context.set_offline(False)
                     dialog.get_by_role("button", name=label, exact=True).click()
                     # Pas wait_for_url : une lecture en cours reçoit 401 et redemande la même page, ce qui annule la première navigation.
-                    page.locator("input[name=password]").wait_for()
+                    # Formulaire précisé : la rubrique quittée contient elle aussi un champ « password » (nouveau compte).
+                    page.locator("#login-form input[name=password]").wait_for()
                     names = page.evaluate("async () => (await indexedDB.databases()).map((d) => d.name)")
                     self.assertEqual("manga-offline-proprietaire" in names, choice == "keep")
                     page.unroute("**/api/volumes/*/read")

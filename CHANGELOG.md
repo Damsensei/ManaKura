@@ -4,6 +4,19 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.13.0 — accueil simple, rubrique Lecture, Paramètres rangés (bêta)
+
+- **Accueil simple** : derniers ajouts, dernières lectures et dernières sorties, rien d'autre. « Ajouter un widget » propose le reste (chiffres clés,
+  budget, manquants, sorties à venir…), à ajouter, retirer et ordonner dans une seule fenêtre. L'accueil revient à cette version simple pour tout
+  le monde ; aucune donnée ne change.
+- **Nouvelle rubrique Lecture** dans le menu, à côté de Collection : à lire, séries pas commencées, lus récemment, terminées. « Lu jusqu'au… » coche
+  plusieurs tomes d'un coup. L'ancien onglet Collection › Lecture y mène.
+- **Que lire ?** : une série possédée et jamais commencée, tirée au hasard. « Une autre idée » en propose une autre, « À lire ensuite » la met dans la pile.
+- **Paramètres rangés en quatre groupes** : Général, Mes données, Sources et prix, Aide. Chaque service se règle là où il sert : Discord et e-mail
+  dans Notifications, boutiques et eBay dans Prix et boutiques, jeton GitHub dans Aide et diagnostic, jeton d'API dans Avancé. Le mot de passe
+  rejoint Collections et comptes. Les anciennes adresses fonctionnent toujours.
+- Aucune migration : schéma v22, comme en 0.12.0.
+
 ## 0.12.0 — identité Sakura, collections, ventes et sauvegardes (bêta)
 
 - **À faire une fois** : mettre à jour le serveur et l'application ensemble. Depuis l'application 0.11.0, touchez Paramètres › Aide et

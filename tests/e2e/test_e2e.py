@@ -161,7 +161,7 @@ class BrowserTests(unittest.TestCase):
         context.close()
         edition = next(e for e in payload["editions"] if e["series"] == "Lame d'Encre")
         tome = next(v for v in payload["volumes"] if v["edition_id"] == edition["id"] and v["number"] == 1)
-        routes = ("", "collection", "collection/lecture", "collection/prets", "collection/doublons", "collection/idees",
+        routes = ("", "collection", "lecture", "lecture/a-commencer", "lecture/historique", "lecture/terminees", "collection/prets", "collection/doublons", "collection/idees",
                   "achats", "achats/envies", "achats/budget", "achats/plan",
                   "stats", "stats/collection", "stats/lecture", "stats/finances", "stats/auteurs", "stats/editeurs",
                   "stats/genres", "stats/editions", "stats/temps", "stats/progression",
@@ -194,7 +194,7 @@ class BrowserTests(unittest.TestCase):
     def test_v4_responsive_routes_and_collection_return(self):
         routes = (
             ("", "[data-widget]"), ("collection", ".lib-results a[href^='#/serie']"),
-            ("collection/lecture", ".lib-read-list"), ("achats", "h1"),
+            ("lecture", ".lib-read-list"), ("achats", "h1"),
             ("achats/budget", "h1"), ("achats/plan", "h1"),
             ("stats", ".stat-tiles"), ("stats/auteurs", ".stats-body .card"),
             ("stats/editeurs", ".stats-body table"), ("stats/genres", ".stats-body .card"),
@@ -640,7 +640,8 @@ class BrowserTests(unittest.TestCase):
         context, page, external, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
-            page.goto("/#/collection/lecture")
+            page.goto("/#/collection/lecture")  # ancienne adresse : mène à la rubrique Lecture
+            page.wait_for_url("**/#/lecture")
             self.settle(page)
             page.get_by_role("button", name="À lire ensuite").first.click()
             page.locator(".toast", has_text="pile à lire").first.wait_for()

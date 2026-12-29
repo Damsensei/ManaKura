@@ -40,7 +40,7 @@ Paramètres › Services connectés, ou par `MANGACOLLEC_USER`, simple valeur de
 | `session_secret` | clé HMAC des cookies de session |
 | `discord_webhook` | URL du webhook Discord (sinon celle saisie dans l'application) |
 | `google_books_api_key` | clé facultative de l'API Google Books (résumé et prix catalogue) ; sans clé, le quota anonyme peut être épuisé (429). Monté par `compose.yml` (`GOOGLE_BOOKS_API_KEY_FILE`) ; une clé fournie active le connecteur `googlebooks` |
-| `ebay_client_id`, `ebay_client_secret` | facultatif : clés de production de l'API eBay (occasions). À saisir de préférence dans Paramètres › Services connectés ; `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` (ou `…_FILE`) les imposent et les verrouillent dans l'interface |
+| `ebay_client_id`, `ebay_client_secret` | facultatif : clés de production de l'API eBay (occasions). À saisir de préférence dans Paramètres › Prix et boutiques ; `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` (ou `…_FILE`) les imposent et les verrouillent dans l'interface |
 | `github_token` | jeton GitHub « fine-grained » (dépôt MangaTrack, permission Issues : écriture) pour créer directement les tickets depuis Aide et diagnostic ; variable `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE`. Facultatif : il peut aussi être saisi dans l'interface |
 | `smtp_password` | mot de passe SMTP, utilisé seulement avec `SMTP_HOST` |
 
@@ -49,7 +49,7 @@ Propriétaire UID `10001` (utilisateur du conteneur), mode `600`. Chaque `*_FILE
 hors Docker ; le fichier est prioritaire.
 
 Webhook Discord, clé Google Books, jeton GitHub et serveur d'envoi (SMTP) peuvent aussi être saisis dans l'interface
-(Paramètres › Services connectés) : gardés dans la base, jamais
+(Paramètres, dans la rubrique du service) : gardés dans la base, jamais
 réaffichés. Une valeur fournie par le déploiement prime et verrouille la saisie. Liste unique des
 secrets : `app/runtime.py` (`SECRETS`) ; tous sont retirés de la base téléchargée.
 

@@ -66,7 +66,7 @@ class InstallationBrowserTests(unittest.TestCase):
         page.goto("/setup")
         page.wait_for_url("**/login")
         self.assertTrue(context.request.post("/api/login", headers=H, data={"username": "lea", "password": base.PASSWORD}).ok)
-        page.goto("/#/parametres/connecteurs")
+        page.goto("/#/parametres/notifications")
         self.settle(page)
         row = page.locator("[data-connector=smtp]")
         row.locator("summary").click()

@@ -1,8 +1,9 @@
 # Connecteurs
 
 Registre fixe : `app/connectors.py` (aucun plugin tiers, aucune exécution de code externe).
-Interface : Paramètres › **Services connectés**, par catégorie (activation, capacités, conditions, dernier
-succès, dernière erreur). API : `GET /api/connectors`, `PUT /api/connectors/{id}` `{"enabled": bool}`.
+Interface : Paramètres › **Services connectés** (informations, livres), **Prix et boutiques** (boutiques, eBay), **Notifications** (Discord,
+e-mail) et **Aide et diagnostic** (GitHub) ; pour chacun : activation, capacités, conditions, dernier
+succès, dernière erreur. API : `GET /api/connectors`, `PUT /api/connectors/{id}` `{"enabled": bool}`.
 
 ## Activation
 - Choix explicite de l'utilisateur (`connectors.enabled` = 0/1) : toujours respecté.

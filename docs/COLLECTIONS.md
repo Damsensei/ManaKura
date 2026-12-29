@@ -47,7 +47,7 @@ perdu, qui perd l'accès et quels téléphones sont associés, et propose d'enre
 ## Donner un compte à quelqu'un
 
 Sur un serveur, un administrateur ajoute un compte : nom sans espace, mot de passe provisoire d'au moins 10 caractères, rôle. La
-personne change ensuite son mot de passe dans Paramètres › Compte. Son compte commence avec une collection vide, qu'elle seule voit.
+personne change ensuite son mot de passe dans Paramètres › Collections et comptes. Son compte commence avec une collection vide, qu'elle seule voit.
 
 | Rôle sur le serveur | Peut |
 | --- | --- |
@@ -84,7 +84,7 @@ les informations déjà enregistrées par le propriétaire.
 
 ## Changer un mot de passe
 
-Paramètres › Compte. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de
+Paramètres › Collections et comptes. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de
 passe :
 
 - le jeton d'API ;

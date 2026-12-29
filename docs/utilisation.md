@@ -40,7 +40,7 @@ reste dans Achats › Envies jusqu'au premier tome.
 
 | Écran | Menu |
 | --- | --- |
-| Téléphone | barre du bas : Accueil, Collection, ＋, Achats, Stats ; Paramètres en haut à droite ; onglets en haut de page |
+| Téléphone | barre du bas : Accueil, Collection, Lecture, ＋, Achats, Stats ; Paramètres en haut à droite ; onglets en haut de page |
 | Tablette | les mêmes entrées dans une barre à gauche |
 | Ordinateur | barre latérale : chaque groupe se déplie sur ses écrans, avec Mode magasin et, si une source synchronisée est active, Écarts entre sources |
 
@@ -58,19 +58,21 @@ ligne demandent une connexion.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/accueil-telephone-sombre.png">
-  <img alt="Navigateur sur téléphone : accueil, chiffres clés et prochaines lectures" src="images/accueil-telephone-clair.png" width="280">
+  <img alt="Navigateur sur téléphone : accueil, derniers ajouts et dernières lectures" src="images/accueil-telephone-clair.png" width="280">
 </picture>
 
-Cinq chiffres en haut (séries, tomes possédés, à lire, manquants, à paraître) : chacun ouvre la liste correspondante. En dessous :
+Trois étagères, et rien d'autre : **derniers ajouts**, **dernières lectures** et **dernières sorties** de vos séries suivies.
 
-| Rubrique | Ce qu'elle montre |
+**Ajouter un widget** ouvre la liste de tout ce que l'accueil peut montrer en plus. Chaque ajout, retrait ou changement d'ordre s'applique aussitôt ;
+« Revenir à l'accueil simple » annule tout.
+
+| Famille | Widgets |
 | --- | --- |
-| À lire | le prochain tome de chaque série en cours, à marquer lu sur place ; ce qu'il reste à lire |
+| L'essentiel | chiffres clés (séries, tomes possédés, à lire, manquants, à paraître) |
+| Lecture | que lire ?, continuer ma lecture, reste à lire |
 | Budget et achats | reste à dépenser, engagé, quoi acheter |
-| Compléter ma collection | séries presque complètes, manquants et leur coût, prochaines sorties avec un petit calendrier |
-| Suivi | nouvelles éditions, priorités et favoris, dernières évolutions |
-
-**Personnaliser** masque ou réordonne les blocs.
+| Compléter ma collection | séries presque complètes, manquants et leur coût, prochaines sorties avec un petit calendrier, nouvelles éditions |
+| Suivi | priorités et favoris, dernières évolutions |
 
 ## Rechercher
 
@@ -161,14 +163,22 @@ prochain échange ; si vous l'y avez modifié entre-temps, MangaTrack vous deman
 **Retirer une série** (menu ⋯) la masque, avec son retour possible. « Supprimer définitivement » n'existe que pour une série
 que vous avez créée.
 
-### Lecture, prêts, doublons, ventes, créateurs, idées
+### Prêts, doublons, ventes, créateurs, idées
 
-- **Lecture** : le prochain tome de chaque série et votre pile, dans l'ordre que vous voulez.
 - **Prêts** : qui a quoi, depuis quand. « Prêter des tomes » en prête plusieurs d'un coup.
 - **Doublons** : exemplaires en plus, et séries possédées en plusieurs éditions.
 - **À vendre** : doubles mis en vente, ventes et recette. La dernière copie d'un tome et une copie prêtée ne se vendent pas ([guide](VENTES.md)).
 - **Créateurs suivis** : nouvelles œuvres des auteurs que vous suivez ([guide](CREATEURS.md)).
 - **Idées** : séries aimées par les lecteurs des vôtres (demande le service AniList) et suggestions du catalogue connu.
+
+## Lecture
+
+Tout ce qui se lit, sans le reste de la collection.
+
+- **À lire** : « Que lire ? » propose au hasard une série possédée dont aucun tome n'est lu ; puis votre pile, dans l'ordre que vous voulez, et les
+  séries en cours. « Lu : t.N » coche le prochain tome ; le menu ⋯ contient « Lu jusqu'au… », pour en cocher plusieurs d'un coup.
+- **Pas commencées** et **Terminées** : les séries que vous possédez, avec un filtre par titre.
+- **Lus récemment** : vos lectures datées, jour par jour.
 
 ## Mode magasin
 
@@ -262,11 +272,12 @@ Vue d'ensemble, Collection, Lecture, Finances, Auteurs, Éditeurs, Genres, Édit
 
 ## Paramètres
 
-Les rubriques sont rangées en trois groupes :
+Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règle dans la rubrique où il sert.
 
-- **Ma collection** : Collections et comptes, Importer / Exporter, Sauvegardes, Prix et boutiques ;
-- **Connexions** : Synchronisation, Services connectés, Notifications ;
-- **Application** : Apparence, Compte (absent de l'application Android), Aide et diagnostic, Avancé.
+- **Général** : Apparence, Notifications, Collections et comptes ;
+- **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
+- **Sources et prix** : Services connectés, Prix et boutiques ;
+- **Aide** : Aide et diagnostic, Avancé.
 
 ### Collections et comptes
 
@@ -297,7 +308,8 @@ Associer un téléphone à un serveur, voir son dernier échange, résoudre une 
 
 ### Services connectés
 
-Tout ce qui relie MangaTrack à l'extérieur, par catégorie : séries et informations, livres et prix, alertes et envois. Chaque service a
+Les sites qui complètent vos séries : informations, livres et ISBN. Les boutiques sont dans Prix et boutiques, Discord et l'e-mail dans
+Notifications. Chaque service a
 son interrupteur, ses conditions et son dernier résultat. Un service coupé ne fait aucune requête ; seule la source des tarifs
 éditeur (Bibliothèque nationale de France) reste toujours active. Liste complète : [Connecteurs](CONNECTORS.md).
 
@@ -308,8 +320,6 @@ son interrupteur, ses conditions et son dernier résultat. Un service coupé ne 
   rien perdre. La couper sans adopter masque ses tomes, jusqu'à ce que vous la réactiviez.
 - **Clés et mots de passe** ne sont jamais réaffichés, ni inclus dans les exports et le diagnostic. « Défini par le déploiement »
   signale une valeur fixée sur le serveur.
-- **Jeton d'API personnel** : lecture seule, pour Home Assistant ou un script ([adresses ouvertes](API-V4.md)). Il n'est affiché
-  qu'une fois ; « Révoquer » le coupe aussitôt.
 
 ### Écarts entre sources
 
@@ -320,17 +330,19 @@ suivante.
 ### Notifications
 
 Discord : rappels de sortie, nouveaux tomes, nouvelles éditions, occasions sous votre seuil, bilan du mois. L'adresse du salon et le serveur
-d'e-mail se règlent dans Services connectés.
+d'e-mail se règlent sur le même écran.
 
 ### Apparence, compte, options avancées
 
 - **Apparence** : thème automatique, clair ou sombre ; langue des résumés.
-- **Compte** : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
+- **Mon compte**, dans Collections et comptes : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
   S'il reste des modifications faites hors ligne, la déconnexion demande quoi en faire : **Envoyer** les transmet d'abord, et vous laisse
   connecté si l'envoi échoue ; **Garder** les laisse dans ce navigateur jusqu'à votre prochaine connexion ; **Effacer** les perd.
   Changer le mot de passe laisse ouverts le jeton d'API, le calendrier, la liste cadeaux et les téléphones, sauf si vous cochez « Révoquer aussi
   ces accès ».
 - **Avancé** : report d'un changement vers des outils sans connecteur, maintenance.
+- **Jeton d'API personnel** : lecture seule, pour Home Assistant ou un script ([adresses ouvertes](API-V4.md)). Il n'est affiché
+  qu'une fois ; « Révoquer » le coupe aussitôt.
 
 ### Aide et diagnostic
 

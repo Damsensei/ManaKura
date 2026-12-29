@@ -1,0 +1,161 @@
+/* Lecture : tout ce qui se lit, sans le reste de la collection (retour utilisateur du 29/12).
+   #/lecture (idée au hasard, pile, séries en cours) · /a-commencer · /historique · /terminees.
+   Données : /api/reading (listes et chiffres) ; l'historique et l'idée viennent du store. */
+
+import * as store from "../core/store.js";
+import { get, send } from "../core/api.js";
+import { href } from "../core/router.js";
+import { Button, Cover, EmptyState, Field, Menu, Meter, Modal, PageHead, SectionHead, Tabs, guard, h, input, select } from "../core/ui.js";
+import { date, num, plural, ranges, relative } from "../core/format.js";
+import { useCss } from "./collection-shared.js";
+import { loading } from "./collection-tabs.js";
+import { ReadingIdea } from "./lecture-idee.js";
+
+const TABS = [["a-lire", "À lire"], ["a-commencer", "Pas commencées"], ["historique", "Lus récemment"], ["terminees", "Terminées"]];
+const seriesHref = (id) => href("/serie", id);
+const editionTitle = (e) => (e.edition && !/^[ÉE]dition simple$/i.test(e.edition) ? `${e.series} · ${e.edition}` : e.series);
+
+export async function render(root, params, ctx) {
+  await Promise.all([useCss("collection"), useCss("lecture")]);
+  const tab = TABS.find(([id]) => id === params.tab)?.[0] || "a-lire";
+  if (tab !== "a-lire") ctx.setTitle(`${TABS.find(([id]) => id === tab)[1]} · Lecture`);
+  const host = h("div", { class: "stack" });
+  root.append(h("div", { class: "page" }, PageHead({ title: "Lecture" }),
+    Tabs({ label: "Vues de la lecture", current: tab, items: TABS.map(([id, label]) => ({ id, label, href: id === "a-lire" ? "#/lecture" : `#/lecture/${id}` })) }),
+    host));
+  // Après une action, la liste se met à jour sur place : pas de squelette, on garde sa position pour cocher à la suite.
+  const reload = async () => host.replaceChildren(...draw(tab, await get("/api/reading"), reload));
+  if (tab === "historique") {
+    const show = () => host.replaceChildren(...history());
+    show();
+    return store.subscribe(show, "data");
+  }
+  await loading(host, () => get("/api/reading"), (r) => host.replaceChildren(...draw(tab, r, reload)));
+  return undefined;
+}
+
+function draw(tab, r, reload) {
+  if (tab === "a-commencer") {
+    return listPage(r.not_started || [], reload, { title: "Pas commencées", empty: "Vous avez commencé toutes vos séries.",
+      note: (r.stats?.series_not_started || 0) > (r.not_started || []).length ? `Les ${num(r.not_started.length)} plus fournies sont affichées, sur ${num(r.stats.series_not_started)}.` : null });
+  }
+  if (tab === "terminees") return listPage(r.finished || [], reload, { title: "Terminées", empty: "Aucune série dont tous vos tomes sont lus." });
+  const s = r.stats || {};
+  const queue = r.queue || [];
+  const current = r.in_progress || [];
+  if (!queue.length && !current.length && !r.not_started?.length) {
+    return [EmptyState({ icon: "book-open", title: "Rien à lire pour l'instant", text: "Les tomes possédés non lus apparaîtront ici, avec le suivant à lire pour chaque série.", action: { label: "Voir ma collection", href: "#/collection" } })];
+  }
+  return [
+    h("p", { class: "muted", text: [plural(s.pile ?? 0, "tome à lire", "tomes à lire"), `${plural(s.this_month ?? 0, "lu", "lus")} ce mois-ci`, s.months_to_clear ? `environ ${plural(Math.ceil(s.months_to_clear), "mois", "mois")} de lecture` : null].filter(Boolean).join(" · ") }),
+    r.not_started?.length ? h("section", { class: "card stack-s", dataset: { testid: "idee-lecture" } }, h("h2", { class: "h3", text: "Que lire ?" }),
+      ReadingIdea({ queued: new Set(queue.map((e) => e.edition_id)), onQueued: reload })) : null,
+    queue.length ? section("Pile à lire", queue, reload, { queue: true }) : null,
+    current.length ? section("En cours", current, reload) : null,
+  ].filter(Boolean);
+}
+
+/** Liste avec filtre par titre, pour les grandes collections. */
+function listPage(items, reload, { title, empty, note }) {
+  if (!items.length) return [EmptyState({ icon: "book-open", title, text: empty })];
+  const slot = h("div", { class: "stack-s" });
+  const show = (query) => {
+    const found = items.filter((e) => fold(e.series).includes(fold(query)));
+    slot.replaceChildren(found.length ? section(title, found, reload) : h("p", { class: "muted", text: "Aucune série ne correspond." }));
+  };
+  show("");
+  return [
+    items.length > 10 ? Field({ label: "Filtrer par titre", control: input({ type: "search", name: "filtre", autocomplete: "off", on: { input: (e) => show(e.target.value) } }) }) : null,
+    note ? h("p", { class: "muted small", text: note }) : null, slot,
+  ].filter(Boolean);
+}
+const fold = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+function section(title, list, reload, { queue = false, limit = 30 } = {}) {
+  const ids = list.map((e) => e.edition_id);
+  const rows = (n) => list.slice(0, n).map((e, i) => item(e, reload, queue ? { ids, index: i } : null));
+  const ul = h("ul", { class: "lib-read-list" }, rows(limit));
+  const more = list.length > limit ? Button({ label: `Afficher les ${num(list.length - limit)} autres`, variant: "ghost", onClick: () => { ul.replaceChildren(...rows(list.length)); more.remove(); } }) : null;
+  return h("section", { class: "stack-s" }, SectionHead({ title: `${title} (${num(list.length)})` }), ul, more);
+}
+
+/** Une série : où j'en suis, le tome suivant à cocher, plusieurs d'un coup, la pile. `queue` = { ids, index } dans la pile. */
+function item(e, reload, queue) {
+  const queueUrl = `/api/reading/queue/${encodeURIComponent(e.edition_id)}`;
+  const act = (run, options) => (ev) => guard(ev.currentTarget, async () => { await run(); await reload(); }, options);
+  const next = e.next;
+  const move = (delta) => act(async () => {
+    const ids = [...queue.ids];
+    const [moved] = ids.splice(queue.index, 1);
+    ids.splice(queue.index + delta, 0, moved);
+    await send("/api/reading/queue", "PUT", { edition_ids: ids });
+  });
+  const more = [
+    e.unread > 1 ? { label: "Lu jusqu'au…", hint: "Cocher plusieurs tomes d'un coup", icon: "check", onClick: () => readUntil(e, reload) } : null,
+    next && !queue && !e.in_queue ? { label: "À lire ensuite", hint: "Ajouter à la pile à lire", icon: "plus",
+      onClick: () => guard(null, async () => { await send(queueUrl, "POST", {}); await reload(); }, { success: "Ajouté à la pile à lire." }) } : null,
+  ].filter(Boolean);
+  const actions = [
+    next ? Button({ write: true, label: `Lu : t.${next.number}`, icon: "check", size: "small", attrs: { "aria-label": `Lu : t.${next.number}, ${e.series}` },
+      onClick: act(() => store.mutate({ apply: () => store.patchVolume(next.id, { read: true }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) }), { success: `${e.series} : tome ${next.number} marqué lu.` }) }) : null,
+    ...(queue ? [
+      Button({ write: true, label: `Monter ${e.series}`, icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: queue.index === 0, class: "btn btn--ghost btn--small btn--icon lib-up" }, onClick: move(-1) }),
+      Button({ write: true, label: `Descendre ${e.series}`, icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: queue.index === queue.ids.length - 1 }, onClick: move(1) }),
+      Button({ write: true, label: "Retirer de la pile", icon: "x", variant: "ghost", size: "small", iconOnly: true, onClick: act(() => send(queueUrl, "DELETE")) }),
+    ] : []),
+    // Une ligne par série même sur téléphone : le geste courant est un bouton, le reste un menu.
+    more.length ? Button({ write: true, label: `Autres actions, ${e.series}`, icon: "more", variant: "ghost", size: "small", iconOnly: true, attrs: { "aria-haspopup": "menu" }, onClick: (ev) => Menu(ev.currentTarget, more) }) : null,
+  ];
+  return h("li", { class: "lib-read-item" },
+    h("a", { class: "lib-thumb lib-thumb--l", href: seriesHref(e.series_id), "aria-label": e.series }, Cover({ src: next?.image || e.cover, title: e.series })),
+    h("div", { class: "lib-row-main" },
+      h("a", { class: "lib-row-title", href: seriesHref(e.series_id), text: editionTitle(e) }),
+      Meter({ value: e.read, max: e.owned, tone: "read", label: `${e.read} lus sur ${e.owned} possédés` }),
+      h("span", { class: "muted xs", text: `${num(e.read)}/${num(e.owned)} lus${e.unread ? ` · ${plural(e.unread, "tome")} à lire` : ""}${e.last_read ? ` · dernière lecture ${relative(e.last_read)}` : ""}` })),
+    h("div", { class: "lib-read-actions" }, actions));
+}
+
+/** Rattrapage : marque lus tous les tomes de l'édition jusqu'au numéro choisi (POST read-until). */
+function readUntil(e, reload) {
+  const left = store.volumesOf(e.edition_id).filter((v) => v.state === "possede" && !v.read);
+  if (!left.length) return;
+  const choice = select({ name: "tome", value: left[0].id }, left.map((v) => [v.id, `Tome ${v.number}`]));
+  Modal({ title: `${e.series} : lu jusqu'au…`,
+    content: h("div", { class: "stack" }, Field({ label: "Dernier tome lu", control: choice, help: "Ce tome et tous ceux d'avant seront marqués lus, à la date du jour." })),
+    actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Marquer lus", variant: "primary", icon: "check", onClick: (ev, modal) => guard(ev.currentTarget, async () => {
+      await send(`/api/volumes/${encodeURIComponent(choice.value)}/read-until`, "POST", { read: true });
+      store.revalidate({ delay: 0 });
+      modal.close(true);
+      await reload();
+    }, { success: `${e.series} : lectures enregistrées.` }) }] });
+}
+
+/** Lectures datées, regroupées par jour et par édition. */
+export function readingEvents() { return eventsBy("read_at", (v) => v.read); }
+/** Regroupe des tomes par jour et édition : [{ day, edition, volumes }], du plus récent au plus ancien. */
+export function eventsBy(field, keep) {
+  const events = new Map();
+  for (const v of store.volumes()) {
+    if (!keep(v) || !v[field]) continue;
+    const day = v[field].slice(0, 10);
+    const key = `${day}|${v.edition_id}`;
+    if (!events.has(key)) events.set(key, { day, edition: store.edition(v.edition_id), volumes: [] });
+    events.get(key).volumes.push(v);
+  }
+  return [...events.values()].filter((e) => e.edition).sort((a, b) => b.day.localeCompare(a.day) || a.edition.series.localeCompare(b.edition.series, "fr"));
+}
+export const volumeRange = (volumes) => {
+  const numbers = volumes.map((v) => Number(v.number)).filter((n) => !Number.isNaN(n));
+  return numbers.length ? `t. ${ranges(numbers)}` : "";
+};
+
+function history() {
+  const events = readingEvents().slice(0, 100);
+  if (!events.length) return [EmptyState({ icon: "clock", title: "Aucune lecture datée", text: "Marquez un tome lu : il apparaîtra ici, avec sa date.", action: { label: "Choisir une lecture", href: "#/lecture" } })];
+  const days = new Map();
+  for (const e of events) days.set(e.day, [...(days.get(e.day) || []), e]);
+  return [...days].map(([day, list]) => h("section", { class: "stack-s" }, SectionHead({ title: date(day) }),
+    h("ul", { class: "list card" }, list.map((e) => h("li", { class: "list-row" },
+      h("a", { class: "lib-thumb", href: seriesHref(e.edition.series_id), tabindex: "-1", "aria-hidden": "true" }, Cover({ src: e.volumes[0].image || e.edition.cover, title: e.edition.series })),
+      h("div", { class: "list-row-main" }, h("a", { class: "lib-row-title", href: seriesHref(e.edition.series_id), text: editionTitle(e.edition) }), h("small", { text: volumeRange(e.volumes) })))))));
+}

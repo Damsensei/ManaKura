@@ -135,10 +135,10 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 
 | Largeur | Navigation | En-tête |
 | --- | --- | --- |
-| < 768 px | barre du bas : Accueil · Collection · **＋** (bouton central) · Achats · Stats | logo, recherche globale, Paramètres |
+| < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Paramètres |
 | 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, Paramètres |
 | ≥ 1280 px au doigt | barre latérale 248 px, « ＋ Ajouter » en tête | idem |
-| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Achats, Statistiques, Paramètres), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués | idem |
+| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques, Paramètres), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués | idem |
 
 Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre latérale collante.
 Les fiches s'ouvrent en pleine page. Détail d'un tome (≥ 768 px) : carte `.tome-inline` insérée
@@ -215,7 +215,7 @@ Pour Sakura, voir les tests de contraste dédiés ; les palettes d’état et de
 - Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
   `--brand-hero-end` sont réservés à l’identité, non aux états métier.
 - Connexion, première installation et liste cadeaux publique : `style.css` et `auth.css`, fondés sur les mêmes jetons.
-- L'accueil met en évidence les cinq chiffres clés et conserve tous les widgets personnalisables.
+- L'accueil montre trois étagères (derniers ajouts, dernières lectures, dernières sorties) ; les autres widgets s'ajoutent à la demande (0.13.0).
   Les couvertures, la navigation et les interactions existantes sont conservées.
 - Nouveau design responsive commun à la WebView Android autonome et au navigateur :
   barre latérale sur ordinateur, navigation basse et cibles de 44 px ou plus sur mobile.

@@ -25,20 +25,21 @@ applyMode();
 desktopQuery.addEventListener("change", applyMode);
 
 export const SETTINGS_GROUPS = [
-  { id: "collection", label: "Ma collection", children: [
-    { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres"] },
+  { id: "general", label: "Général", children: [
+    { label: "Apparence", path: "/parametres/apparence", also: ["/parametres"] },
+    { label: "Notifications", path: "/parametres/notifications" },
+    { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres/compte"] },
+  ] },
+  { id: "donnees", label: "Mes données", children: [
     { label: "Importer / Exporter", path: "/parametres/transfert" },
     { label: "Sauvegardes", path: "/parametres/sauvegardes", also: ["/parametres/donnees"] },
+    { label: "Synchronisation", path: "/parametres/synchro" },
+  ] },
+  { id: "sources", label: "Sources et prix", children: [
+    { label: "Services connectés", path: "/parametres/connecteurs" },
     { label: "Prix et boutiques", path: "/parametres/prix" },
   ] },
-  { id: "connexions", label: "Connexions", children: [
-    { label: "Synchronisation", path: "/parametres/synchro" },
-    { label: "Services connectés", path: "/parametres/connecteurs" },
-    { label: "Notifications", path: "/parametres/notifications" },
-  ] },
-  { id: "application", label: "Application", children: [
-    { label: "Apparence", path: "/parametres/apparence" },
-    { label: "Compte", path: "/parametres/compte" },
+  { id: "aide", label: "Aide", children: [
     { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport", "/parametres/application"] },
     { label: "Avancé", path: "/parametres/avance" },
   ] },
@@ -48,12 +49,17 @@ export const TREE = [
   { id: "accueil", label: "Accueil", icon: "home", path: "/" },
   { id: "collection", label: "Collection", icon: "books", path: "/collection", children: [
     { label: "Mes séries", path: "/collection", also: ["/collection/series"] },
-    { label: "Lecture", path: "/collection/lecture" },
     { label: "Prêts", path: "/collection/prets" },
     { label: "Doublons", path: "/collection/doublons" },
     { label: "À vendre", path: "/collection/ventes" },
     { label: "Créateurs suivis", path: "/collection/createurs" },
     { label: "Idées", path: "/collection/idees" },
+  ] },
+  { id: "lecture", label: "Lecture", icon: "book-open", path: "/lecture", children: [
+    { label: "À lire", path: "/lecture" },
+    { label: "Pas commencées", path: "/lecture/a-commencer" },
+    { label: "Lus récemment", path: "/lecture/historique" },
+    { label: "Terminées", path: "/lecture/terminees" },
   ] },
   { id: "achats", label: "Achats", icon: "cart", path: "/achats", children: [
     { label: "Ma liste", path: "/achats", also: ["/achats/liste"] },

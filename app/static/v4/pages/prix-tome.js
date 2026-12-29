@@ -108,7 +108,7 @@ export function PriceBlock(v) {
       h("div", { class: "row-between" }, h("h4", { class: "value-sub", text: "Boutiques" }), button),
       !off && !running && !plan.possible && plan.next_at ? h("p", { class: "muted xs", dataset: { testid: "prix-cache" }, text: `Prix gardés ${plan.hours} h : prochain relevé possible le ${dateTime(plan.next_at)}.` }) : null,
       on.shops ? null : h("p", { class: "muted xs", text: "Relevé en boutique coupé (connecteur « Boutiques » désactivé) : liens seulement." }),
-      on.shops || on.googlebooks ? null : h("p", { class: "muted xs" }, h("a", { href: href("/parametres", "connecteurs"), text: "Activer le connecteur Boutiques ou Google Books" })),
+      on.shops || on.googlebooks ? null : h("p", { class: "muted xs" }, h("a", { href: href("/parametres", "prix"), text: "Activer la recherche de prix (Paramètres › Prix et boutiques)" })),
       lines.length
         ? h("ul", { class: "value-shops tome-shops", "aria-busy": String(running) }, lines.map(({ link, row }) => shopLine(link, row, row && pending(row))))
         : h("p", { class: "muted small", text: "Aucune boutique configurée (Paramètres › Prix et boutiques)." }),

@@ -161,7 +161,6 @@ class WatchBrowserTests(unittest.TestCase):
             self.assert_clean_view(page, f"veille-{width}")
             page.screenshot(path=str(SHOTS / f"parametres-{width}.png"), full_page=True)
             # Clés eBay : les deux ensemble, jamais réaffichées, retirables.
-            page.goto("/#/parametres/connecteurs")
             row = page.locator("[data-connector=ebay]")
             row.locator("summary").click()
             row.get_by_label("Identifiant (App ID)").fill("Mon-App.1")

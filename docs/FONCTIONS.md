@@ -1,10 +1,10 @@
 # Ce que fait MangaTrack, selon votre installation
 
-Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 27/12/2026.
+Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 29/12/2026.
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.12.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.13.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |

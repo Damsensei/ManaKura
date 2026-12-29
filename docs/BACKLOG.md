@@ -127,3 +127,11 @@ Détail des propositions : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tab
 | P2 | Prévenir sur Android quand une copie échoue | notification reçue, sans donnée personnelle | à décider |
 | P2 | Suivi des créateurs entre téléphone et serveur | même liste des deux côtés après échange | à décider |
 | P3 | Autres propositions UX (P4 à P11) | voir l'audit | à valider |
+
+## Retour utilisateur du 29 décembre 2026 (Claude)
+
+| Prio | Demande | Critère d'acceptation | État |
+| --- | --- | --- | --- |
+| ✅ | Accueil trop chargé | trois étagères par défaut, le reste en widgets ajoutés par un bouton | livré en 0.13.0 |
+| ✅ | Paramètres mal ordonnés | quatre groupes ; chaque service réglé dans une seule rubrique, celle où il sert | livré en 0.13.0 |
+| ✅ | Menu Lecture, avec une idée au hasard | rubrique à part ; propose une série non commencée, jamais un tome | livré en 0.13.0 |

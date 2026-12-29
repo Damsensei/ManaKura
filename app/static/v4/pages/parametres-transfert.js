@@ -195,7 +195,7 @@ function exportCard(info, status, collection) {
       csv("Liste d'ISBN (CSV)", () => ({ format: "isbn" })),
       owner && status.mail ? Button({ label: "Envoyer par e-mail", icon: "mail", onClick: () => mailDialog(status) }) : null),
     h("p", { class: "muted small", text: "La liste d'ISBN convient aux services qui reconnaissent un livre à son code EAN. Les tomes sans ISBN n'y sont pas. Vérifiez chez le service choisi ce qu'il crée ou remplace." }),
-    owner && !status.mail ? h("p", { class: "muted small" }, "Pour envoyer le classeur par e-mail : ", h("a", { href: "#/parametres/connecteurs", text: "régler le serveur d'envoi (Services connectés)" }), ".") : null,
+    owner && !status.mail ? h("p", { class: "muted small" }, "Pour envoyer le classeur par e-mail : ", h("a", { href: "#/parametres/notifications", text: "régler le serveur d'envoi (Notifications)" }), ".") : null,
     info.series.length ? h("details", { class: "disclosure" }, h("summary", { text: "Exporter seulement certaines séries" }),
       h("div", { class: "stack-s" }, filter, h("ul", { class: "transfer-pick" }, rows), h("div", {}, picked))) : null);
 }

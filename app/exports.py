@@ -147,9 +147,9 @@ def send_mail(recipients, subject, body, filename=None, content=None, sender=Non
     """Envoie un message, avec une pièce jointe si `filename` est donné."""
     server = runtime.smtp()
     if not (server["host"] and server["sender"]):
-        raise RuntimeError("serveur d'envoi non configuré (Paramètres › Services connectés › E-mail).")
+        raise RuntimeError("serveur d'envoi non configuré (Paramètres › Notifications › E-mail).")
     if not connectors.is_enabled("smtp"):
-        raise RuntimeError("connecteur e-mail désactivé (Paramètres › Services connectés).")
+        raise RuntimeError("connecteur e-mail désactivé (Paramètres › Notifications).")
     message = EmailMessage()
     message["From"] = server["sender"]
     message["To"] = ", ".join(recipients)

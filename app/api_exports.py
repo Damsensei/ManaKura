@@ -96,7 +96,7 @@ def export_workbook():
 @router.post("/api/mail", dependencies=Auth)
 def mail(values: MailInput):
     if not exports.mail_enabled():
-        raise HTTPException(status_code=400, detail="Serveur d'envoi non configuré (Paramètres › Services connectés › E-mail).")
+        raise HTTPException(status_code=400, detail="Serveur d'envoi non configuré (Paramètres › Notifications › E-mail).")
     if values.sheet:
         columns = [c.model_dump() for c in values.sheet.columns]
         content = exports.workbook_bytes([(values.sheet.title, columns, values.sheet.rows)])

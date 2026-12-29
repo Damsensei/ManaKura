@@ -11,6 +11,7 @@ import { cancelRestore, restoreScroll, saveScroll } from "./state.js";
 export const ROUTES = [
   { pattern: /^\/$/, page: "accueil", nav: "accueil", title: "Accueil" },
   { pattern: /^\/collection(?:\/([\w-]+))?$/, page: "collection", nav: "collection", title: "Collection", keys: ["tab"] },
+  { pattern: /^\/lecture(?:\/([\w-]+))?$/, page: "lecture", nav: "lecture", title: "Lecture", keys: ["tab"] },
   { pattern: /^\/serie\/([^/]+)\/tome\/([^/]+)$/, page: "serie", nav: "collection", title: "Série", keys: ["id", "volumeId"] },
   { pattern: /^\/serie\/([^/]+)(?:\/([\w-]+))?$/, page: "serie", nav: "collection", title: "Série", keys: ["id", "tab"] },
   { pattern: /^\/createur\/([^/]+)$/, page: "createur", nav: "collection", title: "Créateur", keys: ["key"] },

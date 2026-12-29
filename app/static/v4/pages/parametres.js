@@ -1,9 +1,8 @@
-/* Paramètres — chaque réglage existe à un seul endroit (R-12 ; audit 2026-12, lot 4).
-   Rubriques : Collections et comptes · Importer / Exporter (parametres-transfert.js) · Sauvegardes (parametres-sauvegardes.js) · Synchronisation · Prix et boutiques · Services connectés · Notifications ·
-   Apparence · Compte · Aide et diagnostic (parametres-aide.js) · Avancé (interrupteur : report ⇄, maintenance).
-   « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les
-   anciennes adresses #/parametres/rapport et #/parametres/application mènent à « Aide et diagnostic »,
-   #/parametres/donnees à « Sauvegardes ».
+/* Paramètres — chaque réglage existe à un seul endroit, dans la rubrique où il sert.
+   Quatre groupes, le quotidien d'abord (core/nav.js › SETTINGS_GROUPS) ; une rubrique par fichier dès qu'elle est
+   longue : parametres-collections, -transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -aide.
+   « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les anciennes adresses
+   mènent à la rubrique qui les a reprises (ALIASES).
    Routes : #/parametres (liste sur mobile, 1re rubrique sur grand écran), #/parametres/<rubrique>. */
 
 import * as store from "../core/store.js";
@@ -11,7 +10,7 @@ import * as offline from "../core/offline.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import {
-  Button, Check, EmptyState, ErrorState, Field, Menu, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
+  Button, Check, EmptyState, ErrorState, Field, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
   confirmDialog, guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
@@ -21,32 +20,32 @@ import { renderSync } from "./parametres-synchro.js";
 import { renderCollections } from "./parametres-collections.js";
 import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
+import { apiTokenCard, renderConnectors, servicesCard } from "./parametres-services.js";
 import { isApp } from "../core/android.js";
 import { isReadOnly, onCollections } from "../core/collections.js";
-import { SETTINGS_GROUPS, diffState } from "../core/nav.js";
+import { SETTINGS_GROUPS, diffState, isDesktop } from "../core/nav.js";
 
 export { isExpert };
 
 // Groupes et ordre d'affichage : core/nav.js › SETTINGS_GROUPS, communs au téléphone et à l'ordinateur.
 const SECTIONS = [
-  { id: "collections", label: "Collections et comptes", hint: "Plusieurs collections, profils, partage", icon: "books", render: renderCollections },
+  { id: "apparence", label: "Apparence", hint: "Thème clair ou sombre, langue des résumés", icon: "palette", render: renderAppearance },
+  { id: "notifications", label: "Notifications", hint: "Discord, e-mail, rappels de sortie", icon: "bell", render: renderNotifications },
+  { id: "collections", label: "Collections et comptes", hint: isApp ? "Plusieurs collections, profils" : "Collections, partage, mot de passe", icon: "books", render: renderPeople },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
   { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur MangaTrack, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
+  { id: "connecteurs", label: "Services connectés", hint: "Résumés, éditions, recherche par ISBN", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
-  { id: "connecteurs", label: "Services connectés", hint: "Sites, clés et webhook, au même endroit", icon: "plug", render: renderConnectors },
-  { id: "notifications", label: "Notifications", hint: "Discord, e-mail", icon: "bell", render: renderNotifications },
-  { id: "apparence", label: "Apparence", hint: "Thème, langue des résumés", icon: "palette", render: renderAppearance },
-  { id: "compte", label: "Compte", hint: "Mot de passe, déconnexion", icon: "user", render: renderAccount, web: true },
-  { id: "aide", label: "Aide et diagnostic", hint: "Signaler un problème, diagnostic, mises à jour", icon: "alert", render: renderHelp },
-  { id: "avance", label: "Avancé", hint: "Report vers d'autres outils, maintenance", icon: "terminal", render: renderAdvanced },
-].filter((s) => !(isApp && s.web)); // pas de compte dans l'application Android
+  { id: "aide", label: "Aide et diagnostic", hint: "Mises à jour, guides, signaler un problème", icon: "info", render: renderHelp },
+  { id: "avance", label: "Avancé", hint: "Jeton d'API, autres outils, maintenance", icon: "terminal", render: renderAdvanced },
+];
 // Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
 // anciennes rubriques fusionnées dans une autre.
 const HIDDEN = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
 ];
-const ALIASES = { rapport: "aide", application: "aide", donnees: "sauvegardes" };
+const ALIASES = { rapport: "aide", application: "aide", donnees: "sauvegardes", compte: "collections" };
 const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
 
 // Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
@@ -60,7 +59,7 @@ export function render(root, params, ctx) {
   const current = section || (wide() ? SECTIONS[0] : null);
   if (current) ctx.setTitle(`${current.label} · Paramètres`);
 
-  // Sans barre latérale (téléphone, tablette), « Écarts entre sources » s'ajoute en tête de Connexions
+  // Sans barre latérale (téléphone, tablette), « Écarts entre sources » s'ajoute en tête de Sources et prix
   // quand une source synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2).
   const row = (s, badge = null) => h("li", {},
     h("a", { class: "list-row settings-link", href: href("/parametres", s.id), "aria-current": current?.id === s.id ? "page" : null },
@@ -74,7 +73,7 @@ export function render(root, params, ctx) {
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
     list.replaceChildren(...SETTINGS_GROUPS.map((group) => {
       const rows = group.children.map((child) => SECTIONS.find((s) => child.path === `/parametres/${s.id}`)).filter(Boolean).map((s) => row(s));
-      if (group.id === "connexions" && diffRow) rows.unshift(diffRow);
+      if (group.id === "sources" && diffRow) rows.unshift(diffRow);
       if (!rows.length) return null; // un titre seul n'annoncerait rien
       const id = `settings-group-${group.id}`;
       return h("section", { class: "settings-group" }, h("h2", { class: "settings-group-title", id, text: group.label }),
@@ -88,7 +87,8 @@ export function render(root, params, ctx) {
   const content = h("div", { class: "settings-content" });
   const layout = h("div", { class: ["settings-layout", current ? "has-section" : "is-index"] }, nav, content);
   root.append(h("div", { class: "page" },
-    PageHead(current && !wide() ? { title: current.label, back: { href: "#/parametres", label: "Paramètres" } } : { title: "Paramètres" }),
+    // Sans la liste à côté (téléphone, ordinateur à barre latérale), le titre dit où l'on est.
+    PageHead(current && !wide() ? { title: current.label, back: { href: "#/parametres", label: "Paramètres" } } : { title: current && isDesktop() ? current.label : "Paramètres" }),
     layout));
   if (current) drawSection(current, content);
   let locked = isReadOnly();
@@ -125,7 +125,8 @@ async function renderPrices(redraw) {
 
   // Prix des tomes : une seule cascade côté serveur (Catalog.price_info) ; le barème de dernier
   // recours est fixe, par catégorie, daté. Seul le coefficient occasion reste réglable.
-  const estimation = card("Estimation des prix", "Un tome vaut le dernier prix neuf relevé en boutique, sinon le prix que vous avez saisi pour son édition (fiche série), sinon son prix Google Books, sinon le tarif éditeur BnF de sa catégorie, sinon le barème fixe de sa catégorie. Le même prix sert partout (valeur, statistiques, plan d'achat) et n'est jamais confondu avec ce que vous avez payé.",
+  const estimation = card("Estimation des prix", "Pour valoriser votre collection quand aucun prix n'est connu.",
+    h("details", { class: "disclosure" }, h("summary", { text: "D'où vient le prix d'un tome" }), h("p", { class: "muted small", text: "Un tome vaut le dernier prix neuf relevé en boutique, sinon le prix que vous avez saisi pour son édition (fiche série), sinon son prix Google Books, sinon le tarif éditeur BnF de sa catégorie, sinon le barème fixe de sa catégorie. Le même prix sert partout (valeur, statistiques, plan d'achat) et n'est jamais confondu avec ce que vous avez payé." })),
     form(async (data, button) => {
       const ok = await saveSettings({ used_ratio: toNumber(data.get("ratio")) ?? 0 }, button, "Réglages enregistrés : valeurs recalculées.");
       if (ok) store.load({ force: true }).catch(() => {});
@@ -141,19 +142,22 @@ async function renderPrices(redraw) {
   const drawShops = () => shopList.replaceChildren(...shops.map((s, i) => h("li", { class: "list-row" },
     h("span", { class: "list-row-main" }, h("span", { text: s.name }),
       h("span", { class: "row" }, Tag(s.condition === "occasion" ? "Occasion" : "Neuf", { tone: s.condition === "occasion" ? "loan" : "owned", icon: s.condition === "occasion" ? "refresh" : "package" }),
-        s.preview === "ebay" && !ebayKey ? Tag("Clé à saisir", { tone: "loan", icon: "alert", title: "Services connectés › eBay" })
+        s.preview === "ebay" && !ebayKey ? Tag("Clé à saisir", { tone: "loan", icon: "alert", title: "Clé eBay : en haut de cette page" })
           : s.auto ? Tag("Comparée", { tone: "brand", icon: "euro" }) : Tag("Lien seulement", { icon: "external" }),
         s.search_url ? Tag("Recherche directe", { icon: "store" }) : null)),
     Button({ label: `Modifier ${s.name}`, icon: "edit", variant: "ghost", iconOnly: true, onClick: () => editShop(shops, i, drawShops, expert) }))));
   drawShops();
-  const shopsCard = card("Boutiques", "Liens et comparaison des prix des tomes, relevés de prix et recherche directe du mode magasin. {isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien.",
+  const shopsCard = card("Boutiques", "Proposées sur chaque tome et en mode magasin : prix comparé, ou simple lien.",
     shopList,
     h("div", { class: "form-actions" },
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
-      Button({ label: "Enregistrer les boutiques", variant: "primary", onClick: (e) => saveShops(shops, e.currentTarget, redraw) })));
+      Button({ label: "Enregistrer les boutiques", variant: "primary", onClick: (e) => saveShops(shops, e.currentTarget, redraw) })),
+    h("details", { class: "disclosure" }, h("summary", { text: "Comment les prix sont lus" }),
+      h("p", { class: "muted small", text: "{isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien." })));
   const budgetLink = h("p", { class: "muted small" }, "Budget mensuel, frais de port et budgets par série : ",
     h("a", { href: "#/achats/budget", text: "Achats › Budget" }), ".");
-  return [shopsCard, await watchCard(redraw), estimation, budgetLink];
+  const services = await servicesCard("Où chercher les prix", "Sans ces services, MangaTrack garde vos prix saisis et les tarifs éditeur.", ["shops", "ebay"], redraw);
+  return [services, await watchCard(redraw), shopsCard, estimation, budgetLink];
 }
 
 /** Surveillance des prix (GET|POST /api/prices/watch, app/price_watch.py) : quelques tomes à acheter, à intervalle régulier. */
@@ -173,7 +177,7 @@ async function watchCard(redraw) {
   if (watch.running) follow().catch(() => {});
   const whole = (name, value, min, max) => numberInput(name, value, { min: String(min), max: String(max), step: "1", required: true });
   return card("Surveillance des prix", "MangaTrack relit tout seul, à petite dose, le prix des tomes de votre liste d'achats et des envies qui ont une alerte occasion. Jamais toute la collection. Une boutique qui refuse est laissée tranquille jusqu'au passage suivant.",
-    watch.available ? null : Notice({ tone: "warn", text: "Le service « Boutiques » est inactif : aucun prix n'est lu." }, h("p", {}, h("a", { href: "#/parametres/connecteurs", text: "L'activer dans Services connectés" }))),
+    watch.available ? null : Notice({ tone: "warn", text: "Le service « Boutiques » est inactif : aucun prix n'est lu. Activez-le ci-dessus." }),
     form((data, button) => saveSettings({ price_watch_enabled: data.get("watch") === "on", price_watch_hours: Number(data.get("hours")), price_watch_count: Number(data.get("count")), price_cache_days: Number(data.get("cache")) }, button, "Surveillance enregistrée.").then((ok) => { if (ok) redraw(); }),
       Switch({ name: "watch", label: "Relire les prix régulièrement", checked: Boolean(st.price_watch_enabled) }),
       h("div", { class: "form-grid" },
@@ -237,10 +241,9 @@ async function saveShops(shops, button, redraw) {
 async function renderNotifications(redraw) {
   const status = await store.loadStatus({ force: true });
   const st = store.settings();
-  const discord = card("Discord", "Rappels de sortie, nouveaux tomes et nouvelles éditions, occasions sous votre seuil et récapitulatif du budget, dans un salon Discord.",
-    status.discord ? h("div", { class: "row" }, Tag("Discord relié", { tone: "read", icon: "check" }), h("a", { class: "small", href: "#/parametres/connecteurs", text: "Changer le webhook" }))
-      : Notice({ text: "Aucun salon relié : les alertes ne partent pas." }, h("p", {}, h("a", { href: "#/parametres/connecteurs", text: "Coller l'adresse du webhook (Services connectés › Discord)" }))),
-    h("hr"),
+  const services = await servicesCard("Où les recevoir", "Discord pour les alertes ; e-mail pour envoyer votre classeur ou vos listes.", ["discord", "smtp"], redraw);
+  const alerts = card("Alertes", "Rappels de sortie, nouveaux tomes et nouvelles éditions, occasions sous votre seuil et récapitulatif du budget, dans votre salon Discord.",
+    status.discord ? null : Notice({ text: "Aucun salon relié : les alertes ne partent pas. Collez l'adresse du webhook ci-dessus, dans Discord." }),
     form((data, button) => saveSettings({
       notify_enabled: data.get("enabled") === "on", notify_new_volumes: data.get("newvol") === "on",
       notify_new_editions: data.get("newed") === "on", notify_target_price: data.get("target") === "on",
@@ -257,216 +260,10 @@ async function renderNotifications(redraw) {
       Field({ label: "Horizon des sorties à venir (jours)", control: input({ name: "upcoming", type: "number", min: "1", max: "730", value: st.upcoming_days ?? 90 }) })),
     h("div", { class: "form-actions" }, submit())),
     h("div", { class: "btn-row" }, [["test", "Envoyer un message de test", "bell"], ["releases", "Envoyer les alertes dues", "calendar"], ["budget", "Récapitulatif du budget", "euro"]].map(([action, label, ico]) =>
-      Button({ label, icon: ico, size: "small", attrs: { disabled: !status.discord, title: status.discord ? null : "Configurez d'abord le webhook" },
+      Button({ label, icon: ico, size: "small", attrs: { disabled: !status.discord, title: status.discord ? null : "Reliez d'abord Discord" },
         onClick: (e) => guard(e.currentTarget, async () => { const r = await send(`/api/notify/${action}`, "POST", {}); toast(`${plural(r.sent ?? 0, "message envoyé", "messages envoyés")}.`, { tone: "success" }); }) }))));
 
-  const mail = card("E-mail", "Envoi du classeur de votre collection par e-mail.",
-    status.mail
-      ? h("div", { class: "stack-s" }, Tag("Serveur d'envoi configuré", { tone: "read", icon: "check" }),
-        status.mail_default_to ? h("p", { class: "small" }, "Destinataire par défaut : ", h("strong", { text: status.mail_default_to })) : null,
-        h("p", { class: "muted small" }, "Envoi du classeur : ", h("a", { href: href("/parametres", "transfert"), text: "Importer / Exporter" }), "."))
-      : h("p", { class: "small" }, "Aucun serveur d'envoi. ", h("a", { href: "#/parametres/connecteurs", text: "Le régler dans Services connectés › E-mail" }), "."));
-  return [discord, mail];
-}
-
-// ------------------------------------------------------------------ Services connectés
-/* Une seule liste : chaque service porte son interrupteur, sa clé (ou son pseudo, son webhook) et ses
-   détails. Aucune carte séparée pour les clés : on règle un service là où on l'active. */
-const SERVICE_GROUPS = [
-  { title: "Séries et informations", ids: ["mangacollec", "anilist", "mangaupdates", "wikipedia"] },
-  { title: "Livres et prix", ids: ["bnf", "googlebooks", "openlibrary", "shops", "ebay"] },
-  { title: "Alertes, envois et application", ids: ["discord", "smtp", "github"] },
-];
-
-/** Valeur secrète d'un service (runtime.SECRETS) : jamais réaffichée, seulement « enregistrée » ou non.
- *  Une valeur imposée par le déploiement (variable d'environnement ou fichier) n'est pas modifiable ici. */
-const KEYS = {
-  googlebooks: { id: "google_books_api_key", name: "Clé", label: "Clé Google Books", placeholder: "AIza…", pattern: "[\\w\\-]+",
-    help: "Facultative : sans clé, Google Books limite vite le nombre de recherches. Console Google Cloud › API et services › Identifiants (API Books activée)." },
-  ebay: { id: "ebay_client_id", name: "Clé", label: "Clé eBay", required: true, fields: [
-    { id: "ebay_client_id", label: "Identifiant (App ID)", pattern: "[\\w.\\-]+" },
-    { id: "ebay_client_secret", label: "Secret (Cert ID)", pattern: "[\\w.\\-]+", help: "Clés de production, gratuites : developer.ebay.com › Application Keys. Sans elles, eBay reste un simple lien. Aucun compte acheteur n'est utilisé." }] },
-  github: { id: "github_token", name: "Jeton", label: "Jeton GitHub (signalements)", placeholder: "github_pat_…", pattern: "(github_pat|ghp)_[A-Za-z0-9_]+",
-    help: "Facultatif : permet à « Aide et diagnostic » de créer directement un ticket, même si la vérification des mises à jour est inactive. Jeton « fine-grained » limité au dépôt MangaTrack, permission Issues : lecture et écriture, rien d'autre." },
-  discord: { id: "discord_webhook", name: "Webhook", label: "Adresse du webhook", type: "url", required: true, placeholder: "https://discord.com/api/webhooks/…",
-    help: "Discord › Paramètres du salon › Intégrations › Webhooks. Les alertes à envoyer se choisissent dans Notifications." },
-};
-
-async function renderConnectors(redraw) {
-  const [list, sources, smtp, status] = await Promise.all([get("/api/connectors"), get("/api/sources"), get("/api/account/smtp"), store.loadStatus({ force: true }).catch(() => ({}))]);
-  const groups = SERVICE_GROUPS.map((g) => ({ title: g.title, items: list.filter((c) => g.ids.includes(c.id)) }));
-  const known = new Set(SERVICE_GROUPS.flatMap((g) => g.ids));
-  groups.at(-1).items.push(...list.filter((c) => !known.has(c.id)));
-  const c = sources.counts || {};
-  return [
-    Notice({ text: "Tout est facultatif : votre collection, vos achats et votre budget fonctionnent sans ces services. Un service inactif ne fait aucune requête. Les clés restent sur votre serveur et ne sont jamais réaffichées." },
-      h("p", { class: "small", text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence.` })),
-    h("section", { class: "card stack" }, groups.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3", text: g.title }),
-      h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { sources, smtp, status, redraw })))))),
-    apiTokenCard(status, redraw)];
-}
-
-function serviceRow(c, { sources, smtp, status, redraw }) {
-  const key = KEYS[c.id];
-  const states = key ? (key.fields || [key]).map((f) => status.secrets?.[f.id] || {}) : [];
-  const secret = key ? { set: states.every((x) => x.set), locked: states.some((x) => x.locked) } : null;
-  const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
-    ? Tag("Erreur récente", { tone: "missing", icon: "alert", title: c.last_error })
-    : c.last_ok ? Tag("Fonctionne", { tone: "read", icon: "check", title: `Dernier succès : ${dateTime(c.last_ok)}` }) : null;
-  const own = c.id === "mangacollec" ? mangacollecPane(c, sources, status, redraw) : key ? secretPane(key, secret, redraw)
-    : c.id === "shops" ? h("p", { class: "small" }, h("a", { href: "#/parametres/prix", text: "Choisir les boutiques (Prix et boutiques)" }))
-      : c.id === "smtp" ? smtpPane(smtp, redraw) : null;
-  const summary = key ? `${key.name} et détails` : c.id === "mangacollec" ? "Profil et détails" : c.id === "smtp" ? "Serveur et détails" : "Détails";
-  return h("li", { class: "list-row connector-row", dataset: { connector: c.id } },
-    h("div", { class: "list-row-main" },
-      h("span", { class: "row" }, h("strong", { text: c.name }), c.enabled ? health : null,
-        secret?.set ? Tag(`${key.name} enregistré${key.name === "Clé" ? "e" : ""}`, { tone: "read", icon: "check" }) : key?.required && c.enabled ? Tag(`${key.name} à saisir`, { tone: "loan", icon: "alert" }) : null,
-        c.id === "mangacollec" && sources.mangacollec?.user ? Tag(sources.mangacollec.user, { icon: "user", title: "Pseudo MangaCollec" }) : null,
-        c.id === "mangacollec" && c.enabled && !sources.mangacollec?.user ? Tag("Pseudo à saisir", { tone: "loan", icon: "alert" }) : null),
-      h("small", { text: c.capabilities.map((x) => x.label).join(" · ") }),
-      h("details", { class: "disclosure connector-details" }, h("summary", { "aria-label": `${c.name} : ${summary}`, text: summary }),
-        h("div", { class: "stack-s" }, own,
-          h("dl", { class: "kv small" },
-            h("dt", { text: "Conditions" }), h("dd", { text: c.terms || "—" }),
-            h("dt", { text: "Dernier succès" }), h("dd", { text: c.last_ok ? dateTime(c.last_ok) : "jamais" }),
-            h("dt", { text: "Dernière erreur" }), h("dd", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" }))))),
-    c.always_on ? Tag("Source de base", { tone: "read", icon: "check", title: "Toujours active" })
-      : Switch({ label: c.enabled ? "Actif" : "Inactif", checked: c.enabled, onChange: (checked, e) => toggleService(c, checked, e.target, sources, redraw) }));
-}
-
-async function toggleService(c, checked, box, sources, redraw) {
-  const mc = c.id === "mangacollec";
-  // Couper MangaCollec retire de la collection les tomes qui n'ont pas été adoptés : confirmation.
-  if (mc && !checked && sources.counts?.mangacollec_possessions && !await confirmDialog({ title: "Désactiver MangaCollec ?",
-    text: "Sans « Adopter en local » au préalable, ses tomes, coffrets et suivis disparaissent de la collection (réversible en réactivant).", confirmLabel: "Désactiver", danger: true })) {
-    box.checked = true;
-    return;
-  }
-  box.disabled = true;
-  await guard(null, async () => {
-    try { await send(`/api/connectors/${encodeURIComponent(c.id)}`, "PUT", { enabled: checked }); } catch (error) { box.checked = !checked; throw error; } finally { box.disabled = false; }
-    toast(`${c.name} ${checked ? "activé" : "désactivé"}.`, { tone: "success" });
-    if (mc) await store.load({ force: true });
-    redraw();
-  });
-}
-
-/** Saisie de la clé, du jeton ou du webhook d'un service. */
-function secretPane(key, secret, redraw) {
-  if (secret.locked) return h("div", {}, Tag(`${key.label} : défini par le déploiement`, { icon: "shield" }));
-  const fields = key.fields || [key];
-  const save = async (values, button, message) => {
-    const ok = await guard(button, () => send("/api/account/integrations", "PUT", values), { success: message });
-    if (ok) { await store.loadStatus({ force: true }); redraw(); }
-  };
-  return form((data, button) => {
-    const values = Object.fromEntries(fields.map((f) => [f.id, String(data.get(f.id) || "").trim()]));
-    if (Object.values(values).some((value) => !value)) { toast(fields.length > 1 ? "Remplissez tous les champs." : "Saisissez une valeur.", { tone: "error" }); return; }
-    save(values, button, `${key.label} : enregistré.`);
-  }, fields.map((f) => Field({ label: f.label, help: f.help, control: input({ name: f.id, type: f.type || "password", autocomplete: "off", spellcheck: "false", pattern: f.pattern, maxlength: "300",
-    placeholder: secret.set ? "Déjà enregistré — nouvelle valeur pour remplacer" : f.placeholder }) })),
-  h("div", { class: "form-actions" }, submit(secret.set ? "Remplacer" : "Enregistrer"),
-    secret.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save(Object.fromEntries(fields.map((f) => [f.id, ""])), e.currentTarget, `${key.label} : retiré.`) }) : null));
-}
-
-/** Serveur d'envoi (GET|PUT|DELETE /api/account/smtp). Mot de passe jamais réaffiché ; changer de serveur le redemande. */
-const SMTP_SECURITY = [["starttls", "STARTTLS (port 587)"], ["ssl", "SSL/TLS (port 465)"], ["none", "Aucune (réseau local)"]];
-function smtpPane(smtp, redraw) {
-  const test = smtp.configured ? form((data, button) => guard(button, () => send("/api/account/smtp/test", "POST", { to: String(data.get("to") || "").trim() }, { noQueue: true }), { success: "E-mail de test envoyé." }),
-    Field({ label: "Envoyer un e-mail de test à", control: input({ name: "to", type: "email", required: true, autocomplete: "email", value: smtp.default_to || smtp.sender }) }),
-    h("div", { class: "form-actions" }, submit("Tester"))) : null;
-  if (smtp.locked) return h("div", { class: "stack-s" }, Tag(`Défini par le déploiement : ${smtp.host}`, { icon: "shield" }), test);
-  const port = numberInput("port", smtp.port, { min: "1", max: "65535", step: "1", required: true });
-  const security = select({ name: "security", value: smtp.security }, SMTP_SECURITY);
-  security.addEventListener("change", () => { port.value = { starttls: "587", ssl: "465", none: "25" }[security.value]; });
-  return h("div", { class: "stack-s" }, form(async (data, button) => {
-    const text = (name) => String(data.get(name) || "").trim();
-    const ok = await guard(button, () => send("/api/account/smtp", "PUT", { host: text("host"), port: Number(data.get("port")), security: data.get("security"), user: text("user"),
-      password: String(data.get("password") || "") || null, sender: text("sender"), default_to: text("default_to") }, { noQueue: true }), { success: "Serveur d'envoi enregistré." });
-    if (ok) { await store.loadStatus({ force: true }); redraw(); }
-  }, h("div", { class: "form-grid" },
-    Field({ label: "Serveur", control: input({ name: "host", required: true, maxlength: "253", value: smtp.host, placeholder: "smtp.gmail.com", autocomplete: "off", spellcheck: "false" }) }),
-    Field({ label: "Sécurité", control: security }),
-    Field({ label: "Port", control: port }),
-    Field({ label: "Identifiant", control: input({ name: "user", maxlength: "254", value: smtp.user, autocomplete: "off", spellcheck: "false" }), help: "Souvent votre adresse. Vide si le serveur n'en demande pas." }),
-    Field({ label: "Mot de passe", control: input({ name: "password", type: "password", maxlength: "500", autocomplete: "new-password", placeholder: smtp.password_set ? "Déjà enregistré — à remplir pour remplacer" : "" }), help: "Gmail et Outlook : un mot de passe d'application, pas celui du compte." }),
-    Field({ label: "Adresse d'expédition", control: input({ name: "sender", type: "email", required: true, maxlength: "254", value: smtp.sender }) }),
-    Field({ label: "Destinataire habituel", control: input({ name: "default_to", type: "email", maxlength: "254", value: smtp.default_to }), help: "Facultatif : proposé à chaque envoi." })),
-  h("div", { class: "form-actions" }, submit(),
-    smtp.configured ? Button({ label: "Retirer", variant: "danger", onClick: async (e) => {
-      const ok = await guard(e.currentTarget, () => send("/api/account/smtp", "DELETE", undefined, { noQueue: true }), { success: "Serveur d'envoi retiré." });
-      if (ok) { await store.loadStatus({ force: true }); redraw(); }
-    } }) : null)), test);
-}
-
-/** Lecture suspecte (la source se vide d'un coup) : rien n'a été effacé, l'utilisateur tranche. */
-function shrunkNotice({ losses }) {
-  const names = { possessions: "tomes", follows: "éditions suivies", box_possessions: "coffrets" };
-  const text = Object.entries(losses).map(([table, [before, after]]) => `${num(after)} ${names[table]} au lieu de ${num(before)}`).join(", ");
-  return Notice({ tone: "warn", text: `Rien n'a été effacé, mais MangaCollec montre soudain ${text}. Vérifiez votre profil sur le site avant d'accepter.` },
-    Button({ label: "Accepter cette baisse", variant: "danger", onClick: async (e) => {
-      const button = e.currentTarget;
-      if (!await confirmDialog({ title: "Accepter cette baisse ?", text: `Les tomes, suivis ou coffrets qui ne sont plus sur MangaCollec quitteront votre collection (${text}). Vos ajouts faits dans MangaTrack restent. Une copie de la base est gardée.`, confirmLabel: "Accepter", danger: true })) return;
-      if (await guard(button, () => send("/api/sync", "POST", { mode: "rapide", accept: true }, { noQueue: true }))) window.dispatchEvent(new CustomEvent("mt4:sync"));
-    } }));
-}
-
-/** Profil MangaCollec : pseudo, synchronisation, adoption en local. */
-function mangacollecPane(c, sources, status, redraw) {
-  const mc = sources.mangacollec || {};
-  const count = sources.counts?.mangacollec_possessions || 0;
-  return h("div", { class: "stack-s" },
-    mc.changed ? Notice({ tone: "warn", text: `MangaCollec a changé ses pages (constaté le ${date(mc.changed.since)}, dernier essai le ${date(mc.changed.tried)}). Votre collection est intacte et reste utilisable : gardez ce service actif, il n'y a rien à faire. Les tomes cochés là-bas, les nouveaux tomes et les dates de sortie ne sont plus mis à jour. MangaTrack réessaie une fois par jour.` }) : null,
-    mc.shrunk ? shrunkNotice(mc.shrunk) : null,
-    mc.user ? h("p", { class: "muted small", text: `Profil ${mc.user} · ${plural(count, "tome")} · synchronisé ${date(mc.last_sync)}` }) : null,
-    status.account?.user_locked ? Tag("Pseudo choisi sur le serveur synchronisé", { icon: "sync" }) : form(async (data, button) => {
-      const user = String(data.get("mc") || "").trim();
-      if (user === status.user) { toast("Ce compte est déjà utilisé."); return; }
-      if (count && !await confirmDialog({ title: "Changer de compte MangaCollec ?",
-        text: `${count > 1 ? `Les ${count} tomes venant` : "Le tome venant"} de « ${status.user} » ${count > 1 ? "seront remplacés" : "sera remplacé"} par la collection de « ${user} ». Pour les garder, annulez et utilisez d'abord « Adopter en local ». Vos ajouts, notes et achats ne changent pas.`,
-        confirmLabel: "Changer de compte" })) return;
-      const res = await guard(button, () => send("/api/account/integrations", "PUT", { mangacollec_user: user }, { noQueue: true }));
-      if (!res) return;
-      if (res.sync_started) window.dispatchEvent(new CustomEvent("mt4:sync"));
-      toast(res.sync_started ? `Compte « ${user} » enregistré : lecture de sa collection en cours.` : `Compte « ${user} » enregistré.`, { tone: "success" });
-      await store.loadStatus({ force: true });
-      redraw();
-    }, Field({ label: "Pseudo MangaCollec (profil public)", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }), help: "Modifiable à tout moment. Le profil doit être public." }),
-    h("div", { class: "form-actions" }, submit())),
-    h("div", { class: "btn-row" },
-      count ? Button({ label: "Adopter en local", icon: "download", title: "Copie suivis et possessions dans votre collection : vous pourrez ensuite désactiver MangaCollec sans rien perdre.",
-        onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/sources/mangacollec/adopt", "POST", {}); toast(`Adopté : ${r.summary}.`, { tone: "success" }); await store.load({ force: true }); redraw(); }) }) : null,
-      c.enabled && mc.user ? Button({ label: "Synchroniser…", icon: "sync", attrs: { "aria-haspopup": "menu" }, onClick: (e) => syncMenu(e.currentTarget) }) : null,
-      c.enabled && mc.user ? Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }) : null));
-}
-
-/** Jeton d'API personnel (lecture seule) : affiché une seule fois, à la création (app/auth.py). */
-function apiTokenCard(status, redraw) {
-  const created = status.account?.api_token_created;
-  const shown = h("div", { class: "stack-s", "aria-live": "polite" });
-  const create = async (button) => {
-    if (created && !await confirmDialog({ title: "Remplacer le jeton ?", text: "L'ancien jeton cesse aussitôt de fonctionner.", confirmLabel: "Remplacer" })) return;
-    const res = await guard(button, () => send("/api/account/api-token", "POST", {}, { noQueue: true }));
-    if (!res) return;
-    await store.loadStatus({ force: true });
-    const field = input({ name: "api-token", readonly: true, value: res.token, on: { focus: (e) => e.target.select() } });
-    shown.replaceChildren(
-      Notice({ tone: "warn", text: "Copiez ce jeton maintenant : il ne sera plus jamais affiché." }),
-      Field({ label: "Votre jeton", control: field }),
-      h("div", { class: "form-actions" }, Button({ label: "Copier", icon: "copy", onClick: async () => {
-        try { await navigator.clipboard.writeText(res.token); toast("Jeton copié.", { tone: "success" }); } catch { field.focus(); toast("Copie impossible : sélectionnez le jeton et copiez-le."); }
-      } }), Button({ label: "Terminé", variant: "ghost", onClick: redraw })));
-  };
-  return card("Accès depuis un autre outil", "Jeton d'API personnel, pour lire vos données depuis un autre outil (Home Assistant, script). Lecture seule : collection, liste d'achats, envies, budget, lectures, statistiques. Jamais les exports, sauvegardes ou réglages du compte.",
-    h("div", { class: "row" }, created ? Tag(`Créé le ${date(created)}`, { tone: "read", icon: "check" }) : Tag("Aucun jeton", { tone: "unreleased", icon: "info" })),
-    h("p", { class: "field-help" }, "À envoyer dans l'en-tête ", h("code", { text: "Authorization: Bearer <jeton>" }), ", par exemple vers ", h("code", { text: "/api/stats" }), "."),
-    shown,
-    h("div", { class: "form-actions" }, Button({ label: created ? "Remplacer le jeton" : "Créer un jeton", icon: "plus", onClick: (e) => create(e.currentTarget) }),
-      created ? Button({ label: "Révoquer", variant: "danger", onClick: (e) => guard(e.currentTarget, async () => {
-        await send("/api/account/api-token", "DELETE", undefined, { noQueue: true });
-        await store.loadStatus({ force: true });
-        redraw();
-      }, { success: "Jeton révoqué." }) }) : null));
+  return [services, alerts];
 }
 
 // ------------------------------------------------------------------ Écarts entre sources
@@ -611,20 +408,6 @@ async function renderDiffs(redraw) {
   return parts;
 }
 
-/** Choix du mode de synchronisation ; la fin est signalée par main.js (événement mt4:sync). */
-export function syncMenu(anchor) {
-  const run = (mode, label) => guard(anchor, async () => {
-    await send("/api/sync", "POST", { mode });
-    window.dispatchEvent(new CustomEvent("mt4:sync"));
-    toast(`Synchronisation ${label} lancée : un message s'affichera à la fin.`);
-  });
-  Menu(anchor, [
-    { label: "Rapide", hint: "Possessions et nouveautés seulement", icon: "sync", onClick: () => run("rapide", "rapide") },
-    { label: "Complète", hint: "Possessions, éditions et tomes", icon: "refresh", onClick: () => run("complet", "complète") },
-    { label: "Tout relire", hint: "Ignore le cache : plus long", icon: "download", onClick: () => run("force", "intégrale") },
-  ]);
-}
-
 // ------------------------------------------------------------------ Apparence
 async function renderAppearance() {
   const current = window.Theme?.get?.() || "auto";
@@ -635,14 +418,20 @@ async function renderAppearance() {
     ], onChange: (lang) => saveSettings({ content_language: lang }, null, `Résumés en ${lang === "fr" ? "français" : "anglais"}.`) }),
     h("p", { class: "muted small", text: "Français : Wikipédia FR (connecteur Wikipédia). Anglais : AniList (connecteur AniList)." }));
   languageCard.dataset.write = ""; // réglage de la collection ; le thème, lui, est propre à l'appareil
-  return [languageCard, card("Thème", "Mémorisé sur cet appareil.",
+  return [card("Thème", "Mémorisé sur cet appareil.",
     Segmented({ label: "Thème", value: current, options: [
       { value: "auto", label: "Automatique", icon: "refresh" }, { value: "light", label: "Clair", icon: "palette" }, { value: "dark", label: "Sombre", icon: "palette" },
     ], onChange: (mode) => { window.Theme?.set?.(mode); toast(`Thème : ${{ auto: "automatique (système)", light: "clair", dark: "sombre" }[mode]}.`); } }),
-    h("p", { class: "muted small", text: "« Automatique » suit le réglage clair/sombre de votre téléphone ou ordinateur." }))];
+    h("p", { class: "muted small", text: "« Automatique » suit le réglage clair/sombre de votre téléphone ou ordinateur." })), languageCard];
 }
 
-// ------------------------------------------------------------------ Compte
+// ------------------------------------------------------------------ Collections et comptes
+/** Collections, puis mon compte : deux rubriques qui n'en font qu'une. Pas de compte dans l'application Android. */
+async function renderPeople(redraw) {
+  const [people, mine] = await Promise.all([renderCollections(redraw), isApp ? [] : renderAccount()]);
+  return [people[0], ...mine, ...people.slice(1)]; // les comptes du serveur, pour l'administrateur, en dernier
+}
+
 async function renderAccount() {
   const status = await store.loadStatus().catch(() => ({}));
   const acc = status.account || {};
@@ -692,9 +481,10 @@ async function renderAdvanced(redraw) {
   const expert = isExpert();
   const toggle = card("Options avancées", "Pour l'auto-hébergement et les intégrations. Rien de tout cela n'est nécessaire au quotidien.",
     Switch({ label: "Afficher les options avancées", checked: expert, onChange: (on) => { setExpert(on); redraw(); } }));
-  if (!expert) return [toggle];
+  const token = apiTokenCard(await store.loadStatus({ force: true }).catch(() => ({})), redraw);
+  if (!expert) return [token, toggle];
 
-  // Système, journal (→ Aide et diagnostic) et détail des connecteurs (→ Services connectés) ont déménagé.
+  // Système, journal (→ Aide et diagnostic) et détail des connecteurs (parametres-services.js) ont déménagé.
   const [outbox, enrich] = await Promise.all([get("/api/outbox").catch(() => []), get("/api/enrich").catch(() => ({}))]);
   // Report ⇄ : autres outils où reporter ses changements.
   const tools = (store.settings().tools || []).map((t) => ({ ...t }));
@@ -725,7 +515,7 @@ async function renderAdvanced(redraw) {
       Button({ label: "Réafficher les idées écartées", icon: "star", onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/suggestions/restore", "POST", {}); toast(`${plural(r.restored ?? 0, "idée réaffichée", "idées réaffichées")}.`, { tone: "success" }); store.revalidate({ delay: 0 }); }) }),
       Button({ label: "Recharger les données", icon: "sync", onClick: (e) => guard(e.currentTarget, () => store.load({ force: true }), { success: "Données rechargées." }) })));
 
-  return [toggle, pending, report, maintenance];
+  return [token, toggle, pending, report, maintenance];
 }
 
 /** Changements à reporter (GET /api/outbox) : liens vers chaque outil, « Fait » par outil ou pour tout l'élément. */

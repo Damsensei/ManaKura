@@ -137,7 +137,9 @@ class Lot9Tests(unittest.TestCase):
             self.assertIn("Vinted", card.locator(".best-price[data-condition=occasion]").inner_text())
             self.assert_no_overflow(page, "liste")
             card.screenshot(path=str(SHOTS / f"cible-{width}.png"))
+            self.assertTrue(context.request.put("/api/preferences", headers=H, data={"home": {"shown": ["reeditions"]}}).ok)
             page.goto("/#/")
+            page.reload()
             self.settle(page)
             widget = page.locator("[data-widget=reeditions]")
             widget.get_by_text("Édition Deluxe").wait_for()
@@ -152,16 +154,21 @@ class Lot9Tests(unittest.TestCase):
         """Clé, webhook et pseudo se règlent dans la ligne du service ; valeurs jamais réaffichées."""
         def services(context, page, width):
             api = context.request
-            page.goto("/#/parametres/connecteurs")
-            self.settle(page)
-            self.assertEqual(page.locator(".connector-row").count(), len(api.get("/api/connectors").json()))
-            for title in ("Séries et informations", "Livres et prix", "Alertes, envois et application"):
-                page.get_by_role("heading", name=title).wait_for()
-            for service, label, value, tag in (
-                    ("googlebooks", "Clé Google Books", "AIzaFictive123", "Clé enregistrée"),
-                    ("github", "Jeton GitHub (signalements)", "github_pat_fictif123", "Jeton enregistré"),
-                    ("discord", "Adresse du webhook", "https://discord.com/api/webhooks/1/fictif", "Webhook enregistré"),
-                    ("mangacollec", "Pseudo MangaCollec (profil public)", "lecteur-test", "lecteur-test")):
+            # Chaque service se règle dans une seule rubrique : aucun oublié, aucun en double.
+            placed = []
+            for section in ("connecteurs", "prix", "notifications", "aide"):
+                page.goto(f"/#/parametres/{section}")
+                self.settle(page)
+                placed += page.locator(".connector-row").evaluate_all("(rows) => rows.map((r) => r.dataset.connector)")
+            self.assertEqual(sorted(placed), sorted(c["id"] for c in api.get("/api/connectors").json()))
+            for section, service, label, value, tag in (
+                    ("aide", "github", "Jeton GitHub (signalements)", "github_pat_fictif123", "Jeton enregistré"),
+                    ("notifications", "discord", "Adresse du webhook", "https://discord.com/api/webhooks/1/fictif", "Webhook enregistré"),
+                    ("connecteurs", "googlebooks", "Clé Google Books", "AIzaFictive123", "Clé enregistrée"),
+                    ("connecteurs", "mangacollec", "Pseudo MangaCollec (profil public)", "lecteur-test", "lecteur-test")):
+                if not page.url.endswith(section):
+                    page.goto(f"/#/parametres/{section}")
+                    self.settle(page)
                 row = page.locator(f'[data-connector="{service}"]')
                 row.locator("summary").click()
                 row.get_by_label(label).fill(value)
@@ -174,7 +181,8 @@ class Lot9Tests(unittest.TestCase):
             self.assert_clean_view(page, f"services-{width}")
             page.screenshot(path=str(SHOTS / f"services-{width}.png"), full_page=True)
             page.goto("/#/parametres/notifications")
-            page.get_by_text("Discord relié").wait_for()
+            page.get_by_text("Webhook enregistré").wait_for()
+            self.assertEqual(page.get_by_text("Aucun salon relié").count(), 0)
             page.screenshot(path=str(SHOTS / f"notifications-{width}.png"), full_page=True)
             # Remise à l'état initial pour la largeur suivante et les autres tests.
             self.assertTrue(api.put("/api/account/integrations", headers=H, data={
@@ -267,7 +275,7 @@ class Lot9Tests(unittest.TestCase):
 
     def test_api_token_is_shown_once_then_revoked(self):
         def token(context, page, width):
-            page.goto("/#/parametres/connecteurs")
+            page.goto("/#/parametres/avance")
             self.settle(page)
             page.get_by_role("button", name="Créer un jeton").click()
             field = page.get_by_label("Votre jeton")

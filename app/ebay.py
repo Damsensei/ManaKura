@@ -1,7 +1,7 @@
 """Occasions eBay par l'API officielle Browse (https://developer.ebay.com/api-docs/buy/browse/overview.html).
 
 Les pages de recherche d'eBay sont interdites aux robots (robots.txt) : elles ne sont jamais lues. L'API demande
-une clé d'application gratuite (identifiant + secret, Paramètres › Services connectés), sans compte acheteur.
+une clé d'application gratuite (identifiant + secret, Paramètres › Prix et boutiques), sans compte acheteur.
 Recherche : occasion, achat immédiat (pas d'enchère), livrable en France ; par ISBN, sinon par titre exact
 (`shops.listing_matches`, comme Vinted). Aucun nom de vendeur n'est gardé."""
 import base64
@@ -63,7 +63,7 @@ def _offer(item):
 
 def _error(error):
     if error.code in (400, 401, 403):
-        return {"status": "refuse", "detail": "Clé eBay refusée : vérifiez l'identifiant et le secret de production (Services connectés)."}
+        return {"status": "refuse", "detail": "Clé eBay refusée : vérifiez l'identifiant et le secret de production (Paramètres › Prix et boutiques)."}
     if error.code == 429:
         return {"status": "refuse", "detail": "Quota eBay du jour atteint."}
     return {"status": "erreur", "detail": "eBay injoignable." if error.code is None else f"eBay HTTP {error.code}."}

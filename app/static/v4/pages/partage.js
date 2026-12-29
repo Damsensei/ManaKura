@@ -88,7 +88,7 @@ export function GiftShare() {
 function giftMail(status) {
   if (!status.mail) {
     return h("p", { class: "muted small" }, "Pour l'envoyer d'ici par e-mail, réglez d'abord le ",
-      h("a", { href: "#/parametres/connecteurs", text: "serveur d'envoi (Services connectés › E-mail)" }), ".");
+      h("a", { href: "#/parametres/notifications", text: "serveur d'envoi (Notifications › E-mail)" }), ".");
   }
   const form = h("form", { class: "stack-s" },
     Field({ label: "Destinataire(s)", help: "Séparez plusieurs adresses par une virgule.", control: input({ name: "to", type: "email", multiple: true, required: true, autocomplete: "email", value: status.mail_default_to || "" }) }),

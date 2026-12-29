@@ -14,7 +14,7 @@ except ImportError:
     base_error = Exception
 
 H = {"X-Requested-With": "fetch"}
-PAGES = ("collection/lecture", "collection/prets", "collection/doublons", "collection/ventes", "collection/createurs", "collection/idees",
+PAGES = ("lecture", "lecture/a-commencer", "lecture/historique", "lecture/terminees", "collection/prets", "collection/doublons", "collection/ventes", "collection/createurs", "collection/idees",
          "achats", "achats/envies", "achats/budget", "achats/plan", "stats", "stats/lecture", "stats/finances", "createur/local:x", "decouverte/1", "magasin",
          "parametres/donnees", "parametres/collections", "parametres/transfert", "parametres/sauvegardes", "parametres/synchro", "parametres/prix",
          "parametres/connecteurs", "parametres/notifications", "parametres/apparence", "parametres/compte", "parametres/aide", "parametres/avance",
@@ -77,6 +77,7 @@ class SilentServerTests(unittest.TestCase):
 
     def test_home_blocks_give_up_waiting(self):
         context, page = self.context()
+        page.add_init_script("localStorage.setItem('mt4:prefs', JSON.stringify({ home: { shown: ['lecture'] } }))")  # un widget qui lit le serveur
         restore = self.silence(page, lambda url: "/api/" in url and not url.endswith(("/api/data", "/api/todos", "/api/status")))
         with page.expect_request("**/api/preferences"):  # partie avant d'avancer l'horloge, sinon rien n'expire
             page.goto("/")

@@ -162,7 +162,7 @@ class SerieBrowserTests(base.BrowserTests):
             panel.locator("[data-testid=prix-valeur]").get_by_role("button", name="Détail des prix").click()
             block = page.locator("[data-testid=prix-comparer]")
             block.locator(".tome-shops li").first.wait_for()
-            block.get_by_text("Activer le connecteur Boutiques").wait_for()
+            block.get_by_text("Activer la recherche de prix").wait_for()
             page.keyboard.press("Escape")
             block.wait_for(state="detached")
             page.keyboard.press("Escape")

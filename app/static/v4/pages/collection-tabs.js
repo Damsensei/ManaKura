@@ -1,17 +1,17 @@
-/* Onglets secondaires de la collection : Lecture (/api/reading), Prêts (/api/loans),
+/* Onglets secondaires de la collection : Prêts (/api/loans),
    Doublons / à vendre (exemplaires supplémentaires), Idées (/api/recommendations + fiche découverte). */
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href, navigate } from "../core/router.js";
 import {
-  Button, Cover, EmptyState, ErrorState, Field, Meter, Modal, SectionHead, Skeleton, Tag,
+  Button, Cover, EmptyState, ErrorState, Field, Modal, SectionHead, Skeleton, Tag,
   guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, eur, num, plural, relative } from "../core/format.js";
 import { activeConnectors } from "./serie-actions.js";
 
 /** Affiche un squelette, charge, puis dessine ; « Réessayer » en cas d'erreur. */
-async function loading(host, load, draw) {
+export async function loading(host, load, draw) {
   host.replaceChildren(Skeleton({ kind: "lines", count: 6 }));
   try {
     const data = await load();
@@ -88,73 +88,6 @@ const textField = (name, label, attrs = {}, required = false) => {
   const control = input({ name, ...attrs });
   return { name, label, control, required, field: Field({ label, control }) };
 };
-
-// ------------------------------------------------------------------ Lecture
-export function renderReading(host) {
-  const load = () => get("/api/reading");
-  const reload = () => loading(host, load, draw);
-
-  function item(e, { queue = false, index = 0, total = 0 } = {}) {
-    const next = e.next;
-    const readNext = next ? Button({ write: true, label: `Lu : t.${next.number}`, icon: "check", size: "small", onClick: (ev) => guard(ev.currentTarget, async () => {
-      await store.mutate({ apply: () => store.patchVolume(next.id, { read: true }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) });
-      reload();
-    }, { success: `Tome ${next.number} marqué lu.` }) }) : null;
-    const queueBtn = queue
-      ? Button({ write: true, label: "Retirer de la pile", icon: "x", variant: "ghost", size: "small", iconOnly: true, onClick: (ev) => guard(ev.currentTarget, async () => { await send(`/api/reading/queue/${encodeURIComponent(e.edition_id)}`, "DELETE"); reload(); }) })
-      : Button({ write: true, label: e.in_queue ? "Dans la pile" : "À lire ensuite", icon: e.in_queue ? "check" : "plus", variant: "ghost", size: "small", attrs: { disabled: e.in_queue }, onClick: (ev) => guard(ev.currentTarget, async () => { await send(`/api/reading/queue/${encodeURIComponent(e.edition_id)}`, "POST", {}); reload(); }, { success: "Ajouté à la pile à lire." }) });
-    const move = queue ? [
-      Button({ write: true, label: "Monter", icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: index === 0, class: "btn btn--ghost btn--small btn--icon lib-up" }, onClick: (ev) => reorder(ev.currentTarget, index, -1) }),
-      Button({ write: true, label: "Descendre", icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: index === total - 1 }, onClick: (ev) => reorder(ev.currentTarget, index, 1) }),
-    ] : [];
-    return h("li", { class: "lib-read-item" },
-      h("a", { class: "lib-thumb", href: seriesHref(e.series_id), "aria-label": e.series }, Cover({ src: e.cover, title: e.series })),
-      h("div", { class: "lib-row-main" },
-        h("a", { class: "lib-row-title", href: seriesHref(e.series_id), text: e.edition && e.edition !== "Édition simple" ? `${e.series} · ${e.edition}` : e.series }),
-        Meter({ value: e.read, max: e.owned, tone: "read", label: `${e.read} lus sur ${e.owned} possédés` }),
-        h("span", { class: "muted xs", text: `${num(e.read)}/${num(e.owned)} lus${e.unread ? ` · ${plural(e.unread, "tome")} à lire` : ""}${e.last_read ? ` · dernière lecture ${relative(e.last_read)}` : ""}` })),
-      h("div", { class: "lib-read-actions" }, readNext, move, queueBtn));
-  }
-  let queueIds = [];
-  async function reorder(button, index, delta) {
-    const ids = [...queueIds];
-    const [moved] = ids.splice(index, 1);
-    ids.splice(index + delta, 0, moved);
-    await guard(button, async () => { await send("/api/reading/queue", "PUT", { edition_ids: ids }); reload(); });
-  }
-
-  function section(title, list, opts = {}) {
-    if (!list.length) return null;
-    const limit = opts.limit || 30;
-    const ul = h("ul", { class: "lib-read-list" });
-    const more = h("button", { class: "btn btn--ghost", type: "button", text: `Afficher les ${num(list.length - limit)} autres` });
-    const fill = (n) => ul.replaceChildren(...list.slice(0, n).map((e, i) => item(e, { ...opts, index: i, total: list.length })));
-    fill(limit);
-    more.hidden = list.length <= limit;
-    more.addEventListener("click", () => { fill(list.length); more.hidden = true; });
-    return h("section", { class: "stack-s" }, SectionHead({ title: `${title} (${num(list.length)})` }), ul, more);
-  }
-
-  function draw(r) {
-    const s = r.stats || {};
-    queueIds = (r.queue || []).map((e) => e.edition_id);
-    if (!(r.in_progress?.length || r.queue?.length || r.not_started?.length || r.finished?.length)) {
-      host.replaceChildren(EmptyState({ icon: "book-open", title: "Rien à lire pour l'instant", text: "Les tomes possédés non lus apparaîtront ici, avec le suivant à lire pour chaque série.", action: { label: "Voir ma collection", href: "#/collection" } }));
-      return;
-    }
-    host.replaceChildren(h("div", { class: "stack" },
-      h("div", { class: "lib-stats" },
-        stat(num(s.pile ?? 0), "tomes à lire"), stat(`${s.percent_read ?? 0} %`, "de la collection lue"),
-        stat(num(s.this_month ?? 0), "lus ce mois-ci"), s.months_to_clear ? stat(`${String(s.months_to_clear).replace(".", ",")} mois`, "pour finir la pile") : null),
-      section("Pile à lire", r.queue || [], { queue: true }),
-      section("En cours", r.in_progress || []),
-      section("Pas commencées", r.not_started || [], { limit: 12 }),
-      r.finished?.length ? h("details", { class: "disclosure" }, h("summary", { text: `Terminées (${num(r.finished.length)})` }),
-        h("ul", { class: "lib-read-list" }, r.finished.slice(0, 200).map((e) => item(e)))) : null));
-  }
-  reload();
-}
-const stat = (value, label) => h("div", { class: "stat card" }, h("span", { class: "stat-value", text: value }), h("span", { class: "stat-label", text: label }));
 
 // ------------------------------------------------------------------ Prêts
 export function renderLoans(host) {

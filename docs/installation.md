@@ -51,7 +51,7 @@ Garde-fous : l'assistant n'accepte que les adresses du réseau local (privées),
 qu'un compte (le second essai reçoit 409) ; les suivants s'ajoutent dans
 **Paramètres › Collections et comptes** ([guide](COLLECTIONS.md#donner-un-compte-à-quelquun)). Faire la première visite juste après
 le déploiement. Ensuite, le mot de passe se change dans
-**Paramètres › Compte**, la source et le webhook dans **Paramètres › Services connectés**.
+**Paramètres › Collections et comptes**, la source dans **Paramètres › Services connectés**, le webhook dans **Paramètres › Notifications**.
 
 Pour réinstaller de zéro (rare) : supprimer le volume `mangatrack_manga_data`, ce
 qui efface aussi la liste d'achats et les réglages.
@@ -139,7 +139,7 @@ son empreinte (voir [MOBILE.md](MOBILE.md)). Ne jamais exporter la clé privée 
 
 ### Changer le mot de passe
 
-Compte créé par l'assistant : **Paramètres › Compte**. Mot de passe imposé
+Compte créé par l'assistant : **Paramètres › Collections et comptes**. Mot de passe imposé
 par Semaphore : modifier `MANGATRACK_ADMIN_PASSWORD` et redéployer. Mode manuel :
 
 ```sh
@@ -154,7 +154,7 @@ remplacer aussi `session_secret` par une nouvelle valeur aléatoire.
 ## Alertes Discord
 
 1. Discord → salon → *Modifier le salon* → *Intégrations* → *Webhooks* → *Nouveau webhook* → copier l'URL.
-2. La coller dans l'assistant, ou plus tard dans **Paramètres › Services connectés › Discord**
+2. La coller dans l'assistant, ou plus tard dans **Paramètres › Notifications › Discord**
    (ou la définir dans Semaphore : `MANGATRACK_DISCORD_WEBHOOK`).
 3. Choisir les alertes à envoyer dans **Paramètres › Notifications**.
 
@@ -169,7 +169,7 @@ Chaque alerte n'est envoyée qu'une fois.
 
 ## E-mail (optionnel)
 
-Le plus simple : **Paramètres › Services connectés › E-mail (SMTP)**, puis « Tester ». Sinon, par le
+Le plus simple : **Paramètres › Notifications › E-mail (SMTP)**, puis « Tester ». Sinon, par le
 déploiement (prioritaire, la saisie est alors verrouillée) :
 
 Renseigner dans `.env` : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`,

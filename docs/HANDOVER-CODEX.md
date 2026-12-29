@@ -224,3 +224,14 @@ Demande : résumés en français, sauf choix « EN » dans les réglages. Fichie
   4. commit du code et de l'APK ensemble, puis push : la CI crée la version si elle n'existe pas ;
   5. déploiement Semaphore, séparé.
 - Reste à faire et décisions : dernière section du [BACKLOG](BACKLOG.md). Preuves : dernière section de [PROGRESS](PROGRESS.md).
+
+## Accueil simple, Lecture, Paramètres rangés — 0.13.0 (Claude, 29 décembre 2026)
+
+- **Accueil** : préférence `home.shown` = ids affichés, dans l'ordre ; absente = accueil simple. `home.widgets` n'est plus lue. Catalogue et
+  widgets : `accueil-widgets.js` (`byDefault`), fenêtre dans `accueil.js`.
+- **Lecture** : `pages/lecture.js` (`#/lecture`, `/a-commencer`, `/historique`, `/terminees`) ; idée au hasard : `lecture-idee.js`, calculée dans
+  l'interface. `#/collection/lecture` redirige.
+- **Paramètres** : `SETTINGS_GROUPS` (`core/nav.js`) et `SECTIONS` à tenir ensemble. Services : `parametres-services.js`. Un nouveau connecteur va
+  dans Services connectés, sauf s'il est ajouté à `ELSEWHERE` et à la carte `servicesCard` d'une autre rubrique (un test vérifie que chacun
+  apparaît une seule fois).
+- Aucune route, aucune migration : schéma v22.

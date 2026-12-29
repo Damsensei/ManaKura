@@ -1,5 +1,6 @@
-/* Widgets de l'accueil (lot L4). Chacun répond à UNE question et mène à une action.
-   Définition : { id, title, question, icon, render(src) → { body, actions, count? } }.
+/* Widgets de l'accueil. Trois étagères par défaut (derniers ajouts, dernières lectures, dernières sorties) ; tous les
+   autres s'ajoutent à la demande (retour utilisateur du 29/12). Chacun répond à UNE question et mène à une action.
+   Définition : { id, group, title, question, icon, byDefault?, wide?, render(src) → { body, actions, count? } }.
    `src` donne accès aux sources partagées (promesses mises en cache par la page) :
    budget (/api/budget/overview), plan (/api/plan), reading (/api/reading),
    ledger (/api/ledger sur 30 jours), favorites (/api/lists?kind=favoris). Le reste vient du store.
@@ -8,11 +9,13 @@
 import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Cover, Notice, Tag, guard, h, toast } from "../core/ui.js";
+import { Button, Cover, Notice, Tag, guard, h, icon, toast } from "../core/ui.js";
 import { addDays, date, eur, num, plural, ranges, relative, today as deviceToday } from "../core/format.js";
-import { Split } from "../charts.js";
+import { Split, StatTile } from "../charts.js";
 import { CalendarToggle, MonthCalendar, calendarDate, releaseTone } from "../core/calendar.js";
 import { getPref, setPref } from "./accueil-prefs.js";
+import { eventsBy, readingEvents, volumeRange } from "./lecture.js";
+import { ReadingIdea } from "./lecture-idee.js";
 
 // ------------------------------------------------------------------ utilitaires
 export function today() {
@@ -44,6 +47,65 @@ function Shelf(items) {
       h("span", { class: "shelf-title", text: label }),
       sub ? h("span", { class: "shelf-sub", text: sub }) : null),
     action ? h("div", { class: "shelf-action" }, action) : null)));
+}
+
+// ------------------------------------------------------------------ les trois étagères par défaut
+const SHELF = 12;
+/** Tomes du même jour et de la même édition réunis : un import de 200 tomes ne chasse pas tout le reste. */
+const eventShelf = (events) => Shelf(events.slice(0, SHELF).map((e) => {
+  const last = e.volumes.at(-1);
+  return { cover: last.image || e.edition.cover, title: e.edition.series, number: last.number, label: editionLabel(e.edition), sub: `${volumeRange(e.volumes)} · ${relative(e.day)}`,
+    link: e.volumes.length === 1 ? volumeHref(last.id) : href("/serie", e.edition.series_id) };
+}));
+
+function ajouts() {
+  const events = eventsBy("acquired_at", (v) => v.state === "possede");
+  return { body: [events.length ? eventShelf(events) : h("p", { class: "muted", text: "Vos prochains tomes ajoutés apparaîtront ici." })],
+    actions: [Button({ label: "Ma collection", icon: "books", variant: "ghost", href: "#/collection" })] };
+}
+
+function lectures() {
+  const events = readingEvents();
+  return { body: [events.length ? eventShelf(events) : h("p", { class: "muted", text: "Aucune lecture datée : marquez un tome lu et il apparaîtra ici." })],
+    actions: [Button({ label: "Ma lecture", icon: "book-open", variant: "ghost", href: "#/lecture" })] };
+}
+
+/** Tomes déjà parus des séries suivies, du plus récent au plus ancien, possédés ou non. */
+function parutions() {
+  const now = today();
+  const rows = store.volumes().filter((v) => v.release_date && v.release_date <= now && store.edition(v.edition_id)?.following === "suivie")
+    .sort((a, b) => b.release_date.localeCompare(a.release_date) || a.series.localeCompare(b.series, "fr")).slice(0, SHELF);
+  const TAGS = { commande: ["Commandé", "ordered", "package"], precommande: ["Précommandé", "ordered", "clock"], manquant: ["Manquant", "missing", "plus"] };
+  return { body: [rows.length ? Shelf(rows.map((v) => {
+    const [label, tone, ico] = v.state === "possede" ? ["Possédé", "owned", "check"] : TAGS[store.volumeState(v).state] || TAGS.manquant;
+    return { cover: v.image, title: v.series, number: v.number, label: `${v.series} — t. ${v.number}`, sub: relative(v.release_date), link: volumeHref(v.id), action: Tag(label, { tone, icon: ico }) };
+  })) : h("p", { class: "muted", text: "Aucune date de sortie connue pour vos séries suivies." })],
+  actions: [Button({ label: "Sorties à venir", icon: "calendar", variant: "ghost", href: "#/achats/plan" })] };
+}
+
+// ------------------------------------------------------------------ Chiffres clés
+/** Un coup d'œil sur la collection, chaque chiffre mène à sa liste. */
+function chiffres() {
+  const t = store.data()?.stats?.totals || {};
+  const toRead = store.volumes().filter((v) => v.state === "possede" && !v.read).length;
+  const tiles = [
+    { icon: "books", label: "Séries", value: num(t.series || 0), hint: plural(t.editions || 0, "édition suivie", "éditions suivies"), href: "#/collection" },
+    { icon: "package", label: "Tomes possédés", value: num(t.volumes || 0), hint: t.completion != null ? `${t.completion} % des tomes parus` : "", href: href("/collection", { q: "etat:possede" }), color: "owned" },
+    { icon: "book-open", label: "À lire", value: num(toRead), hint: "possédés non lus", href: href("/collection", { q: "lu:non" }) },
+    { icon: "cart", label: "Manquants", value: num(t.missing || 0), hint: "tomes parus", href: href("/collection", { q: "etat:manquant" }) },
+    { icon: "calendar", label: "À paraître", value: num(t.upcoming || 0), hint: "tomes annoncés", href: "#/achats/plan" },
+  ];
+  return { body: [h("div", { class: "home-kpis" }, tiles.map((x) => {
+    const tile = StatTile(x);
+    tile.prepend(h("span", { class: "home-kpi-icon", "aria-hidden": "true" }, icon(x.icon)));
+    return tile;
+  }))] };
+}
+
+// ------------------------------------------------------------------ Que lire ?
+async function idee(src) {
+  const queued = new Set(((await src.reading().catch(() => null))?.queue || []).map((e) => e.edition_id));
+  return { body: [ReadingIdea({ queued })] };
 }
 
 const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
@@ -270,7 +332,7 @@ async function lecture(src, { refresh }) {
         sub: `${x.read}/${x.owned} lus · ${x.unread} à lire`, link: volumeHref(x.next.id), action: btn };
     })));
   }
-  return { body, actions: [Button({ label: "Tout ce qui est à lire", icon: "book-open", href: href("/collection", { q: "lu:non" }) })] };
+  return { body, actions: [Button({ label: "Ma lecture", icon: "book-open", href: "#/lecture" })] };
 }
 
 async function markRead(btn, x, refresh) {
@@ -303,7 +365,7 @@ async function pile(src) {
       : "Aucune lecture datée sur les 12 derniers mois : rythme inconnu."));
     body.push(h("p", { class: "small muted" }, `${plural(s.this_month || 0, "tome lu", "tomes lus")} ce mois-ci · ${s.percent_read ?? 0} % de la collection lue.`));
   }
-  return { body, actions: [Button({ label: "Choisir ma prochaine lecture", icon: "book-open", href: href("/collection", { q: "lu:non" }) }), Button({ label: "Rythme de lecture", icon: "chart", variant: "ghost", href: "#/stats/lecture" })] };
+  return { body, actions: [Button({ label: "Choisir ma prochaine lecture", icon: "book-open", href: "#/lecture" }), Button({ label: "Rythme de lecture", icon: "chart", variant: "ghost", href: "#/stats/lecture" })] };
 }
 
 // ------------------------------------------------------------------ Rééditions
@@ -390,17 +452,22 @@ async function priorites(src) {
   return { body, actions: [Button({ label: favorites.length || wanted.length ? "Ma liste d'achats" : "Parcourir ma collection", icon: favorites.length || wanted.length ? "cart" : "books", href: favorites.length || wanted.length ? "#/achats" : "#/collection" })] };
 }
 
-/** Rubriques de l'accueil : chaque widget appartient à une rubrique titrée (structure fixe,
-    l'ordre et le masquage restent personnalisables à l'intérieur de chaque rubrique). */
+/** Familles du catalogue « Ajouter un widget ». */
 export const GROUPS = [
-  { id: "lire", title: "À lire", text: "Votre prochaine lecture et la pile qui vous attend.", icon: "book-open" },
-  { id: "budget", title: "Budget et achats", text: "Ce qu'il reste ce mois-ci, ce qui est engagé et quoi acheter.", icon: "euro" },
-  { id: "completer", title: "Compléter ma collection", text: "Les tomes qui manquent et ce qui sort bientôt.", icon: "plus" },
-  { id: "suivi", title: "Suivi", text: "Vos séries favorites et les changements récents.", icon: "star" },
+  { id: "essentiel", title: "L'essentiel" },
+  { id: "lire", title: "Lecture" },
+  { id: "budget", title: "Budget et achats" },
+  { id: "completer", title: "Compléter ma collection" },
+  { id: "suivi", title: "Suivi" },
 ];
 
-/** Catalogue des widgets, dans l'ordre par défaut. `wide` : occupe deux colonnes (étagère). */
+/** Catalogue. `byDefault` : affiché sans rien régler ; `wide` : toute la largeur (étagères, chiffres). */
 export const WIDGETS = [
+  { id: "ajouts", group: "essentiel", byDefault: true, wide: true, title: "Derniers ajouts", question: "Les tomes entrés dans votre collection.", icon: "plus", render: ajouts },
+  { id: "lectures", group: "essentiel", byDefault: true, wide: true, title: "Dernières lectures", question: "Les tomes que vous venez de lire.", icon: "check", render: lectures },
+  { id: "parutions", group: "essentiel", byDefault: true, wide: true, title: "Dernières sorties", question: "Les tomes parus récemment dans vos séries suivies.", icon: "calendar", render: parutions },
+  { id: "chiffres", group: "essentiel", wide: true, title: "Chiffres clés", question: "Séries, tomes possédés, à lire, manquants, à paraître.", icon: "chart", render: chiffres },
+  { id: "idee", group: "lire", title: "Que lire ?", question: "Une série non commencée, tirée au hasard.", icon: "shuffle", render: idee },
   { id: "lecture", group: "lire", wide: true, title: "Continuer ma lecture", question: "Quel est le prochain tome à lire dans mes séries en cours ?", icon: "book-open", render: lecture },
   { id: "pile", group: "lire", title: "Reste à lire", question: "Combien de tomes m'attendent, et pour combien de temps ?", icon: "books", render: pile },
   { id: "budget", group: "budget", title: "Reste à dépenser ce mois", question: "Combien puis-je encore dépenser ce mois-ci ?", icon: "euro", render: budget },

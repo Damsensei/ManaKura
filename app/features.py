@@ -390,7 +390,7 @@ class GiftMail(exports.MailTo):
 @router.post("/api/gift/mail", dependencies=Auth)
 def gift_mail(values: GiftMail):
     if not exports.mail_enabled():
-        raise HTTPException(status_code=400, detail="Serveur d'envoi non configuré (Paramètres › Services connectés › E-mail).")
+        raise HTTPException(status_code=400, detail="Serveur d'envoi non configuré (Paramètres › Notifications › E-mail).")
     name, content, mime, title = _gift_file(values.format)
     body = values.message.strip() or "Bonjour,\n\nVoici ma liste d'idées cadeaux, en pièce jointe.\n"
     try:

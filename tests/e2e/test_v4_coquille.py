@@ -53,7 +53,7 @@ class ShellBrowserTests(unittest.TestCase):
         small = """() => [...document.querySelectorAll('#view a, #view button')].filter(e => e.getClientRects().length
             && getComputedStyle(e).display !== 'inline' && !e.matches('.lib-thumb') && e.getBoundingClientRect().height < 43.5)
             .map(e => e.className + ' ' + e.textContent.slice(0, 30))"""
-        for route in ("", "collection/lecture", "achats", "achats/envies", "stats", "stats/auteurs", "stats/temps"):
+        for route in ("", "lecture", "achats", "achats/envies", "stats", "stats/auteurs", "stats/temps"):
             with self.subTest(route=route):
                 self.go(page, route)
                 self.assertEqual(page.evaluate(small), [])

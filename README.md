@@ -11,7 +11,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accueil-ordinateur-sombre.png">
-  <img alt="Accueil de MangaTrack dans un navigateur sur ordinateur : chiffres clés et prochaines lectures" src="docs/images/accueil-ordinateur-clair.png">
+  <img alt="Accueil de MangaTrack dans un navigateur sur ordinateur : derniers ajouts et dernières lectures" src="docs/images/accueil-ordinateur-clair.png">
 </picture>
 
 > Projet personnel, **non affilié** aux sites et services auxquels il peut se connecter.
@@ -38,9 +38,9 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 
 | Je veux… | Où |
 | --- | --- |
-| Voir l'essentiel d'un coup d'œil | **Accueil** : chiffres clés, puis À lire, Budget et achats, Compléter ma collection, Suivi |
+| Voir l'essentiel d'un coup d'œil | **Accueil** : derniers ajouts, dernières lectures, dernières sorties ; le reste en widgets à ajouter |
 | Parcourir mes séries | **Collection** : mur de couvertures ou liste, fiche détaillée par série, détail d'un tome affiché sous sa grille |
-| Savoir quoi lire ensuite | **Collection › Lecture** et « Continuer ma lecture » sur l'accueil |
+| Savoir quoi lire ensuite | **Lecture** : pile, séries en cours et « Que lire ? », une série non commencée au hasard |
 | Gérer mes achats | **Achats** : liste d'achats, envies, budget du mois, plan d'achat, calendrier des sorties (.ics) |
 | Ne pas racheter un tome en boutique | **Mode magasin** : scan ou « titre tome N » |
 | Suivre mes prêts, vendre mes doubles | **Collection › Prêts / Doublons / À vendre** ([guide](docs/VENTES.md)) |
@@ -81,7 +81,7 @@ Le guide complet des écrans est dans [docs/utilisation.md](docs/utilisation.md)
 L'application et le site partagent cette interface. Captures sur un émulateur Android 15, avec des données fictives :
 
 <p align="center">
-  <img alt="Application Android sur émulateur, thème clair : accueil, chiffres clés et prochaines lectures" src="docs/images/apk-accueil-clair.png" width="30%">
+  <img alt="Application Android sur émulateur, thème clair : accueil, derniers ajouts et dernières lectures" src="docs/images/apk-accueil-clair.png" width="30%">
   <img alt="Application Android sur émulateur, thème sombre : mur de couvertures de la collection" src="docs/images/apk-collection-sombre.png" width="30%">
   <img alt="Application Android sur émulateur, thème clair : Paramètres › Sauvegardes, choisir un dossier ou enregistrer une copie" src="docs/images/apk-sauvegardes-clair.png" width="30%">
 </p>
@@ -98,7 +98,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.12.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.13.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.

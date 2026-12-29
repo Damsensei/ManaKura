@@ -68,7 +68,7 @@ def run():
 
 def start():
     if not connectors.is_enabled("shops"):
-        raise ValueError("Connecteur « Boutiques » désactivé (Paramètres › Services connectés).")
+        raise ValueError("Connecteur « Boutiques » désactivé (Paramètres › Prix et boutiques).")
     return _job.start(run)
 
 

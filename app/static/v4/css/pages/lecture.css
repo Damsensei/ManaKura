@@ -1,0 +1,8 @@
+/* Lecture et idée de lecture — chargée par pages/lecture.js et pages/accueil.js. Jetons uniquement. */
+.idea { display: flex; align-items: flex-start; gap: var(--sp-4); min-width: 0; }
+.idea-cover { display: block; flex: none; width: 104px; }
+.idea-main { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.idea-main p { margin: 0; }
+.idea-title { display: inline-flex; align-items: center; color: var(--text); font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); text-decoration: none; overflow-wrap: anywhere; min-height: var(--tap); }
+.idea-title:hover { text-decoration: underline; }
+@media (max-width: 479px) { .idea { gap: var(--sp-3); } .idea-cover { width: 84px; } }

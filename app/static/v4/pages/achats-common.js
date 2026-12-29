@@ -18,7 +18,7 @@ export function ensureCss(name) {
   document.head.append(h("link", { rel: "stylesheet", href: hrefCss, dataset: { pageCss: name } }));
 }
 
-export const MAIL_HELP = "Le serveur d'envoi se règle dans Paramètres › Services connectés › E-mail.";
+export const MAIL_HELP = "Le serveur d'envoi se règle dans Paramètres › Notifications › E-mail.";
 
 export const thisMonth = () => today().slice(0, 7);
 

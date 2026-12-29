@@ -257,3 +257,11 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : 761 tests serveur et 155 parcours navigateur sur le code publié, aucun échec.
 - Non testé : installation de cet APK sur un vrai téléphone (la mise à jour a été essayée sur émulateur avec une autre signature).
 - Reste : déploiement Semaphore, sur accord. Un téléphone en 0.12.0 ne se synchronise qu'avec un serveur en 0.12.0.
+
+## Publication 0.13.0 — 29 décembre 2026 (Claude)
+
+- Accueil simple avec widgets à ajouter, rubrique Lecture, Paramètres en quatre groupes ([HANDOVER](HANDOVER-CODEX.md), dernière section).
+- APK 0.13.0 (1300), schéma v22, signé par la clé habituelle ; version et signataire contrôlés avant le push.
+- Preuves : 762 tests serveur, 159 parcours navigateur, aucun échec ; suite Pydantic 1 passée avant la dernière retouche CSS.
+- Émulateur Android 15 : mise à jour de 0.12.0 vers 0.13.0 par-dessus, données fictives conservées (version x86_64, clé d'essai).
+- Non testé : vrai téléphone. Reste : déploiement Semaphore, sur accord ; 0.12.0 et 0.13.0 se synchronisent (même schéma).

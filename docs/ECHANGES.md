@@ -41,7 +41,7 @@ importées.
 | Exporter seulement certaines séries | le même fichier, pour les séries cochées |
 | Classeur Excel | consulter : plusieurs onglets mis en forme |
 | Liste d'ISBN (CSV) | un service qui reconnaît un livre à son code ; les tomes sans ISBN n'y sont pas |
-| Envoyer par e-mail | le classeur en pièce jointe, si un serveur d'envoi est réglé dans Services connectés |
+| Envoyer par e-mail | le classeur en pièce jointe, si un serveur d'envoi est réglé dans Notifications |
 
 ## Avec un autre service
 

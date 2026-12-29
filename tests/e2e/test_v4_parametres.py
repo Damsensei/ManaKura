@@ -1,4 +1,4 @@
-"""Paramètres : rubriques groupées sous trois intertitres, téléphone et ordinateur, clair et sombre, navigateur réel.
+"""Paramètres : rubriques groupées sous quatre intertitres, téléphone et ordinateur, clair et sombre, navigateur réel.
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_parametres -v
 """
@@ -8,10 +8,10 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 GROUPS = [
-    ("Ma collection", [("Collections et comptes", "collections"), ("Importer / Exporter", "transfert"),
-                       ("Sauvegardes", "sauvegardes"), ("Prix et boutiques", "prix")]),
-    ("Connexions", [("Synchronisation", "synchro"), ("Services connectés", "connecteurs"), ("Notifications", "notifications")]),
-    ("Application", [("Apparence", "apparence"), ("Compte", "compte"), ("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
+    ("Général", [("Apparence", "apparence"), ("Notifications", "notifications"), ("Collections et comptes", "collections")]),
+    ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
+    ("Sources et prix", [("Services connectés", "connecteurs"), ("Prix et boutiques", "prix")]),
+    ("Aide", [("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
 ]
 
 
@@ -43,7 +43,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
         self.assertEqual(menu.get_by_role("link").count(), sum(len(links) for _, links in found), "rubrique hors d'un groupe")
         return found
 
-    def test_same_three_groups_on_phone_and_desktop(self):
+    def test_same_groups_on_phone_and_desktop(self):
         for width, height in ((390, 844), (1440, 900)):
             context, page, external, errors = self.open(width, height)
             try:
@@ -53,7 +53,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                         self.visit(page)
                         self.assertEqual(self.read(page, width), GROUPS)
                         if width >= 1280:  # la première rubrique s'ouvre à côté du menu
-                            page.locator(".settings-content").get_by_text("Nouvelle collection").wait_for()
+                            page.locator(".settings-content").get_by_text("Automatique", exact=True).wait_for()
                         self.assert_no_overflow(page, f"parametres {width} {scheme}")
                         page.screenshot(path=str(base.SHOTS / f"parametres-groupes-{width}-{scheme}.png"), full_page=True)
                 self.assertEqual((external, errors), ([], []))
@@ -61,7 +61,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                 context.close()
 
     def test_every_address_still_opens_its_section(self):
-        former = [("Aide et diagnostic", "rapport"), ("Aide et diagnostic", "application"), ("Sauvegardes", "donnees")]
+        former = [("Aide et diagnostic", "rapport"), ("Aide et diagnostic", "application"), ("Sauvegardes", "donnees"), ("Collections et comptes", "compte")]
         for width, height in ((390, 844), (1440, 900)):
             context, page, _, errors = self.open(width, height)
             try:
@@ -75,8 +75,8 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
             finally:
                 context.close()
 
-    def test_source_differences_join_the_connections_group(self):
-        """« Écarts entre sources » n'apparaît qu'avec une source lisible : en tête de Connexions, avec son compteur."""
+    def test_source_differences_join_the_sources_group(self):
+        """« Écarts entre sources » n'apparaît qu'avec une source lisible : en tête de Sources et prix, avec son compteur."""
         context, page, _, _ = self.open(390, 844)
         try:
             page.route("**/api/sources/diff", lambda route: route.fulfill(json={"to_decide": 3, "sources": [{"id": "fictive", "name": "Source fictive", "available": True, "items": []}]}))
@@ -85,7 +85,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
             page.locator(".settings-nav").get_by_role("link", name="Écarts entre sources").wait_for()
             found = self.read(page, 390)
             self.assertEqual([title for title, _ in found], [title for title, _ in GROUPS])
-            self.assertEqual(found[1][1], [("Écarts entre sources", "ecarts"), *GROUPS[1][1]])
+            self.assertEqual(found[2][1], [("Écarts entre sources", "ecarts"), *GROUPS[2][1]])
         finally:
             context.close()
 

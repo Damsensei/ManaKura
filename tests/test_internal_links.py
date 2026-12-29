@@ -42,6 +42,14 @@ class InternalLinkTests(unittest.TestCase):
             missing = targets(text, "achats") - tabs
             self.assertFalse(missing, f"{path.name} : onglets inexistants {sorted(missing)}")
 
+    def test_reading_links_target_existing_tabs(self):
+        block = re.search(r"const TABS = \[(.*?)\];", (PAGES / "pages/lecture.js").read_text(encoding="utf-8")).group(1)
+        tabs = set(re.findall(r'\["([a-z-]+)"', block))
+        for path, text in sources().items():
+            missing = targets(text, "lecture") | set(re.findall(r'path: "/lecture/([a-z-]+)"', text))
+            self.assertFalse(missing - tabs, f"{path.name} : onglets inexistants")
+            self.assertNotIn("collection/lecture", text, path.name)  # ancienne adresse, gardée par une redirection
+
     def test_no_outdated_addresses(self):
         for path, text in sources().items():
             self.assertNotIn("periode", text, path.name)  # Statistiques lit from/to, pas « periode »

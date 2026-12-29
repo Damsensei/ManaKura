@@ -103,7 +103,7 @@ Chaque tome liste les boutiques configurées. « Comparer les prix » lit celles
 | AbeBooks | page de l'ISBN | meilleure offre par état, port compris ; prix de libraires, souvent au-dessus du neuf français pour le neuf |
 | Vinted | recherche « série tome N » | annonce la moins chère dont le titre désigne ce tome et lui seul |
 | BDfugue | fiche par ISBN (JSON-LD) ; peut refuser (403) | prix de la fiche |
-| eBay | API officielle, avec votre clé (Services connectés) ; sans clé, lien seulement. Pas encore essayée avec une vraie clé | occasion en achat immédiat livrable en France : la moins chère, port compris |
+| eBay | API officielle, avec votre clé (Prix et boutiques) ; sans clé, lien seulement. Pas encore essayée avec une vraie clé | occasion en achat immédiat livrable en France : la moins chère, port compris |
 | Amazon, Cultura, Leboncoin, Bazar du Manga | refus, ou lecture interdite par robots.txt | lien seulement |
 
 Ces comportements évoluent : un site peut s'ouvrir ou se fermer sans préavis. La FNAC et Vinted n'ont pas
