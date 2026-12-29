@@ -1,10 +1,10 @@
 # Ce que fait ManaKura, selon votre installation
 
-Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 29/12/2026.
+Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 30/12/2026.
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.15.1, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.16.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -53,6 +53,7 @@ du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le nav
 | Fonction | Android seule | Android et serveur | Navigateur et Docker | État |
 | --- | --- | --- | --- | --- |
 | Collection, lecture, exemplaires, prêts | oui | oui | oui | Livré |
+| Mana, compétences, Mon parcours | oui | oui | oui | Livré |
 | Achats, envies, budget, statistiques | oui | oui | oui | Livré |
 | Scan d'un code-barres | oui | oui | selon le navigateur, sinon ISBN à saisir | Livré |
 | Sources, prix, alertes Discord | application ouverte | par le serveur | oui | Livré |

@@ -235,3 +235,11 @@ Demande : résumés en français, sauf choix « EN » dans les réglages. Fichie
   dans Services connectés, sauf s'il est ajouté à `ELSEWHERE` et à la carte `servicesCard` d'une autre rubrique (un test vérifie que chacun
   apparaît une seule fois).
 - Aucune route, aucune migration : schéma v22.
+
+## ManaKura, mana et parcours — 0.16.0 (Claude, 30 décembre 2026)
+
+- **Nom** : ManaKura à l'écran ; aucun identifiant technique changé (liste dans `docs/DECISIONS.md`, 30/12). Pas de rechercher-remplacer global.
+- **Mana** : `core/mana.js` est la seule source des règles. `announce()` s'appelle avant l'écriture, `watch()` quand seul le serveur sait quels tomes changent.
+- **Parcours** : `core/journey.js` (étapes, voie, début), écran `pages/lecture-parcours.js`. Dates inconnues : `day = ""`, triées avant toutes les autres.
+- **API** : `editions[].last_number`, `volumes[].not_sold`, `collections[].shared`. Aucune migration : schéma v22.
+- **Charte** : `docs/CHARTE-GRAPHIQUE.md`. Logo, icônes et captures montrent encore l'ancien nom, en attente des nouveaux fichiers.

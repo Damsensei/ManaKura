@@ -15,7 +15,7 @@
 .journey-list, .journey-names { list-style: none; margin: 0; padding: 0; }
 .journey-line { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--sp-3); align-items: baseline; border-bottom: 1px solid var(--border); }
 .journey-line > :only-child { grid-column: 1 / -1; }
-.journey-line a { display: flex; align-items: center; min-height: var(--tap); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.journey-line a { display: flex; align-items: center; min-height: var(--tap); padding: var(--sp-2) 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .journey-line a:hover { text-decoration: underline; }
 .journey-line summary { min-height: var(--tap); padding: var(--sp-3) 0; cursor: pointer; }
 .journey-line[data-kind="skill"] > a, .journey-line[data-kind="skill"] summary { font-weight: var(--fw-bold); }

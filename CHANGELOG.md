@@ -4,6 +4,18 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.16.0 — MangaTrack devient ManaKura (bêta)
+
+- **Nouveau nom : ManaKura.** L'application installée, le serveur, les fichiers et les sauvegardes continuent de fonctionner sans rien faire. Le logo ne change
+  pas pour l'instant.
+- **Mana** : un tome possédé et lu compte pour un mana. Le total s'ajoute à l'accueil avec le widget « Mana », et un message dit ce que chaque lecture ou
+  achat apporte.
+- **Compétences** : la fiche d'une série dit où vous en êtes, d'« en apprentissage » à « acquise ». Une série n'est acquise que terminée, possédée et lue en entier.
+- **Lecture › Mon parcours** : les étapes de la collection, mois par mois, et une fiche (voie, mana, compétences, chemins ouverts, début de l'aventure).
+  Pas de points, de niveau ni de classement.
+- La page cachée explique enfin le nom.
+- Corrigé : hors ligne, marquer un tome lu dans Lecture affichait une erreur alors que la lecture était bien gardée.
+
 ## 0.15.1 — mises à jour plus rapides à arriver (bêta)
 
 - **Application** : une nouvelle version est cherchée à l'ouverture, au plus une fois par heure au lieu d'une fois par jour. Paramètres affiche la version

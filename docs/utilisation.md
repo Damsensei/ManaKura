@@ -69,7 +69,7 @@ Trois étagères, et rien d'autre : **derniers ajouts**, **dernières lectures**
 | Famille | Widgets |
 | --- | --- |
 | L'essentiel | chiffres clés (séries, tomes possédés, à lire, manquants, à paraître) |
-| Lecture | que lire ?, continuer ma lecture, reste à lire |
+| Lecture | mana, que lire ?, continuer ma lecture, reste à lire |
 | Budget et achats | reste à dépenser, engagé, quoi acheter |
 | Compléter ma collection | séries presque complètes, manquants et leur coût, prochaines sorties avec un petit calendrier, nouvelles éditions |
 | Suivi | priorités et favoris, dernières évolutions |
@@ -192,6 +192,38 @@ Tout ce qui se lit, sans le reste de la collection.
   et « Retirer une lecture… », pour remettre un tome « à lire » sans le sortir de la collection.
 - **Pas commencées** et **Terminées** : les séries que vous possédez, avec un filtre par titre.
 - **Lus récemment** : vos lectures datées, jour par jour ; la croix d'une ligne retire une lecture.
+- **Mon parcours** : ce que la collection a vécu, mois par mois ([ci-dessous](#mana-compétences-et-parcours)).
+
+### Mana, compétences et parcours
+
+Une façon de voir sa lecture, sans points, niveau ni classement. Rien n'est enregistré : tout est recalculé d'après vos tomes, leurs dates d'achat et
+leurs dates de lecture.
+
+| Mot | Sens |
+| --- | --- |
+| **Mana** | tomes possédés et lus ; « Mana 158 / 200 » : 158 lus sur 200 possédés |
+| **Chemin ouvert** | tous les tomes parus d'une édition sont possédés, il en reste à lire |
+| **Compétence** | une édition, à mesure que vous la lisez |
+
+Une compétence, affichée sur la fiche de la série, est :
+
+| État | Quand |
+| --- | --- |
+| en apprentissage | au moins un tome possédé et lu |
+| à portée | tous les tomes parus sont possédés, il en reste à lire |
+| à jour | tous les tomes parus sont possédés et lus, mais la série continue, est arrêtée, ou sa fin n'est pas connue avec certitude |
+| amélioration disponible | un tome est paru après que vous aviez tout lu |
+| acquise | l'édition est terminée, possédée et lue en entier |
+
+Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome possédé et lu, la fiche n'affiche rien.
+
+**Mon parcours** commence par la fiche de la collection. La « voie » est la démographie de plus de la moitié de vos tomes lus ; « Voie libre » en dessous de
+10 tomes lus ou sans majorité. Viennent ensuite les étapes, de la plus récente à la plus ancienne :
+
+- plusieurs séries arrivées le même jour, après un import par exemple, tiennent sur une ligne ; la toucher montre leurs noms ;
+- une étape dont la date est inconnue est rangée tout en bas, « Avant le début du parcours » ;
+- une date corrigée, une vente ou un nouveau tome paru peut changer le parcours ;
+- dans une collection partagée, il s'appelle « Parcours de la collection » : les lectures sont celles de la collection, pas d'une personne.
 
 ## Mode magasin
 

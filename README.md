@@ -41,6 +41,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 | Voir l'essentiel d'un coup d'œil | **Accueil** : derniers ajouts, dernières lectures, dernières sorties ; le reste en widgets à ajouter |
 | Parcourir mes séries | **Collection** : mur de couvertures ou liste, fiche détaillée par série, détail d'un tome affiché sous sa grille |
 | Savoir quoi lire ensuite | **Lecture** : pile, séries en cours et « Que lire ? », une série non commencée au hasard |
+| Revoir le chemin parcouru | **Lecture › Mon parcours** : séries commencées, complétées et lues en entier, mois par mois |
 | Gérer mes achats | **Achats** : liste d'achats, envies, budget du mois, plan d'achat, calendrier des sorties (.ics) |
 | Ne pas racheter un tome en boutique | **Mode magasin** : scan ou « titre tome N » |
 | Suivre mes prêts, vendre mes doubles | **Collection › Prêts / Doublons / À vendre** ([guide](docs/VENTES.md)) |
@@ -98,7 +99,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.15.1, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.16.0, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.

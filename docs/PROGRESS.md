@@ -294,3 +294,12 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
   trouvé. Site : une seule carte « Version du site ». Page `#/histoire` illustrée. APK 1501, schéma v22.
 - Preuves : 764 tests serveur, 172 parcours navigateur, aucun échec ; mise à jour 0.15.0 → 0.15.1 sur émulateur (version x86_64, clé d'essai).
 - Non testé : vrai téléphone. Reste : déploiement Semaphore, sur accord.
+
+## 0.16.0 — 30 décembre 2026 (Claude)
+
+- Nom affiché ManaKura, charte versionnée, page `#/histoire` refaite ; mana et compétences (`core/mana.js`), Lecture › Mon parcours et sa fiche
+  (`core/journey.js`, `lecture-parcours.js`). Rien d'enregistré. APK 1600, schéma v22.
+- Preuves : 764 tests serveur, aucun échec ; 179 parcours navigateur, dont un (écran des prix) a dépassé son attente machine chargée puis réussi quatre fois de
+  suite ; mise à jour 0.15.1 → 0.16.0 sur émulateur, collection vide (version x86_64, clé d'essai) ; base, CSV, JSON, zip et sauvegarde chiffrée de la 0.15.1
+  relus à l'identique, vérifiés après le changement de nom.
+- Non testé : vrai téléphone. Reste : déploiement Semaphore, sur accord.

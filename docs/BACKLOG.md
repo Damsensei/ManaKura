@@ -135,3 +135,4 @@ Détail des propositions : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tab
 | ✅ | Accueil trop chargé | trois étagères par défaut, le reste en widgets ajoutés par un bouton | livré en 0.13.0 |
 | ✅ | Paramètres mal ordonnés | quatre groupes ; chaque service réglé dans une seule rubrique, celle où il sert | livré en 0.13.0 |
 | ✅ | Menu Lecture, avec une idée au hasard | rubrique à part ; propose une série non commencée, jamais un tome | livré en 0.13.0 |
+| ✅ | Nom ManaKura, mana, compétences et parcours | calculés dans l'interface, rien d'enregistré, sans point ni classement | livré en 0.16.0 |
