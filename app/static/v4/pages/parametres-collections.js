@@ -141,6 +141,7 @@ export async function renderCollections(redraw) {
 
   const collectionsCard = card("Collections", "Chaque collection a ses tomes, achats, budget, prêts, ventes et réglages. Une collection neuve est vide et privée ; aucun service extérieur n'est nécessaire.",
     h("ul", { class: "list" }, list.map(collectionRow)),
+    h("p", { class: "muted small" }, "Ses étapes, ses compétences et son mana : ", h("a", { href: "#/lecture/parcours", text: here?.shared ? "parcours de la collection affichée" : "Mon parcours" }), "."),
     form((data, button, el) => guard(button, async () => {
       const made = await call("/api/collections", "POST", { name: text(data, "name") });
       el.reset();

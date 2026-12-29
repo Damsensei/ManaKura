@@ -42,7 +42,7 @@ def collections_list(request: Request):
         owner = user["username"] if item["owner_id"] == user["id"] else auth.public_user(registry.user(item["owner_id"]))["username"]
         result.append({"id": item["id"], "name": item["name"], "role": item["role"], "owner": owner,
                        "archived_at": item["archived_at"], "active": item["id"] == active["id"], "volumes": volumes,
-                       "unavailable": volumes is None})
+                       "unavailable": volumes is None, "shared": bool(item["shared"])})
     return result
 
 

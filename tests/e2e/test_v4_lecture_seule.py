@@ -45,7 +45,7 @@ class ReadOnlyBrowserTests(base.BrowserTests):
         refused = []
         page.on("response", lambda r: refused.append(f"{r.status} {r.request.method} {r.url}")
                 if r.status in (403, 423) and (r.request.method != "GET" or "/info" in r.url) else None)
-        for route in ("", "collection", "lecture", "lecture/a-commencer", "lecture/historique", "collection/prets", "collection/doublons", "achats", "achats/envies", "achats/budget", "achats/plan",
+        for route in ("", "collection", "lecture", "lecture/a-commencer", "lecture/historique", "lecture/parcours", "collection/prets", "collection/doublons", "achats", "achats/envies", "achats/budget", "achats/plan",
                       f"serie/{series}", f"serie/{series}/infos", f"serie/{series}/tome/{ids[0]}", f"serie/{series}/tome/{ids[2]}", "magasin?q=9782505000013", "ajout",
                       "stats/lecture", "parametres/synchro", "parametres/apparence", "parametres/prix"):
             with self.subTest(route=route):

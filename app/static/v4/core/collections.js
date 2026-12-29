@@ -10,7 +10,7 @@ import * as store from "./store.js";
 let list = [];
 const listeners = new Set();
 
-/** Collections accessibles : [{ id, name, role, owner, archived_at, active, volumes }]. */
+/** Collections accessibles : [{ id, name, role, owner, archived_at, active, volumes, shared }]. */
 export const collections = () => list;
 export const hasSeveral = () => list.length > 1;
 

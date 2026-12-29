@@ -33,7 +33,7 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 
 ## Collections, partage et comptes (app/api_collections.py)
 
-- `GET /api/collections` → `[{id, name, role: proprietaire|contributeur|lecteur, owner, archived_at, active, volumes, unavailable}]` (`unavailable` : fichier illisible, `volumes` null).
+- `GET /api/collections` → `[{id, name, role: proprietaire|contributeur|lecteur, owner, archived_at, active, volumes, unavailable, shared}]` (`shared` : ouverte à au moins une autre personne ; `unavailable` : fichier illisible, `volumes` null).
 - `POST /api/collections {name}` → **201** (ne change pas la collection affichée ; 409 au-delà de 50) ; `PATCH /api/collections/{id} {name}`.
 - `POST /api/collections/{id}/activer|archiver|restaurer` → la collection ; 409 en archivant sa dernière collection ouverte.
 - `GET /api/collections/{id}/membres` → `[{id, username, role, added_at}]` ; `PUT …/membres/{identifiant ou nom exact} {role: contributeur|lecteur}` ;

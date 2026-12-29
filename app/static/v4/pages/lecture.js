@@ -1,5 +1,5 @@
 /* Lecture : tout ce qui se lit, sans le reste de la collection (retour utilisateur du 29/12).
-   #/lecture (idée au hasard, pile, séries en cours) · /a-commencer · /historique · /terminees.
+   #/lecture (idée au hasard, pile, séries en cours) · /a-commencer · /historique · /terminees · /parcours (lecture-parcours.js).
    Données : /api/reading (listes et chiffres) ; l'historique et l'idée viennent du store. */
 
 import * as store from "../core/store.js";
@@ -13,19 +13,22 @@ import { pageSearch } from "../core/page-search.js";
 import { useCss } from "./collection-shared.js";
 import { loading } from "./collection-tabs.js";
 import { ReadingIdea } from "./lecture-idee.js";
+import { Journey, journeyLabel } from "./lecture-parcours.js";
+import { editionTitle } from "../core/journey.js";
 
-const TABS = [["a-lire", "À lire"], ["a-commencer", "Pas commencées"], ["historique", "Lus récemment"], ["terminees", "Terminées"]];
+const TABS = [["a-lire", "À lire"], ["a-commencer", "Pas commencées"], ["historique", "Lus récemment"], ["terminees", "Terminées"], ["parcours", "Mon parcours"]];
 const seriesHref = (id) => href("/serie", id);
-const editionTitle = (e) => (e.edition && !/^[ÉE]dition simple$/i.test(e.edition) ? `${e.series} · ${e.edition}` : e.series);
 
 export async function render(root, params, ctx) {
   await Promise.all([useCss("collection"), useCss("lecture")]);
   const tab = TABS.find(([id]) => id === params.tab)?.[0] || "a-lire";
-  if (tab !== "a-lire") ctx.setTitle(`${TABS.find(([id]) => id === tab)[1]} · Lecture`);
+  const label = ([id, text]) => (id === "parcours" ? journeyLabel() : text);
+  if (tab !== "a-lire") ctx.setTitle(`${label(TABS.find(([id]) => id === tab))} · Lecture`);
   const host = h("div", { class: "stack" });
   root.append(h("div", { class: "page" }, PageHead({ title: "Lecture" }),
-    Tabs({ label: "Vues de la lecture", current: tab, items: TABS.map(([id, label]) => ({ id, label, href: id === "a-lire" ? "#/lecture" : `#/lecture/${id}` })) }),
+    Tabs({ label: "Vues de la lecture", current: tab, items: TABS.map(([id, text]) => ({ id, label: label([id, text]), href: id === "a-lire" ? "#/lecture" : `#/lecture/${id}` })) }),
     host));
+  if (tab === "parcours") return Journey(host);
   let data = null;
   const show = () => {
     if (tab === "historique") host.replaceChildren(...history(search.value));

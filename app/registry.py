@@ -222,7 +222,8 @@ def visible(user_id):
     """Collections ouvertes à cette personne, avec son rôle : les siennes d'abord."""
     with session() as connection:
         return [dict(r) for r in connection.execute(
-            """SELECT c.*, CASE WHEN c.owner_id=? THEN 'proprietaire' ELSE m.role END AS role
+            """SELECT c.*, CASE WHEN c.owner_id=? THEN 'proprietaire' ELSE m.role END AS role,
+                      EXISTS(SELECT 1 FROM members other WHERE other.collection_id=c.id) AS shared
                FROM collections c LEFT JOIN members m ON m.collection_id=c.id AND m.user_id=?
                WHERE c.owner_id=? OR m.user_id IS NOT NULL ORDER BY c.owner_id<>?, c.position, c.created_at, c.rowid""", (user_id,) * 4)]
 

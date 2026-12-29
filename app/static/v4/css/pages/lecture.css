@@ -6,3 +6,17 @@
 .idea-title { display: inline-flex; align-items: center; color: var(--text); font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); text-decoration: none; overflow-wrap: anywhere; min-height: var(--tap); }
 .idea-title:hover { text-decoration: underline; }
 @media (max-width: 479px) { .idea { gap: var(--sp-3); } .idea-cover { width: 84px; } }
+
+/* Mon parcours (pages/lecture-parcours.js) */
+.journey-sheet { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+.journey-sheet p, .journey-sheet h2 { margin: 0; }
+.journey-way { font-style: italic; }
+.journey-mana { font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); }
+.journey-list, .journey-names { list-style: none; margin: 0; padding: 0; }
+.journey-line { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--sp-3); align-items: baseline; border-bottom: 1px solid var(--border); }
+.journey-line > :only-child { grid-column: 1 / -1; }
+.journey-line a { display: flex; align-items: center; min-height: var(--tap); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.journey-line a:hover { text-decoration: underline; }
+.journey-line summary { min-height: var(--tap); padding: var(--sp-3) 0; cursor: pointer; }
+.journey-line[data-kind="skill"] > a, .journey-line[data-kind="skill"] summary { font-weight: var(--fw-bold); }
+.journey-names { padding: 0 0 var(--sp-2) var(--sp-4); }
