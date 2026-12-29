@@ -63,7 +63,7 @@ associez de nouveau. Avec un certificat public, rien n'est demandé.
 
 ## Mises à jour
 
-**Paramètres › Aide et diagnostic › Application Android › Vérifier maintenant**. L'application cherche sur GitHub, ou sur votre serveur s'il
+**Paramètres › Mises à jour › Rechercher une mise à jour**. L'application cherche sur GitHub, ou sur votre serveur s'il
 est associé, vérifie le fichier, puis le propose à Android. La collection est conservée. Vérification et téléchargement peuvent se faire
 seuls ; l'installation, seulement quand Android l'accepte.
 
@@ -77,6 +77,7 @@ mettre à jour ; rien n'est perdu entre-temps. Guide : [Mises à jour](MISES-A-J
 | Appareil photo | scanner un code-barres ; demandée au premier scan, facultative |
 | Installer des applications | mettre MangaTrack à jour ; demandée à la première mise à jour, facultative |
 | Mettre à jour sans confirmation | seulement si vous activez ce réglage, et si Android l'accepte |
+| Notifications (Android 13 et plus) | annoncer une nouvelle version, si vous le voulez ; facultative |
 | Réseau et état du réseau | sources connectées, synchronisation, mises à jour ; attendre le Wi-Fi |
 | Démarrage du téléphone | reprendre les sauvegardes et vérifications programmées après un redémarrage |
 

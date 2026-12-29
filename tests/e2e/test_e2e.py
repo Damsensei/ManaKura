@@ -167,7 +167,7 @@ class BrowserTests(unittest.TestCase):
                   "stats", "stats/collection", "stats/lecture", "stats/finances", "stats/auteurs", "stats/editeurs",
                   "stats/genres", "stats/editions", "stats/temps", "stats/progression",
                   "parametres", "parametres/donnees", "parametres/prix", "parametres/notifications", "parametres/connecteurs",
-                  "parametres/apparence", "parametres/compte", "parametres/aide", "parametres/avance", "magasin", "ajout",
+                  "parametres/apparence", "parametres/compte", "parametres/aide", "parametres/mises-a-jour", "parametres/avance", "magasin", "ajout",
                   f"serie/{edition['series_id']}", f"serie/{edition['series_id']}/tome/{tome['id']}")
         for width in widths:
             with self.subTest(width=width):

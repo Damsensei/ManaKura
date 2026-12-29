@@ -5,6 +5,8 @@
     <!-- Mise à jour : proposée à Android, qui confirme avec l'utilisateur ou, s'il l'accepte, s'en passe. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Annoncer une nouvelle version, application fermée ; demandée seulement si l'utilisateur veut être prévenu. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Tâches programmées : attendre le Wi-Fi, survivre à un redémarrage. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

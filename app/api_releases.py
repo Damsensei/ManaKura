@@ -18,6 +18,7 @@ def app_state(request: Request):
 
 class ReleaseSettings(BaseModel):
     auto: Optional[bool] = None
+    notify: Optional[bool] = None
     download: Optional[bool] = None
     wifi: Optional[bool] = None
     install: Optional[bool] = None

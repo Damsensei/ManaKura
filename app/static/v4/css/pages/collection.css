@@ -2,6 +2,8 @@
 .lib-tags, .lib-gauge-key, .lib-selbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
 .lib-toolbar { flex-wrap: nowrap; }
 .lib-help { flex: none; margin-left: auto; }
+.lib-help-row { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.lib-bar { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .lib-list { display: grid; gap: var(--sp-2); }
 .lib-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2); text-align: start; text-decoration: none; color: var(--text); width: 100%; }
 .lib-row-main { flex: 1; min-width: 0; display: grid; gap: var(--sp-1); }
@@ -25,7 +27,7 @@
 .lib-sortbox { flex-wrap: nowrap; max-width: 100%; }
 .lib-sortbox > .select { min-width: 0; }
 
-/* ---- barre d'outils : une seule rangée sous 768 px (Filtres + Affichage → Sheet) */
+/* ---- barre d'outils : une seule rangée sous 768 px (Filtres, puces, Affichage) */
 .lib-mobile-only { flex: none; }
 .lib-filter-count {
   display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 var(--sp-1);
@@ -35,7 +37,10 @@
 .lib-view-label { white-space: nowrap; }
 .lib-sort { width: auto; }
 @media (max-width: 767px) {
-  .lib-tools { display: none; }
+  .lib-toolbar { display: none; }
+  .lib-bar { flex-direction: row; align-items: center; gap: var(--sp-2); }
+  .lib-bar > .lib-saved { flex: 1 1 auto; min-width: 0; }
+  .lib-gauge-key { display: none; } /* chaque carte porte déjà ces deux libellés */
   /* puces : une ligne qui défile horizontalement */
   .lib-saved, .lib-active { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .lib-saved > *, .lib-active > * { flex: none; }

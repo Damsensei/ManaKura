@@ -46,8 +46,10 @@ class Jobs : JobService() {
 
     private fun update() {
         val state = JSONObject(Engine.phone(this).callAttr("update").toString())
+        val notice = state.optJSONObject("notify")
         // Installer ferme l'application : jamais sous les yeux de l'utilisateur, ni pendant une sauvegarde.
-        if (state.getBoolean("install") && MainActivity.visible == null && !Vault.state(this).getBoolean("running")) Updates.install(this)
+        if (state.getBoolean("install") && MainActivity.visible == null && !Vault.state(this).getBoolean("running")) Updates.install(this, notice?.getString("version"))
+        else if (notice != null) Updates.announce(this, notice.getString("version"), notice.getBoolean("ready"))
     }
 
     companion object {

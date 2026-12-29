@@ -4,6 +4,17 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.15.0 — mises à jour à part, écrans allégés sur téléphone (bêta)
+
+- **Mises à jour** a sa propre rubrique dans Paramètres. « Aide et diagnostic » garde les guides, les signalements et le diagnostic.
+- **Notification « MangaTrack x.y.z est disponible »** sur Android, même application fermée : silencieuse, une fois par version. « Me prévenir quand une version
+  est disponible » la coupe, avec l'annonce sur l'accueil. Dans un navigateur, « Me prévenir sur cet appareil » coupe le message à l'ouverture.
+- **Onglets plus visibles** : l'onglet ouvert est en couleur pleine, les autres en texte foncé ; un bord estompé montre qu'il en reste.
+- **Filtres sur une seule rangée au téléphone** dans Collection, Achats, Envies et Statistiques. Dans Ma liste, « Article libre », « Sélectionner » et l'export
+  sont sous « ⋯ » ; les totaux des envies tiennent côte à côte.
+- Une page cachée raconte d'où vient l'application. À vous de la trouver.
+- Corrigé : un menu refermé aussitôt ouvert pouvait empêcher le choix dans le menu suivant.
+
 ## 0.14.0 — statistiques lisibles, une seule recherche (bêta)
 
 - **Statistiques refaites** : un grand bandeau (tomes possédés, part lue, quatre repères), puis des graphiques aérés. Chaque graphique mensuel dit sa

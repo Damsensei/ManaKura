@@ -37,7 +37,7 @@ MARGIN = 50 * 1024 * 1024
 STABLE = re.compile(r"v?[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}")   # « v0.12.0-rc1 » ou « nightly-… » ne sont pas proposées
 CHECK_EVERY = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
-DEFAULTS = {"download": True, "wifi": True, "install": False}
+DEFAULTS = {"notify": True, "download": True, "wifi": True, "install": False}
 progress = {"running": False, "done": 0, "total": 0, "error": None}
 _lock = threading.Lock()
 

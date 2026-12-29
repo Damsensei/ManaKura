@@ -479,11 +479,14 @@ class PhoneTests(Base):
             path = releases.directory() / "MangaTrack-9999.apk"
             path.write_bytes(b"verifie")
             releases._write("fiche.json", {"code": 9999, "version": "9.9.9", "size": 7, "sha256": hashlib.sha256(b"verifie").hexdigest()})
-            self.assertEqual(json.loads(phone.update()), {"install": False})
+            told = {"version": "9.9.9", "ready": True}
+            self.assertEqual(json.loads(phone.update()), {"install": False, "notify": told})
             releases.configure(install=True)
-            self.assertEqual(json.loads(phone.update()), {"install": True})
-            releases.configure(postpone=7)
-            self.assertEqual(json.loads(phone.update()), {"install": False})
+            self.assertEqual(json.loads(phone.update()), {"install": True, "notify": told})
+            releases.configure(notify=False)
+            self.assertEqual(json.loads(phone.update()), {"install": True, "notify": None})
+            releases.configure(notify=True, postpone=7)
+            self.assertEqual(json.loads(phone.update()), {"install": False, "notify": None})
         self.assertEqual(json.loads(phone.apk()), {"path": str(path), "code": 9999, "size": 7, "silent": True})
         releases.forget_installed()
         self.assertTrue(path.exists())
@@ -492,6 +495,16 @@ class PhoneTests(Base):
         self.assertFalse(path.exists())
         path.write_bytes(b"altere!")  # même taille
         self.assertEqual(phone.apk(), "null")
+
+    def test_what_the_phone_announces(self):
+        """Une version publiée mais pas téléchargée s'annonce aussi ; pas celle que le serveur associé ne peut pas encore suivre."""
+        connectors.set_enabled("github", True)
+        offer = {"version": "9.9.9", "code": 9999, "schema": migrations.LATEST, "size": 7, "sha256": "a" * 64, "url": "https://github.com/x"}
+        for problem, expected in ((None, {"version": "9.9.9", "ready": False}), ("Votre serveur est plus ancien.", None)):
+            releases._update(latest={**offer, "problem": problem})
+            with mock.patch.object(releases, "tick"):
+                self.assertEqual(json.loads(phone.update())["notify"], expected)
+        self.assertTrue(releases.settings()["notify"])
 
     def test_gradle_reads_the_same_schema(self):
         """android/app/build.gradle.kts inscrit la version des données dans l'APK, par la même lecture que celle-ci."""

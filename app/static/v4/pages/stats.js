@@ -119,7 +119,7 @@ export function render(root, params, ctx) {
   form.append(h("button", { type: "submit", class: "btn", text: "Appliquer les filtres" }));
   // Les filtres vivent dans une feuille : la page ne montre que la période et les filtres posés.
   let sheet = null;
-  const filterBtn = Button({ label: "Filtrer", icon: "filter", attrs: { class: "btn stats-filter-btn", "aria-haspopup": "dialog" }, onClick: () => {
+  const filterBtn = Button({ label: h("span", { class: "wide-text", text: "Filtrer" }), icon: "filter", attrs: { class: "btn stats-filter-btn", "aria-haspopup": "dialog" }, onClick: () => {
     sheet = Sheet({ title: "Filtrer les statistiques", content: form, keepsDraft: true, onClose: () => { sheet = null; } });
   } });
   function apply(patch) {
@@ -143,7 +143,7 @@ export function render(root, params, ctx) {
     bar.replaceChildren(
       ...(parts.length > 1 ? [h("nav", { class: "chip-row stats-parts", "aria-label": "Détail" }, parts.map(([id, label]) =>
         h("a", { class: "chip", href: href("/stats", id, filters), "aria-current": id === section ? "page" : null, text: label })))] : []),
-      h("div", { class: "stats-filter-row" },
+      h("div", { class: "stats-filter-row filter-row" },
         h("div", { class: "chip-row", role: "group", "aria-label": "Période" },
           periods.map(([label, start]) => Chip(label, { pressed: !custom && (from || "") === start && !to, onClick: () => apply({ from: start, to: "" }) })),
           custom ? removable([from ? `du ${date(from)}` : null, to ? `au ${date(to)}` : null].filter(Boolean).join(" "), { from: "", to: "" }) : null,

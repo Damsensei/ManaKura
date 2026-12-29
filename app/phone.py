@@ -126,12 +126,20 @@ def update_settings():
 
 
 def update():
-    """Contrôle périodique et téléchargement permis. → JSON {install} : faut-il installer sans attendre ?"""
+    """Contrôle périodique et téléchargement permis. → JSON {install, notify} : faut-il installer sans attendre ?
+    Version à annoncer ({version, ready}) ou null ; l'application ne l'annonce qu'une fois."""
     _recover()
     from . import releases
     releases.tick()
     state = releases.status()
-    return json.dumps({"install": bool(state["install"] and state["ready"] and not state["postponed"])})
+    latest, kept, notice = state["latest"], state["ready"], None
+    if state["notify"] and not state["postponed"]:
+        if latest and latest["newer"]:
+            if not latest.get("problem"):  # le serveur associé doit d'abord suivre : rien à faire sur le téléphone
+                notice = {"version": latest["version"], "ready": bool(kept and kept["sha256"] == latest["sha256"])}
+        elif kept:
+            notice = {"version": kept["version"], "ready": True}
+    return json.dumps({"install": bool(state["install"] and kept and not state["postponed"]), "notify": notice})
 
 
 def apk():

@@ -119,7 +119,7 @@ Dans Mes séries, le bouton d'aide (ⓘ) rappelle ces formes.
 - **Affichage** : par séries ou par tomes ; Immersif, Grille, Compact, Liste détaillée ou Tableau ; ordre de tri. En Tableau, vous
   choisissez les colonnes et pouvez l'exporter en Excel ou l'envoyer par e-mail, avec les filtres en cours.
 - **Filtres** : possession, lecture, éditeur, genre, prêts, favoris… Les filtres actifs s'affichent au-dessus de la liste ; « Tout
-  effacer » les retire. Un filtre peut être enregistré sous un nom.
+  effacer » les retire. Un filtre peut être enregistré sous un nom. Sur téléphone, Filtres, filtres rapides et Affichage tiennent sur une rangée qui défile.
 - **Sélectionner** : agir sur plusieurs séries ou tomes à la fois.
 
 ### Reconnaître l'état d'un tome
@@ -291,7 +291,7 @@ complétion). Violet = collection, vert = lecture, ambre = argent.
 
 Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règle dans la rubrique où il sert.
 
-- **Général** : Apparence, Notifications, Collections et comptes ;
+- **Général** : Apparence, Notifications, Collections et comptes, Mises à jour ;
 - **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
 - **Sources et prix** : Services connectés, Prix et boutiques ;
 - **Aide** : Aide et diagnostic, Avancé.
@@ -361,14 +361,18 @@ d'e-mail se règlent sur le même écran.
 - **Jeton d'API personnel** : lecture seule, pour Home Assistant ou un script ([adresses ouvertes](API-V4.md)). Il n'est affiché
   qu'une fois ; « Révoquer » le coupe aussitôt.
 
+### Mises à jour
+
+- **Serveur** : recherche d'une nouvelle version ; il ne s'installe jamais seul. « Me prévenir sur cet appareil » affiche ou coupe le message à l'ouverture.
+- **Application Android** : chercher, télécharger et installer une version, choisir ce qui se fait seul et si l'application vous prévient
+  ([guide](MISES-A-JOUR.md)).
+
 ### Aide et diagnostic
 
 - **Guides** : liens vers cette documentation (demande une connexion).
 - **Signaler un problème** ou une idée : rapport à télécharger, à envoyer par e-mail ou à ouvrir en ticket GitHub. Les informations jointes sont
   visibles avant l'envoi.
 - **Diagnostic (.zip)** : état technique sans collection, pseudo, e-mail ni clé. « Voir le contenu » montre exactement ce qu'il contient.
-- **Mises à jour** : recherche d'une nouvelle version du serveur ; il ne s'installe jamais seul.
-- **Application Android** : chercher, télécharger et installer une version, ou choisir ce qui se fait seul ([guide](MISES-A-JOUR.md)).
 - **À propos** : version, polices, origine des informations.
 
 Sans être propriétaire de la collection, vous gardez les guides, l'ouverture d'un ticket et « À propos » ; le reste lui est réservé.

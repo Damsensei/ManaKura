@@ -317,16 +317,26 @@ button.legend-item[aria-pressed="true"] { color: var(--text); background: var(--
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
 
 /* ------------------------------------------------------------------ onglets et segmenté */
-.tabs { display: flex; gap: var(--sp-1); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+/* Onglets : rail continu, onglet ouvert plein. Les filtres (puces) gardent un contour et un fond clair : on ne les confond pas. */
+.tabs {
+  display: flex; gap: 2px; width: fit-content; max-width: 100%; padding: 3px; overflow-x: auto; scrollbar-width: none;
+  border-radius: var(--r-pill); background: var(--surface-2);
+  --fade-l: 0px; --fade-r: 0px;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
+.tabs.has-before { --fade-l: 32px; }
+.tabs.has-after { --fade-r: 32px; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
-  display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-3);
-  border: 0; border-bottom: 2px solid transparent; background: none; margin-bottom: -1px;
-  color: var(--muted); font-size: var(--fs-s); font-weight: var(--fw-semi); text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-4); flex: none;
+  border: 0; border-radius: var(--r-pill); background: none;
+  color: var(--text); font-size: var(--fs-s); font-weight: var(--fw-semi); text-decoration: none; white-space: nowrap;
 }
-.tab:hover { color: var(--text); }
-.tab[aria-selected="true"], .tab[aria-current="page"] { color: var(--text); border-bottom-color: var(--brand); }
-.tab .tab-count { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: var(--fw-regular); }
+.tab:hover { background: var(--brand-soft); color: var(--text); }
+.tab[aria-selected="true"], .tab[aria-current="page"] { background: var(--brand); color: var(--brand-ink); }
+.tab:focus-visible { outline-offset: -3px; }
+.tab:is([aria-selected="true"], [aria-current="page"]):focus-visible { outline-color: var(--brand-ink); }
+.tab .tab-count { font-variant-numeric: tabular-nums; opacity: .8; font-weight: var(--fw-regular); }
 
 .segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-m); background: var(--surface-2); border: 1px solid var(--border); max-width: 100%; overflow-x: auto; }
 .segmented button {
@@ -334,7 +344,24 @@ button.legend-item[aria-pressed="true"] { color: var(--text); background: var(--
   border: 0; border-radius: calc(var(--r-m) - 3px); background: transparent; color: var(--muted);
   font-size: var(--fs-s); font-weight: var(--fw-semi); white-space: nowrap; display: inline-flex; align-items: center; gap: var(--sp-2);
 }
-.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--sh-1); }
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--brand); box-shadow: inset 0 0 0 1.5px var(--brand); }
+
+.picker { gap: var(--sp-1); flex: none; }
+/* Texte utile sur grand écran, gardé pour les lecteurs d'écran au téléphone, où l'icône suffit. */
+@media (max-width: 767px) {
+  .wide-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wide-only { display: none; }
+  /* Rangées de filtres : dessinées en 36 px, touchables sur 44 (bordure haute et basse transparente, contour en ombre). */
+  .chip-row > .chip, .filter-row > .btn {
+    --edge: var(--border-strong); min-height: var(--tap); padding-inline: var(--sp-3); border: 0 solid transparent !important; border-block-width: 4px !important;
+    border-radius: var(--r-pill); background-clip: padding-box !important; box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .chip-row > .chip:is([aria-pressed="true"], [aria-current="page"]) { --edge: var(--brand); }
+  .filter-row > .btn--ghost { --edge: transparent; }
+  .filter-row > .btn--icon { padding: 0; }
+  .filter-row > .chip-row { padding-right: 20px; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+}
+@media (min-width: 768px) { .phone-only { display: none; } }
 
 /* ------------------------------------------------------------------ menu */
 .menu {
@@ -515,3 +542,6 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .basket-guide { padding: var(--sp-3); border-radius: var(--r-m); background: var(--surface-2); }
 .share-gift, .share-calendar { min-width: 0; }
 .share-gift .row, .share-calendar .row { flex-wrap: wrap; }
+
+/* À propos : le numéro de version, qui ne dit pas qu'il se touche. */
+.version-door { min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--fw-semi); text-align: start; align-self: flex-start; }

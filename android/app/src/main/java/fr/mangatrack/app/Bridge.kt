@@ -60,6 +60,7 @@ class Bridge(private val activity: MainActivity) : WebViewCompat.WebMessageListe
             })
             "update" -> background { Updates.state(activity) }
             "update-allow" -> { activity.openOutside(Updates.permissionScreen(activity)); reply("value", true) }
+            "update-notify" -> { activity.runOnUiThread { Updates.askNotices(activity) }; reply("value", true) }
             "update-plan" -> background { Jobs.update(activity); true }
             "install" -> background { Updates.install(activity); true }
             "vault" -> background { Vault.state(activity) }

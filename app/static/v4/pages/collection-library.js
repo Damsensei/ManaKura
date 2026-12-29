@@ -170,10 +170,10 @@ export function renderLibrary(container, params, ctx) {
   const dirBtn = Button({ label: "Inverser l'ordre", icon: "chevron-down", variant: "ghost", iconOnly: true, onClick: () => { save({ dir: view.dir === "asc" ? "desc" : "asc" }); refresh(); } });
   const viewBtn = Button({ label: "Affichage", icon: "grid", onClick: (e) => openViewMenu(e.currentTarget), attrs: { "aria-haspopup": "menu" } });
   const selectBtn = Button({ write: true, label: "Sélectionner", icon: "check", onClick: () => setSelecting(!selecting) });
-  // Sous 768 px : une seule rangée (Filtres + Affichage) ; tri, mode, densité, unité et
+  // Sous 768 px : une seule rangée (Filtres, puces qui défilent, Affichage) ; tri, mode, densité, unité et
   // sélection passent dans un Sheet « Affichage » (la barre complète .lib-tools est masquée en CSS).
   const mFilterBtn = Button({ label: "Filtres", icon: "filter", onClick: openFilters, attrs: { "aria-haspopup": "dialog", class: "btn lib-mobile-only" } });
-  const displayBtn = Button({ label: "Affichage", icon: "sliders", onClick: openDisplay, attrs: { "aria-haspopup": "dialog", class: "btn lib-mobile-only" } });
+  const displayBtn = Button({ label: "Affichage", icon: "sliders", iconOnly: true, onClick: openDisplay, attrs: { "aria-haspopup": "dialog", class: "btn btn--icon lib-mobile-only" } });
   const wide = () => matchMedia("(min-width: 768px)").matches;
   const unitSeg = h("div");
   const density = h("div");
@@ -654,7 +654,8 @@ export function renderLibrary(container, params, ctx) {
     for (const k of ["publisher", "kind", "status"]) f[k].forEach((v) => chips.push(removable(v, drop({ [k]: f[k].filter((x) => x !== v) }))));
     if (chips.length > 1 || (chips.length && view.q)) chips.push(Button({ label: "Tout effacer", variant: "ghost", size: "small", onClick: resetAll }));
     activeRow.replaceChildren(...chips);
-    activeRow.hidden = !chips.length;
+    // Une puce rapide enfoncée dit déjà tout : la répéter prendrait une rangée de plus.
+    activeRow.hidden = !chips.length || Boolean(savedRow.querySelector("[aria-pressed=true]"));
   }
   const removable = (label, onClick) => h("button", { class: "chip lib-active-chip", type: "button", "aria-label": `Retirer le filtre ${label}`, on: { click: onClick } }, label, icon("x"));
 
@@ -707,7 +708,11 @@ export function renderLibrary(container, params, ctx) {
       lists?.collections?.length ? group("Mes collections", lists.collections.map((l) => [l.id, l.name, lists.members.get(l.id)?.size || 0]), "lists") : null,
       group("Éditeur", facets.publisher, "publisher"),
       group("Genre", facets.kind, "kind"),
-      group("Statut de parution", facets.status, "status")].filter(Boolean));
+      group("Statut de parution", facets.status, "status"),
+      // Sur ordinateur, cette aide a son bouton dans la barre.
+      wide() ? null : h("details", { class: "disclosure" }, h("summary", { text: "Aide de la recherche" }), h("ul", { class: "list" }, HELP.map(([k, t]) => h("li", {},
+        h("button", { class: "list-row lib-help-row", type: "button", on: { click: () => { sheet.close("ok"); insertQuery(k.split(" ")[0]); } } }, h("span", { class: "list-row-main" }, h("span", { text: k }), h("small", { text: t }))))))),
+    ].filter(Boolean));
     const sheet = Sheet({
       title: "Filtres", content: body,
       actions: [Button({ label: "Tout effacer", variant: "ghost", onClick: () => { sheet.close("reset"); resetAll(); } }), showBtn],
@@ -843,11 +848,10 @@ export function renderLibrary(container, params, ctx) {
 
   // ---- assemblage
   container.append(
-    h("div", { class: "lib-toolbar" },
-      mFilterBtn, displayBtn,
-      h("div", { class: "lib-tools" }, filterBtn, h("div", { class: "lib-sortbox" }, sortSel, dirBtn), viewBtn, density, unitSeg, selectBtn), helpBtn),
-    queryHint,
-    savedRow, activeRow,
+    h("div", { class: "lib-bar filter-row" },
+      h("div", { class: "lib-toolbar" }, h("div", { class: "lib-tools" }, filterBtn, h("div", { class: "lib-sortbox" }, sortSel, dirBtn), viewBtn, density, unitSeg, selectBtn), helpBtn),
+      mFilterBtn, savedRow, displayBtn),
+    queryHint, activeRow,
     h("div", { class: "row-between lib-meta" }, count, legendBox), search.more, followedNote,
     results, sentinel, selBar);
 

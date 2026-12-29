@@ -12,7 +12,7 @@ import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
-import { Button, Cover, EmptyState, ErrorState, Modal, Notice, Segmented, Skeleton, Tag, guard, h, select } from "../core/ui.js";
+import { Button, Cover, EmptyState, ErrorState, Modal, Notice, Picker, Skeleton, Tag, guard, h, select } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
 import { ownedDialog, purchaseDialog } from "./serie-actions.js";
 import { GiftShare } from "./partage.js";
@@ -55,10 +55,10 @@ export function render(body, params, ctx) {
     const all = res.items || [];
     const items = all.filter((item) => inView(item, view.vue));
     const save = () => setView("achats-envies", { sort: view.sort, vue: view.vue });
-    const sorter = h("div", { class: "row-between envies-toolbar" },
-      Segmented({ label: "Afficher", value: view.vue, options: VIEWS, onChange: (vue) => { view.vue = vue; save(); draw(); } }),
-      Segmented({ label: "Trier les envies", value: view.sort, options: SORTS, onChange: (sort) => { view.sort = sort; save(); draw(); } }),
-      Button({ label: "Partager", icon: "share", onClick: () => Modal({ title: "Partager une liste cadeaux", content: GiftShare(), actions: [{ label: "Fermer", variant: "ghost", value: false }] }) }));
+    const sorter = h("div", { class: "envies-toolbar filter-row" },
+      Picker({ label: "Afficher", icon: "filter", value: view.vue, options: VIEWS, onChange: (vue) => { view.vue = vue; save(); draw(); } }),
+      Picker({ label: "Trier les envies", prefix: "Tri : ", value: view.sort, options: SORTS, onChange: (sort) => { view.sort = sort; save(); draw(); } }),
+      Button({ label: h("span", { class: "wide-text", text: "Partager" }), icon: "share", onClick: () => Modal({ title: "Partager une liste cadeaux", content: GiftShare(), actions: [{ label: "Fermer", variant: "ghost", value: false }] }) }));
     const summary = h("p", { class: "muted small", text: `${plural(items.length, "envie")}${view.vue === "tout" ? ` · ${eur(res.totals?.cost || 0)}${res.totals?.estimated ? " (estimé)" : ""}` : ""}` });
     if (!items.length) {
       host.replaceChildren(sorter, view.vue === "suivies" ? EmptyState({
@@ -95,7 +95,7 @@ export function render(body, params, ctx) {
       h("div", { class: "card envies-total", dataset: { priority: String(t.priority) } },
         PriorityBadge(t.priority),
         h("span", { class: "stat-value num", text: eur(t.cost || 0) }),
-        h("span", { class: "muted xs", text: `${plural(t.count, "envie")} · ${plural(t.volumes || 0, "tome")}${t.estimated ? ` · ${t.estimated} estimé${t.estimated > 1 ? "s" : ""}` : ""}` }))));
+        h("span", { class: "muted xs" }, plural(t.count, "envie"), h("span", { class: "wide-only", text: ` · ${plural(t.volumes || 0, "tome")}${t.estimated ? ` · ${t.estimated} estimé${t.estimated > 1 ? "s" : ""}` : ""}` })))));
   }
 
   /** Comparaison d'un tome ; pour une série, le tome se choisit dans la fenêtre (le moins cher d'occasion d'abord). */

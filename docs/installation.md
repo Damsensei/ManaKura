@@ -191,9 +191,9 @@ migrations du schéma s'appliquent au démarrage, après une sauvegarde automati
 **Avec l'application Android, mettez les deux à jour ensemble.** Une version de données différente suspend la synchronisation, sans rien perdre
 ([Mises à jour Android](MISES-A-JOUR.md)). L'image Docker contient un APK.
 
-Pour être prévenu d'une nouvelle version : **Paramètres › Aide et diagnostic**, activer
+Pour être prévenu d'une nouvelle version : **Paramètres › Mises à jour**, activer
 « Vérifier automatiquement » (connecteur `github`, une requête par jour au plus vers l'API publique
-de GitHub). MangaTrack affiche alors un message au démarrage et les notes de version ; il
+de GitHub). MangaTrack affiche alors un message au démarrage (« Me prévenir sur cet appareil » le coupe) et les notes de version ; il
 n'installe rien lui-même.
 
 ## Sauvegarde et restauration

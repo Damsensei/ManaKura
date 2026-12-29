@@ -1,5 +1,9 @@
 package fr.mangatrack.app
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -26,6 +30,11 @@ object Updates {
     /** Demande d'Android à présenter dès que l'application est visible : interdite en arrière-plan. */
     @Volatile private var confirm: Intent? = null
 
+    /** Action de l'intention ouverte par la notification : MainActivity va à Paramètres › Mises à jour. */
+    const val OPEN = "fr.mangatrack.app.MISE_A_JOUR"
+    private const val CHANNEL = "maj"
+    private const val NOTICE = 1
+
     private fun prefs(context: Context) = context.getSharedPreferences("maj", Context.MODE_PRIVATE)
 
     /** Fiche d'un APK lue et vérifiée par Android. `trusted` : même éditeur que l'application installée. */
@@ -50,6 +59,7 @@ object Updates {
         return JSONObject().put("code", BuildConfig.VERSION_CODE).put("allowed", context.packageManager.canRequestPackageInstalls())
             .put("silent", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
             .put("metered", context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+            .put("notify", canNotify(context))
             .put("installed", installed)
             .put("result", prefs.getString("result", null) ?: JSONObject.NULL)
     }
@@ -57,8 +67,48 @@ object Updates {
     /** Réglage Android « Installer des applis inconnues » de cette seule application. */
     fun permissionScreen(context: Context) = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
 
-    /** Remet le fichier à Android, qui vérifie encore la signature et demande confirmation, sauf s'il accepte de s'en passer. */
-    fun install(context: Context) {
+    private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
+
+    /** Notifications permises, et catégorie « Mises à jour » pas coupée dans les réglages d'Android. */
+    private fun canNotify(context: Context) = manager(context).run {
+        areNotificationsEnabled() && getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Autorisation demandée une fois par Android 13 et suivants ; ensuite, ou avant, seul son réglage peut la rendre. */
+    fun askNotices(activity: MainActivity) {
+        val prefs = prefs(activity)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !prefs.getBoolean("asked", false)
+            && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            prefs.edit().putBoolean("asked", true).apply()
+            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), MainActivity.NOTICES)
+        } else activity.openOutside(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
+    }
+
+    /** Une fois par version, et jamais devant l'application ouverte : son accueil l'annonce déjà. */
+    fun announce(context: Context, version: String, ready: Boolean) {
+        if (prefs(context).getString("told", null) == version) return
+        notify(context, version, if (ready) "Déjà téléchargée. Touchez pour l'installer." else "Touchez pour mettre à jour.")
+    }
+
+    private fun notify(context: Context, version: String, text: String) {
+        if (MainActivity.visible != null || !canNotify(context)) return
+        // Visible, mais sans bruit : la recherche peut avoir lieu la nuit.
+        manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Mises à jour", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Nouvelle version de MangaTrack disponible"
+            setSound(null, null)
+        })
+        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(OPEN), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        manager(context).notify(NOTICE, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_update).setColor(context.getColor(R.color.brand))
+            .setContentTitle("MangaTrack $version est disponible").setContentText(text).setContentIntent(open).setAutoCancel(true).build())
+        prefs(context).edit().putString("told", version).apply()
+    }
+
+    fun dismiss(context: Context) = manager(context).cancel(NOTICE)
+
+    /** Remet le fichier à Android, qui vérifie encore la signature et demande confirmation, sauf s'il accepte de s'en passer.
+     *  `notice` : version à signaler si Android attend une confirmation alors que l'application est fermée. */
+    fun install(context: Context, notice: String? = null) {
         val ready = Engine.phone(context).callAttr("apk").toString()
         if (ready == "null") throw IOException("Mise à jour à télécharger d'abord.")
         val apk = JSONObject(ready)
@@ -79,7 +129,7 @@ object Updates {
                     File(apk.getString("path")).inputStream().use { it.copyTo(out, 1 shl 16) }
                     session.fsync(out)
                 }
-                prefs(context).edit().putInt("target", apk.getInt("code")).putString("result", "Installation en cours…").commit()
+                prefs(context).edit().putInt("target", apk.getInt("code")).putString("result", "Installation en cours…").putString("notice", notice).commit()
                 // Modifiable : Android y ajoute le résultat. Explicite et non exportée : personne d'autre ne la reçoit.
                 val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
                 session.commit(PendingIntent.getBroadcast(context, id, Intent(context, InstallResult::class.java), PendingIntent.FLAG_UPDATE_CURRENT or mutable).intentSender)
@@ -98,6 +148,7 @@ object Updates {
             confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT)
             prefs(context).edit().putString("result", "Android attend votre confirmation.").apply()
             MainActivity.visible?.let(::present)
+            prefs(context).getString("notice", null)?.let { if (prefs(context).getString("told", null) != it) notify(context, it, "Touchez pour confirmer l'installation.") }
             return
         }
         prefs(context).edit().putString("result", when (status) {

@@ -1,21 +1,21 @@
 /* Paramètres › Aide et diagnostic (audit 2026-12, lot 4) : signaler un problème (ticket GitHub
    direct avec un jeton, sinon lien prérempli), diagnostic technique téléchargeable (.zip, liste
-   blanche, aperçu avant téléchargement), mises à jour, et les
-   informations techniques (système, journal) repliées.
+   blanche, aperçu avant téléchargement), et les informations techniques (système, journal) repliées.
+   Mises à jour : parametres-maj.js.
    Routes : GET|POST /api/reports, POST /api/reports/{id}/github, POST /api/diagnostics/preview,
-   POST /api/diagnostics.zip, /api/versions/application, GET /api/system/update, GET /api/system/schema, GET /api/status. */
+   POST /api/diagnostics.zip, GET /api/system/schema, GET /api/status. */
 
 import * as store from "../core/store.js";
 import { download, get, send } from "../core/api.js";
-import { isApp, updates } from "../core/android.js";
+import { isApp } from "../core/android.js";
+import { navigate } from "../core/router.js";
 import { isReadOnly } from "../core/collections.js";
 import {
-  Button, Check, EmptyState, Field, Meter, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, input, textarea, toast,
+  Button, Check, EmptyState, Field, Modal, Notice, Segmented, Tag, confirmDialog, guard, h, input, textarea, toast,
 } from "../core/ui.js";
-import { bytes, dateTime, num, plural } from "../core/format.js";
+import { dateTime, num, plural } from "../core/format.js";
 import { clientContext } from "../core/diagnostics.js";
-import { card, copyField, form, submit } from "./parametres-common.js";
-import { pendingUpdate, phoneState, updateNow } from "./maj.js";
+import { card, form, submit } from "./parametres-common.js";
 import { servicesCard } from "./parametres-services.js";
 
 // ------------------------------------------------------------------ signaler un problème
@@ -157,111 +157,6 @@ function DiagnosticCard() {
   return card("Diagnostic technique", "Un fichier .zip à partager pour analyser un problème : version, schéma, nombre de lignes par table, santé des connecteurs, dernières tâches, navigateur et derniers messages de l'application. Ni données de collection, ni pseudo, ni e-mail, ni clé : tout texte libre est expurgé. « Voir le contenu » montre exactement ce qui est dans le fichier.", box);
 }
 
-// ------------------------------------------------------------------ mises à jour
-
-function relativeDate(value) {
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "" : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
-}
-
-function updateCard(state, redraw) {
-  const latest = state.latest;
-  const intro = `Version installée : ${state.current}. MangaTrack consulte les versions publiées sur GitHub (${state.repo}) ; le serveur n'est jamais mis à jour automatiquement.`;
-  const check = Button({ write: true, label: "Vérifier maintenant", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => {
-    const r = await send("/api/system/update/check", "POST", {});
-    toast(r.update_available ? `Nouvelle version disponible : ${r.latest.version}.` : r.error ? `Vérification impossible : ${r.error}.` : "MangaTrack est à jour.", { tone: r.update_available ? "success" : "info" });
-    redraw();
-  }) });
-  const toggle = Switch({ label: "Vérifier automatiquement (une fois par jour)", checked: state.enabled, onChange: async (on) => {
-    await send("/api/connectors/github", "PUT", { enabled: on }).catch((e) => toast(e.message, { tone: "error" }));
-    redraw();
-  } });
-  toggle.dataset.write = "";
-  let status;
-  if (!state.enabled) status = h("p", { class: "small muted", text: "Vérification désactivée : activez-la pour être prévenu des nouvelles versions." });
-  else if (state.update_available) {
-    status = h("div", { class: "stack-s" },
-      Notice({ tone: "ok", text: `Nouvelle version disponible : ${latest.name || latest.version}${latest.published_at ? `, publiée ${relativeDate(latest.published_at)}` : ""}.` }),
-      latest.notes ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
-      h("p", { class: "small", text: "Pour l'installer : lancez votre tâche de déploiement, ou cette commande dans le dossier de MangaTrack sur le serveur, puis rechargez cette page." }),
-      copyField("git pull && docker compose up -d --build && docker compose restart proxy", "Commande de mise à jour", "Commande copiée."),
-      h("div", { class: "btn-row" }, latest.url ? Button({ label: "Voir sur GitHub", icon: "external", href: latest.url, attrs: { target: "_blank", rel: "noopener noreferrer" } }) : null));
-  } else {
-    status = h("div", { class: "row" },
-      Tag(latest ? "À jour" : "Aucune version publiée", { tone: latest ? "read" : "unreleased", icon: latest ? "check" : "info" }),
-      h("span", { class: "small muted", text: [state.checked_at ? `Vérifié ${relativeDate(state.checked_at)}` : null, state.error ? `dernière erreur : ${state.error}` : null].filter(Boolean).join(" · ") }));
-  }
-  return card("Mises à jour", intro, toggle, status, h("div", { class: "btn-row" }, state.enabled ? check : null,
-    Button({ label: "Toutes les versions", icon: "external", variant: "ghost", href: state.releases_url, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
-}
-
-// Application Android : /api/versions/application (app/releases.py). Même carte dans l'application, où elle met à jour
-// ce téléphone, et sur un serveur, où elle met à jour le fichier qu'il propose aux téléphones.
-const APP = "/api/versions/application";
-
-async function appCard(redraw) {
-  const [state, phone] = await Promise.all([get(APP, { noQueue: true }).catch(() => null), isApp ? phoneState() : null]);
-  if (!state || (!isApp && !state.admin)) return null;
-  const { latest, ready, progress } = state;
-  const act = (path, body = {}) => send(`${APP}${path}`, path ? "POST" : "PUT", body, { noQueue: true });
-  const set = async (values) => {
-    await guard(null, async () => { await act("", values); if (isApp) await updates.plan(); });
-    redraw();
-  };
-  const check = (e) => guard(e.currentTarget, async () => {
-    const after = await act("/verifier");
-    toast(after.error || (after.latest?.newer ? `Version ${after.latest.version} disponible.` : "Aucune version plus récente."), { tone: after.error ? "error" : "info" });
-    redraw();
-  });
-  const fetchIt = async (e) => {
-    if (await guard(e.currentTarget, () => act("/telecharger"))) redraw();
-  };
-
-  const bar = h("div", { class: "stack-s", "aria-live": "polite" });
-  if (progress.running) {
-    const follow = (p) => {
-      bar.replaceChildren(h("p", { class: "small", text: `Téléchargement : ${bytes(p.done)} sur ${bytes(p.total || latest?.size)}` }), Meter({ value: p.done, max: p.total || 1, label: "Téléchargement de l'application" }));
-      setTimeout(async () => {
-        if (!bar.isConnected) return;
-        const next = await get(APP, { noQueue: true }).catch(() => null);
-        if (next?.progress.running) follow(next.progress); else redraw();
-      }, 1000);
-    };
-    follow(progress);
-  }
-  // Retour du réglage ou de la confirmation d'Android : l'état a changé pendant que la page n'avait plus la main.
-  if (isApp) window.addEventListener("mt4:retour", () => setTimeout(() => { if (bar.isConnected) redraw(); }, 800), { once: true });
-  const waiting = isApp ? ready : null;
-  const offered = latest?.newer && !waiting;
-  const served = state.served;
-  return card("Application Android", isApp ? "Vos collections sont conservées. Android vérifie que la mise à jour vient du même éditeur et vous demande de confirmer."
-    : "Fichier proposé aux téléphones par ce serveur. Chaque version est vérifiée (éditeur, empreinte, compatibilité) avant de remplacer la précédente.",
-  phone?.result && waiting ? Notice({ tone: "warn", text: phone.result }) : null,
-  progress.error || state.error ? Notice({ tone: "warn", text: progress.error || state.error }) : null,
-  latest?.problem && offered ? Notice({ tone: "warn", text: latest.problem }) : null,
-  h("dl", { class: "kv" },
-    h("dt", { text: isApp ? "Installée" : "Proposée" }), h("dd", { text: isApp ? `${state.installed.version} (${state.installed.code || "?"})` : served ? `${served.version} (${served.code}) · ${bytes(served.size)}` : "Aucune" }),
-    h("dt", { text: "Dernière publiée" }), h("dd", {}, latest ? `${latest.version}${latest.published_at ? `, ${relativeDate(latest.published_at)}` : ""} · ${bytes(latest.size)}${latest.source === "serveur" ? " · depuis votre serveur" : ""} ` : "Pas encore cherchée ",
-      latest ? (latest.newer ? Tag(waiting ? "Prête à installer" : "Nouvelle", { tone: "brand", icon: "download" }) : Tag("À jour", { tone: "read", icon: "check" })) : null),
-    h("dt", { text: "Dernière vérification" }), h("dd", { text: state.checked_at ? dateTime(state.checked_at) : "Jamais" })),
-  latest?.notes && latest.newer ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
-  bar,
-  h("div", { class: "btn-row" },
-    // Téléphone : un seul bouton, qui enchaîne recherche, téléchargement et installation (pages/maj.js).
-    isApp ? Button({ label: pendingUpdate(state) ? `Mettre à jour vers ${pendingUpdate(state).version}` : "Rechercher une mise à jour", icon: pendingUpdate(state) ? "download" : "refresh", variant: "primary",
-      onClick: async () => { await updateNow(); redraw(); } }) : null,
-    !isApp && offered && !progress.running ? Button({ label: latest.started ? "Reprendre le téléchargement" : `Télécharger (${bytes(latest.size)})`, icon: "download", variant: "primary", onClick: fetchIt }) : null,
-    isApp ? null : Button({ label: "Vérifier maintenant", icon: "refresh", attrs: { disabled: progress.running }, onClick: check }),
-    isApp && pendingUpdate(state) && !state.postponed ? Button({ label: "Plus tard", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: () => set({ postpone: 7 }) }) : null),
-  state.postponed ? h("p", { class: "small muted", text: "Rappel reporté d'une semaine." }) : null,
-  isApp ? h("div", { class: "stack-s" },
-    Switch({ label: "Vérifier automatiquement (une fois par jour)", checked: state.auto, onChange: (on) => set({ auto: on }) }),
-    Switch({ label: "Télécharger automatiquement", checked: state.download, disabled: !state.auto, onChange: (on) => set({ download: on }) }),
-    Switch({ label: "Seulement en Wi-Fi", checked: state.wifi, onChange: (on) => set({ wifi: on }) }),
-    phone.silent ? Switch({ label: "Installer sans me demander, quand Android l'accepte", checked: state.install, disabled: !state.auto, onChange: (on) => set({ install: on }) }) : null)
-    : h("p", { class: "small muted", text: state.auto ? "Vérifiée et téléchargée une fois par jour, comme les mises à jour ci-dessus." : "Vérification automatique coupée (réglage ci-dessus)." }));
-}
-
 // ------------------------------------------------------------------ guides et à propos
 const REPO = "https://github.com/Damsensei/MangaTrack";
 const DOCS = `${REPO}/blob/main/docs/`;
@@ -275,8 +170,19 @@ const guidesCard = () => card("Guides", "En ligne, sur GitHub.", h("div", { clas
 const ticketCard = () => card("Signaler un problème", "Ouvre un ticket sur GitHub (compte GitHub requis, ticket public). Rien n'est joint automatiquement.",
   h("div", { class: "btn-row" }, Button({ label: "Ouvrir un ticket", icon: "external", href: `${REPO}/issues/new`, attrs: { target: "_blank", rel: "noopener noreferrer" } })));
 
+/** Cinq appuis rapprochés sur le numéro de version ouvrent la page cachée (pages/histoire.js). */
+function versionDoor() {
+  let count = 0;
+  let last = 0;
+  return h("button", { class: "version-door", type: "button", text: `MangaTrack ${document.querySelector('meta[name="app-version"]')?.content || ""}`, on: { click: () => {
+    count = Date.now() - last < 1500 ? count + 1 : 1;
+    last = Date.now();
+    if (count >= 5) navigate("/histoire"); else if (count === 3) toast("Encore deux…", { duration: 1200 });
+  } } });
+}
+
 // Aucune licence n'est encore choisie (docs/LICENCE-ETUDE.md) : ne rien annoncer ici tant que ce n'est pas décidé.
-const aboutCard = () => card("À propos", `MangaTrack ${document.querySelector('meta[name="app-version"]')?.content || ""}, projet personnel non affilié aux sites et services qu'il peut lire.`,
+const aboutCard = () => card("À propos", "Projet personnel non affilié aux sites et services qu'il peut lire.", versionDoor(),
   h("p", { class: "small", text: "Les informations et couvertures appartiennent à leurs sources." }),
   h("p", { class: "small muted", text: "Polices : DM Sans et Plus Jakarta Sans, sous licence SIL OFL 1.1." }));
 
@@ -309,21 +215,11 @@ async function technicalCard() {
 }
 
 export async function renderHelp(redraw) {
-  // Rapports, diagnostic et mises à jour du serveur : propriétaire seulement. Les guides, eux, sont pour tout le monde.
+  // Rapports et diagnostic : propriétaire seulement. Les guides, eux, sont pour tout le monde.
   const reports = await get("/api/reports").catch((error) => { if (error.status === 403) return null; throw error; });
-  if (!reports) {
-    return [guidesCard(), ticketCard(), Notice({ text: "Diagnostic et mises à jour du serveur : réservés au propriétaire de la collection." }), await appCard(redraw), aboutCard()];
-  }
-  const [update, technical, app, github] = await Promise.all([
-    isApp ? null : get("/api/system/update").catch(() => null), technicalCard(), appCard(redraw),
-    // Sur un serveur, l'interrupteur de ce service est déjà celui de la carte « Mises à jour ».
-    isReadOnly() ? null : servicesCard("Tickets GitHub directs", "Facultatif : avec un jeton, vos rapports deviennent des tickets en un clic.", ["github"], redraw, { toggle: isApp }),
-  ]);
-  return [
-    isApp ? app : null,
-    isApp ? null : update ? updateCard(update, redraw) : Notice({ tone: "warn", text: "État des mises à jour indisponible (serveur injoignable)." }),
-    isApp ? null : app,
-    guidesCard(), isReadOnly() ? ticketCard() : ReportForm(reports, redraw), ReportList(reports, redraw), github,
-    DiagnosticCard(), technical, aboutCard(),
-  ];
+  if (!reports) return [guidesCard(), ticketCard(), Notice({ text: "Diagnostic : réservé au propriétaire de la collection." }), aboutCard()];
+  const [technical, github] = await Promise.all([technicalCard(),
+    // Sur un serveur, l'interrupteur de ce service est déjà celui de la rubrique « Mises à jour ».
+    isReadOnly() ? null : servicesCard("Tickets GitHub directs", "Facultatif : avec un jeton, vos rapports deviennent des tickets en un clic.", ["github"], redraw, { toggle: isApp })]);
+  return [guidesCard(), isReadOnly() ? ticketCard() : ReportForm(reports, redraw), ReportList(reports, redraw), github, DiagnosticCard(), technical, aboutCard()];
 }

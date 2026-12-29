@@ -6,20 +6,26 @@
 ## Sur le téléphone
 
 L'accueil annonce une nouvelle version : touchez **Mettre à jour**. Une seule fenêtre cherche, télécharge, vérifie, puis laisse Android demander
-sa confirmation. **Plus tard** masque l'annonce pendant une semaine. Le même bouton est dans Paramètres › Aide et diagnostic ›
-**Application Android**, avec ces réglages :
+sa confirmation. **Plus tard** masque l'annonce pendant une semaine. Le même bouton est dans
+**Paramètres › Mises à jour**, avec ces réglages :
 
 | Réglage | Au départ | Effet |
 | --- | --- | --- |
 | Vérifier automatiquement (une fois par jour) | non | cherche une version, même application fermée |
+| Me prévenir quand une version est disponible | oui | une notification, même application fermée, et l'annonce sur l'accueil ; coupé, il ne reste que cette page |
 | Télécharger automatiquement | oui | si la vérification automatique est active |
 | Seulement en Wi-Fi | oui | sinon, le forfait mobile peut servir ; un téléchargement demandé à la main pose la question |
 | Installer sans me demander, quand Android l'accepte | non | visible à partir d'Android 12 |
+
+La notification dépend de la vérification automatique. Elle est silencieuse, n'arrive qu'une fois par version et ouvre Paramètres › Mises à jour. À partir
+d'Android 13, il faut l'autoriser : si elle est refusée, cette page le dit et mène au réglage d'Android.
 
 L'application propose une seule fois, sur l'accueil, d'activer la vérification automatique. Le bouton marche aussi sans elle. Un
 téléchargement interrompu reprend où il s'est arrêté.
 
 De la 0.12.0 à la 0.13.1, les étapes sont encore séparées : **Vérifier maintenant**, **Télécharger**, puis **Installer**.
+
+De la 0.12.0 à la 0.14.0, ces réglages sont dans Paramètres › Aide et diagnostic.
 
 **Depuis la 0.11.0**, ces réglages n'existent pas encore : touchez Paramètres › Aide et diagnostic › **Chercher une mise à jour**.
 
@@ -58,7 +64,7 @@ garde vos modifications : elles partent au premier échange suivant.
 
 L'image Docker contient un APK. Si le connecteur « GitHub » est actif, le serveur cherche aussi chaque jour une version plus récente, la
 vérifie et la garde dans `DATA_DIR/apk/` (volume de données, donc conservée quand l'image change). L'administrateur peut lancer la recherche
-depuis Aide et diagnostic › Application Android. Le serveur propose le plus récent des deux fichiers ; une panne ou un fichier refusé laisse le
+depuis Paramètres › Mises à jour › Application Android. Le serveur propose le plus récent des deux fichiers ; une panne ou un fichier refusé laisse le
 précédent en place. Limite de GitHub atteinte : nouvel essai à la date qu'il indique.
 
 Une version dont les données ne correspondent pas à celles du serveur n'est pas prise automatiquement.
@@ -84,4 +90,6 @@ Changer le schéma de la base impose un nouvel APK : sinon le serveur propose un
   l'installation, comme prévu.
 - **Émulateur, bouton unique de la 0.13.2** (29 décembre 2026) : version publique trouvée et téléchargée depuis GitHub, puis refusée car l'application
   d'essai a une autre signature ; hors ligne, fichier déjà prêt, autorisation d'Android, annulation, nouvel essai, installation, données conservées.
+- **Émulateur, notification de la 0.15.0** (29 décembre 2026) : autorisation refusée puis donnée, version publique trouvée sur GitHub, notification application
+  fermée, rien quand elle est ouverte ou quand le réglage est coupé, une seule fois par version, ouverture de la bonne page.
 - **Pas essayé** : installation d'un APK signé par la clé de publication depuis GitHub, téléphone réel, autres versions d'Android.

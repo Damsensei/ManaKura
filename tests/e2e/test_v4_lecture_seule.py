@@ -92,6 +92,10 @@ class ReadOnlyBrowserTests(base.BrowserTests):
             for title in ("Guides", "Signaler un problème", "À propos"):
                 page.get_by_role("heading", name=title).wait_for()
             self.assertEqual(page.get_by_text("Télécharger le diagnostic").count(), 0)
+            self.go(page, "parametres/mises-a-jour")
+            page.get_by_role("heading", name="Serveur", exact=True).wait_for()
+            self.assertEqual(page.get_by_text("Vérifier automatiquement").count(), page.locator("[data-write]").get_by_text("Vérifier automatiquement").count())
+            self.assertEqual(page.get_by_label("Commande de mise à jour").count(), 0)
             # Ce qui lui appartient reste possible.
             key = self.api(context, "GET", "/api/createurs/recherche?q=Fictive", collection=shared)
             key = (key if isinstance(key, list) else key["local"])[0]["key"]

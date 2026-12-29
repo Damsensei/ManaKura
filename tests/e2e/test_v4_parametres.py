@@ -8,7 +8,7 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 GROUPS = [
-    ("Général", [("Apparence", "apparence"), ("Notifications", "notifications"), ("Collections et comptes", "collections")]),
+    ("Général", [("Apparence", "apparence"), ("Notifications", "notifications"), ("Collections et comptes", "collections"), ("Mises à jour", "mises-a-jour")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
     ("Sources et prix", [("Services connectés", "connecteurs"), ("Prix et boutiques", "prix")]),
     ("Aide", [("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
@@ -61,7 +61,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                 context.close()
 
     def test_every_address_still_opens_its_section(self):
-        former = [("Aide et diagnostic", "rapport"), ("Aide et diagnostic", "application"), ("Sauvegardes", "donnees"), ("Collections et comptes", "compte")]
+        former = [("Aide et diagnostic", "rapport"), ("Mises à jour", "application"), ("Sauvegardes", "donnees"), ("Collections et comptes", "compte")]
         for width, height in ((390, 844), (1440, 900)):
             context, page, _, errors = self.open(width, height)
             try:

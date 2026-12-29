@@ -50,7 +50,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 | Importer ou exporter ma collection | **Paramètres › Importer / Exporter** : CSV, Excel ou liste d'ISBN, avec aperçu et annulation ([guide](docs/ECHANGES.md)) |
 | Sauvegarder et restaurer | **Paramètres › Sauvegardes** : copie complète et vérifiée, chiffrée si vous voulez, avec retour en arrière ([guide](docs/SAUVEGARDES.md)) |
 | Comparer avec une source connectée, si j'en ai une | **Écarts entre sources** : choisir qui a raison, puis suivre le guide |
-| Savoir s'il existe une nouvelle version | **Paramètres › Aide et diagnostic** |
+| Savoir s'il existe une nouvelle version | **Paramètres › Mises à jour** : recherche automatique et message facultatifs |
 | Signaler un bug ou proposer une idée | **Paramètres › Aide et diagnostic** : rapport à télécharger, envoyer par e-mail ou ouvrir en ticket GitHub |
 
 Le guide complet des écrans est dans [docs/utilisation.md](docs/utilisation.md).
@@ -98,7 +98,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.14.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.15.0, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.
@@ -129,7 +129,7 @@ git pull && docker compose up -d --build && docker compose restart proxy
 
 Les données sont conservées et le schéma est migré automatiquement (sauvegarde faite juste avant).
 Pour être prévenu des nouvelles versions, activez la vérification dans
-**Paramètres › Aide et diagnostic** (une requête par jour au plus vers GitHub, rien n'est
+**Paramètres › Mises à jour** (une requête par jour au plus vers GitHub, rien n'est
 installé à votre place).
 
 Si vous utilisez l'application Android avec ce serveur, mettez les deux à jour ensemble : ils n'échangent qu'avec la même version

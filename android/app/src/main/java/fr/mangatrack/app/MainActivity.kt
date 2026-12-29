@@ -47,6 +47,9 @@ class MainActivity : Activity() {
     /** Adresse et code reçus par un lien `mangatrack://synchro`, remis une seule fois à la page. */
     private var link: Uri? = null
 
+    /** Ouverture par la notification de mise à jour. */
+    private var toUpdates = false
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         setContentView(R.layout.activity_main)
@@ -54,7 +57,11 @@ class MainActivity : Activity() {
         setBarsDark(this, isNight(this))
         web = findViewById(R.id.web)
         findViewById<Button>(R.id.retry).setOnClickListener { start(null) }
-        if (state == null) link = intent.data
+        if (state == null) {
+            link = intent.data
+            // Rouverte depuis les applications récentes, elle reçoit de nouveau l'ancienne intention.
+            toUpdates = intent.action == Updates.OPEN && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        }
         start(state)
     }
 
@@ -86,14 +93,19 @@ class MainActivity : Activity() {
         if (state?.getString(ORIGIN) != started.origin || web.restoreState(state) == null) load()
     }
 
-    private fun load() = engine?.let { web.loadUrl(it.origin + if (link != null) "/?lien=${System.nanoTime()}$SYNC_PAGE" else "/") }
+    private fun load() = engine?.let {
+        val page = if (link != null) SYNC_PAGE else if (toUpdates) UPDATE_PAGE else null
+        toUpdates = false
+        web.loadUrl(it.origin + if (page != null) "/?lien=${System.nanoTime()}$page" else "/")
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        link = intent.data ?: return
+        val event = if (intent.action == Updates.OPEN) "mt4:maj" else "mt4:lien"
+        if (intent.action == Updates.OPEN) toUpdates = true else link = intent.data ?: return
         if (engine == null) return // lu à l'ouverture de la page
         // La page y va elle-même, après avoir demandé pour une saisie en cours. Sinon (erreur, page pas encore prête), la rouvrir.
-        web.evaluateJavascript("!window.dispatchEvent(new Event('mt4:lien', { cancelable: true }))") { if (it != "true") load() }
+        web.evaluateJavascript("!window.dispatchEvent(new Event('$event', { cancelable: true }))") { if (it != "true") load() else toUpdates = false }
     }
 
     /** À défaut de lien, l'adresse saisie dans la 0.10.0, qui ne faisait qu'afficher ce serveur. */
@@ -184,6 +196,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
+        if (code != CAMERA) return // notifications : la page relit l'état au retour de la question
         val request = cameraRequest ?: return
         cameraRequest = null
         if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) grantCamera(request) else request.deny()
@@ -279,6 +292,7 @@ class MainActivity : Activity() {
         super.onStart()
         visible = this
         Updates.present(this)
+        Updates.dismiss(this)
         exchange()
     }
 
@@ -313,7 +327,9 @@ class MainActivity : Activity() {
         private const val CAMERA = 2
         private const val FOLDER = 3
         private const val DOCUMENT = 4
+        const val NOTICES = 5
         private const val ORIGIN = "origin"
         private const val SYNC_PAGE = "#/parametres/synchro"
+        private const val UPDATE_PAGE = "#/parametres/mises-a-jour"
     }
 }

@@ -407,11 +407,37 @@ export function Tabs({ items, current, onChange, label = "Onglets" } = {}) {
       return h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(item.id === current), on: { click: () => onChange?.(item.id) } }, children);
     }));
   // Téléphone : l'onglet ouvert peut être hors de la partie visible de la barre défilante.
+  // Un bord estompé dit qu'il en reste de ce côté.
+  const fade = () => {
+    const rest = tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft;
+    tabs.classList.toggle("has-before", tabs.scrollLeft > 4);
+    tabs.classList.toggle("has-after", rest > 4);
+  };
+  tabs.addEventListener("scroll", fade, { passive: true });
+  new ResizeObserver(fade).observe(tabs); // police chargée, téléphone tourné
   requestAnimationFrame(() => {
     const active = tabs.querySelector("[aria-current], [aria-selected=true]");
     if (active && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+    fade();
   });
   return tabs;
+}
+
+/** Picker({ label, options: [{ value, label }], value, onChange, icon, prefix }) — choix exclusif replié : un bouton court qui montre
+    le choix en cours et ouvre un menu. Pour un tri ou un filtre secondaire, là où Segmented prendrait toute une rangée. */
+export function Picker({ label, options, value, onChange, icon: ico, prefix = "" } = {}) {
+  const text = h("span");
+  const show = (current) => {
+    value = current;
+    const name = options.find((o) => o.value === value)?.label || "";
+    text.textContent = prefix + name;
+    button.setAttribute("aria-label", `${label} : ${name}`);
+  };
+  const button = h("button", { class: "btn picker", type: "button", "aria-haspopup": "menu", title: label,
+    on: { click: () => Menu(button, options.map((o) => ({ label: o.label, icon: o.value === value ? "check" : null, current: o.value === value, onClick: () => { show(o.value); onChange?.(o.value); } }))) } },
+  ico ? icon(ico) : null, text, icon("chevron-down", "ico-s"));
+  show(value);
+  return button;
 }
 
 /** Segmented({ options: [{ value, label, icon }], value, onChange, label }) — choix exclusif court. */
@@ -465,9 +491,10 @@ export function Menu(anchor, items) {
   };
   const onDown = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
   document.addEventListener("keydown", onKey);
-  setTimeout(() => document.addEventListener("pointerdown", onDown), 0);
+  // Différé : le geste qui ouvre le menu ne doit pas le refermer. Annulé s'il est déjà clos, sinon il fermerait le menu suivant.
+  const listen = setTimeout(() => document.addEventListener("pointerdown", onDown), 0);
   window.addEventListener("resize", close, { once: true });
-  openMenu = { menu, anchor, cleanup: () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); } };
+  openMenu = { menu, anchor, cleanup: () => { clearTimeout(listen); window.removeEventListener("resize", close); document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); } };
   return { close };
 }
 export function closeMenu() {

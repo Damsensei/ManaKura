@@ -29,6 +29,7 @@ export const SETTINGS_GROUPS = [
     { label: "Apparence", path: "/parametres/apparence", also: ["/parametres"] },
     { label: "Notifications", path: "/parametres/notifications" },
     { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres/compte"] },
+    { label: "Mises à jour", path: "/parametres/mises-a-jour", also: ["/parametres/application"] },
   ] },
   { id: "donnees", label: "Mes données", children: [
     { label: "Importer / Exporter", path: "/parametres/transfert" },
@@ -40,7 +41,7 @@ export const SETTINGS_GROUPS = [
     { label: "Prix et boutiques", path: "/parametres/prix" },
   ] },
   { id: "aide", label: "Aide", children: [
-    { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport", "/parametres/application"] },
+    { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport"] },
     { label: "Avancé", path: "/parametres/avance" },
   ] },
 ];

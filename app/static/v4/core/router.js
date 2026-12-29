@@ -15,6 +15,7 @@ export const ROUTES = [
   { pattern: /^\/serie\/([^/]+)\/tome\/([^/]+)$/, page: "serie", nav: "collection", title: "Série", keys: ["id", "volumeId"] },
   { pattern: /^\/serie\/([^/]+)(?:\/([\w-]+))?$/, page: "serie", nav: "collection", title: "Série", keys: ["id", "tab"] },
   { pattern: /^\/createur\/([^/]+)$/, page: "createur", nav: "collection", title: "Créateur", keys: ["key"] },
+  { pattern: /^\/histoire$/, page: "histoire", nav: "parametres", title: "L'histoire" }, // page cachée (pages/histoire.js)
   { pattern: /^\/decouverte\/(\d+)$/, page: "decouverte", nav: "collection", title: "Découverte", keys: ["id"] },
   { pattern: /^\/achats(?:\/([\w-]+))?$/, page: "achats", nav: "achats", title: "Achats", keys: ["tab"] },
   { pattern: /^\/stats(?:\/([\w-]+))?$/, page: "stats", nav: "stats", title: "Statistiques", keys: ["section"] },

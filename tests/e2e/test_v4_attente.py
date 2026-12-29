@@ -15,9 +15,9 @@ except ImportError:
 
 H = {"X-Requested-With": "fetch"}
 PAGES = ("lecture", "lecture/a-commencer", "lecture/historique", "lecture/terminees", "collection/prets", "collection/doublons", "collection/ventes", "collection/createurs", "collection/idees",
-         "achats", "achats/envies", "achats/budget", "achats/plan", "stats", "stats/lecture", "stats/finances", "createur/local:x", "decouverte/1", "magasin",
+         "achats", "achats/envies", "achats/budget", "achats/plan", "stats", "stats/lecture", "stats/finances", "createur/local:x", "decouverte/1", "histoire", "magasin",
          "parametres/donnees", "parametres/collections", "parametres/transfert", "parametres/sauvegardes", "parametres/synchro", "parametres/prix",
-         "parametres/connecteurs", "parametres/notifications", "parametres/apparence", "parametres/compte", "parametres/aide", "parametres/avance",
+         "parametres/connecteurs", "parametres/notifications", "parametres/apparence", "parametres/compte", "parametres/aide", "parametres/mises-a-jour", "parametres/avance",
          "parametres/ecarts")
 SETTLED = "() => !document.querySelector('#view .skeleton, #view[aria-busy]') && document.querySelector('#view').innerText.trim() !== ''"
 WAITING = "() => [...document.querySelectorAll('#view .skeleton')].map((e) => e.parentElement.className)"

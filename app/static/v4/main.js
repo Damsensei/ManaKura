@@ -14,6 +14,7 @@ import { pageScope, setSuggesting } from "./core/page-search.js";
 import { CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
+import { serverNotices } from "./pages/maj.js";
 
 watchErrors(); // erreurs JS récentes, jointes aux rapports de bug si l'utilisateur le souhaite
 offline.init({ notify: (message) => toast(message) });
@@ -351,6 +352,7 @@ window.addEventListener("mt4:sync", watchSync);
 // Le moteur échange seul ; ici, on affiche ce qui est arrivé et on signale les écarts à trancher.
 if (isApp) {
   window.addEventListener("mt4:lien", (e) => { e.preventDefault(); navigate("/parametres/synchro"); });
+  window.addEventListener("mt4:maj", (e) => { e.preventDefault(); navigate("/parametres/mises-a-jour"); });
   let revision = null;
   let told = 0;
   const follow = async () => {
@@ -362,7 +364,7 @@ if (isApp) {
     const waiting = late ? -2 : link.blocked ? -1 : link.conflicts;
     if (waiting && waiting !== told && !location.hash.startsWith("#/parametres/synchro")) {
       toast(late ? "Synchronisation en attente : mettez l'application à jour. Vos modifications restent sur ce téléphone." : link.blocked ? "Synchronisation en pause : une confirmation est nécessaire." : `Synchronisation : ${link.conflicts} écart(s) à trancher.`,
-        { action: { label: "Voir", onClick: () => navigate(late ? "/parametres/aide" : "/parametres/synchro") } });
+        { action: { label: "Voir", onClick: () => navigate(late ? "/parametres/mises-a-jour" : "/parametres/synchro") } });
     }
     told = waiting;
   };
@@ -398,13 +400,13 @@ async function boot() {
 async function announceUpdate() {
   const SEEN = "mt4:maj-annoncee";
   try {
-    if (isApp) return;
+    if (isApp || !serverNotices.on()) return;
     const state = await get("/api/system/update", { noQueue: true });
     const version = state?.latest?.version;
     if (!state?.update_available || !version || localStorage.getItem(SEEN) === version) return;
     localStorage.setItem(SEEN, version);
     toast(`Nouvelle version de MangaTrack disponible : ${version}.`, { tone: "info", duration: 10000,
-      action: { label: "Voir", onClick: () => navigate("/parametres/aide") } });
+      action: { label: "Voir", onClick: () => navigate("/parametres/mises-a-jour") } });
   } catch { /* hors ligne, serveur ancien : rien à annoncer */ }
 }
 boot();

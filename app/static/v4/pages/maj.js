@@ -1,5 +1,5 @@
 /* Mise à jour de l'application Android en un seul geste (retour utilisateur du 29/12) : rechercher, télécharger, vérifier,
-   puis remettre le fichier à Android, qui demande toujours sa confirmation. Partagé par l'accueil et Aide et diagnostic.
+   puis remettre le fichier à Android, qui demande toujours sa confirmation. Partagé par l'accueil et Paramètres › Mises à jour.
    Moteur : /api/versions/application (app/releases.py) ; installation : Updates.kt. */
 
 import { get, send } from "../core/api.js";
@@ -9,11 +9,19 @@ import { bytes } from "../core/format.js";
 
 const APP = "/api/versions/application";
 const ASKED = "mt4:maj-question"; // la recherche quotidienne n'est proposée qu'une fois par téléphone
+const ASKED_NOTIFY = "mt4:maj-notification"; // idem pour l'autorisation des notifications
 const DAY = 24 * 3600 * 1000;
 const read = () => get(APP, { noQueue: true });
 const post = (path, body = {}) => send(`${APP}${path}`, "POST", body, { noQueue: true });
 const configure = (values) => send(APP, "PUT", values, { noQueue: true });
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** Site : message d'une nouvelle version du serveur (main.js › announceUpdate), réglé appareil par appareil. */
+const MUTED = "mt4:maj-muette";
+export const serverNotices = {
+  on: () => !localStorage.getItem(MUTED),
+  set: (on) => { if (on) localStorage.removeItem(MUTED); else localStorage.setItem(MUTED, "1"); },
+};
 
 /** Version à proposer : la plus récente publiée, sinon celle déjà téléchargée. `ready` : plus rien à télécharger. */
 export function pendingUpdate({ latest, ready }) {
@@ -26,6 +34,11 @@ export async function phoneState() {
   const phone = await updates.state();
   if (phone?.installed) toast("Mise à jour installée.", { tone: "success" });
   return phone;
+}
+
+/** Demande à Android le droit d'afficher des notifications, s'il manque. */
+async function allowNotices() {
+  if ((await phoneState())?.notify === false) await updates.notify();
 }
 
 /** Fenêtre unique, du contrôle à l'installation. La fermer n'interrompt pas un téléchargement. → promesse de fermeture. */
@@ -114,19 +127,24 @@ export async function updateNotice() {
     let state = await read();
     if (now || (state.auto && Date.now() - (Date.parse(state.checked_at) || 0) > DAY && !(state.wifi && (await phoneState())?.metered))) state = await post("/verifier");
     const update = pendingUpdate(state);
-    if (update && !state.postponed) {
+    if (update && state.notify && !state.postponed) {
       slot.replaceChildren(Notice({ tone: "ok" }, h("p", { text: `MangaTrack ${update.version} est disponible${update.ready ? ", déjà téléchargée" : ""}.` }), h("div", { class: "btn-row" },
         Button({ label: "Mettre à jour", icon: "download", size: "small", variant: "primary", onClick: async () => { await updateNow(); await draw().catch(() => {}); } }),
         Button({ label: "Plus tard", size: "small", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: async () => { slot.remove(); await configure({ postpone: 7 }).catch(() => {}); } }))));
     } else if (!state.auto && !localStorage.getItem(ASKED)) {
       const answer = (auto) => async () => {
         localStorage.setItem(ASKED, "1");
+        localStorage.setItem(ASKED_NOTIFY, "1");
         slot.replaceChildren();
         if (!auto) return;
-        try { await configure({ auto: true }); await updates.plan(); await draw(true); } catch (error) { toast(error.message, { tone: "error" }); }
+        try { await configure({ auto: true }); await updates.plan(); await allowNotices(); await draw(true); } catch (error) { toast(error.message, { tone: "error" }); }
       };
       slot.replaceChildren(Notice({}, h("p", { text: "Être prévenu des nouvelles versions ? MangaTrack les cherchera une fois par jour sur GitHub, sans rien envoyer de votre collection." }), h("div", { class: "btn-row" },
         Button({ label: "Oui, me prévenir", size: "small", variant: "primary", onClick: answer(true) }), Button({ label: "Non merci", size: "small", variant: "ghost", onClick: answer(false) }))));
+    } else if (state.auto && state.notify && !localStorage.getItem(ASKED_NOTIFY) && (await phoneState())?.notify === false) {
+      const answer = (yes) => () => { localStorage.setItem(ASKED_NOTIFY, "1"); slot.replaceChildren(); if (yes) updates.notify(); };
+      slot.replaceChildren(Notice({}, h("p", { text: "Recevoir une notification quand une nouvelle version de MangaTrack est disponible ?" }), h("div", { class: "btn-row" },
+        Button({ label: "Oui", size: "small", variant: "primary", onClick: answer(true) }), Button({ label: "Non merci", size: "small", variant: "ghost", onClick: answer(false) }))));
     } else slot.replaceChildren();
   };
   await draw();

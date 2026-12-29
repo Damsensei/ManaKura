@@ -48,6 +48,73 @@ class ShellBrowserTests(unittest.TestCase):
         self.settle(page)
         return state
 
+    def test_hidden_story_page(self):
+        for width, scheme in ((390, "light"), (390, "dark"), (1440, "light")):
+            context, page, _, errors = self.open(width, 844)
+            try:
+                page.emulate_media(color_scheme=scheme)
+                page.goto("/#/parametres/aide")
+                self.settle(page)
+                self.assertEqual(page.locator("a[href*=histoire]").count(), 0)  # cachée : aucun lien
+                door = page.locator(".version-door")
+                for _ in range(5):
+                    door.click()
+                page.wait_for_url("**/#/histoire")
+                page.get_by_role("heading", name="L'histoire").wait_for()
+                self.assertEqual(page.locator(".histoire-case").count(), 4)
+                page.get_by_text("À suivre…").wait_for()
+                self.settle(page)
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
+                page.screenshot(path=str(base.SHOTS / f"histoire-{width}-{scheme}.png"), full_page=True)
+                self.assertEqual(errors, [])
+            finally:
+                context.close()
+
+    def test_open_tab_stands_out_and_filters_fit_one_row(self):
+        context, page, _, errors = self.open(390, 844)
+        try:
+            for scheme in ("light", "dark"):
+                page.emulate_media(color_scheme=scheme)
+                page.goto("/#/collection")
+                self.settle(page)
+                ground = lambda selector: page.locator(selector).first.evaluate("(e) => getComputedStyle(e).backgroundColor")
+                self.assertNotEqual(ground(".tabs [aria-current=page]"), ground(".tabs a:not([aria-current])"))
+                self.assertEqual(ground(".tabs [aria-current=page]"), ground(".nav-add"))  # couleur pleine de la marque
+            # Il reste des onglets à droite : bord estompé, qui passe à gauche au bout.
+            page.locator(".tabs.has-after:not(.has-before)").wait_for()
+            page.locator(".tabs").evaluate("(e) => { e.scrollLeft = e.scrollWidth; }")
+            page.locator(".tabs.has-before:not(.has-after)").wait_for()
+            # Filtres, puces et Affichage : une seule rangée ; la puce enfoncée ne se répète pas dessous.
+            bar = page.locator(".lib-bar")
+            self.assertLess(bar.bounding_box()["height"], 56)
+            bar.get_by_role("button", name="Incomplètes").click()
+            self.assertTrue(page.locator(".lib-active").is_hidden())
+            bar.get_by_role("button", name="Filtres").click()
+            sheet = page.get_by_role("dialog", name="Filtres")
+            sheet.get_by_text("Aide de la recherche").click()
+            sheet.locator(".lib-help-row").first.click()
+            self.assertNotEqual(page.locator("#search-input, .global-search input").first.input_value(), "")
+            for route, name in (("achats", "Trier"), ("achats/envies", "Trier les envies")):
+                page.goto(f"/#/{route}")
+                self.settle(page)
+                self.assertLess(page.locator(".filter-row").first.bounding_box()["height"], 56, route)
+                page.get_by_role("button", name=name).click()
+                self.assertEqual(page.locator(".menu [aria-current=true]").inner_text().strip(), "Priorité")
+                page.keyboard.press("Escape")
+            page.goto("/#/achats")
+            self.settle(page)
+            page.get_by_role("button", name="Autres actions").first.click()
+            for item in ("Article libre", "Sélectionner", "Exporter (Excel)", "Envoyer par e-mail"):
+                page.get_by_role("menuitem", name=item).wait_for()
+            page.get_by_role("menuitem", name="Sélectionner").click()
+            page.get_by_role("button", name="Terminer la sélection").wait_for()
+            self.assertGreater(page.locator(".picker").bounding_box()["width"], 100)  # la rangée tient aussi pendant la sélection
+            self.assertLess(page.locator(".achats-toolbar").bounding_box()["height"], 56)
+            page.get_by_role("button", name="Terminer la sélection").click()
+            self.assertEqual(errors, [])
+        finally:
+            context.close()
+
     def test_text_links_are_real_touch_targets_on_a_phone(self):
         context, page, _, errors = self.open(390, 844)
         small = """() => [...document.querySelectorAll('#view a, #view button')].filter(e => e.getClientRects().length

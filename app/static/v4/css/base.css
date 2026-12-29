@@ -255,6 +255,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 
 /* ------------------------------------------------------------------ pages */
 .page { display: flex; flex-direction: column; gap: var(--sp-5); min-width: 0; }
+.page-head:has(+ .tabs), .page-head:has(+ div > .tabs) { margin-bottom: calc(-1 * var(--sp-2)); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .page-head p { margin: var(--sp-1) 0 0; color: var(--muted); }
 .page-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }

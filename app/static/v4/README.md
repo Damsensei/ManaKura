@@ -46,6 +46,7 @@ les modules par `import` relatif (revalidés à chaque chargement, `Cache-Contro
 | `#/stats`, `#/stats/<section>` | stats | `section` |
 | `#/parametres`, `#/parametres/<rubrique>` | parametres | `section` |
 | `#/createur/<clé>` | createur | `key` |
+| `#/histoire` | histoire (page cachée : cinq appuis sur la version, dans À propos) | |
 | `#/decouverte/<anilist_id>` (`?q=`) | decouverte (fiche découverte en ligne) | `id` |
 | `#/magasin` (`?scan=1`, `?isbn=`) | magasin | |
 | `#/ajout` (`?q=`, `?creer=1` ouvre le formulaire de création) | ajout | |
@@ -137,6 +138,7 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 | `Sheet` | même API que `Modal` : panneau latéral (≥ 768 px) / feuille du bas (mobile) |
 | `confirmDialog` | `await confirmDialog({ title, text, confirmLabel, danger })` → booléen |
 | `Tabs` | `Tabs({ items: [{ id, label, href?, count?, icon? }], current, onChange, label })` |
+| `Picker` | `Picker({ label, options: [{ value, label }], value, onChange, icon, prefix })` : choix exclusif replié en un bouton |
 | `Segmented` | `Segmented({ options: [{ value, label, icon, iconOnly }], value, onChange, label })` |
 | `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger, current, write } \| "sep"])` ; `current` : choix en cours |
 | `CollectionSwitch` | `CollectionSwitch()` — sélecteur de la coquille, masqué s'il n'y a qu'une collection |
@@ -230,7 +232,7 @@ Tous ces appels partent **après** le premier affichage (squelettes) : la grille
 
 **Importer / Exporter** : `pages/parametres-transfert.js`, seul écran d'échange (`/api/transfert`) ; y renvoyer par `#/parametres/transfert`.
 
-**Paramètres** : `pages/parametres.js` (rubriques, `SECTIONS` + `HIDDEN` + `ALIASES` ; groupes et ordre dans `core/nav.js` › `SETTINGS_GROUPS`, où toute nouvelle rubrique doit figurer pour s'afficher), `pages/parametres-aide.js` (Aide et diagnostic : rapports, ticket GitHub, diagnostic .zip, mises à jour, informations techniques), `pages/parametres-common.js` (briques communes).
+**Paramètres** : `pages/parametres.js` (rubriques, `SECTIONS` + `HIDDEN` + `ALIASES` ; groupes et ordre dans `core/nav.js` › `SETTINGS_GROUPS`, où toute nouvelle rubrique doit figurer pour s'afficher), `pages/parametres-aide.js` (Aide et diagnostic : rapports, ticket GitHub, diagnostic .zip, informations techniques), `pages/parametres-maj.js` (Mises à jour : serveur, application, être prévenu), `pages/parametres-common.js` (briques communes).
 
 ## Collection = possession
 

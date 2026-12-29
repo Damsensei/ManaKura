@@ -9,7 +9,7 @@ import { download, get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { href } from "../core/router.js";
 import {
-  Button, Cover, EmptyState, Field, Menu, Modal, PageHead, Segmented, Sheet, Tabs, Tag,
+  Button, Cover, EmptyState, Field, Menu, Modal, PageHead, Picker, Sheet, Tabs, Tag,
   confirmDialog, guard, h, icon, input, textarea, toast,
 } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
@@ -69,7 +69,7 @@ function renderList(body, params, ctx) {
   let overview = null;
 
   const summary = h("div", { class: "achats-summary" });
-  const toolbar = h("div", { class: "row-between achats-toolbar" });
+  const toolbar = h("div", { class: "row-between achats-toolbar filter-row" });
   const groupsEl = h("div", { class: "stack" });
   const bulkBar = h("div", { class: "bulk-bar", hidden: true, role: "region", "aria-label": "Actions sur la sélection" });
   body.append(summary, toolbar, groupsEl, bulkBar);
@@ -103,18 +103,24 @@ function renderList(body, params, ctx) {
   }
 
   function drawToolbar() {
+    const sending = [
+      { label: "Exporter (Excel)", hint: "Toute la liste, tous statuts", icon: "download", onClick: exportList },
+      { write: true, label: "Envoyer par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: mailList },
+    ];
     toolbar.replaceChildren(
-      Segmented({ label: "Trier", value: view.sort, options: [{ value: "priorite", label: "Priorité" }, { value: "sortie", label: "Date de sortie" }],
+      Picker({ label: "Trier", prefix: "Tri : ", value: view.sort, options: [{ value: "priorite", label: "Priorité" }, { value: "sortie", label: "Date de sortie" }],
         onChange: (v) => { view.sort = v; setView("achats-liste", { sort: v }); drawGroups(); } }),
-      h("div", { class: "btn-row" },
-        Button({ label: "Acheter en ligne", icon: "cart", onClick: () => buyOnline(store.todos()) }),
-        Button({ write: true, label: selecting ? "Terminer la sélection" : "Sélectionner", icon: selecting ? "x" : "check", variant: "ghost", attrs: { "aria-pressed": String(selecting) }, onClick: () => { selecting = !selecting; selected.clear(); drawToolbar(); drawGroups(); } }),
-        Button({ label: "Exporter ou envoyer la liste", icon: "download", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu" }, onClick: (e) => Menu(e.currentTarget, [
-          { label: "Exporter (Excel)", hint: "Toute la liste, tous statuts", icon: "download", onClick: exportList },
-          { write: true, label: "Envoyer par e-mail", hint: "Classeur Excel en pièce jointe", icon: "mail", onClick: mailList },
-        ]) }),
-        Button({ write: true, label: "Article libre", icon: "plus", onClick: () => freeItemDialog() })));
+      h("div", { class: "btn-row achats-tools filter-row" },
+        Button({ label: h("span", {}, "Acheter", h("span", { class: "wide-text", text: " en ligne" })), icon: "cart", attrs: { class: ["btn", selecting && "wide-only"] }, onClick: () => buyOnline(store.todos()) }),
+        Button({ write: true, label: selecting ? h("span", {}, "Terminer", h("span", { class: "wide-text", text: " la sélection" })) : "Sélectionner", icon: selecting ? "x" : "check", variant: "ghost", attrs: { "aria-pressed": String(selecting), class: ["btn btn--ghost", !selecting && "wide-only"] }, onClick: toggleSelecting }),
+        Button({ label: "Exporter ou envoyer la liste", icon: "download", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu", class: "btn btn--ghost btn--icon wide-only" }, onClick: (e) => Menu(e.currentTarget, sending) }),
+        Button({ write: true, label: "Article libre", icon: "plus", attrs: { class: "btn wide-only" }, onClick: () => freeItemDialog() }),
+        // Téléphone : une seule rangée, le reste dans un menu.
+        Button({ label: "Autres actions", icon: "more", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu", class: "btn btn--ghost btn--icon phone-only" }, onClick: (e) => Menu(e.currentTarget, [
+          { write: true, label: "Article libre", icon: "plus", onClick: () => freeItemDialog() },
+          { write: true, label: selecting ? "Terminer la sélection" : "Sélectionner", icon: selecting ? "x" : "check", onClick: toggleSelecting }, "sep", ...sending]) })));
   }
+  function toggleSelecting() { selecting = !selecting; selected.clear(); drawToolbar(); drawGroups(); }
 
   /** Tomes « à acheter » envoyés vers le panier d'une boutique (pages/panier.js), dans l'ordre affiché. */
   function buyOnline(todos, onOrdered) {

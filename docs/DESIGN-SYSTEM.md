@@ -32,7 +32,7 @@ Règles :
 | `--text` | #2d193b | #f7effa | texte |
 | `--muted` | #6d5a76 | #c6b9ce | texte secondaire |
 | `--brand` / `--brand-ink` | #7134a4 / #fff | #ddb6fc / #1b1426 | action |
-| `--brand-soft` | #f0e2fa | #473056 | sélection, onglet actif |
+| `--brand-soft` | #f0e2fa | #473056 | sélection |
 | `--st-read` | #1e7a4c | #5ccf95 | lu |
 | `--st-owned` | #3e4a5c | #b4bfd0 | possédé non lu |
 | `--st-missing` | #b9321f | #ff8b78 | manquant, erreur |
@@ -131,6 +131,8 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 - Sous 1024 px, liens-titres, légendes, tris et onglets font aussi 44 px de haut (bloc « Cibles tactiles » de `base.css`) ; les jours du
   mini-calendrier gardent 35 px de large sur tablette.
 
+- Téléphone : les filtres d'une page tiennent sur **une rangée** (`.filter-row`, puces `.chip-row`), dessinée en 36 px et touchable sur 44. Le reste va dans un menu ou un volet.
+
 ## 5. Navigation (coquille)
 
 | Largeur | Navigation | En-tête |
@@ -192,7 +194,8 @@ si paru ; sinon non paru (`a_paraitre`, `date_inconnue`, `non_suivi`).
 - **Tableaux** : en-têtes `--fs-xs` 600 sans capitales forcées, lignes 44 px, nombres à droite en chiffres tabulaires, filet d'état 3 px à gauche (`td.state-cell[data-tone]`), défilement horizontal dans `.table-wrap`.
 - **États** : vide = pictogramme trait (tranches) + phrase + une action primaire ; chargement = squelettes aux dimensions finales (pas de spinner global) ; erreur = carte `--st-missing-soft`, icône, message, « Réessayer ».
 - **Toasts** : encre inversée, en bas (au-dessus de la barre mobile), 3 au plus, action facultative (« Annuler »), `role=status` / `alert` pour les erreurs.
-- **Onglets** (`Tabs`, soulignement `--brand`, défilement horizontal), **Segmented** (choix exclusif court), **Menu** (clavier ↑ ↓ Échap).
+- **Onglets** (`Tabs` : rail `--surface-2`, onglet ouvert plein `--brand`, bords estompés quand il en reste), **Segmented** (choix exclusif court, contour `--brand`),
+  **Picker** (le même choix replié en un bouton : tri, filtre secondaire), **Menu** (clavier ↑ ↓ Échap).
 - **Modal** : formulaires courts et confirmations uniquement. **Sheet** : panneau latéral 480 px (≥ 768) / feuille du bas (mobile) — fiche tome. Les deux sont des `<dialog>` modaux.
 - **Notice** : message contextuel (info / avertissement / succès). **Section** : titre + filet vertical d'encre + séparateur.
 - **Graphiques** (`charts.js`, §2 bis) : `BarChart` (histogramme ou aire, hauteur 200 px), `HBars`, `StackBar` (barre 100 %, règle graduée), `Donut`, `Ring`, `Sparkline`, `StatTile` (+ mini-courbe), `Split` (budget). Libellés 12 px non mis à l'échelle, valeurs inscrites avec parcimonie, grille `--border`. Couleur : `color: 1..8` (palette `--viz-*`) ou un état (`"read"`, `"missing"`…).

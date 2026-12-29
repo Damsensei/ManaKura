@@ -1,6 +1,6 @@
 /* Paramètres — chaque réglage existe à un seul endroit, dans la rubrique où il sert.
    Quatre groupes, le quotidien d'abord (core/nav.js › SETTINGS_GROUPS) ; une rubrique par fichier dès qu'elle est
-   longue : parametres-collections, -transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -aide.
+   longue : parametres-collections, -transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -maj, -aide.
    « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les anciennes adresses
    mènent à la rubrique qui les a reprises (ALIASES).
    Routes : #/parametres (liste sur mobile, 1re rubrique sur grand écran), #/parametres/<rubrique>. */
@@ -16,6 +16,7 @@ import {
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
 import { REVOKED_ACCESSES, card, form, isExpert, numberInput, revokedText, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
+import { renderUpdates } from "./parametres-maj.js";
 import { renderSync } from "./parametres-synchro.js";
 import { renderCollections } from "./parametres-collections.js";
 import { renderTransfer } from "./parametres-transfert.js";
@@ -32,12 +33,13 @@ const SECTIONS = [
   { id: "apparence", label: "Apparence", hint: "Thème clair ou sombre, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail, rappels de sortie", icon: "bell", render: renderNotifications },
   { id: "collections", label: "Collections et comptes", hint: isApp ? "Plusieurs collections, profils" : "Collections, partage, mot de passe", icon: "books", render: renderPeople },
+  { id: "mises-a-jour", label: "Mises à jour", hint: isApp ? "Version installée, notification" : "Serveur, application Android, notification", icon: "refresh", render: renderUpdates },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
   { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur MangaTrack, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
   { id: "connecteurs", label: "Services connectés", hint: "Résumés, éditions, recherche par ISBN", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
-  { id: "aide", label: "Aide et diagnostic", hint: "Mises à jour, guides, signaler un problème", icon: "info", render: renderHelp },
+  { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },
   { id: "avance", label: "Avancé", hint: "Jeton d'API, autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ];
 // Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
@@ -45,7 +47,7 @@ const SECTIONS = [
 const HIDDEN = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
 ];
-const ALIASES = { rapport: "aide", application: "aide", donnees: "sauvegardes", compte: "collections" };
+const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes", compte: "collections" };
 const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
 
 // Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
