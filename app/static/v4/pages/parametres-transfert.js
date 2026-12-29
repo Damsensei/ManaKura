@@ -48,7 +48,7 @@ function importCard(info, name, collection, redraw) {
     await open(await file.arrayBuffer(), file.name);
   }));
   const isbns = textarea({ name: "text", rows: "3", placeholder: "Un ISBN par ligne" });
-  return card("Importer", "Un export MangaTrack est reconnu tout seul. Pour le tableau d'un autre logiciel (CSV ou Excel), vous indiquez à quoi correspond chaque colonne.",
+  return card("Importer", "Un export ManaKura est reconnu tout seul. Pour le tableau d'un autre logiciel (CSV ou Excel), vous indiquez à quoi correspond chaque colonne.",
     h("div", { class: "btn-row" }, h("label", { class: "btn btn--primary", for: "transfer-file" }, icon("upload"), "Choisir un fichier…"), fileInput),
     h("details", { class: "disclosure" }, h("summary", { text: "Coller une liste d'ISBN" }),
       form((data, button) => guard(button, async () => {
@@ -139,7 +139,7 @@ async function Assistant(opened, info, name, { collection, close, redraw }) {
   }
 
   const box = h("section", { class: "stack transfer-work", "aria-label": `Import de ${opened.name}` },
-    h("div", { class: "row-between" }, h("h3", { text: opened.name }), Tag(own ? "Export MangaTrack" : "Autre tableau", { tone: "brand", icon: "database" })),
+    h("div", { class: "row-between" }, h("h3", { text: opened.name }), Tag(own ? "Export ManaKura" : "Autre tableau", { tone: "brand", icon: "database" })),
     h("p", { class: "small muted", text: `${plural(opened.rows, "ligne")} · vers « ${name} »` }), settings, host);
   if (own || Object.values(state.mapping).some((f) => f === "series" || f === "isbn")) await refresh(null);
   else host.replaceChildren(Notice({ text: "Indiquez au moins la colonne de la série ou celle de l'ISBN, puis mettez l'aperçu à jour." }));
@@ -189,7 +189,7 @@ function exportCard(info, status, collection) {
     rows.forEach((li) => { li.hidden = !li.dataset.title.includes(q); });
   } } });
   const owner = !collection || collection.role === "proprietaire";
-  return card("Exporter", "Le CSV MangaTrack reprend éditions, tomes, exemplaires, lectures, prêts, achats et ventes ; il se réimporte ici ou dans une autre collection sans créer de doublon.",
+  return card("Exporter", "Le CSV ManaKura reprend éditions, tomes, exemplaires, lectures, prêts, achats et ventes ; il se réimporte ici ou dans une autre collection sans créer de doublon.",
     h("div", { class: "btn-row" }, csv("Toute la collection (CSV)", () => ({}), "download", "primary"),
       Button({ label: "Classeur Excel", icon: "download", onClick: (e) => guard(e.currentTarget, () => download("/api/export/workbook.xlsx", "collection.xlsx")) }),
       csv("Liste d'ISBN (CSV)", () => ({ format: "isbn" })),

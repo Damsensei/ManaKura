@@ -169,11 +169,11 @@ export const current = () => routerState.current;
 /** Être prévenu de chaque changement de route (navigation, titre de l'onglet…). */
 export function onRoute(fn) { routerState.listeners.add(fn); return () => routerState.listeners.delete(fn); }
 
-function setTitle(title) { document.title = title ? `${title} · MangaTrack` : "MangaTrack"; }
+function setTitle(title) { document.title = title ? `${title} · ManaKura` : "ManaKura"; }
 
 async function renderNotFound(root) {
   const { EmptyState, PageHead } = await import("./ui.js");
-  root.replaceChildren(PageHead({ title: "Page introuvable" }), EmptyState({ icon: "search", text: "Cette adresse ne correspond à aucune page de MangaTrack.", action: { label: "Retour à l'accueil", href: "#/" } }));
+  root.replaceChildren(PageHead({ title: "Page introuvable" }), EmptyState({ icon: "search", text: "Cette adresse ne correspond à aucune page de ManaKura.", action: { label: "Retour à l'accueil", href: "#/" } }));
 }
 
 /** Ancre interne (« Aller au contenu » → #view) : focus sur l'élément, sans changer de page. */

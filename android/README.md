@@ -1,6 +1,6 @@
 # Application Android
 
-Le serveur MangaTrack tourne dans l'application : Python 3.13 ([Chaquopy](https://chaquo.com/chaquopy/)) exécute `../app` sur
+Le serveur ManaKura tourne dans l'application : Python 3.13 ([Chaquopy](https://chaquo.com/chaquopy/)) exécute `../app` sur
 `127.0.0.1`, et une WebView affiche la même interface. Guides : [utilisation](../docs/MOBILE.md),
 [sauvegardes](../docs/SAUVEGARDES.md), [mises à jour](../docs/MISES-A-JOUR.md).
 
@@ -31,7 +31,7 @@ Sécurité : une autre application du téléphone peut atteindre `127.0.0.1`, ma
 
 ## Publier une version
 
-L'APK contient le code de `app/` : **toute nouvelle version de MangaTrack demande un nouvel APK**. Si le schéma de la base a changé, l'ancien APK
+L'APK contient le code de `app/` : **toute nouvelle version de ManaKura demande un nouvel APK**. Si le schéma de la base a changé, l'ancien APK
 ne peut plus échanger avec le serveur.
 
 1. Même numéro dans `APP_VERSION` (`app/config.py`) et `versionName` (`app/build.gradle.kts`) ; augmenter `versionCode`.

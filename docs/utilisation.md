@@ -1,6 +1,6 @@
 # Utilisation
 
-Guide des écrans de MangaTrack. Ils sont les mêmes dans le navigateur, sur ordinateur ou téléphone, et dans l'application Android.
+Guide des écrans de ManaKura. Ils sont les mêmes dans le navigateur, sur ordinateur ou téléphone, et dans l'application Android.
 Installer l'application ou l'associer à un serveur : [Sur téléphone](MOBILE.md). Installer le serveur : [Installation](installation.md).
 
 | Je veux… | Aller à |
@@ -30,7 +30,7 @@ Trois façons de remplir la collection, à combiner :
   [Inventaire](#inventaire).
 - **Importer** : ＋ › Importer, avec un fichier CSV ou Excel, ou une liste d'ISBN ([guide](ECHANGES.md)).
 
-MangaTrack fonctionne sans aucun service externe. Vous en activez si vous le souhaitez, un par un, dans
+ManaKura fonctionne sans aucun service externe. Vous en activez si vous le souhaitez, un par un, dans
 Paramètres › Services connectés.
 
 **La collection ne contient que ce que vous possédez.** Suivre une série ou l'ajouter aux envies ne l'y fait pas entrer : elle
@@ -160,7 +160,7 @@ Sous les tomes, « Outils de l'édition » marque une plage de tomes, fixe un pr
 
 **Un tome vient de sortir et n'est pas dans la fiche ?** « Outils de l'édition » › « Nouveau tome » : son numéro, ou plusieurs (« 13-15 »).
 Date, ISBN et prix payé sont facultatifs. Cela marche aussi pour une série venue d'une source connectée, même quand cette source ne
-répond plus. Quand elle cite à son tour ce tome, MangaTrack réunit les deux et garde tout ce que vous aviez noté : exemplaires, achats,
+répond plus. Quand elle cite à son tour ce tome, ManaKura réunit les deux et garde tout ce que vous aviez noté : exemplaires, achats,
 prêts, lecture, notes, couverture. Seule la date de sortie devient celle de la source.
 
 S'il y a un doute (ISBN ou titres différents, tome sans numéro, achat ou prêt noté des deux côtés), rien n'est réuni : la carte « Éditions » de la fiche
@@ -170,7 +170,7 @@ vous demande si c'est le même tome. Un ISBN inconnu scanné en magasin ne s'ajo
 exemplaires, lecture, note, listes, et ses dépenses, retirées du budget. « Annuler » le remet tout de suite avec tout son contenu ;
 passé ce message, c'est définitif. Un tome prêté ou dont un exemplaire est vendu est refusé : enregistrez d'abord le retour, ou annulez la vente.
 Un tome venu d'une source connectée ne se supprime pas. Avec l'application Android, le tome disparaît aussi de l'autre appareil au
-prochain échange ; si vous l'y avez modifié entre-temps, MangaTrack vous demande lequel des deux choix garder.
+prochain échange ; si vous l'y avez modifié entre-temps, ManaKura vous demande lequel des deux choix garder.
 
 **Retirer une série** (menu ⋯) la masque, avec son retour possible. « Supprimer définitivement » n'existe que pour une série
 que vous avez créée.
@@ -228,11 +228,11 @@ Les tomes à acheter et les commandes en cours, avec priorité, prix prévu et b
 
 **Un achat en ligne**, du panier à l'étagère :
 
-1. **Acheter en ligne** : cochez les tomes et choisissez la boutique. MangaTrack ouvre les pages ; c'est vous qui commandez.
+1. **Acheter en ligne** : cochez les tomes et choisissez la boutique. ManaKura ouvre les pages ; c'est vous qui commandez.
 2. **J'ai commandé** : boutique, port, référence. Les tomes passent dans « Commandé » et leur montant est engagé.
 3. **Confirmer la réception** : cochez ce qui est arrivé. Les tomes entrent dans la collection et la dépense est enregistrée.
 
-MangaTrack ne se connecte jamais à votre compte marchand et ne commande rien à votre place.
+ManaKura ne se connecte jamais à votre compte marchand et ne commande rien à votre place.
 
 ### Envies
 
@@ -262,14 +262,14 @@ Un tome déjà possédé dans une autre édition n'est ni compté comme manquant
 
 **Payé** est ce que vous avez réellement dépensé. **Valeur estimée** est un ordre de grandeur. Les deux ne sont jamais additionnés.
 
-Pour estimer un tome, MangaTrack prend le premier prix disponible dans cet ordre : dernier prix neuf relevé en boutique ; prix que vous avez
+Pour estimer un tome, ManaKura prend le premier prix disponible dans cet ordre : dernier prix neuf relevé en boutique ; prix que vous avez
 saisi pour l'édition ; prix Google Books ; tarif de l'éditeur lu à la Bibliothèque nationale de France ; barème fixe par catégorie.
 
 - La fiche montre la boutique la moins chère, en neuf et en occasion. **Comparer les prix** ouvre la liste complète.
 - Un prix relevé reste affiché avec sa date et n'est pas relu avant 72 heures.
 - **Surveillance** : quelques prix de votre liste et de vos envies avec alerte sont relus régulièrement. Tout se règle, ou se coupe, dans
   Paramètres › Prix et boutiques.
-- Une boutique qui refuse la lecture automatique reste un simple lien. MangaTrack ne contourne aucun blocage.
+- Une boutique qui refuse la lecture automatique reste un simple lien. ManaKura ne contourne aucun blocage.
 
 Détail par boutique : [Sources et limites](sources-et-limites.md).
 
@@ -303,7 +303,7 @@ et vos prêts.** Dans l'application Android sans serveur : des profils, sans mot
 
 ### Importer / Exporter
 
-- **Importer** un export MangaTrack, le tableau d'un autre logiciel (CSV, texte ou Excel) ou une liste d'ISBN. Un aperçu dit ce qui sera écrit ; rien ne
+- **Importer** un export ManaKura, le tableau d'un autre logiciel (CSV, texte ou Excel) ou une liste d'ISBN. Un aperçu dit ce qui sera écrit ; rien ne
   l'est avant votre confirmation, et un import récent peut être annulé.
 - **Exporter** la collection entière ou quelques séries en CSV, un classeur Excel ou une liste d'ISBN.
 
@@ -333,15 +333,15 @@ son interrupteur, ses conditions et son dernier résultat. Un service coupé ne 
 - **Une source peut s'arrêter** si son site change. Votre collection reste intacte et utilisable ; seul ce qui venait de cette source n'est
   plus mis à jour.
 - **Votre saisie l'emporte.** Une synchronisation ne remplace jamais vos corrections, prix, prêts ou notes.
-- **Adopter en local** copie dans MangaTrack ce que vous suivez et possédez sur une source synchronisée. Vous pouvez ensuite la couper sans
+- **Adopter en local** copie dans ManaKura ce que vous suivez et possédez sur une source synchronisée. Vous pouvez ensuite la couper sans
   rien perdre. La couper sans adopter masque ses tomes, jusqu'à ce que vous la réactiviez.
 - **Clés et mots de passe** ne sont jamais réaffichés, ni inclus dans les exports et le diagnostic. « Défini par le déploiement »
   signale une valeur fixée sur le serveur.
 
 ### Écarts entre sources
 
-Quand une source synchronisée et MangaTrack diffèrent, l'écran liste les écarts. Pour chacun : garder MangaTrack, reprendre la source ou
-ignorer. MangaTrack n'écrit pas chez une source : pour la mettre à jour, il ouvre les bonnes pages une à une, puis vérifie à la synchronisation
+Quand une source synchronisée et ManaKura diffèrent, l'écran liste les écarts. Pour chacun : garder ManaKura, reprendre la source ou
+ignorer. ManaKura n'écrit pas chez une source : pour la mettre à jour, il ouvre les bonnes pages une à une, puis vérifie à la synchronisation
 suivante.
 
 ### Notifications

@@ -1,4 +1,4 @@
-# Instructions permanentes — MangaTrack
+# Instructions permanentes — ManaKura
 
 Réponds en français. **Lis `AGENTS.md` en premier : il contient les règles communes à tous les agents.** Lis ensuite la dernière section de
 `docs/PROGRESS.md`, puis `docs/BACKLOG.md` et `docs/HANDOVER-CODEX.md` à la reprise. `docs/MISSION-AUTONOME.md` donne la vision d'origine ; en cas

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">MangaTrack</string>
+    <string name="app_name" translatable="false">ManaKura</string>
     <string name="starting">Ouverture de votre collection…</string>
     <string name="retry">Réessayer</string>
     <string name="failed">Démarrage impossible</string>

@@ -25,7 +25,7 @@ alertes sont activées.
 
 ## Même nom, autres fiches
 
-Deux sources peuvent décrire la même personne, ou deux homonymes. MangaTrack ne les réunit pas seul : « C'est la même personne » relie les
+Deux sources peuvent décrire la même personne, ou deux homonymes. ManaKura ne les réunit pas seul : « C'est la même personne » relie les
 fiches dans vos suivis.
 
 ## Sources et limites

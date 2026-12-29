@@ -1,4 +1,4 @@
-# Ce que fait MangaTrack, selon votre installation
+# Ce que fait ManaKura, selon votre installation
 
 Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 29/12/2026.
 
@@ -69,7 +69,7 @@ du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le nav
 | Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, chiffrée si une phrase est définie | Livré |
 | Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Livré |
 | Application iPhone, magasins d'applications | — | — | site sur l'écran d'accueil | Prévu |
-| « Synchroniser avec MangaTrack » (service en ligne) | non | non | non | Prévu |
+| « Synchroniser avec ManaKura » (service en ligne) | non | non | non | Prévu |
 
 **Preuves.** Navigateur : tests automatiques sur les écrans ci-dessus, à 390, 768, 1440 et 1920 px, en clair et en sombre. Émulateur : installation,
 scan, synchronisation, sauvegarde et mise à jour ; les autres écrans sont ceux du navigateur et n'y ont pas tous été rejoués. Sites externes, prix et alertes : simulés dans les tests.
@@ -78,13 +78,13 @@ scan, synchronisation, sauvegarde et mise à jour ; les autres écrans sont ceux
 
 | Échange | Preuve | État |
 | --- | --- | --- |
-| CSV MangaTrack, export puis réimport | vérifié | Livré |
+| CSV ManaKura, export puis réimport | vérifié | Livré |
 | Tableur, autre logiciel (CSV, Excel) avec colonnes à associer | vérifié avec des fichiers fictifs | Livré |
-| Liste d'ISBN, import et export | vérifié dans MangaTrack ; non vérifié chez un autre service | Livré |
-| Bubble → MangaTrack | **non vérifié** : aucun vrai fichier disponible | Livré |
-| MangaTrack → Bubble | **non vérifié** : demande un compte | Livré |
-| MangaCollec → MangaTrack | lecture **interrompue** depuis le 27/12/2026, aucun fichier documenté | À l'arrêt |
-| MangaTrack → MangaCollec | report à la main, guidé ; aucun fichier documenté | Livré |
+| Liste d'ISBN, import et export | vérifié dans ManaKura ; non vérifié chez un autre service | Livré |
+| Bubble → ManaKura | **non vérifié** : aucun vrai fichier disponible | Livré |
+| ManaKura → Bubble | **non vérifié** : demande un compte | Livré |
+| MangaCollec → ManaKura | lecture **interrompue** depuis le 27/12/2026, aucun fichier documenté | À l'arrêt |
+| ManaKura → MangaCollec | report à la main, guidé ; aucun fichier documenté | Livré |
 
 Détail et sources : [Interopérabilité](INTEROPERABILITE.md).
 
@@ -96,6 +96,6 @@ Détail et sources : [Interopérabilité](INTEROPERABILITE.md).
 | Téléchargement depuis le navigateur | vérifié |
 | Dossier de nuit du serveur (`BACKUP_DIR`) | simulé |
 | Carte SD, clé USB | **non vérifié** |
-| Google Drive, OneDrive, Dropbox | **non vérifié** ; MangaTrack ne s'y connecte pas lui-même |
+| Google Drive, OneDrive, Dropbox | **non vérifié** ; ManaKura ne s'y connecte pas lui-même |
 
 Détail : [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md#où-ranger-la-copie).

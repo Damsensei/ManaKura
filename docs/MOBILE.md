@@ -1,8 +1,8 @@
-# MangaTrack sur téléphone
+# ManaKura sur téléphone
 
 | Étape | Statut | Ce que ça apporte |
 | --- | --- | --- |
-| Application Android (APK) | ✅ Bêta | MangaTrack complet sur le téléphone, **sans serveur ni compte**. |
+| Application Android (APK) | ✅ Bêta | ManaKura complet sur le téléphone, **sans serveur ni compte**. |
 | Synchronisation avec un serveur | ✅ Bêta, facultative | Même collection sur le téléphone et sur votre serveur, même après des modifications hors ligne. |
 | Site sur l'écran d'accueil (iPhone, Android) | ✅ Disponible | Nécessite votre serveur. |
 | Stores et application iPhone | 🔜 À venir | Demande des comptes développeur. |
@@ -75,7 +75,7 @@ mettre à jour ; rien n'est perdu entre-temps. Guide : [Mises à jour](MISES-A-J
 | Autorisation | Pourquoi |
 | --- | --- |
 | Appareil photo | scanner un code-barres ; demandée au premier scan, facultative |
-| Installer des applications | mettre MangaTrack à jour ; demandée à la première mise à jour, facultative |
+| Installer des applications | mettre ManaKura à jour ; demandée à la première mise à jour, facultative |
 | Mettre à jour sans confirmation | seulement si vous activez ce réglage, et si Android l'accepte |
 | Notifications (Android 13 et plus) | annoncer une nouvelle version, si vous le voulez ; facultative |
 | Réseau et état du réseau | sources connectées, synchronisation, mises à jour ; attendre le Wi-Fi |

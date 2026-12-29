@@ -10,7 +10,7 @@ import { Button, Field, Modal, Notice, Segmented, Switch, Tag, confirmDialog, gu
 import { bytes, dateTime, num, plural } from "../core/format.js";
 import { card, form, submit } from "./parametres-common.js";
 
-const LOST = "Sans cette phrase, la sauvegarde est définitivement illisible : personne, pas même MangaTrack, ne peut la retrouver. Notez-la ailleurs que sur ce " + (isApp ? "téléphone." : "serveur.");
+const LOST = "Sans cette phrase, la sauvegarde est définitivement illisible : personne, pas même ManaKura, ne peut la retrouver. Notez-la ailleurs que sur ce " + (isApp ? "téléphone." : "serveur.");
 const FREQUENCIES = [["0", "Jamais"], ["24", "Chaque jour"], ["168", "Chaque semaine"], ["720", "Chaque mois"]];
 const DAY = 86400000;
 /** Une copie est ancienne après 30 jours, ou après deux périodes si la programmation est plus espacée. */
@@ -70,7 +70,7 @@ function phoneCards(own, state, link, redraw) {
       h("dt", { text: "Emplacement" }), h("dd", { text: single.provider }),
       h("dt", { text: "Contenu" }), h("dd", { text: single.missing.length ? `Partiel, sans ${named(single.missing)}` : "Complet" }),
       single.missing.length && singleFull ? [h("dt", { text: "Complète avant" }), h("dd", { text: `${singleFull.name || "Sans nom"} · ${dateTime(singleFull.at)} · ${singleFull.provider}` })] : null),
-    h("p", { class: "small muted", text: "Relue juste après son écriture. MangaTrack ne peut pas vérifier que le fichier existe toujours : contrôlez-le de temps en temps." })) : null,
+    h("p", { class: "small muted", text: "Relue juste après son écriture. ManaKura ne peut pas vérifier que le fichier existe toujours : contrôlez-le de temps en temps." })) : null,
     h("div", { class: "btn-row" },
       own.folder && own.allowed ? Button({ label: own.error ? "Réessayer" : "Sauvegarder maintenant", icon: "download", variant: "primary", attrs: { disabled: own.running }, onClick: run(async () => done((await vault.save()).partial, "Sauvegarde enregistrée et vérifiée.")) })
         : Button({ label: "Choisir un dossier", icon: "database", variant: "primary", onClick: pick }),
@@ -222,7 +222,7 @@ function restoreCard(state, redraw) {
     state.returns.length ? h("div", { class: "stack-s" }, h("h4", { text: "Points de retour" }), h("ul", { class: "list" }, state.returns.map((point) => h("li", { class: "list-row" },
       h("span", { class: "list-row-main" }, h("span", { text: point.reason }), h("small", { text: `${dateTime(point.at)} · ${point.scope === "complet" ? "tout" : "une collection"}` })),
       Button({ label: "Revenir à cet état", icon: "refresh", size: "small", onClick: back(point) }))))) : null,
-    h("p", { class: "small muted", text: "Accepte les archives de MangaTrack (.zip, .chiffre), une base complète (.db) et une sauvegarde personnelle (.json)." }));
+    h("p", { class: "small muted", text: "Accepte les archives de ManaKura (.zip, .chiffre), une base complète (.db) et une sauvegarde personnelle (.json)." }));
 }
 
 /** Format historique : données personnelles d'une seule collection, sans catalogue ni couvertures (app/backup.py). */
@@ -305,7 +305,7 @@ function syncCard() {
         h("span", { class: "list-row-main" }, h("span", { text: "Avec votre serveur personnel" }), h("small", { text: "Facultatif. Le téléphone et le serveur restent identiques." })),
         Button({ label: "Ouvrir", size: "small", href: "#/parametres/synchro" })),
       h("li", { class: "list-row" },
-        h("span", { class: "list-row-main" }, h("span", { text: "Synchroniser avec MangaTrack" }), h("small", { text: "Service en ligne prévu. Rien n'est envoyé." })),
+        h("span", { class: "list-row-main" }, h("span", { text: "Synchroniser avec ManaKura" }), h("small", { text: "Service en ligne prévu. Rien n'est envoyé." })),
         Tag("Bientôt disponible", { tone: "unreleased", icon: "info" }),
-        Button({ label: "Activer", size: "small", attrs: { disabled: !cloud.available, "aria-label": "Activer Synchroniser avec MangaTrack" }, onClick: () => cloud.connect() }))));
+        Button({ label: "Activer", size: "small", attrs: { disabled: !cloud.available, "aria-label": "Activer Synchroniser avec ManaKura" }, onClick: () => cloud.connect() }))));
 }

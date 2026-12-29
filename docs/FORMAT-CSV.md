@@ -1,6 +1,6 @@
-# Format CSV MangaTrack v1
+# Format CSV ManaKura v1
 
-Format d'échange de MangaTrack : une collection entière ou quelques séries, dans un fichier lisible par un tableur et réimportable
+Format d'échange de ManaKura : une collection entière ou quelques séries, dans un fichier lisible par un tableur et réimportable
 sans créer de doublon. Écran : **Paramètres › Importer / Exporter**. Code : `app/transfer_csv.py` (écriture, lecture),
 `app/transfer_apply.py` (règles d'import), `app/transfer.py` (aperçu, confirmation, annulation).
 

@@ -106,7 +106,7 @@ function giftMail(status) {
 
 /** Abonnement agenda (.ics) aux sorties des séries suivies. */
 export function CalendarShare() {
-  if (isApp) return h("p", { class: "muted small", text: "L'abonnement agenda se crée depuis votre serveur MangaTrack : un téléphone ne peut pas publier d'adresse." });
+  if (isApp) return h("p", { class: "muted small", text: "L'abonnement agenda se crée depuis votre serveur ManaKura : un téléphone ne peut pas publier d'adresse." });
   const host = h("div", { class: "stack-s share-calendar" });
   const draw = (token) => {
     const url = token ? `${location.origin}/calendar/${token}.ics` : null;

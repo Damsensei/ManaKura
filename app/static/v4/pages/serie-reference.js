@@ -192,7 +192,7 @@ export function Concordance(seriesId) {
       h("p", {}, Tag(`${plural(c.differences ?? diffs.length, "écart")} avec MangaCollec`, { tone: "loan", icon: "alert" })),
       h("div", { class: "table-wrap" }, h("table", { class: "table concord-table" },
         h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Champ" }), h("th", { scope: "col", text: "Où" }),
-          h("th", { scope: "col", text: "Ici (MangaTrack)" }), h("th", { scope: "col", text: "MangaCollec" }))),
+          h("th", { scope: "col", text: "Ici (ManaKura)" }), h("th", { scope: "col", text: "MangaCollec" }))),
         h("tbody", {}, diffs.slice(0, 60).map((f) => h("tr", {},
           h("td", { text: f.label || f.field }), h("td", { class: "muted", text: WHERE(f) }),
           h("td", { text: shown(f.local) }), h("td", { text: f.remote === null && (f.field === "edition" || f.field === "volume") ? "absent (ajout local)" : shown(f.remote) })))))),

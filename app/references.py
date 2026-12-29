@@ -257,7 +257,7 @@ def concordance(series_id):
         if not connectors.is_enabled("mangacollec", connection):
             return {"available": False, "source": "mangacollec", "reason": "Connecteur MangaCollec inactif."}
         if series_id.startswith(overrides.LOCAL):
-            return {"available": False, "source": "mangacollec", "reason": "Série créée dans MangaTrack : aucune fiche MangaCollec."}
+            return {"available": False, "source": "mangacollec", "reason": "Série créée dans ManaKura : aucune fiche MangaCollec."}
         fixes = overrides.load(connection)
         publishers = {r["id"]: r["title"] for r in connection.execute("SELECT id, title FROM publishers")}
         editions = [dict(r) for r in connection.execute("SELECT * FROM editions WHERE series_id=? ORDER BY id", (series_id,))]
@@ -270,7 +270,7 @@ def concordance(series_id):
     fields.append(_field("title", "Titre", local_series.get("title"), raw_series["title"], entity="series", id=series_id))
     for raw in editions:
         if raw["id"].startswith(overrides.LOCAL):
-            fields.append(_field("edition", "Édition ajoutée dans MangaTrack", raw.get("title") or "Édition simple", None,
+            fields.append(_field("edition", "Édition ajoutée dans ManaKura", raw.get("title") or "Édition simple", None,
                                  entity="edition", id=raw["id"]))
             continue
         local = overrides.apply(dict(raw), "edition", fixes)
@@ -282,7 +282,7 @@ def concordance(series_id):
         for raw_volume in volumes[raw["id"]]:
             vwhere = {"entity": "volume", "id": raw_volume["id"], "number": raw_volume.get("number")}
             if raw_volume["id"].startswith(overrides.LOCAL):
-                fields.append(_field("volume", "Tome ajouté dans MangaTrack", raw_volume.get("number"), None, **vwhere))
+                fields.append(_field("volume", "Tome ajouté dans ManaKura", raw_volume.get("number"), None, **vwhere))
                 continue
             volume = overrides.apply(dict(raw_volume), "volume", fixes)
             fields.append(_field("release_date", "Date de sortie", volume.get("release_date"), raw_volume.get("release_date"), **vwhere))

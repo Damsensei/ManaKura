@@ -1,4 +1,6 @@
-# MangaTrack — règles communes
+# ManaKura — règles communes
+
+Nom affiché : **ManaKura** (M et K majuscules). Les identifiants techniques gardent « MangaTrack » : liste et raisons dans `docs/DECISIONS.md` (30/12/2026).
 
 Bibliothèque de mangas : FastAPI, SQLite, modules ES sans build, Python 3.13. Le même code tourne sur un serveur Docker, dans un navigateur (PWA)
 et dans l'application Android (Chaquopy et WebView). Répondre et documenter en français.
@@ -16,7 +18,7 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 
 ## Interface : identité Sakura (validée, à reproduire et non à réinventer)
 
-- Référence : `docs/DESIGN-SYSTEM.md` ; valeurs : `app/static/v4/css/tokens.css`. Une bibliothèque, pas un tableau de bord d'administration.
+- Référence : `docs/DESIGN-SYSTEM.md`, charte de la marque : `docs/CHARTE-GRAPHIQUE.md` ; valeurs : `app/static/v4/css/tokens.css`. Une bibliothèque, pas un tableau de bord d'administration.
 - Couleurs, rayons, espaces : jetons seulement. Violet = action ou sélection ; vert = lu. Un état se lit aussi sans la couleur.
 - Réutiliser les composants de `core/ui.js`. Une seule interface pour le site, la PWA et Android : pas de deuxième front, pas d'écran Kotlin.
 - Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.

@@ -95,12 +95,12 @@ object Updates {
         if (MainActivity.visible != null || !canNotify(context)) return
         // Visible, mais sans bruit : la recherche peut avoir lieu la nuit.
         manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Mises à jour", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Nouvelle version de MangaTrack disponible"
+            description = "Nouvelle version de ManaKura disponible"
             setSound(null, null)
         })
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(OPEN), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         manager(context).notify(NOTICE, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_update).setColor(context.getColor(R.color.brand))
-            .setContentTitle("MangaTrack $version est disponible").setContentText(text).setContentIntent(open).setAutoCancel(true).build())
+            .setContentTitle("ManaKura $version est disponible").setContentText(text).setContentIntent(open).setAutoCancel(true).build())
         prefs(context).edit().putString("told", version).apply()
     }
 

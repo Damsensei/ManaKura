@@ -1,5 +1,5 @@
 """Paramètres › Sauvegardes sur un serveur (navigateur réel) : sauvegarde chiffrée, mauvaise phrase, aperçu,
-restauration, retour arrière ; « Synchroniser avec MangaTrack » inerte ; carte de l'APK servi (Aide).
+restauration, retour arrière ; « Synchroniser avec ManaKura » inerte ; carte de l'APK servi (Aide).
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_sauvegardes -v
 Captures : tests/e2e/screenshots/apres/sauvegardes/ (390 et 1440 px, clair et sombre)."""
@@ -114,7 +114,7 @@ class BackupScreenTests(unittest.TestCase):
             self.visit(page, "sauvegardes")
             asked = []
             page.on("request", lambda r: asked.append(r.url))
-            button = page.get_by_role("button", name="Activer Synchroniser avec MangaTrack")
+            button = page.get_by_role("button", name="Activer Synchroniser avec ManaKura")
             self.assertTrue(button.is_disabled())
             button.dispatch_event("click")
             button.evaluate("b => b.click()")

@@ -222,7 +222,7 @@ def _from_server(link, info):
     apk = (info or {}).get("apk")
     if not isinstance(apk, dict) or not re.fullmatch(r"[0-9a-f]{64}", str(apk.get("sha256"))) or not _size(apk.get("size")):
         return None
-    return {"source": "serveur", "version": str(apk.get("version"))[:20], "name": f"MangaTrack {str(apk.get('version'))[:20]}", "notes": "", "published_at": None,
+    return {"source": "serveur", "version": str(apk.get("version"))[:20], "name": f"ManaKura {str(apk.get('version'))[:20]}", "notes": "", "published_at": None,
             "page": None, "url": link["origin"] + "/telecharger/MangaTrack.apk", "size": apk["size"], "sha256": apk["sha256"], "code": None, "schema": None, **_sheet(apk)}
 
 
@@ -336,9 +336,9 @@ def _verify(offer, path):
     try:
         found = identify(path)
         if found["package"] != PACKAGE:
-            raise ReleaseError("Fichier refusé : ce n'est pas l'application MangaTrack.")
+            raise ReleaseError("Fichier refusé : ce n'est pas l'application ManaKura.")
         if not found["trusted"]:
-            raise ReleaseError("Fichier refusé : il n'est pas signé par l'éditeur de MangaTrack.")
+            raise ReleaseError("Fichier refusé : il n'est pas signé par l'éditeur de ManaKura.")
         if config.PHONE and found["code"] <= installed():
             raise ReleaseError("Cette version n'est pas plus récente que celle installée.")
     except ReleaseError as error:  # fichier conforme à l'annonce : le reprendre donnerait la même réponse

@@ -147,7 +147,7 @@ def _read_head(sealed, phrase, key):
     if len(magic) < len(MAGIC):
         raise Damaged("Fichier tronqué.")
     if not shape:
-        raise Damaged("Ce fichier n'est pas une sauvegarde chiffrée de MangaTrack.")
+        raise Damaged("Ce fichier n'est pas une sauvegarde chiffrée de ManaKura.")
     head = magic + sealed.read(shape.size - len(magic))
     if len(head) < shape.size:
         raise Damaged("Fichier tronqué.")
@@ -196,7 +196,7 @@ def main(arguments):
     partial = target.with_name(target.name + ".part")
     try:
         if not is_sealed(source):  # avant de demander la phrase
-            raise Damaged("Ce fichier n'est pas une sauvegarde chiffrée de MangaTrack.")
+            raise Damaged("Ce fichier n'est pas une sauvegarde chiffrée de ManaKura.")
         unseal(source, partial, getpass.getpass("Phrase secrète : "))
         partial.replace(target)
     except (OSError, ValueError) as error:

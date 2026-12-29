@@ -1,14 +1,14 @@
 # Interopérabilité avec les autres services
 
-Une entrée par service. Vérifié le **26/12/2026** sur des pages publiques, sans connexion. Le format propre à MangaTrack est décrit dans
+Une entrée par service. Vérifié le **26/12/2026** sur des pages publiques, sans connexion. Le format propre à ManaKura est décrit dans
 [FORMAT-CSV.md](FORMAT-CSV.md) ; les sources connectées dans [CONNECTORS.md](CONNECTORS.md).
 
 Règle : un sens n'est dit **compatible** que s'il a été essayé avec un vrai fichier du service, obtenu licitement. Sinon il est
 **préparé** (écrit d'après la documentation, non essayé), **par l'assistant** (colonnes à associer), ou **sans fichier** (rien de documenté).
 
-| Service | Vers MangaTrack | Depuis MangaTrack |
+| Service | Vers ManaKura | Depuis ManaKura |
 | --- | --- | --- |
-| Tableur, autre logiciel | par l'assistant (CSV, XLSX) | CSV MangaTrack, classeur Excel |
+| Tableur, autre logiciel | par l'assistant (CSV, XLSX) | CSV ManaKura, classeur Excel |
 | Bubble (bubblebd.com) | par l'assistant — non essayé avec un vrai fichier | préparé : liste d'ISBN/EAN — non essayé |
 | MangaCollec | sans fichier ; lecture de la page publique **interrompue** (constat du 27/12/2026) | sans fichier ; report guidé à la main |
 
@@ -16,20 +16,20 @@ Règle : un sens n'est dit **compatible** que s'il a été essayé avec un vrai 
 
 Application de suivi de BD, comics et mangas. Sans rapport avec bubble.io (création d'applications).
 
-### Bubble → MangaTrack
+### Bubble → ManaKura
 
 - Source : [Exporter ma collection](https://www.bubblebd.com/from-help-center/fr/articles/3557448-exporter-ma-collection).
 - Format : CSV, une collection à la fois, gratuit. Ni les colonnes ni le séparateur ne sont documentés ; aucune version n'est indiquée.
-- Dans MangaTrack : choisir le fichier, associer les colonnes, enregistrer le modèle.
+- Dans ManaKura : choisir le fichier, associer les colonnes, enregistrer le modèle.
 - Résultat : **non essayé**. Il manque un export réel anonymisé : la ligne d'en-têtes et quelques lignes couvrant un album possédé, lu, avec
   prix d'achat, à vendre, prêté, et un tome de manga.
 - Champs perdus : inconnus tant que les colonnes ne le sont pas. Les colonnes non associées sont citées dans l'aperçu.
 
-### MangaTrack → Bubble
+### ManaKura → Bubble
 
 - Source : [Importer ma collection dans Bubble](https://www.bubblebd.com/from-help-center/fr/articles/1762853-importer-ma-collection-dans-bubble).
 - Format attendu : CSV ou texte contenant une colonne EAN ou ISBN. Pas de modèle de fichier publié ; aucune date ni version sur la page.
-- Dans MangaTrack : **Liste d'ISBN (CSV)**, colonnes `EAN;Série;Édition;Éditeur;Tome`, une ligne par tome possédé.
+- Dans ManaKura : **Liste d'ISBN (CSV)**, colonnes `EAN;Série;Édition;Éditeur;Tome`, une ligne par tome possédé.
 - Résultat : **non essayé**, l'import demande un compte. D'après la page, il crée toujours une **nouvelle** collection, dont l'accès dépend de
   l'abonnement ; les ouvrages non reconnus sont listés dans l'historique des imports ; notes et avis ne sont jamais importés.
 - Champs perdus par cette liste : tomes sans ISBN, exemplaires en plus, lecture, prix, état, prêts, ventes, commandes. La page annonce la
@@ -37,9 +37,9 @@ Application de suivi de BD, comics et mangas. Sans rapport avec bubble.io (créa
 
 ## MangaCollec
 
-### MangaCollec → MangaTrack
+### MangaCollec → ManaKura
 
-**Interrompu, constat du 27/12/2026** : les pages publiques ne contiennent plus les données. MangaTrack réessaie une fois par jour ; rien ne dit
+**Interrompu, constat du 27/12/2026** : les pages publiques ne contiennent plus les données. ManaKura réessaie une fois par jour ; rien ne dit
 que ce soit définitif. Ce qui a déjà été lu reste en place : [sources-et-limites.md](sources-et-limites.md).
 
 - Sources : [site](https://www.mangacollec.com/), [blog](https://blog.mangacollec.com/) dont
@@ -50,10 +50,10 @@ que ce soit définitif. Ce qui a déjà été lu reste en place : [sources-et-li
   la rend indépendante. Ce n'est pas un import de fichier.
 - Champs perdus : lectures, notes, prix payés, exemplaires, prêts, qui ne sont pas lus sur la page publique.
 
-### MangaTrack → MangaCollec
+### ManaKura → MangaCollec
 
 - Mêmes sources : aucun import de fichier documenté.
-- Voie existante : comparaison des écarts et report guidé, à la main, sur le site (Paramètres › Écarts). MangaTrack n'écrit pas chez ce service.
+- Voie existante : comparaison des écarts et report guidé, à la main, sur le site (Paramètres › Écarts). ManaKura n'écrit pas chez ce service.
 
 ## Ajouter un service
 

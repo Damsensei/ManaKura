@@ -309,7 +309,7 @@ def is_ours(headers):
     if not headers[0].startswith("Ligne MangaTrack"):
         return False
     if headers[0] != MARK:
-        raise ValueError(f"Format « {headers[0]} » inconnu de cette version : mettez MangaTrack à jour.")
+        raise ValueError(f"Format « {headers[0]} » inconnu de cette version : mettez ManaKura à jour.")
     return True
 
 

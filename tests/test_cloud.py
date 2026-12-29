@@ -1,4 +1,4 @@
-"""« Synchroniser avec MangaTrack » n'existe pas encore : aucune adresse, aucun appel, rien à activer."""
+"""« Synchroniser avec ManaKura » n'existe pas encore : aucune adresse, aucun appel, rien à activer."""
 import re
 import unittest
 from pathlib import Path

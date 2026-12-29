@@ -36,7 +36,7 @@ jobs:
           # Starlette 0.50 (la dernière compatible avec Pydantic 1) : failles sans effet ici, voir docs/SECURITY.md.
           # PyNaCl 1.5 (la dernière compilée pour Android) : PYSEC-2026-1448 et PYSEC-2026-3002 sont la même faille de libsodium,
           # CVE-2025-69277, publiée deux fois (paquets hdwallet et pynacl). Elle touche le contrôle des points Ed25519 ;
-          # MangaTrack n'utilise qu'Argon2id, secretstream et la boîte scellée X25519 (vérifié par tests/test_vault.py, voir docs/SAUVEGARDES.md).
+          # ManaKura n'utilise qu'Argon2id, secretstream et la boîte scellée X25519 (vérifié par tests/test_vault.py, voir docs/SAUVEGARDES.md).
           pip-audit -r android/requirements.txt --progress-spinner off --ignore-vuln PYSEC-2026-161 --ignore-vuln PYSEC-2026-248 \
             --ignore-vuln PYSEC-2026-249 --ignore-vuln PYSEC-2026-2280 --ignore-vuln PYSEC-2026-2281 \
             --ignore-vuln PYSEC-2026-1448 --ignore-vuln PYSEC-2026-3002
@@ -118,5 +118,5 @@ jobs:
           printf '%s\n' "Application Android : téléchargez **MangaTrack.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un, mettez-le à la même version, puis associez-le dans Paramètres › Synchronisation." \
             "" "Guide : https://github.com/$GITHUB_REPOSITORY/blob/main/docs/MOBILE.md" \
             "Changements : https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md" > notes.md
-          gh release create "v$version" --target "$GITHUB_SHA" --title "MangaTrack $version (bêta)" --notes-file notes.md \
+          gh release create "v$version" --target "$GITHUB_SHA" --title "ManaKura $version (bêta)" --notes-file notes.md \
             app/apk/MangaTrack.apk MangaTrack.apk.sha256 MangaTrack.json

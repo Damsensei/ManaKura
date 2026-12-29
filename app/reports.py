@@ -124,7 +124,7 @@ def to_markdown(item):
 
 
 def export_markdown(items):
-    head = [f"# Rapports MangaTrack ({len(items)})", "",
+    head = [f"# Rapports ManaKura ({len(items)})", "",
             f"Exportés le {timeutil.now_iso()[:16].replace('T', ' ')} · version {config.APP_VERSION}", ""]
     return "\n".join(head) + "\n" + "\n---\n\n".join(to_markdown(i) for i in items)
 
@@ -197,9 +197,9 @@ def reports_mail(values: ReportMail):
     items = listing(values.ids)
     if not items:
         raise HTTPException(status_code=404, detail="Aucun rapport à envoyer.")
-    subject = f"MangaTrack : {items[0]['title']}" if len(items) == 1 else f"MangaTrack : {len(items)} rapports"
+    subject = f"ManaKura : {items[0]['title']}" if len(items) == 1 else f"ManaKura : {len(items)} rapports"
     body = "Bonjour,\n\nCi-joint " + ("un rapport" if len(items) == 1 else f"{len(items)} rapports") + \
-        " rédigé(s) dans MangaTrack (Paramètres › Aide et diagnostic).\n"
+        " rédigé(s) dans ManaKura (Paramètres › Aide et diagnostic).\n"
     try:
         exports.send_mail(values.to, subject, body, _filename(items), export_markdown(items).encode("utf-8"), mimetype="text/markdown")
     except Exception as error:  # noqa: BLE001 - message lisible pour l'utilisateur
@@ -242,7 +242,7 @@ def create_issue(report_id, opener=None):
         return {"url": item["issue_url"], "number": item["issue_number"], "created": False}
     redact = diagnostics.Redactor()   # secrets, pseudo, e-mails, IP ; le texte rédigé reste tel quel
     title = f"[{KINDS.get(item['kind'], item['kind'])}] {item['title']}"[:250]
-    body = redact(to_markdown(item))[:60000] + f"\n\n_Envoyé depuis MangaTrack {config.APP_VERSION}._\n"
+    body = redact(to_markdown(item))[:60000] + f"\n\n_Envoyé depuis ManaKura {config.APP_VERSION}._\n"
     request = urllib.request.Request(
         f"{GITHUB_API}/repos/{repo}/issues", method="POST",
         data=json.dumps({"title": redact(title), "body": body}).encode("utf-8"),

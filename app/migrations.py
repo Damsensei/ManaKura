@@ -456,7 +456,7 @@ def refuse_newer(connection):
         return  # base neuve : pas encore de table meta
     if version > LATEST:
         message = (f"Base en version {version}, application limitée à la version {LATEST} : démarrage refusé, base non "
-                   "modifiée. Redéployez la version récente de MangaTrack, ou restaurez la sauvegarde "
+                   "modifiée. Redéployez la version récente de ManaKura, ou restaurez la sauvegarde "
                    f"pre-migration-v{LATEST}-*.db (procédure : docs/DATA-MODEL.md).")
         log.critical(message)
         raise DatabaseTooRecent(message)

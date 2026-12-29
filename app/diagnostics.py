@@ -169,7 +169,7 @@ def build(client=None):
         "planificateur": bool(config.SCHEDULER_ENABLED),
     }
     lines = [redact(line) for line in list(_buffer())]
-    readme = ("Diagnostic technique MangaTrack\n\n"
+    readme = ("Diagnostic technique ManaKura\n\n"
               "Contenu sur liste blanche : version, schéma, nombre de lignes par table, santé des connecteurs\n"
               "(code d'erreur seulement), dernières tâches (sans détail), navigateur et erreurs JavaScript\n"
               "récentes, derniers messages de l'application expurgés (secrets, e-mails, adresses IP, pseudo,\n"

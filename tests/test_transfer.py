@@ -222,7 +222,7 @@ class SafetyTests(TransferCase):
     def test_too_many_rows_and_future_format(self):
         with unittest.mock.patch.object(fmt, "MAX_ROWS", 3), self.assertRaisesRegex(ValueError, "trop long"):
             table("Série;Tome\n" + "A;1\n" * 5)
-        with self.assertRaisesRegex(ValueError, "mettez MangaTrack à jour"):
+        with self.assertRaisesRegex(ValueError, "mettez ManaKura à jour"):
             table("Ligne MangaTrack v9;Série\ntome;A\n")
 
     def test_undo_restores_exactly(self):

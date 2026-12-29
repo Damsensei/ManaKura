@@ -5,5 +5,5 @@
 export const cloud = Object.freeze({
   available: false,
   /** Point d'entrée futur : refuse toujours tant que le service n'existe pas. */
-  async connect() { throw new Error("Synchroniser avec MangaTrack : bientôt disponible."); },
+  async connect() { throw new Error("Synchroniser avec ManaKura : bientôt disponible."); },
 });

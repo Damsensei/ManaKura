@@ -77,7 +77,7 @@ def _send(connection, items, opener=None):
     sent = 0
     for start in range(0, len(items), 10):
         chunk = items[start:start + 10]
-        post({"username": "MangaTrack",
+        post({"username": "ManaKura",
               "embeds": [_embed(v, headline, shop_list) for v, _, headline in chunk]}, opener)
         now = timeutil.now_iso()
         connection.executemany("INSERT OR IGNORE INTO notified VALUES(?,?,?)",
@@ -182,7 +182,7 @@ def notify_new_editions(opener=None):
         try:
             for start in range(0, len(items), 10):
                 chunk = items[start:start + 10]
-                post({"username": "MangaTrack", "embeds": [{
+                post({"username": "ManaKura", "embeds": [{
                     "title": f'{e["series"]} — {e["edition"]}'[:250], "color": COLOR,
                     "description": "📖 **Nouvelle édition** d'une série que vous possédez",
                     "fields": [{"name": "Éditeur", "value": e["publisher"] or "?", "inline": True},
@@ -202,7 +202,7 @@ def notify_source_changed(message, opener=None):
         if not enabled(connection) or not connectors.is_enabled("discord", connection):
             return False
     try:
-        return post({"username": "MangaTrack", "embeds": [{"title": "Source connectée illisible", "color": COLOR, "description": message}]}, opener)
+        return post({"username": "ManaKura", "embeds": [{"title": "Source connectée illisible", "color": COLOR, "description": message}]}, opener)
     except NotifyError:
         log.warning("Avis de source illisible non envoyé")
         return False
@@ -210,13 +210,13 @@ def notify_source_changed(message, opener=None):
 
 def notify_creators(works, opener=None):
     """Nouvelles œuvres de créateurs suivis, dans le Discord de la collection courante (choisie par creators.py)."""
-    post({"username": "MangaTrack", "embeds": [{
+    post({"username": "ManaKura", "embeds": [{
         "title": w["title"][:250], "color": COLOR,
         "description": ("✍️ **Nouvelle œuvre** de " + ", ".join(w["creators"]))[:4000]} for w in works[:10]]}, opener)
 
 
 def send_test(opener=None):
-    post({"username": "MangaTrack", "embeds": [{
+    post({"username": "ManaKura", "embeds": [{
         "title": "Test de notification", "color": COLOR,
         "description": "Les alertes de sortie de vos mangas arriveront ici."}]}, opener)
 
@@ -235,7 +235,7 @@ def monthly_digest(opener=None):
     cost = sum(v["price_new"] for v in rows)
     lines = [f'`{_fr_date(v["release_date"])}` **{v["series"]}** t.{v["number"]} — {v["price_new"]:.2f} €' for v in rows]
     verdict = ("✅ dans le budget" if cost <= budget else f"⚠️ dépasse le budget de {cost - budget:.2f} €") if budget else ""
-    post({"username": "MangaTrack", "embeds": [{
+    post({"username": "ManaKura", "embeds": [{
         "title": f"Budget mangas — {date.fromisoformat(month + '-01'):%m/%Y}", "color": COLOR,
         "description": (f"Budget : **{budget:.2f} €** · sorties suivies : **{cost:.2f} €** ({len(rows)} tomes) {verdict}\n\n"
                         + ("\n".join(lines) or "Aucune sortie suivie ce mois-ci."))[:4000]}]}, opener)
@@ -252,7 +252,7 @@ def upcoming_digest(days=30):
                        and v["release_date"] <= limit), key=lambda v: v["release_date"])
     lines = [f'`{_fr_date(v["release_date"])}` **{v["series"]}** t.{v["number"]} — {v["publisher"]}' for v in rows]
     text = "\n".join(lines) or "Aucune sortie suivie sur la période."
-    post({"username": "MangaTrack", "embeds": [{
+    post({"username": "ManaKura", "embeds": [{
         "title": f"Planning des {days} prochains jours ({len(rows)} tomes)", "color": COLOR,
         "description": text[:4000]}]})
     return len(rows)

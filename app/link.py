@@ -138,9 +138,9 @@ def _presented(origin, ca=None):
         with _open(origin, "/api/mobile", ca, timeout=10) as response:
             info = json.loads(_body(response))
     except (urllib.error.HTTPError, ValueError) as error:
-        raise LinkError("Cette adresse répond, mais ce n'est pas un MangaTrack récent.") from error
+        raise LinkError("Cette adresse répond, mais ce n'est pas un ManaKura récent.") from error
     if not isinstance(info, dict) or info.get("app") != "MangaTrack":
-        raise LinkError("Cette adresse répond, mais ce n'est pas un MangaTrack récent.")
+        raise LinkError("Cette adresse répond, mais ce n'est pas un ManaKura récent.")
     if not info.get("sync"):
         raise LinkError(f"Ce serveur est en version {info.get('version')} : mettez-le à jour pour synchroniser.")
     return info
@@ -157,7 +157,7 @@ def _authority(origin):
         ssl.PEM_cert_to_DER_cert(pem)
         return pem
     except (urllib.error.HTTPError, ValueError) as error:
-        raise LinkError("Le certificat de ce serveur n'est pas reconnu. Mettez MangaTrack à jour, ou utilisez un certificat public.") from error
+        raise LinkError("Le certificat de ce serveur n'est pas reconnu. Mettez ManaKura à jour, ou utilisez un certificat public.") from error
 
 
 def fingerprint(pem):

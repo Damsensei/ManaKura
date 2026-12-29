@@ -85,14 +85,14 @@ export function updateNow() {
 
   async function install(update) {
     while (open && !(await phoneState()).allowed) {
-      if (!await ask("Ouvrir le réglage d'Android", text("Une seule fois : Android doit autoriser MangaTrack à installer ses mises à jour. Activez l'option, puis revenez ici."))) return;
+      if (!await ask("Ouvrir le réglage d'Android", text("Une seule fois : Android doit autoriser ManaKura à installer ses mises à jour. Activez l'option, puis revenez ici."))) return;
       const returned = back();
       await updates.allow();
       await returned;
       await pause(300);
     }
     if (!open) return;
-    show(text(`Version ${update.version} prête. Confirmez l'installation dans la fenêtre d'Android.`), h("p", { class: "small muted", text: "MangaTrack se ferme pendant l'installation : rouvrez-la ensuite. Vos collections sont conservées." }));
+    show(text(`Version ${update.version} prête. Confirmez l'installation dans la fenêtre d'Android.`), h("p", { class: "small muted", text: "ManaKura se ferme pendant l'installation : rouvrez-la ensuite. Vos collections sont conservées." }));
     let returned = false;
     back().then(() => { returned = true; });
     await updates.install();
@@ -113,7 +113,7 @@ export function updateNow() {
       const update = pendingUpdate(state);
       if (!update) {
         if (state.error) throw new Error(state.error);
-        show(Notice({ tone: "ok", text: `MangaTrack est à jour (version ${state.installed.version}).` }));
+        show(Notice({ tone: "ok", text: `ManaKura est à jour (version ${state.installed.version}).` }));
       } else if (update.ready || await download(update, state.wifi)) await install(update);
     } catch (error) {
       if (await ask("Réessayer", Notice({ tone: "warn", text: error.message }))) await run();
@@ -132,7 +132,7 @@ export async function updateNotice() {
     if (now || isStale(state, state.auto ? await phoneState() : null)) state = await post("/verifier");
     const update = pendingUpdate(state);
     if (update && state.notify && !state.postponed) {
-      slot.replaceChildren(Notice({ tone: "ok" }, h("p", { text: `MangaTrack ${update.version} est disponible${update.ready ? ", déjà téléchargée" : ""}.` }), h("div", { class: "btn-row" },
+      slot.replaceChildren(Notice({ tone: "ok" }, h("p", { text: `ManaKura ${update.version} est disponible${update.ready ? ", déjà téléchargée" : ""}.` }), h("div", { class: "btn-row" },
         Button({ label: "Mettre à jour", icon: "download", size: "small", variant: "primary", onClick: async () => { await updateNow(); await draw().catch(() => {}); } }),
         Button({ label: "Plus tard", size: "small", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: async () => { slot.remove(); await configure({ postpone: 7 }).catch(() => {}); } }))));
     } else if (!state.auto && !localStorage.getItem(ASKED)) {
@@ -143,11 +143,11 @@ export async function updateNotice() {
         if (!auto) return;
         try { await configure({ auto: true }); await updates.plan(); await allowNotices(); await draw(true); } catch (error) { toast(error.message, { tone: "error" }); }
       };
-      slot.replaceChildren(Notice({}, h("p", { text: "Être prévenu des nouvelles versions ? MangaTrack les cherchera sur GitHub, sans rien envoyer de votre collection." }), h("div", { class: "btn-row" },
+      slot.replaceChildren(Notice({}, h("p", { text: "Être prévenu des nouvelles versions ? ManaKura les cherchera sur GitHub, sans rien envoyer de votre collection." }), h("div", { class: "btn-row" },
         Button({ label: "Oui, me prévenir", size: "small", variant: "primary", onClick: answer(true) }), Button({ label: "Non merci", size: "small", variant: "ghost", onClick: answer(false) }))));
     } else if (state.auto && state.notify && !localStorage.getItem(ASKED_NOTIFY) && (await phoneState())?.notify === false) {
       const answer = (yes) => () => { localStorage.setItem(ASKED_NOTIFY, "1"); slot.replaceChildren(); if (yes) updates.notify(); };
-      slot.replaceChildren(Notice({}, h("p", { text: "Recevoir une notification quand une nouvelle version de MangaTrack est disponible ?" }), h("div", { class: "btn-row" },
+      slot.replaceChildren(Notice({}, h("p", { text: "Recevoir une notification quand une nouvelle version de ManaKura est disponible ?" }), h("div", { class: "btn-row" },
         Button({ label: "Oui", size: "small", variant: "primary", onClick: answer(true) }), Button({ label: "Non merci", size: "small", variant: "ghost", onClick: answer(false) }))));
     } else slot.replaceChildren();
   };

@@ -148,7 +148,7 @@ function renderList(body, params, ctx) {
       title: "Envoyer la liste par e-mail",
       content: Field({ label: "Destinataire", control: to, help: MAIL_HELP }),
       actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Envoyer", variant: "primary", icon: "mail", onClick: (e, modal) => guard(e.currentTarget, async () => {
-        await send("/api/mail", "POST", { to: [to.value.trim()], subject: "MangaTrack — liste d'achats", sheet: listSheet() }, { noQueue: true });
+        await send("/api/mail", "POST", { to: [to.value.trim()], subject: "ManaKura — liste d'achats", sheet: listSheet() }, { noQueue: true });
         modal.close(true);
       }, { success: "Liste envoyée." }) }],
     });

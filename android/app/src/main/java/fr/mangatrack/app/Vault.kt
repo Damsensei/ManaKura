@@ -226,7 +226,7 @@ object Vault {
             VaultProblem("Plus assez de place à cet emplacement. Vos copies précédentes sont intactes.", retry = true)
         error is SecurityException -> VaultProblem("Android ne donne plus accès à cet emplacement : choisissez-le de nouveau.")
         error is IOException || error is IllegalArgumentException || error is IllegalStateException || error is UnsupportedOperationException ->
-            VaultProblem("Emplacement introuvable ou injoignable. MangaTrack n'a rien effacé.", retry = true)
+            VaultProblem("Emplacement introuvable ou injoignable. ManaKura n'a rien effacé.", retry = true)
         else -> error
     }
 

@@ -454,7 +454,7 @@ def _unpack(source, zone):
             infos = archive.infolist()
             names = [i.filename for i in infos]
             if MANIFEST not in names:
-                raise VaultError("Ce fichier n'est pas une sauvegarde complète de MangaTrack.")
+                raise VaultError("Ce fichier n'est pas une sauvegarde complète de ManaKura.")
             # Une sauvegarde n'emploie que ces deux méthodes ; les autres décompresseurs n'ont pas à lire un fichier inconnu.
             if any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in infos) or len(names) != len(set(names)) or len(names) > MAX_FILES or archive.getinfo(MANIFEST).file_size > MAX_MANIFEST:
                 raise VaultError("Sauvegarde refusée : contenu anormal.")
@@ -491,9 +491,9 @@ def _unpack(source, zone):
 def _manifest(data):
     """Forme attendue, sinon refus : tout vient d'un fichier non fiable."""
     if not isinstance(data, dict) or data.get("format") != FORMAT:
-        raise VaultError("Ce fichier n'est pas une sauvegarde complète de MangaTrack.")
+        raise VaultError("Ce fichier n'est pas une sauvegarde complète de ManaKura.")
     if not isinstance(data.get("version"), int) or data["version"] > VERSION or not isinstance(data.get("schema"), int) or data["schema"] > migrations.LATEST:
-        raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez MangaTrack à jour, puis réessayez.")
+        raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez ManaKura à jour, puis réessayez.")
     try:
         files = {str(n): {"size": int(f["size"]), "sha256": str(f["sha256"])} for n, f in data["files"].items()}
         listed = [{"id": str(c["id"]), "name": str(c["name"])[:80], "archived": bool(c.get("archived")), "covers": int(c.get("covers", 0))}
@@ -526,7 +526,7 @@ def _legacy(source, zone):
     with closing(sqlite3.connect(target)) as connection:
         tables = {r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not {"meta", "volumes", "possessions"} <= tables:
-            raise VaultError("Cette base n'est pas celle de MangaTrack.")
+            raise VaultError("Cette base n'est pas celle de ManaKura.")
         schema = migrations.current_version(connection)
     return {"format": "base", "version": 0, "schema": schema, "scope": "collection", "created_at": None, "app_version": None, "origin": "",
             "collections": [{"id": db.DEFAULT, "name": "Base complète (.db)", "archived": False, "covers": 0}], "missing": [], "files": {}}
@@ -551,7 +551,7 @@ def _upgrade(path):
             connection.execute("PRAGMA trusted_schema=OFF")
             version = migrations.current_version(connection)
             if version > migrations.LATEST:
-                raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez MangaTrack à jour, puis réessayez.")
+                raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez ManaKura à jour, puis réessayez.")
             if _code(connection) - expected:
                 raise VaultError("Sauvegarde refusée : une base contient du code inconnu.")
             connection.executescript(db.SCHEMA)
@@ -570,7 +570,7 @@ def _check_registry(path, listed, missing):
     try:
         with closing(sqlite3.connect(path)) as connection:
             if connection.execute("PRAGMA user_version").fetchone()[0] > len(registry.MIGRATIONS):
-                raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez MangaTrack à jour, puis réessayez.")
+                raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez ManaKura à jour, puis réessayez.")
             with registry.session() as current:
                 if _code(connection) - _code(current):
                     raise VaultError("Sauvegarde refusée : une base contient du code inconnu.")

@@ -187,7 +187,7 @@ async function acheter(src) {
     // Sans budget défini, rien n'est « épuisé » : on montre les priorités et on invite à le définir.
     body.push(hasBudget
       ? Notice({ tone: "warn", text: "Votre budget du mois est épuisé : voici les priorités pour le mois prochain." })
-      : h("p", { class: "muted small", text: "Aucun budget mensuel défini : voici vos priorités. Définissez un budget pour que MangaTrack prépare le plan du mois." }));
+      : h("p", { class: "muted small", text: "Aucun budget mensuel défini : voici vos priorités. Définissez un budget pour que ManaKura prépare le plan du mois." }));
     body.push(list(plan.skipped.slice(0, 3).map((s) => Row({ label: s.label, sub: s.why, link: volumeHref(s.id) }))));
   } else {
     body.push(h("p", { class: "muted", text: "Rien à acheter pour l'instant : aucun tome manquant ni sortie à venir dans les séries suivies." }));

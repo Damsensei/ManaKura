@@ -244,7 +244,7 @@ def smtp_test(values: SmtpTestInput):
     if not exports.mail_enabled():
         raise HTTPException(status_code=400, detail="Enregistrez d'abord le serveur d'envoi.")
     try:
-        exports.send_mail([values.to], "MangaTrack : e-mail de test", "L'envoi d'e-mails depuis MangaTrack fonctionne.\n")
+        exports.send_mail([values.to], "ManaKura : e-mail de test", "L'envoi d'e-mails depuis ManaKura fonctionne.\n")
     except Exception as error:  # noqa: BLE001 - message lisible pour l'utilisateur
         raise HTTPException(status_code=502, detail=f"Envoi impossible : {exports.mail_error(error)}") from error
     return {"status": "sent"}

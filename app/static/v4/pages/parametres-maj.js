@@ -23,7 +23,7 @@ function siteCard(state, app, redraw) {
   const phone = app?.latest?.newer ? app.latest.version : app?.served?.version;
   const check = Button({ write: true, label: "Vérifier maintenant", icon: "refresh", variant: "primary", onClick: (e) => guard(e.currentTarget, async () => {
     const r = await send("/api/system/update/check", "POST", {});
-    toast(r.update_available ? `Nouvelle version disponible : ${r.latest.version}.` : r.error ? `Vérification impossible : ${r.error}.` : "MangaTrack est à jour.", { tone: r.update_available ? "success" : "info" });
+    toast(r.update_available ? `Nouvelle version disponible : ${r.latest.version}.` : r.error ? `Vérification impossible : ${r.error}.` : "ManaKura est à jour.", { tone: r.update_available ? "success" : "info" });
     redraw();
   }) });
   const toggle = Switch({ label: "Vérifier automatiquement (une fois par jour)", checked: state.enabled, onChange: async (on) => {
@@ -41,7 +41,7 @@ function siteCard(state, app, redraw) {
     state.enabled && state.error ? Notice({ tone: "warn", text: `Dernière vérification impossible : ${state.error}.` }) : null,
     state.enabled && state.update_available ? h("div", { class: "stack-s" },
       latest.notes ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
-      h("p", { class: "small", text: isReadOnly() ? "Seule la personne qui gère le serveur peut l'installer." : "Pour l'installer : votre tâche de déploiement, ou cette commande dans le dossier de MangaTrack sur le serveur." }),
+      h("p", { class: "small", text: isReadOnly() ? "Seule la personne qui gère le serveur peut l'installer." : "Pour l'installer : votre tâche de déploiement, ou cette commande dans le dossier de ManaKura sur le serveur." }),
       isReadOnly() ? null : copyField("git pull && docker compose up -d --build && docker compose restart proxy", "Commande de mise à jour", "Commande copiée.")) : null,
     h("div", { class: "btn-row" }, state.enabled ? check : null,
       Button({ label: "Toutes les versions", icon: "external", variant: "ghost", href: state.releases_url, attrs: { target: "_blank", rel: "noopener noreferrer" } })),
@@ -78,7 +78,7 @@ async function appCard(redraw) {
   const offered = latest?.newer && !ready;
   return card("Application Android", "Vos collections sont conservées. Android vérifie que la mise à jour vient du même éditeur et vous demande de confirmer.",
   // Android peut refuser les notifications : le dire ici, sinon l'interrupteur promettrait ce qui n'arrivera pas.
-  phone?.notify === false && state.auto && state.notify ? Notice({ tone: "warn", text: "Android bloque les notifications de MangaTrack : une nouvelle version ne sera annoncée que sur l'accueil." },
+  phone?.notify === false && state.auto && state.notify ? Notice({ tone: "warn", text: "Android bloque les notifications de ManaKura : une nouvelle version ne sera annoncée que sur l'accueil." },
     h("div", { class: "btn-row" }, Button({ label: "Autoriser les notifications", icon: "bell", size: "small", onClick: () => updates.notify() }))) : null,
   phone?.result && ready ? Notice({ tone: "warn", text: phone.result }) : null,
   progress.error || state.error ? Notice({ tone: "warn", text: progress.error || state.error }) : null,

@@ -1,7 +1,7 @@
 # Sources de données et limites
 
 Votre collection est la référence. Les sites et services sont des **connecteurs** : facultatifs, activables un par un, et jamais
-modifiés par MangaTrack. Liste et conditions de chacun : [CONNECTORS.md](CONNECTORS.md).
+modifiés par ManaKura. Liste et conditions de chacun : [CONNECTORS.md](CONNECTORS.md).
 
 ## Sources synchronisées
 
@@ -11,32 +11,32 @@ MangaCollec.
 ### Lecture de MangaCollec
 
 > **Interrompue, constat du 27/12/2026.** Les pages publiques lues ce jour-là (accueil, planning, séries, fiche d'un tome)
-> répondent, mais ne contiennent plus les données : le navigateur les charge après coup. MangaTrack ne peut donc plus lire ce site
-> pour l'instant. Votre collection reste intacte. MangaTrack réessaie une fois par jour et reprend seul si les pages redeviennent
+> répondent, mais ne contiennent plus les données : le navigateur les charge après coup. ManaKura ne peut donc plus lire ce site
+> pour l'instant. Votre collection reste intacte. ManaKura réessaie une fois par jour et reprend seul si les pages redeviennent
 > lisibles. Il n'appelle pas l'API privée du site, n'en extrait aucun jeton et ne se fait pas passer pour un navigateur.
 
 **Ce qui continue sans cette source**
 
 | Besoin | Sans elle | Avec quoi |
 | --- | --- | --- |
-| Tomes possédés, lecture, prêts, achats, budget | oui | MangaTrack seul |
-| Dates de sortie déjà connues, calendrier, alertes | oui ; une date se corrige à la main | MangaTrack seul |
+| Tomes possédés, lecture, prêts, achats, budget | oui | ManaKura seul |
+| Dates de sortie déjà connues, calendrier, alertes | oui ; une date se corrige à la main | ManaKura seul |
 | Ajouter une série | oui, sauf en collant un lien MangaCollec | recherche AniList, ou saisie à la main |
-| Ajouter un tome à une série créée dans MangaTrack | oui | à la main |
+| Ajouter un tome à une série créée dans ManaKura | oui | à la main |
 | Ajouter un nouveau tome à une édition venue d'une source | oui ; réuni avec celui de la source quand elle le cite | à la main, fiche de la série › Outils de l'édition |
 | Reconnaître un ISBN inconnu | en partie | Open Library, Google Books, à activer ; un tome connu est reconnu sans réseau |
 | Prix éditeur | oui | BnF, toujours active |
 | Couvertures | celles déjà connues tant que leur adresse répond ; sinon image choisie à la main | fichier ou adresse https |
 | Nouveaux tomes et nouvelles éditions en France, nouvelles dates | **non**, aucune autre source ne les fournit | — |
 | Créateurs suivis | en partie : œuvres, sans les sorties françaises | AniList |
-| Tomes cochés sur MangaCollec | **non** | les cocher dans MangaTrack |
+| Tomes cochés sur MangaCollec | **non** | les cocher dans ManaKura |
 
 **Faut-il désactiver la source ?** Non : active, elle garde tout ce qui a été lu. Désactivée sans précaution, ses tomes, coffrets et
 suivis quittent l'affichage ; ils reviennent en la réactivant. « Adopter en local » les copie d'abord dans votre collection : la
 désactiver ensuite ne change plus rien. La copie elle-même ne s'annule pas d'un clic, mais elle ne retire rien, et vos choix faits
-dans MangaTrack l'emportent si la source revient.
+dans ManaKura l'emportent si la source revient.
 
-MangaCollec n'offre pas d'API publique documentée. MangaTrack lit **les mêmes pages publiques
+MangaCollec n'offre pas d'API publique documentée. ManaKura lit **les mêmes pages publiques
 qu'un navigateur non connecté**. Jusqu'en décembre 2026, chaque page contenait l'état de l'application sérialisé
 dans `globalThis.APP$SERVERDATA.DATA_STORE` (catalogue normalisé + collection publique).
 
@@ -67,8 +67,8 @@ source (voir [utilisation.md](utilisation.md)). Une édition entière créée à
 
 ### Écarts et report vers une source
 
-Paramètres › Écarts entre sources compare la collection MangaTrack à la dernière copie lue de
-la source (`app/sources_diff.py`) ; aucune requête n'est faite pour cela. **MangaTrack n'écrit
+Paramètres › Écarts entre sources compare la collection ManaKura à la dernière copie lue de
+la source (`app/sources_diff.py`) ; aucune requête n'est faite pour cela. **ManaKura n'écrit
 jamais sur une source.** Pour MangaCollec : le site n'a pas d'API d'écriture officielle, et l'API de son application
 refuse les clients tiers (en-têtes d'application signés, jeton et épreuve de calcul anti-robot,
 constat du projet Librarius en décembre 2026). La reproduire reviendrait à contourner cette
@@ -79,7 +79,7 @@ session, qui appliquerait la liste via le client du site (voir `docs/BACKLOG.md`
 
 ## Valeur de la collection
 
-La valeur est une **estimation**. Pour chaque tome, MangaTrack prend le premier prix disponible :
+La valeur est une **estimation**. Pour chaque tome, ManaKura prend le premier prix disponible :
 
 1. dernier prix neuf relevé en boutique ;
 2. prix unitaire saisi pour l'édition ;
@@ -163,7 +163,7 @@ n'est jamais réessayé autrement.
 - **AniList** (API GraphQL publique, sans clé) : note moyenne, popularité, statut et tomes
   au Japon, genres, thèmes (hors spoilers), résumé anglais, **recommandations votées par
   la communauté**. Une requête toutes les 1,2 s au plus (limite publique ≈ 90/min), cache 30 jours.
-- **Correspondance** : AniList connaît surtout les titres japonais/anglais. MangaTrack essaie
+- **Correspondance** : AniList connaît surtout les titres japonais/anglais. ManaKura essaie
   le titre, le titre sans accents puis le nom de franchise, et calcule un score ; sous
   0,75 il signale « incertaine », sous 0,6 la série n'alimente pas les recommandations.
   Si le nom de franchise n'apparaît dans aucun titre AniList, le score est divisé par deux
@@ -182,7 +182,7 @@ n'est jamais réessayé autrement.
 
 ## Suggestions
 
-Les suggestions viennent du catalogue déjà connu de MangaTrack : auteurs (via les rôles « auteur »,
+Les suggestions viennent du catalogue déjà connu de ManaKura : auteurs (via les rôles « auteur »,
 « scénario », « dessin », « auteur original »…) et titres d'une même franchise. Une série
 sans lien d'auteur ni titre commun (suite par un autre auteur sous un autre nom) ne sera
 pas trouvée. L'idée peut être écartée ou ajoutée aux envies.

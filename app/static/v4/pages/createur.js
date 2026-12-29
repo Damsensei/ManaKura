@@ -62,7 +62,7 @@ export function render(root, params, ctx) {
         s.works.length ? h("ul", { class: "list card", dataset: { testid: "createur-oeuvres" } }, s.works.map(work))
           : EmptyState({ icon: "shelf", title: "Aucune œuvre connue", text: "Ni vos collections ni les sources lues n'en citent." })),
       s.same_name.length ? h("section", { class: "stack-s" }, SectionHead({ title: "Même nom, autres fiches" }),
-        h("p", { class: "muted small", text: "Peut-être la même personne, peut-être un homonyme : MangaTrack ne les réunit pas tout seul." }),
+        h("p", { class: "muted small", text: "Peut-être la même personne, peut-être un homonyme : ManaKura ne les réunit pas tout seul." }),
         h("ul", { class: "list card" }, s.same_name.map((p) => h("li", { class: "list-row creator-row" },
           h("a", { class: "list-row-main", href: href("/createur", p.key) }, h("span", { text: p.name }), h("small", { text: p.source })),
           Button({ label: "C'est la même personne", size: "small", icon: "plus", onClick: (e) => guard(e.currentTarget, async () => {

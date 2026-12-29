@@ -29,7 +29,7 @@ De la 0.12.0 à la 0.14.0, ces réglages sont dans Paramètres › Aide et diagn
 
 **Depuis la 0.11.0**, ces réglages n'existent pas encore : touchez Paramètres › Aide et diagnostic › **Chercher une mise à jour**.
 
-La première fois, Android demande d'autoriser MangaTrack à installer des applications, puis de confirmer chaque installation. **Android a
+La première fois, Android demande d'autoriser ManaKura à installer des applications, puis de confirmer chaque installation. **Android a
 toujours le dernier mot** : même avec le dernier réglage actif, il peut exiger une confirmation, et l'installation n'est jamais garantie
 silencieuse. Refuser ne perd rien : le fichier vérifié reste prêt.
 

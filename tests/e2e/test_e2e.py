@@ -673,7 +673,7 @@ class BrowserTests(unittest.TestCase):
             for asset in ("/assets/manifest.webmanifest", "/assets/icon-192.png", "/assets/icon-512.png", "/assets/icon-maskable-512.png"):
                 self.assertEqual(context.request.get(asset).status, 200, asset)
             manifest = context.request.get("/assets/manifest.webmanifest").json()
-            self.assertEqual(manifest["short_name"], "MangaTrack")
+            self.assertEqual(manifest["short_name"], "ManaKura")
         finally:
             context.close()
         self.assertEqual(external, [])

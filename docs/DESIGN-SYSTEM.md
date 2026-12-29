@@ -1,4 +1,4 @@
-# Design system MangaTrack 4.0
+# Design system ManaKura 4.0
 
 Source : annexe de `docs/audit-4.0/graphiste.md`, arbitrages de `docs/REFONTE-PLAN.md`.
 Implémentation : `app/static/v4/css/tokens.css` (jetons), `base.css`, `components.css`,

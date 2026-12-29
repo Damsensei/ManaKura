@@ -38,7 +38,7 @@ function issueUrl(repo, r) {
   const label = r.kind === "bug" ? "bug" : "enhancement";
   return `https://github.com/${repo}/issues/new?${new URLSearchParams({ title: r.title, body, labels: label })}`;
 }
-const mailtoUrl = (to, r) => `mailto:${encodeURIComponent(to || "")}?${new URLSearchParams({ subject: `MangaTrack : ${r.title}`, body: shorten(reportText(r), MAILTO_MAX) }).toString().replace(/\+/g, "%20")}`;
+const mailtoUrl = (to, r) => `mailto:${encodeURIComponent(to || "")}?${new URLSearchParams({ subject: `ManaKura : ${r.title}`, body: shorten(reportText(r), MAILTO_MAX) }).toString().replace(/\+/g, "%20")}`;
 
 async function mailReports(button, data, ids, redraw) {
   const field = input({ name: "to", type: "email", value: data.mail_default_to || "", required: true, autocomplete: "email" });
@@ -175,7 +175,7 @@ function versionDoor() {
   let count = 0;
   let last = 0;
   let hint;
-  return h("button", { class: "version-door", type: "button", text: `MangaTrack ${document.querySelector('meta[name="app-version"]')?.content || ""}`, on: { click: () => {
+  return h("button", { class: "version-door", type: "button", text: `ManaKura ${document.querySelector('meta[name="app-version"]')?.content || ""}`, on: { click: () => {
     count = Date.now() - last < 1500 ? count + 1 : 1;
     last = Date.now();
     if (count >= 5) { hint?.(); navigate("/histoire"); } else if (count === 3) hint = toast("Encore deux…", { duration: 1200 });

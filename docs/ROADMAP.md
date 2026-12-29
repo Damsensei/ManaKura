@@ -13,7 +13,7 @@
 | Android (0.11, bêta) | application autonome et synchronisation facultative avec un serveur ([guide](MOBILE.md)) | ✅ |
 | Sakura | nouvelle identité sur le site et l'application | ✅ 0.12, bêta |
 | 0.12, bêta | import et export élargis, créateurs suivis, ventes, plusieurs collections et partage, sauvegardes chiffrées et programmées, mises à jour Android | ✅ |
-| Prévu | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » | ⬜ |
+| Prévu | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » | ⬜ |
 | Suite | [Backlog](BACKLOG.md) | ⬜ |
 
 Ce qui est vérifié, simulé ou non vérifié : [Fonctions par installation](FONCTIONS.md).

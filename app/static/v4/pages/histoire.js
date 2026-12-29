@@ -1,8 +1,9 @@
 /* L'histoire de l'application — #/histoire. Page cachée : aucun menu n'y mène, seulement cinq appuis sur le numéro de version
-   (Paramètres › Aide et diagnostic › À propos). Quatre chapitres illustrés ; les dessins prennent les couleurs du thème.
-   Le dernier attend le choix du nom : compléter CHAPTERS suffit. */
+   (Paramètres › Aide et diagnostic › À propos). Quatre chapitres illustrés, puis les cinq mots du nom, le cheminement et le mana.
+   Les dessins prennent les couleurs du thème. Le logo interactif (lettres mises en évidence) attend des calques officiels :
+   docs/CHARTE-GRAPHIQUE.md, « En attente ». Les cinq mots sont donc expliqués en texte, sans imiter le logo. */
 
-import { Button, h } from "../core/ui.js";
+import { Button, Chip, h } from "../core/ui.js";
 import { useCss } from "./collection-shared.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -59,33 +60,90 @@ const mine = () => scene(rays(200, 126, 36),
 
 const naming = () => scene(
   s("path", { class: "s-line s-coral", d: "M40 34q160-22 320 0v16H40z" }), s("path", { class: "s-rope", d: "M104 48v30M296 48v30" }),
-  s("rect", { class: "s-line s-paper", x: 66, y: 76, width: 268, height: 110, rx: 14 }), s("rect", { class: "s-missing", x: 80, y: 90, width: 240, height: 82, rx: 8 }),
-  word(140, 156, 68, "?", "s-brand", -8), word(200, 158, 84, "?", "s-coral"), word(262, 156, 68, "?", "s-brand", 8),
+  s("rect", { class: "s-line s-paper", x: 66, y: 76, width: 268, height: 110, rx: 14 }), word(200, 146, 46, "ManaKura", "s-brand"),
   petal(48, 120, 30), petal(346, 132, 150), petal(110, 218, -20), petal(200, 232, 70, .8), petal(296, 214, 200));
 
 const CHAPTERS = [
   { art: problem, title: "Le problème", lines: ["Je cherchais une application pour gérer mes mangas.", "Je n'en trouvais pas : trop compliquées, ou il manquait des informations, comme les statistiques."] },
   { art: exception, title: "L'exception", lines: ["La seule que j'ai vraiment suivie, c'est MangaCollec. Elle est vraiment top.", "Mais il me manquait encore quelque chose."] },
   { art: mine, title: "Alors…", lines: ["… j'ai commencé la mienne.", "Ma collection, mes lectures, mes achats et mes statistiques, au même endroit."] },
-  { art: naming, title: "Pourquoi ce nom ?", lines: ["Ça, c'est pour le prochain chapitre."], next: true },
+  { art: naming, title: "Pourquoi ce nom ?", lines: ["ManaKura, c'est un mot inventé.", "Mana, l'énergie des histoires. Kura, la réserve où on les garde.",
+    "Et en cherchant bien : un peu de manga, des fleurs de sakura, et agura, s'asseoir en tailleur pour lire."] },
+];
+
+/** Les cinq mots : `color` = jeton identitaire, `build` = les lettres du nom qui le composent. */
+const WORDS = [
+  { id: "mana", name: "Mana", build: "Mana, les quatre premières lettres", color: "var(--brand-mana)", title: "L'énergie des histoires",
+    text: ["Dans les récits fantastiques, le mana donne des pouvoirs. Ici, il vient des tomes que l'on possède et que l'on a lus.", "Il ne se dépense pas et ne s'use pas : il dit seulement tout ce que l'on a découvert."] },
+  { id: "manga", name: "Manga", script: "漫画", build: "Man + g + a", color: "var(--brand-manga)", title: "Ce que l'on collectionne",
+    text: ["Il ne manque qu'une lettre pour le lire. C'est le cœur de l'application, et un clin d'œil à son premier nom, MangaTrack."] },
+  { id: "sakura", name: "Sakura", script: "桜", build: "S + akura", color: "var(--brand-sakura)", title: "Une collection qui fleurit",
+    text: ["Une collection commence souvent par un seul tome, comme une graine.", "Puis elle grandit au fil des découvertes : à chaque tome, une fleur de plus."] },
+  { id: "kura", name: "Kura", script: "蔵", build: "Kura, les quatre dernières lettres", color: "var(--brand-kura)", title: "Le refuge des histoires",
+    text: ["Au Japon, un kura est un bâtiment où l'on met à l'abri ce qui compte.", "Ici, c'est votre bibliothèque : rangée, gardée, facile à retrouver."] },
+  { id: "agura", name: "Agura", script: "胡座", build: "a + g + ura", color: "var(--brand-agura)", title: "Le plaisir de lire",
+    text: ["S'asseoir en tailleur, un manga entre les mains, et ne plus penser à autre chose.", "Collectionner n'est pas une compétition, lire n'est pas une obligation."] },
+];
+const dot = (w) => h("span", { class: "story-dot", "aria-hidden": "true", vars: { "--dot": w.color } });
+
+/** Un mot à la fois, au toucher ou au clavier ; au départ et en retouchant le mot choisi, les cinq ensemble. */
+function Words() {
+  const panel = h("div", { class: "story-word", role: "status" });
+  const chips = new Map(WORDS.map((w) => [w.id, Chip(w.name, { onClick: () => show(current === w.id ? null : w.id) })]));
+  let current;
+  function show(id) {
+    current = id;
+    const w = WORDS.find((x) => x.id === id);
+    chips.forEach((chip, key) => chip.setAttribute("aria-pressed", String(key === id)));
+    panel.replaceChildren(...(w ? [
+      h("h3", {}, dot(w), w.name, w.script ? h("span", { class: "muted", lang: "ja", text: w.script }) : null),
+      h("p", { class: "story-build", text: w.build }), h("p", {}, h("strong", { text: `${w.title}.` })), ...w.text.map((text) => h("p", { text }))]
+      : [h("ul", { class: "story-all" }, WORDS.map((x) => h("li", {}, dot(x), h("span", {}, h("strong", { text: x.name }), ` · ${x.title.toLowerCase()}`))))]));
+  }
+  show(null);
+  return h("section", { class: "story-part" }, h("h2", { text: "Cinq mots dans un seul" }),
+    h("p", { text: "Aucun dictionnaire ne le connaît, et ce n'est pas la traduction d'un mot japonais. Touchez un mot pour savoir ce qu'il y fait." }),
+    h("div", { class: "story-words", role: "group", "aria-label": "Les cinq mots du nom" }, [...chips.values()]), panel);
+}
+
+const TERMS = [
+  ["La réserve", "Chaque tome possédé l'agrandit : une histoire de plus à découvrir."],
+  ["Le mana", "Chaque tome possédé et lu la remplit."],
+  ["Les chemins", "Chaque édition en est un. Le premier tome l'ouvre, le dernier paru le mène jusqu'au bout."],
+  ["Les compétences", "Une édition terminée, possédée et lue en entier : une compétence apprise."],
+];
+const CLOSING = [
+  "Tout commence avec une histoire. Un premier manga, puis l'envie d'en découvrir davantage.",
+  "Les tomes s'accumulent, les univers se rencontrent, et une simple bibliothèque devient une collection qui nous ressemble.",
+  "ManaKura est le refuge de ces histoires : un endroit où les conserver, les retrouver et suivre le chemin qu'elles nous font parcourir.",
+  "À chacun son rythme, à chacun son chemin, à chacun son ManaKura.",
 ];
 
 export function render(root) {
   useCss("histoire");
   root.append(h("div", { class: "page story" },
     h("header", { class: "story-hero" },
-      h("div", { class: "story-petals", "aria-hidden": "true" }, range(9).map(() => h("span"))),
+      h("div", { class: "story-petals", "aria-hidden": "true" }, range(6).map(() => h("span"))),
       h("a", { class: "back-link", href: "#/parametres/aide", text: "‹ Aide et diagnostic" }),
       h("img", { class: "story-logo", src: "/assets/brand-symbol.png", alt: "", width: 160, height: 160 }),
       h("p", { class: "story-kicker", text: "Page secrète" }),
       h("h1", { text: "L'histoire" }),
       h("p", { class: "story-lead", text: "Bien trouvé ! Voici comment tout a commencé." })),
-    h("ol", { class: "story-chapters" }, CHAPTERS.map((chapter, i) => h("li", { class: ["story-chapter", chapter.next && "is-next"] },
+    h("ol", { class: "story-chapters" }, CHAPTERS.map((chapter, i) => h("li", { class: "story-chapter" },
       h("div", { class: "story-frame" }, chapter.art()),
       h("div", { class: "story-text" },
         h("p", { class: "story-num", text: `Chapitre ${i + 1}` }),
         h("h2", { text: chapter.title }),
-        chapter.lines.map((text) => h("p", { text })),
-        chapter.next ? h("p", { class: "story-next", text: "À suivre…" }) : null)))),
+        chapter.lines.map((text) => h("p", { text })))))),
+    Words(),
+    h("section", { class: "story-part" }, h("h2", { text: "Ayumi, le chemin" }),
+      h("p", {}, "Un sixième mot a inspiré ce nom sans s'y cacher : ", h("em", { text: "ayumi" }), " ", h("span", { lang: "ja", text: "歩み" }), ", la marche, l'avancée pas à pas."),
+      h("p", { text: "C'est le fil entre les autres : les tomes qui se suivent, les séries que l'on complète, les lectures dont on se souvient. Il a sa page, Lecture › Mon parcours." })),
+    h("section", { class: "story-part" }, h("h2", { text: "Du mana, sans course" }),
+      h("p", { text: "MangaTrack disait ce que faisait l'application : manga, et suivre. ManaKura dit aussi ce qu'il en reste quand on referme un tome." }),
+      h("dl", { class: "story-terms" }, TERMS.map(([term, text]) => h("div", {}, h("dt", { text: term }), h("dd", { text })))),
+      h("p", { text: "Ni points, ni niveaux, ni classement, ni jours à enchaîner. Une pile à lire n'est pas un retard : des histoires vous attendent." })),
+    h("section", { class: "story-close", "aria-label": "Pour finir" }, CLOSING.map((text) => h("p", { text })),
+      h("p", { class: "story-sign", text: "Cultivez votre passion. Préservez vos histoires." })),
     h("div", { class: "story-end" }, Button({ label: "Retour à ma collection", icon: "books", variant: "primary", href: "#/collection" }))));
 }

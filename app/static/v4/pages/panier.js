@@ -64,7 +64,7 @@ export function onlineBasket(volumes, { onOrdered } = {}) {
     if (!shop) return;
     if (!shop.cart_urls.length) {
       steps.replaceChildren(
-        h("p", { class: "small", text: `${shop.name} ne propose pas de lien pour remplir un panier d'un coup. MangaTrack ouvre la page de chaque tome ; vous touchez « Ajouter au panier » sur le site, puis « Suivant » ici.` }),
+        h("p", { class: "small", text: `${shop.name} ne propose pas de lien pour remplir un panier d'un coup. ManaKura ouvre la page de chaque tome ; vous touchez « Ajouter au panier » sur le site, puis « Suivant » ici.` }),
         guide(shop, shop.pages));
       return;
     }

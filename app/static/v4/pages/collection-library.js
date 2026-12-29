@@ -785,7 +785,7 @@ export function renderLibrary(container, params, ctx) {
       content: h("div", { class: "field" }, h("label", { class: "field-label", for: "lib-mail-to", text: "Destinataire" }), to,
         h("p", { class: "field-help", text: "Le serveur d'envoi se règle dans Paramètres › Notifications › E-mail." })),
       actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Envoyer", variant: "primary", icon: "mail", onClick: (e, modal) => guard(e.currentTarget, async () => {
-        await send("/api/mail", "POST", { to: [to.value.trim()], subject: `MangaTrack — ${sheet().title}`, sheet: sheet() }, { noQueue: true });
+        await send("/api/mail", "POST", { to: [to.value.trim()], subject: `ManaKura — ${sheet().title}`, sheet: sheet() }, { noQueue: true });
         modal.close(true);
       }, { success: "Tableau envoyé." }) }],
     });

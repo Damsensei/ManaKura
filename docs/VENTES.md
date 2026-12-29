@@ -1,6 +1,6 @@
 # Doublons et ventes
 
-Noter un deuxième exemplaire, le mettre en vente, enregistrer ce qu'il a rapporté. MangaTrack ne publie aucune annonce et n'encaisse
+Noter un deuxième exemplaire, le mettre en vente, enregistrer ce qu'il a rapporté. ManaKura ne publie aucune annonce et n'encaisse
 rien : il tient vos comptes.
 
 <picture>

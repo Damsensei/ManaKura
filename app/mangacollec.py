@@ -30,7 +30,7 @@ class SourceChanged(SourceError):
     `detail` : cause technique, pour le journal et le diagnostic, jamais à l'écran."""
 
     def __init__(self, detail):
-        super().__init__("MangaCollec a changé ses pages : MangaTrack ne peut plus les lire pour l'instant. Votre collection est intacte et "
+        super().__init__("MangaCollec a changé ses pages : ManaKura ne peut plus les lire pour l'instant. Votre collection est intacte et "
                          "reste utilisable. Seul ce qui venait de MangaCollec n'est plus mis à jour : tomes cochés là-bas, nouveaux tomes et "
                          "dates de sortie. Un nouvel essai est fait une fois par jour.")
         self.detail = detail

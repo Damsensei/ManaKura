@@ -193,7 +193,7 @@ migrations du schéma s'appliquent au démarrage, après une sauvegarde automati
 
 Pour être prévenu d'une nouvelle version : **Paramètres › Mises à jour**, activer
 « Vérifier automatiquement » (connecteur `github`, une requête par jour au plus vers l'API publique
-de GitHub). MangaTrack affiche alors un message au démarrage (« Me prévenir sur cet appareil » le coupe) et les notes de version ; il
+de GitHub). ManaKura affiche alors un message au démarrage (« Me prévenir sur cet appareil » le coupe) et les notes de version ; il
 n'installe rien lui-même.
 
 ## Sauvegarde et restauration

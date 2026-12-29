@@ -31,7 +31,7 @@ async function renderPhone(redraw) {
 function joinCard(link, redraw) {
   const url = input({ name: "url", inputmode: "url", autocapitalize: "none", autocomplete: "off", spellcheck: "false", required: true, placeholder: "192.168.1.10:10020", value: link?.url || "" });
   const code = input({ name: "code", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", required: true, minlength: "8", maxlength: "20", placeholder: "ABCDE-FGHJK", value: link?.code || "" });
-  return card("Synchroniser avec un serveur", "Facultatif : MangaTrack fonctionne entièrement sur ce téléphone. Avec un serveur MangaTrack, vos deux collections restent identiques, même après des modifications hors ligne.",
+  return card("Synchroniser avec un serveur", "Facultatif : ManaKura fonctionne entièrement sur ce téléphone. Avec un serveur ManaKura, vos deux collections restent identiques, même après des modifications hors ligne.",
     form(async (_data, button) => {
       const found = await guard(button, () => send("/api/liaison/verifier", "POST", { url: url.value }));
       if (!found) return;
@@ -53,7 +53,7 @@ function confirmCertificate({ origin, fingerprint }) {
   return Modal({
     title: "Certificat privé",
     content: h("div", { class: "stack" },
-      h("p", { text: `${origin} utilise son propre certificat, comme prévu par l'installation Docker de MangaTrack. Continuez si vous êtes sur votre réseau : ce téléphone n'acceptera ensuite que ce certificat.` }),
+      h("p", { text: `${origin} utilise son propre certificat, comme prévu par l'installation Docker de ManaKura. Continuez si vous êtes sur votre réseau : ce téléphone n'acceptera ensuite que ce certificat.` }),
       h("p", { class: "small muted" }, "Empreinte SHA-256, à comparer si vous avez un doute (", docLink("comment faire"), ") :"),
       h("code", { class: "fingerprint", text: fingerprint })),
     actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Faire confiance", variant: "primary", value: true }],
@@ -149,7 +149,7 @@ async function renderServer(redraw) {
 function installCard(apk) {
   const prompt = offline.getInstallPrompt();
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  return card("Installer sur un téléphone", "MangaTrack complet sur le téléphone, avec ou sans serveur. Votre collection y reste, même hors ligne.",
+  return card("Installer sur un téléphone", "ManaKura complet sur le téléphone, avec ou sans serveur. Votre collection y reste, même hors ligne.",
     apk ? h("div", { class: "btn-row" }, Button({ label: `Télécharger (${num(Math.round(apk.size / 1e6))} Mo)`, icon: "download", variant: "primary", href: apk.url, attrs: { download: "MangaTrack.apk" } }),
       h("span", { class: "small muted", text: `Version ${apk.version}, Android 10 ou plus récent` }))
       : Notice({ text: "Ce serveur ne contient pas l'application : téléchargez-la sur GitHub." }),

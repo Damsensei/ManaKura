@@ -74,7 +74,7 @@ async def lifespan(_app):
     scheduler.stop()
 
 
-app = FastAPI(title="MangaTrack", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan,
+app = FastAPI(title="ManaKura", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan,
               dependencies=[Depends(access.enforce)])  # personne, collection et droit : avant toute route
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(features.router)  # fonctions collectionneur v2 (app/features.py)
@@ -120,7 +120,7 @@ async def security(request: Request, call_next):
     # restauration : sans cela, elle serait prise pour elle (db.Replaced). `access.enforce` date ensuite celle-ci.
     db.SINCE.set(None)
     if config.PHONE and not auth.read(request.cookies.get(auth.COOKIE)):
-        return JSONResponse({"detail": "Réservé à l'application MangaTrack de ce téléphone."}, status_code=403)
+        return JSONResponse({"detail": "Réservé à l'application ManaKura de ce téléphone."}, status_code=403)
     # Les cookies sont SameSite=Strict ; l'en-tête exigé bloque en plus les formulaires cross-site.
     if (request.scope["path"].startswith("/api/") and request.method not in ("GET", "HEAD")
             and request.headers.get("x-requested-with") != "fetch"):

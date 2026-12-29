@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/branding/logo-readme-dark.png">
-    <img alt="MangaTrack, bibliothèque de mangas" src="docs/branding/logo-readme-light.png" width="440">
+    <img alt="ManaKura, bibliothèque de mangas" src="docs/branding/logo-readme-light.png" width="440">
   </picture>
 </p>
 
@@ -11,7 +11,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accueil-ordinateur-sombre.png">
-  <img alt="Accueil de MangaTrack dans un navigateur sur ordinateur : derniers ajouts et dernières lectures" src="docs/images/accueil-ordinateur-clair.png">
+  <img alt="Accueil de ManaKura dans un navigateur sur ordinateur : derniers ajouts et dernières lectures" src="docs/images/accueil-ordinateur-clair.png">
 </picture>
 
 > Projet personnel, **non affilié** aux sites et services auxquels il peut se connecter.
@@ -21,14 +21,14 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 
 ## En bref
 
-- 📚 **Votre collection vous appartient** : MangaTrack est la référence. Les sites externes
+- 📚 **Votre collection vous appartient** : ManaKura est la référence. Les sites externes
   sont des connecteurs facultatifs, jamais obligatoires.
 - ✍️ **Commencez comme vous voulez** : ajoutez une série à la main, scannez un code-barres, saisissez un ISBN ou importez un
   fichier CSV ou Excel.
 - 🔎 **Recherche naturelle** : tapez « Boruto tome 4 », un ISBN ou `editeur:kana lu:non`.
 - 💶 **Budget réel** : ce que vous avez payé, ce qui est engagé, ce qu'il reste ce mois-ci et
   quoi acheter en priorité.
-- 🏪 **Mode magasin** : scannez un code-barres en librairie, MangaTrack vous dit si vous l'avez déjà.
+- 🏪 **Mode magasin** : scannez un code-barres en librairie, ManaKura vous dit si vous l'avez déjà.
 - 📱 **Ordinateur et téléphone** : barre latérale complète et pleine largeur sur grand écran,
   application installable sur le téléphone.
 - 🔒 **Vous choisissez ce qui se connecte** : chaque service s'active un par un. Un seul est actif d'office, le catalogue
@@ -90,16 +90,16 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | Vous voulez… | Il vous faut | Hors ligne |
 | --- | --- | --- |
-| MangaTrack sur votre téléphone, sans rien installer d'autre | l'[application Android](docs/FONCTIONS.md#1-application-android-seule) seule, sans compte | tout, sauf ce qui interroge un site |
+| ManaKura sur votre téléphone, sans rien installer d'autre | l'[application Android](docs/FONCTIONS.md#1-application-android-seule) seule, sans compte | tout, sauf ce qui interroge un site |
 | La même collection sur le téléphone et l'ordinateur | l'[application et un serveur](docs/FONCTIONS.md#2-application-android-et-serveur), reliés par un code | pareil ; les modifications partent au retour du serveur |
-| MangaTrack dans un navigateur (ordinateur, iPhone) | un [serveur Docker](docs/FONCTIONS.md#3-navigateur-avec-docker) | consulter, marquer lu ou possédé, compléter la liste d'achats |
+| ManaKura dans un navigateur (ordinateur, iPhone) | un [serveur Docker](docs/FONCTIONS.md#3-navigateur-avec-docker) | consulter, marquer lu ou possédé, compléter la liste d'achats |
 
 ## Où en est le projet
 
 | État | Contenu |
 | --- | --- |
 | **Livré** (0.15.1, bêta) | collection, lecture, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
-| **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec MangaTrack » |
+| **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.
 Tableau complet, avec ce qui est vérifié, simulé ou non vérifié : [Fonctions par installation](docs/FONCTIONS.md).
@@ -146,7 +146,7 @@ Guide : [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Respect des sites
 
-MangaTrack lit uniquement des pages et API publiques, lentement, avec les connecteurs que vous
+ManaKura lit uniquement des pages et API publiques, lentement, avec les connecteurs que vous
 avez activés. Il n'utilise aucune API privée et ne contourne aucune protection anti-robot. C'est
 pourquoi il **n'écrit jamais lui-même sur une source connectée** : il vous ouvre les bonnes pages, vous
 validez, puis la synchronisation suivante vérifie. Détails : [docs/sources-et-limites.md](docs/sources-et-limites.md).

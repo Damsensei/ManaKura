@@ -71,7 +71,7 @@ def _open():
     try:
         version = connection.execute("PRAGMA user_version").fetchone()[0]
         if version > len(MIGRATIONS):
-            raise RuntimeError(f"{FILE} vient d'une version plus récente de MangaTrack : démarrage refusé, fichier non modifié.")
+            raise RuntimeError(f"{FILE} vient d'une version plus récente de ManaKura : démarrage refusé, fichier non modifié.")
         connection.execute("PRAGMA journal_mode=WAL")
         connection.execute("PRAGMA foreign_keys=ON")
         for number, script in enumerate(MIGRATIONS[version:], start=version + 1):

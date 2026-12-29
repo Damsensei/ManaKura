@@ -18,8 +18,8 @@ Un export n'est pas une sauvegarde : il ne contient ni réglages, ni budgets, ni
 
 | Fichier | Ce qui se passe |
 | --- | --- |
-| Export MangaTrack | reconnu tout seul ; le réimporter ne crée pas de doublon |
-| Ancien export CSV ou classeur Excel de MangaTrack | lu comme un tableau, colonnes proposées ; la colonne « Commande » de l'ancien CSV n'est pas reprise |
+| Export ManaKura | reconnu tout seul ; le réimporter ne crée pas de doublon |
+| Ancien export CSV ou classeur Excel de ManaKura | lu comme un tableau, colonnes proposées ; la colonne « Commande » de l'ancien CSV n'est pas reprise |
 | Tableau d'un autre logiciel | vous associez chaque colonne à un champ, puis « Enregistrer comme modèle » si vous recommencerez |
 | Liste d'ISBN | les tomes déjà connus du catalogue sont marqués possédés ; les autres sont listés, rien n'est deviné |
 
@@ -37,7 +37,7 @@ importées.
 
 | Bouton | Pour quoi faire |
 | --- | --- |
-| Toute la collection (CSV) | la reprendre dans MangaTrack ou l'ouvrir dans un tableur : éditions, tomes, exemplaires, lectures, prêts, achats, ventes |
+| Toute la collection (CSV) | la reprendre dans ManaKura ou l'ouvrir dans un tableur : éditions, tomes, exemplaires, lectures, prêts, achats, ventes |
 | Exporter seulement certaines séries | le même fichier, pour les séries cochées |
 | Classeur Excel | consulter : plusieurs onglets mis en forme |
 | Liste d'ISBN (CSV) | un service qui reconnaît un livre à son code ; les tomes sans ISBN n'y sont pas |
@@ -50,4 +50,4 @@ noté dans [Interopérabilité](INTEROPERABILITE.md). Avant un import chez un se
 
 Une source connectée se lit sans fichier, quand son site le permet ([limites](sources-et-limites.md)). L'import de fichier n'en dépend pas.
 
-Détail du format, colonne par colonne : [Format CSV MangaTrack](FORMAT-CSV.md), avec un [exemple fictif](exemples/mangatrack-v1.csv).
+Détail du format, colonne par colonne : [Format CSV ManaKura](FORMAT-CSV.md), avec un [exemple fictif](exemples/mangatrack-v1.csv).

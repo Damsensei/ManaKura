@@ -100,7 +100,7 @@ Guide : [SAUVEGARDES.md](SAUVEGARDES.md).
 - **Droits après restauration** : ceux d'aujourd'hui l'emportent. Un compte absent aujourd'hui revient désactivé et sans mot de passe ; un accès retiré
   n'est pas rendu. Les autres personnes doivent se reconnecter.
 - **Requête en cours pendant une restauration** : refusée (409), pour ne rien écrire dans les nouvelles données.
-- **PyNaCl 1.5.0 dans l'application Android** : concernée par CVE-2025-69277. La faille touche `crypto_core_ed25519_is_valid_point`, que MangaTrack
+- **PyNaCl 1.5.0 dans l'application Android** : concernée par CVE-2025-69277. La faille touche `crypto_core_ed25519_is_valid_point`, que ManaKura
   n'appelle pas. Chaquopy ne propose pas de version plus récente ; le serveur utilise une version corrigée (1.6.2 au moins).
 
 ## Limites connues

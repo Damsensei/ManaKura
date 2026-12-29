@@ -23,6 +23,12 @@
   --brand-hero: #f3e8fb;
   --brand-hero-end: #ffebe2;
   --brand-art-surface: #fff8f4;
+  /* Couleurs du nom ManaKura (docs/CHARTE-GRAPHIQUE.md) : elles racontent, jamais du texte ni un état. Mêmes valeurs en sombre. */
+  --brand-mana: #450039;
+  --brand-manga: #a832a8;
+  --brand-sakura: #ff82bf;
+  --brand-kura: #ff6500;
+  --brand-agura: #ffa521;
   --sh-cover: 0 5px 13px rgb(45 25 59 / .13);
 
   /* Action — rien d'autre que l'action, la sélection et le focus */

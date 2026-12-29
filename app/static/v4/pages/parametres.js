@@ -36,7 +36,7 @@ const SECTIONS = [
   { id: "mises-a-jour", label: "Mises à jour", hint: `Version ${document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || ""}`, icon: "refresh", render: renderUpdates },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
-  { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur MangaTrack, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
+  { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur ManaKura, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
   { id: "connecteurs", label: "Services connectés", hint: "Résumés, éditions, recherche par ISBN", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },
@@ -71,7 +71,7 @@ export function render(root, params, ctx) {
   const list = h("div");
   const drawList = () => {
     const { available, count } = diffState();
-    const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer MangaTrack et les sites synchronisés" },
+    const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer ManaKura et les sites synchronisés" },
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
     list.replaceChildren(...SETTINGS_GROUPS.map((group) => {
       const rows = group.children.map((child) => SECTIONS.find((s) => child.path === `/parametres/${s.id}`)).filter(Boolean).map((s) => row(s));
@@ -155,10 +155,10 @@ async function renderPrices(redraw) {
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
       Button({ label: "Enregistrer les boutiques", variant: "primary", onClick: (e) => saveShops(shops, e.currentTarget, redraw) })),
     h("details", { class: "disclosure" }, h("summary", { text: "Comment les prix sont lus" }),
-      h("p", { class: "muted small", text: "{isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, MangaTrack se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien." })));
+      h("p", { class: "muted small", text: "{isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, ManaKura se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien." })));
   const budgetLink = h("p", { class: "muted small" }, "Budget mensuel, frais de port et budgets par série : ",
     h("a", { href: "#/achats/budget", text: "Achats › Budget" }), ".");
-  const services = await servicesCard("Où chercher les prix", "Sans ces services, MangaTrack garde vos prix saisis et les tarifs éditeur.", ["shops", "ebay"], redraw);
+  const services = await servicesCard("Où chercher les prix", "Sans ces services, ManaKura garde vos prix saisis et les tarifs éditeur.", ["shops", "ebay"], redraw);
   return [services, await watchCard(redraw), shopsCard, estimation, budgetLink];
 }
 
@@ -178,7 +178,7 @@ async function watchCard(redraw) {
   };
   if (watch.running) follow().catch(() => {});
   const whole = (name, value, min, max) => numberInput(name, value, { min: String(min), max: String(max), step: "1", required: true });
-  return card("Surveillance des prix", "MangaTrack relit tout seul, à petite dose, le prix des tomes de votre liste d'achats et des envies qui ont une alerte occasion. Jamais toute la collection. Une boutique qui refuse est laissée tranquille jusqu'au passage suivant.",
+  return card("Surveillance des prix", "ManaKura relit tout seul, à petite dose, le prix des tomes de votre liste d'achats et des envies qui ont une alerte occasion. Jamais toute la collection. Une boutique qui refuse est laissée tranquille jusqu'au passage suivant.",
     watch.available ? null : Notice({ tone: "warn", text: "Le service « Boutiques » est inactif : aucun prix n'est lu. Activez-le ci-dessus." }),
     form((data, button) => saveSettings({ price_watch_enabled: data.get("watch") === "on", price_watch_hours: Number(data.get("hours")), price_watch_count: Number(data.get("count")), price_cache_days: Number(data.get("cache")) }, button, "Surveillance enregistrée.").then((ok) => { if (ok) redraw(); }),
       Switch({ name: "watch", label: "Relire les prix régulièrement", checked: Boolean(st.price_watch_enabled) }),
@@ -285,7 +285,7 @@ async function decideDiffs(button, source, choice, items, redraw) {
   const r = await guard(button, () => send("/api/sources/diff/decisions", "POST", { source: source.id, choice, items: items.map(refOf) }));
   if (!r) return;
   const notes = [];
-  if (r.not_pushable) notes.push(`${plural(r.not_pushable, "élément créé", "éléments créés")} dans MangaTrack, absent${r.not_pushable > 1 ? "s" : ""} de ${source.name}`);
+  if (r.not_pushable) notes.push(`${plural(r.not_pushable, "élément créé", "éléments créés")} dans ManaKura, absent${r.not_pushable > 1 ? "s" : ""} de ${source.name}`);
   if (r.skipped) notes.push(`${plural(r.skipped, "écart déjà résolu", "écarts déjà résolus")}`);
   toast(`${plural(r.applied, "écart traité", "écarts traités")}${notes.length ? ` (${notes.join(", ")})` : ""}.`, { tone: "success" });
   if (choice === "source") await store.load({ force: true });
@@ -303,7 +303,7 @@ function ReportGuide(source, verify, redraw) {
   function draw() {
     if (i >= groups.length) {
       box.replaceChildren(
-        h("p", { class: "small" }, h("strong", { text: "Tout est reporté. " }), `Lancez la vérification : MangaTrack relit ${source.name} et confirme chaque changement.`),
+        h("p", { class: "small" }, h("strong", { text: "Tout est reporté. " }), `Lancez la vérification : ManaKura relit ${source.name} et confirme chaque changement.`),
         h("div", { class: "btn-row" },
           Button({ label: "Synchroniser pour vérifier", icon: "sync", variant: "primary", onClick: () => verify.click() }),
           Button({ label: "Recommencer", variant: "ghost", onClick: () => { i = 0; draw(); } })));
@@ -327,7 +327,7 @@ function ReportGuide(source, verify, redraw) {
 
 async function renderDiffs(redraw) {
   const data = await get("/api/sources/diff");
-  const parts = [Notice({ text: "MangaTrack compare votre collection à la dernière lecture de chaque site synchronisé. Rien n'est écrit sur les sites : les changements à reporter sont listés avec un lien, puis la synchronisation suivante vérifie qu'ils sont faits." })];
+  const parts = [Notice({ text: "ManaKura compare votre collection à la dernière lecture de chaque site synchronisé. Rien n'est écrit sur les sites : les changements à reporter sont listés avec un lien, puis la synchronisation suivante vérifie qu'ils sont faits." })];
   for (const source of data.sources) {
     if (!source.available) {
       parts.push(card(source.name, source.reason, h("div", {}, Button({ label: "Gérer les services", icon: "plug", href: "#/parametres/connecteurs" }))));
@@ -341,7 +341,7 @@ async function renderDiffs(redraw) {
     }) });
 
     if (!source.counts.total) {
-      parts.push(card(source.name, synced, h("div", { class: "row" }, Tag("Identique à MangaTrack", { tone: "read", icon: "check" })), h("div", {}, verify)));
+      parts.push(card(source.name, synced, h("div", { class: "row" }, Tag("Identique à ManaKura", { tone: "read", icon: "check" })), h("div", {}, verify)));
       continue;
     }
 
@@ -351,7 +351,7 @@ async function renderDiffs(redraw) {
       const update = Button({ label: `Mettre à jour ${source.name}`, icon: "upload", variant: "primary", onClick: async () => {
         const n = source.outgoing.length;
         if (!await confirmDialog({ title: `Voulez-vous mettre à jour ${source.name} ?`,
-          text: `${plural(n, "série à modifier", "séries à modifier")}. MangaTrack ouvre chaque page ${source.name} dans un nouvel onglet, connecté avec votre compte : vous validez le changement, puis « C'est fait, suivante ». À la fin, la synchronisation vérifie que tout est bien reporté.`,
+          text: `${plural(n, "série à modifier", "séries à modifier")}. ManaKura ouvre chaque page ${source.name} dans un nouvel onglet, connecté avec votre compte : vous validez le changement, puis « C'est fait, suivante ». À la fin, la synchronisation vérifie que tout est bien reporté.`,
           confirmLabel: "Oui, mettre à jour" })) return;
         reportGuide.replaceChildren(ReportGuide(source, verify, redraw));
         reportGuide.hidden = false;
@@ -379,7 +379,7 @@ async function renderDiffs(redraw) {
         if (!items.length) { toast("Cochez au moins un écart."); return; }
         if (choice === "source") {
           const lost = items.filter((i) => i.mangatrack && !i.source).length;
-          if (lost && !await confirmDialog({ title: `Reprendre ${source.name} ?`, text: `${plural(lost, "élément sera retiré", "éléments seront retirés")} de MangaTrack pour correspondre à ${source.name}.`, confirmLabel: "Reprendre", danger: true })) return;
+          if (lost && !await confirmDialog({ title: `Reprendre ${source.name} ?`, text: `${plural(lost, "élément sera retiré", "éléments seront retirés")} de ManaKura pour correspondre à ${source.name}.`, confirmLabel: "Reprendre", danger: true })) return;
         }
         decideDiffs(e.currentTarget, source, choice, items, redraw);
       };
@@ -389,12 +389,12 @@ async function renderDiffs(redraw) {
         h("ul", { class: "list" }, checks.map(({ item, box }) => h("li", { class: "list-row" },
           h("label", { class: "check" }, box, h("span", { class: "list-row-main" },
             h("strong", { text: diffLabel(item) }),
-            h("small", { text: `MangaTrack : ${item.mangatrack_label} · ${source.name} : ${item.source_label}` }))),
-          item.series_removed ? Tag("Série retirée", { tone: "unreleased", title: "Série retirée de votre collection MangaTrack" }) : null,
-          item.pushable ? null : Tag(`Absent de ${source.name}`, { tone: "missing", title: "Créé dans MangaTrack : ne peut pas être reporté" })))),
+            h("small", { text: `ManaKura : ${item.mangatrack_label} · ${source.name} : ${item.source_label}` }))),
+          item.series_removed ? Tag("Série retirée", { tone: "unreleased", title: "Série retirée de votre collection ManaKura" }) : null,
+          item.pushable ? null : Tag(`Absent de ${source.name}`, { tone: "missing", title: "Créé dans ManaKura : ne peut pas être reporté" })))),
         h("div", { class: "btn-row" },
-          Button({ label: "Garder MangaTrack", icon: "check", variant: "primary", title: `Ajoute à la liste « À reporter sur ${source.name} »`, onClick: act("push") }),
-          Button({ label: `Reprendre ${source.name}`, icon: "download", title: `MangaTrack prend la valeur de ${source.name}`, onClick: act("source") }),
+          Button({ label: "Garder ManaKura", icon: "check", variant: "primary", title: `Ajoute à la liste « À reporter sur ${source.name} »`, onClick: act("push") }),
+          Button({ label: `Reprendre ${source.name}`, icon: "download", title: `ManaKura prend la valeur de ${source.name}`, onClick: act("source") }),
           Button({ label: "Ignorer", variant: "ghost", title: "Écart assumé : il n'est plus proposé", onClick: act("ignore") }))));
     }
 
@@ -403,7 +403,7 @@ async function renderDiffs(redraw) {
       parts.push(card(`Écarts ignorés (${ignored.length})`, null,
         h("ul", { class: "list" }, ignored.map((item) => h("li", { class: "list-row" },
           h("span", { class: "list-row-main" }, h("span", { text: diffLabel(item) }),
-            h("small", { text: `MangaTrack : ${item.mangatrack_label} · ${source.name} : ${item.source_label}` })),
+            h("small", { text: `ManaKura : ${item.mangatrack_label} · ${source.name} : ${item.source_label}` })),
           Button({ label: "Ne plus ignorer", variant: "ghost", size: "small", onClick: (e) => decideDiffs(e.currentTarget, source, "reset", [item], redraw) }))))));
     }
   }
@@ -497,7 +497,7 @@ async function renderAdvanced(redraw) {
     h("div", { class: "grow tool-url" }, input({ name: "url", value: t.url, maxlength: "500", "aria-label": "Adresse ({query} = titre)" })),
     h("input", { type: "hidden", name: "id", value: t.id }));
   tools.forEach((t) => toolList.append(toolRow(t)));
-  const report = card("Report vers d'autres outils (⇄)", "Après une modification, MangaTrack propose de la reporter dans ces outils. {query} = titre de la série, {mangacollec} = page MangaCollec.",
+  const report = card("Report vers d'autres outils (⇄)", "Après une modification, ManaKura propose de la reporter dans ces outils. {query} = titre de la série, {mangacollec} = page MangaCollec.",
     form(async (_data, button, el) => {
       const list = [...el.querySelectorAll(".tool-row")].map((row) => ({
         id: row.querySelector("[name=id]").value, name: row.querySelector("[name=name]").value.trim(),

@@ -119,7 +119,7 @@ export function announceDialog(copies, done) {
     name: "Mettre en vente", copies,
     after: () => "Reste dans votre collection jusqu'à la vente",
     fields: [Field({ label: copies.length > 1 ? "Prix souhaité par exemplaire (€)" : "Prix souhaité (€)", control: moneyInput("asking", typed(first.asking_price)), help: "Facultatif." }),
-      Field({ label: "Canal", control: input({ name: "channel", maxlength: "120", value: first.channel || "", placeholder: "Bourse, site, ami…", autocomplete: "off" }), help: "Pour mémoire : MangaTrack ne publie rien." })],
+      Field({ label: "Canal", control: input({ name: "channel", maxlength: "120", value: first.channel || "", placeholder: "Bourse, site, ami…", autocomplete: "off" }), help: "Pour mémoire : ManaKura ne publie rien." })],
     confirm: "Mettre en vente",
     run: (el) => send("/api/ventes/annonces", "PUT", { copies: copies.map((c) => c.uid), asking_price: readMoney(el, "asking", "Prix souhaité"),
       channel: el.elements.channel.value.trim() || null }, { noQueue: true }),

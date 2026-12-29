@@ -405,7 +405,7 @@ async function announceUpdate() {
     const version = state?.latest?.version;
     if (!state?.update_available || !version || localStorage.getItem(SEEN) === version) return;
     localStorage.setItem(SEEN, version);
-    toast(`Nouvelle version de MangaTrack disponible : ${version}.`, { tone: "info", duration: 10000,
+    toast(`Nouvelle version de ManaKura disponible : ${version}.`, { tone: "info", duration: 10000,
       action: { label: "Voir", onClick: () => navigate("/parametres/mises-a-jour") } });
   } catch { /* hors ligne, serveur ancien : rien à annoncer */ }
 }

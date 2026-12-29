@@ -115,7 +115,7 @@ class Document:
         objects = [b"<< /Type /Catalog /Pages 2 0 R /Lang (fr-FR) >>", None,
                    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
                    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-                   b"<< /Title " + _literal(self.title) + b" /Producer (MangaTrack) >>"]
+                   b"<< /Title " + _literal(self.title) + b" /Producer (ManaKura) >>"]
         kids = []
         for number, page in enumerate(self.pages, start=1):
             foot = f"{number} / {len(self.pages)}"

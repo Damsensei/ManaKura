@@ -1,4 +1,4 @@
-# Documentation de MangaTrack
+# Documentation de ManaKura
 
 Retour à la [page d'accueil du projet](../README.md).
 
@@ -34,9 +34,9 @@ Retour à la [page d'accueil du projet](../README.md).
 | [Sauvegarder, restaurer, synchroniser](SAUVEGARDES.md) | Contenu d'une copie, phrase secrète, où la ranger, comptes après restauration |
 | [Mises à jour Android](MISES-A-JOUR.md) | Réglages, vérifications du fichier, accord avec la version du serveur |
 | [Interopérabilité](INTEROPERABILITE.md) | Ce qui est prévu avec d'autres services, et ce qui n'a pas été essayé |
-| [Sources et limites](sources-et-limites.md) | D'où viennent les données, ce que MangaTrack fait et ne fait pas sur les sites |
+| [Sources et limites](sources-et-limites.md) | D'où viennent les données, ce que ManaKura fait et ne fait pas sur les sites |
 | [Sur téléphone](MOBILE.md) | Installer l'application Android, la synchroniser avec un serveur, iPhone |
-| [Comparatif](comparatif.md) | MangaTrack face aux autres gestionnaires de collection |
+| [Comparatif](comparatif.md) | ManaKura face aux autres gestionnaires de collection |
 
 ## Je l'installe
 
@@ -63,8 +63,9 @@ Retour à la [page d'accueil du projet](../README.md).
 | [Application Android](../android/README.md) | Compilation, essais, signature et publication |
 | [Architecture](architecture.md) | Modules, synchronisation, organisation du code |
 | [API](API-V4.md) | Routes HTTP utilisées par l'interface |
-| [Format CSV MangaTrack](FORMAT-CSV.md) | Colonnes, règles de rapprochement, limites |
+| [Format CSV ManaKura](FORMAT-CSV.md) | Colonnes, règles de rapprochement, limites |
 | [Modèle de données](DATA-MODEL.md) | Tables SQLite et migrations |
+| [Charte graphique](CHARTE-GRAPHIQUE.md) | Identité ManaKura : couleurs du nom, logo, ton ; ce qui est en place et ce qui attend |
 | [Design system](DESIGN-SYSTEM.md) | Couleurs, composants, navigation ordinateur / téléphone |
 | [Flux de développement](DEVELOPMENT-WORKFLOW.md) | Branches, tests, déploiement |
 | [Plan de test](TEST-PLAN.md) | Ce qui est testé et comment |

@@ -57,7 +57,7 @@ dossier avec `DATA_DIR`.
 | `local_follows` | suivi local : 1 suivi, 0 abandonné, −1 retiré — **prioritaire** |
 | `local_possessions` | possession locale : 1 / 0 — **prioritaire** |
 | `local_box_possessions` | possession locale d'un coffret — **prioritaire** |
-| `source_decisions` | arbitrage d'un écart avec une source (v13) : `source`, `kind` (`volume`/`edition`/`box`), `ref_id`, `choice` (`push` à reporter, `ignore`), `expected` (valeur MangaTrack au moment du choix, JSON), `decided_at` |
+| `source_decisions` | arbitrage d'un écart avec une source (v13) : `source`, `kind` (`volume`/`edition`/`box`), `ref_id`, `choice` (`push` à reporter, `ignore`), `expected` (valeur ManaKura au moment du choix, JSON), `decided_at` |
 | `volume_notes` | premier exemplaire : prix payé, date d'achat, boutique, état, particularités, emplacement |
 | `copies` | exemplaires **en plus** du premier : état, emplacement, prix, statut `possede`/`a_vendre` (en stock) ou `vendu` (sorti), prix souhaité et canal (`asking_price`, `channel`, v22). `status='vendu'`, `sold_price`, `sold_at` se déduisent de `sales` |
 | `sales` (v22) | ventes, une seule non annulée par exemplaire ; voir « v22 » |
@@ -72,7 +72,7 @@ dossier avec `DATA_DIR`.
 | `todos` | liste d'envies / achats : `a_acheter` → `commande` \| `precommande` (`ordered_at`, `expected_at`, `shipping`, `order_ref`, `condition`) → `achete` (`received_at`, `purchased_at` = date de débit) ; annulation (retour `a_acheter`) ; `refund` + `refunded_at` ; `target_price` ; `gift` |
 | `local_box_possessions` | possession locale d'un coffret + `paid_price`, `purchase_date`, `shop` (v6, prix payé ≠ prix public `boxes.price`) |
 | `budgets` | annuel, exceptionnel (libellé `AAAA-MM…`), mensuel par série ; le budget mensuel global est le réglage `monthly_budget` (+ `budget_strict`, `budget_carry_over`) |
-| `prices`, `price_history`, `edition_prices`, `shop_cache` | relevés de prix, prix manuels (`prices` : aussi les relevés de `app/pricing.py`, statuts `ok`/`introuvable`/`refuse`/`erreur` ; `source` (v12) = `releve` (relevé automatique de l'application), `capture` (prix envoyé par l'ancien favori « Envoyer à MangaTrack », retiré en 2026-12 : lignes conservées et toujours prises en compte), NULL = relevé antérieur à la v12 ; écrire `prices` avec la liste de colonnes explicite ; `shop_cache` : clés `magasin:<url>` du mode magasin) |
+| `prices`, `price_history`, `edition_prices`, `shop_cache` | relevés de prix, prix manuels (`prices` : aussi les relevés de `app/pricing.py`, statuts `ok`/`introuvable`/`refuse`/`erreur` ; `source` (v12) = `releve` (relevé automatique de l'application), `capture` (prix envoyé par l'ancien favori « Envoyer à ManaKura », retiré en 2026-12 : lignes conservées et toujours prises en compte), NULL = relevé antérieur à la v12 ; écrire `prices` avec la liste de colonnes explicite ; `shop_cache` : clés `magasin:<url>` du mode magasin) |
 | `book_info` (v10) | fiche Google Books par ISBN (cache 30 j) : `status`, `price` + `currency` (EUR seulement retenu), `payload` (titre, éditeur, date, résumé court) |
 
 Règles (app/ledger.py, app/purchases.py) :
@@ -121,7 +121,7 @@ l'interface, `GET/PUT /api/preferences`, 20 000 caractères et 6 niveaux au maxi
 | 10 | `book_info(isbn, source, status, price, currency, payload, fetched_at)` : fiches Google Books en cache (résumé, prix catalogue en euros) pour la valeur estimée |
 | 11 | `series_personal.wish` (envies, défaut 0) ; `series.demographic` (démographie saisie d'une série locale ; NULL = détection). Ajouts de colonnes seulement, aucune donnée modifiée |
 | 12 | `prices.source` (provenance du relevé, NULL pour l'existant). Reprise du journal temporaire `meta.price_captures` (captures enregistrées avant la v12) : les relevés encore identiques (tome, boutique, état, prix, date) passent en `capture`, puis la clé est supprimée. Aucun prix modifié |
-| 13 | `source_decisions` (arbitrage des écarts entre MangaTrack et les sources). Création de table seulement |
+| 13 | `source_decisions` (arbitrage des écarts entre ManaKura et les sources). Création de table seulement |
 | 14 | `bug_reports` (rapports de bug et idées). Création de table seulement |
 | 15 | `official_prices` (prix éditeur BnF par ISBN). Création de table seulement |
 | 16 | `bug_reports.issue_url`, `bug_reports.issue_number` (ticket GitHub créé depuis un rapport, jamais deux pour le même). Ajout de colonnes seulement ; retour arrière : sauvegarde `pre-migration-v15-*.db` |

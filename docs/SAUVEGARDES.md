@@ -37,12 +37,12 @@ sources connectées et refaites l'association.
    Donnez-lui un nouveau nom : si l'écriture est coupée pendant le remplacement d'une ancienne copie, cette ancienne copie est perdue.
 
 Après 30 jours sans nouvelle copie complète (deux périodes si la fréquence est mensuelle), l'écran signale une **copie ancienne**. Il dit aussi quand
-aucune copie automatique n'est réglée. Une copie unique est relue juste après son écriture ; ensuite, MangaTrack ne peut pas vérifier que le
+aucune copie automatique n'est réglée. Une copie unique est relue juste après son écriture ; ensuite, ManaKura ne peut pas vérifier que le
 fichier existe toujours.
 
 La sauvegarde programmée fonctionne application fermée et reprend après un redémarrage du téléphone. Android choisit le moment exact et
 attend que la batterie ne soit pas faible. Un « Forcer l'arrêt » dans les réglages d'Android la suspend jusqu'à la prochaine ouverture de
-MangaTrack. L'écran montre le dernier succès, le dernier essai et la dernière erreur ; il n'y a pas de notification d'échec.
+ManaKura. L'écran montre le dernier succès, le dernier essai et la dernière erreur ; il n'y a pas de notification d'échec.
 
 ### Où ranger la copie
 
@@ -55,7 +55,7 @@ MangaTrack. L'écran montre le dernier succès, le dernier essai et la dernière
 | Google Drive | non vérifié, sans doute impossible | non vérifié | non vérifié |
 | OneDrive, Dropbox | non vérifié | non vérifié | non vérifié |
 
-MangaTrack ne se connecte à aucun de ces services : il passe par le sélecteur d'Android, et c'est leur application qui envoie le fichier.
+ManaKura ne se connecte à aucun de ces services : il passe par le sélecteur d'Android, et c'est leur application qui envoie le fichier.
 Chacune décide de ce qu'elle accepte : proposer un dossier entier
 ([`FLAG_SUPPORTS_IS_CHILD`](https://developer.android.com/reference/android/provider/DocumentsContract.Root#FLAG_SUPPORTS_IS_CHILD)) ou
 seulement un fichier ([`FLAG_SUPPORTS_CREATE`](https://developer.android.com/reference/android/provider/DocumentsContract.Root#FLAG_SUPPORTS_CREATE)).
@@ -131,9 +131,9 @@ appareil que vos données : ce n'est pas une sauvegarde.
 Une restauration est refusée tant qu'une synchronisation ou un relevé de prix est en cours, dans n'importe quelle collection. Une tâche
 demandée pendant le remplacement attend sa fin.
 
-Fichiers acceptés : `.zip` et `.chiffre` de MangaTrack, « base complète » `.db` (même d'une ancienne version, une collection sans
+Fichiers acceptés : `.zip` et `.chiffre` de ManaKura, « base complète » `.db` (même d'une ancienne version, une collection sans
 couvertures), sauvegarde personnelle `.json` (format historique, restauré sans aperçu ni point de retour). Un fichier fait par une version plus
-récente est refusé : mettez d'abord MangaTrack à jour.
+récente est refusé : mettez d'abord ManaKura à jour.
 
 ### Comptes et droits
 
@@ -152,7 +152,7 @@ Sur un téléphone, les profils ne sont pas protégés entre eux : ils reviennen
 
 ### Nouveau serveur
 
-1. Installez MangaTrack et créez le compte principal, avec le mot de passe de votre choix.
+1. Installez ManaKura et créez le compte principal, avec le mot de passe de votre choix.
 2. Restaurez la sauvegarde complète : le fichier suffit, avec sa phrase s'il est chiffré. Votre nouveau mot de passe reste valable.
 3. Paramètres › Collections et comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
    il retrouve ses collections et ses partages.
@@ -174,7 +174,7 @@ Faites-le avant de rouvrir l'accès extérieur, le premier venu pourrait répond
 depuis l'écran.
 
 Si la sauvegarde de nuit est chiffrée, il n'y a pas de `mangatrack-<date>.db`. Déchiffrez d'abord la dernière archive, depuis un terminal du serveur ou
-d'une copie du code de MangaTrack avec ses dépendances ; la phrase est demandée sans être affichée :
+d'une copie du code de ManaKura avec ses dépendances ; la phrase est demandée sans être affichée :
 
 ```
 python -m app.sealed mangatrack-complet-<date>.zip.chiffre ouverte.zip
@@ -184,7 +184,7 @@ Avec Docker, conteneur démarré : `docker compose exec app python -m app.sealed
 
 La base à déposer est `collections/principale/base.db` dans `ouverte.zip`. Effacez ensuite ce fichier, il est en clair.
 
-## « Synchroniser avec MangaTrack »
+## « Synchroniser avec ManaKura »
 
 Service en ligne prévu, **pas encore disponible**. Le bouton est désactivé : aucune adresse n'est enregistrée et rien n'est envoyé.
 
@@ -212,7 +212,7 @@ le peut, et peut lire les données en place : le chiffrement protège le dossier
 
 PyNaCl est la seule bibliothèque de ce type disponible pour le serveur et pour Android ; la
 version Android la plus récente chez Chaquopy est la 1.5.0, concernée par CVE-2025-69277 (alertes PYSEC-2026-1448 et PYSEC-2026-3002). La faille touche
-`crypto_core_ed25519_is_valid_point`, que MangaTrack n'appelle pas. Le serveur utilise une version corrigée.
+`crypto_core_ed25519_is_valid_point`, que ManaKura n'appelle pas. Le serveur utilise une version corrigée.
 
 ## Ce qui a été essayé
 

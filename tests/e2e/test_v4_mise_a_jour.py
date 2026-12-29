@@ -69,7 +69,7 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(state["asked"], [])
             self.assert_no_overflow(page, "question")
             notice.get_by_role("button", name="Oui, me prévenir").click()
-            notice.get_by_text("MangaTrack 9.9.9 est disponible").wait_for()
+            notice.get_by_text("ManaKura 9.9.9 est disponible").wait_for()
             self.assertEqual(state["asked"][0], ("réglages", {"auto": True}))
             self.assertIn("update-plan", page.evaluate("window.calls"))
             page.screenshot(path=str(base.SHOTS / "maj-accueil-390.png"))
@@ -109,7 +109,7 @@ class UpdateTests(unittest.TestCase):
                 try:
                     page.wait_for_timeout(600)
                     self.assertEqual("/verifier" in [a[0] for a in state["asked"]], expected)
-                    self.assertEqual(page.get_by_text("MangaTrack 9.9.9 est disponible").count(), int(expected))
+                    self.assertEqual(page.get_by_text("ManaKura 9.9.9 est disponible").count(), int(expected))
                 finally:
                     context.close()
 
@@ -126,7 +126,7 @@ class UpdateTests(unittest.TestCase):
             context.close()
 
     def test_settings_page_button(self):
-        for offer, expected in ((None, "MangaTrack est à jour (version 0.13.2)"), ({**NEW, "problem": "Votre serveur est plus ancien."}, "Votre serveur est plus ancien.")):
+        for offer, expected in ((None, "ManaKura est à jour (version 0.13.2)"), ({**NEW, "problem": "Votre serveur est plus ancien."}, "Votre serveur est plus ancien.")):
             with self.subTest(expected):
                 context, page, state, _external, _errors = self.phone("/#/parametres/mises-a-jour", offer=offer)
                 try:
@@ -144,7 +144,7 @@ class UpdateTests(unittest.TestCase):
         context, page, state, external, errors = self.phone(auto=True, latest=NEW, checked_at="2099-01-01T00:00:00+00:00")
         try:
             home = page.locator("[data-testid=maj]")
-            home.get_by_text("MangaTrack 9.9.9 est disponible").wait_for()
+            home.get_by_text("ManaKura 9.9.9 est disponible").wait_for()
             # Android refuse les notifications : dit clairement, avec de quoi les autoriser.
             page.evaluate("window.name = 'muet'")
             page.goto("/#/parametres/mises-a-jour")
@@ -200,7 +200,7 @@ class UpdateTests(unittest.TestCase):
                                                                         "releases_url": "https://example.org", "latest": {"version": "9.9.9", "name": None, "notes": "", "url": None, "published_at": None}}))
             page.goto("/#/parametres/mises-a-jour")
             page.reload()
-            message = page.get_by_text("Nouvelle version de MangaTrack disponible : 9.9.9")
+            message = page.get_by_text("Nouvelle version de ManaKura disponible : 9.9.9")
             message.wait_for()
             page.get_by_text("Me prévenir sur cet appareil").click()
             page.evaluate("localStorage.removeItem('mt4:maj-annoncee')")

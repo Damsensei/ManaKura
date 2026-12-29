@@ -56,7 +56,7 @@ export async function renderConnectors(redraw) {
     h("section", { class: "card stack" }, h("p", { class: "muted small", text: "Sites consultés pour compléter vos séries. Tout est facultatif : un service inactif ne fait aucune requête." }),
       groups.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3", text: g.title }),
         h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { ...loaded, redraw })))))),
-    h("p", { class: "muted small", text: `Dans MangaTrack : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence.` }),
+    h("p", { class: "muted small", text: `Dans ManaKura : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence.` }),
     h("p", { class: "muted small" }, "Ailleurs : ", h("a", { href: "#/parametres/prix", text: "boutiques et eBay" }), " · ", h("a", { href: "#/parametres/notifications", text: "Discord et e-mail" }), "."),
   ];
 }
@@ -160,7 +160,7 @@ function shrunkNotice({ losses }) {
   return Notice({ tone: "warn", text: `Rien n'a été effacé, mais MangaCollec montre soudain ${text}. Vérifiez votre profil sur le site avant d'accepter.` },
     Button({ label: "Accepter cette baisse", variant: "danger", onClick: async (e) => {
       const button = e.currentTarget;
-      if (!await confirmDialog({ title: "Accepter cette baisse ?", text: `Les tomes, suivis ou coffrets qui ne sont plus sur MangaCollec quitteront votre collection (${text}). Vos ajouts faits dans MangaTrack restent. Une copie de la base est gardée.`, confirmLabel: "Accepter", danger: true })) return;
+      if (!await confirmDialog({ title: "Accepter cette baisse ?", text: `Les tomes, suivis ou coffrets qui ne sont plus sur MangaCollec quitteront votre collection (${text}). Vos ajouts faits dans ManaKura restent. Une copie de la base est gardée.`, confirmLabel: "Accepter", danger: true })) return;
       if (await guard(button, () => send("/api/sync", "POST", { mode: "rapide", accept: true }, { noQueue: true }))) window.dispatchEvent(new CustomEvent("mt4:sync"));
     } }));
 }
@@ -170,7 +170,7 @@ function mangacollecPane(c, sources, status, redraw) {
   const mc = sources.mangacollec || {};
   const count = sources.counts?.mangacollec_possessions || 0;
   return h("div", { class: "stack-s" },
-    mc.changed ? Notice({ tone: "warn", text: `MangaCollec a changé ses pages (constaté le ${date(mc.changed.since)}, dernier essai le ${date(mc.changed.tried)}). Votre collection est intacte et reste utilisable : gardez ce service actif, il n'y a rien à faire. Les tomes cochés là-bas, les nouveaux tomes et les dates de sortie ne sont plus mis à jour. MangaTrack réessaie une fois par jour.` }) : null,
+    mc.changed ? Notice({ tone: "warn", text: `MangaCollec a changé ses pages (constaté le ${date(mc.changed.since)}, dernier essai le ${date(mc.changed.tried)}). Votre collection est intacte et reste utilisable : gardez ce service actif, il n'y a rien à faire. Les tomes cochés là-bas, les nouveaux tomes et les dates de sortie ne sont plus mis à jour. ManaKura réessaie une fois par jour.` }) : null,
     mc.shrunk ? shrunkNotice(mc.shrunk) : null,
     mc.user ? h("p", { class: "muted small", text: `Profil ${mc.user} · ${plural(count, "tome")} · synchronisé ${date(mc.last_sync)}` }) : null,
     status.account?.user_locked ? Tag("Pseudo choisi sur le serveur synchronisé", { icon: "sync" }) : form(async (data, button) => {

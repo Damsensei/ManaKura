@@ -29,7 +29,7 @@ class ReportsTests(Base):
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment;", response.headers["content-disposition"])
         text = response.text
-        self.assertIn("# Rapports MangaTrack (2)", text)
+        self.assertIn("# Rapports ManaKura (2)", text)
         self.assertIn("## [Bug] La recherche ne trouve rien", text)
         self.assertIn("### Étapes pour reproduire", text)
         single = self.client.get(f"/api/reports/export.md?ids={report['id']}")

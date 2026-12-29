@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "MangaTrack — ma collection manga",
-  "short_name": "MangaTrack",
+  "name": "ManaKura — ma collection manga",
+  "short_name": "ManaKura",
   "description": "Collection, lecture, achats et budget manga — auto-hébergé, sans compte externe.",
   "start_url": "/",
   "scope": "/",

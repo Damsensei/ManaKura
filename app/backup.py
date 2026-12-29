@@ -71,7 +71,7 @@ def snapshot(reason="pre-restore", keep=SNAPSHOTS_KEEP):
             partial.unlink(missing_ok=True)
         log.exception("Copie de sécurité %s impossible", reason)
         raise CopyFailed("La copie de sécurité n'a pas pu être faite : rien n'a été modifié. Libérez de l'espace de stockage "
-                         "sur l'appareil où tourne MangaTrack, puis recommencez.") from error
+                         "sur l'appareil où tourne ManaKura, puis recommencez.") from error
     for old in sorted(directory.glob(f"{reason}-*.db"))[:-keep]:
         old.unlink(missing_ok=True)
     return target
@@ -119,7 +119,7 @@ def restore_personal(data, snapshot_first=True):
     pre-restore-*.db). Sauvegarde sans registre (v1, v2) : le registre est reconstruit depuis
     les achats, exemplaires et coffrets restaurés (mêmes règles que la migration v6)."""
     if not isinstance(data, dict) or data.get("format") not in ACCEPTED:
-        raise ValueError("Fichier non reconnu (format attendu : sauvegarde personnelle MangaTrack).")
+        raise ValueError("Fichier non reconnu (format attendu : sauvegarde personnelle ManaKura).")
     restored = {}
     tables_data = data.get("tables")
     if not isinstance(tables_data, dict):
