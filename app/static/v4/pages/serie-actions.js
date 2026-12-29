@@ -8,6 +8,7 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href, navigate } from "../core/router.js";
+import { watch } from "../core/mana.js";
 import { undoToast } from "../core/undo.js";
 import { Button, Field, Modal, Notice, guard, h, input, toast } from "../core/ui.js";
 
@@ -124,10 +125,11 @@ export function ownedDialog(editionId, title) {
       onClick: (e, m) => guard(e.currentTarget, async () => {
         const numbers = readNumbers(control);
         if (!numbers) return;
+        const told = watch((x) => x.id === editionId);
         const result = await send(`/api/editions/${encodeURIComponent(editionId)}/owned-range`, "POST", { numbers, owned: true }, { noQueue: true });
         await store.load({ force: true });
         m.close(true);
-        undoToast(`${result.changed} tome(s) marqué(s) possédé(s).`, [result]);
+        undoToast(told(`${result.changed} tome(s) marqué(s) possédé(s).`), [result]);
       }),
     }],
   });
@@ -175,6 +177,8 @@ export function onlineDialog(item, mode) {
         if (numbers && !chosen) return;
         const released = Math.max(0, Math.min(1000, parseInt(f.released.value, 10) || 1));
         const cover = /^https:\/\/\S+$/.test(item.cover || "") ? item.cover : null;
+        let created = null;
+        const told = watch((x) => x.series_id === created);
         const adopted = await send("/api/catalog/online/adopt", "POST", {
           title, authors: f.authors.value.trim(), publisher: f.publisher.value.trim(), released,
           total: known && known > released ? known : null, cover, anilist_id: item.anilist_id || null,
@@ -190,7 +194,8 @@ export function onlineDialog(item, mode) {
         }
         await store.load({ force: true });
         m.close(true);
-        toast(mode === "suivre" ? `« ${title} » suivie, sans tome possédé (Achats › Envies).` : `« ${title} » ajoutée à votre collection.`, { tone: "success" });
+        created = adopted.series_id;
+        toast(mode === "suivre" ? `« ${title} » suivie, sans tome possédé (Achats › Envies).` : told(`« ${title} » ajoutée à votre collection.`), { tone: "success" });
         navigate(href("/serie", adopted.series_id));
       }),
     }],

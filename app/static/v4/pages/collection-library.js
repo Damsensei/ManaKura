@@ -11,6 +11,7 @@ import { pageSearch } from "../core/page-search.js";
 import { isReadOnly } from "../core/collections.js";
 import { getView, resetView, savedScroll, setView } from "../core/state.js";
 import { href } from "../core/router.js";
+import { announce } from "../core/mana.js";
 import { undoToast } from "../core/undo.js";
 import {
   Button, Check, Chip, Cover, EmptyState, Gauge, Legend, MangaCard, Menu, Modal, Segmented, Sheet, Tag, seriesBadge,
@@ -489,13 +490,14 @@ export function renderLibrary(container, params, ctx) {
     if (!await confirmDialog({ title: "Marquer comme possédés", text: `${plural(targets.length, "tome")} ${view.unit === "tomes" ? "sélectionné" : "paru manquant"}${targets.length > 1 ? "s" : ""} deviendr${targets.length > 1 ? "ont" : "a"} possédé${targets.length > 1 ? "s" : ""}.`, confirmLabel: "Marquer possédés" })) return;
     const byEdition = groupBy(targets, (v) => v.edition_id);
     await guard(button, async () => {
+      const said = announce("", targets, { owned: true });
       const results = [];
       const res = await runPool([...byEdition].map(([eid, vols]) => async () => {
         results.push(await send(`/api/editions/${encodeURIComponent(eid)}/owned-range`, "POST", { numbers: ranges(vols.map((v) => v.number)), owned: true }));
       }));
       const done = `${plural(targets.length, "tome")} marqué${targets.length > 1 ? "s" : ""} possédé${targets.length > 1 ? "s" : ""}`;
       if (res.failed) report(res, done);
-      else undoToast(`${done}.`, results);
+      else undoToast(`${done}.${said}`, results);
       store.revalidate({ delay: 0 });
     });
   }
@@ -505,6 +507,7 @@ export function renderLibrary(container, params, ctx) {
     if (!targets.length) { toast("Rien à marquer : les tomes possédés sélectionnés sont déjà lus."); return; }
     if (!await confirmDialog({ title: "Marquer comme lus", text: `${plural(targets.length, "tome")} possédé${targets.length > 1 ? "s" : ""} non lu${targets.length > 1 ? "s" : ""} passer${targets.length > 1 ? "ont" : "a"} en « lu ».`, confirmLabel: "Marquer lus" })) return;
     await guard(button, async () => {
+      const said = announce("", targets, { read: true });
       // Édition dont tous les tomes 1..N sont concernés : un seul appel « lu jusqu'à N ».
       const tasks = [];
       for (const [eid, vols] of groupBy(targets, (v) => v.edition_id)) {
@@ -516,7 +519,7 @@ export function renderLibrary(container, params, ctx) {
         else vols.forEach((v) => tasks.push(() => send(`/api/volumes/${encodeURIComponent(v.id)}/read`, "POST", { read: true })));
       }
       const res = await runPool(tasks);
-      report(res, `${plural(targets.length, "tome")} marqué${targets.length > 1 ? "s" : ""} lu${targets.length > 1 ? "s" : ""}`);
+      report(res, `${plural(targets.length, "tome")} marqué${targets.length > 1 ? "s" : ""} lu${targets.length > 1 ? "s" : ""}`, said);
       store.revalidate({ delay: 0 });
     });
   }
@@ -564,9 +567,9 @@ export function renderLibrary(container, params, ctx) {
     });
   }
 
-  function report(res, success) {
+  function report(res, success, said = "") {
     if (res.failed) toast(`${success} ; ${plural(res.failed, "lot refusé", "lots refusés")} : ${res.errors[0]?.message || "erreur"}`, { tone: "error" });
-    else toast(`${success}.`, { tone: "success" });
+    else toast(`${success}.${said}`, { tone: "success" });
   }
 
   // ---- filtres sauvegardés et filtres rapides

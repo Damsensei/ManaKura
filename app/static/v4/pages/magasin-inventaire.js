@@ -4,7 +4,8 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Switch, Tag, guard, h } from "../core/ui.js";
+import { announce } from "../core/mana.js";
+import { Button, Switch, Tag, guard, h, sparkle } from "../core/ui.js";
 import { plural } from "../core/format.js";
 import { undoOwned } from "../core/undo.js";
 
@@ -35,7 +36,7 @@ export function Inventory({ onToggle }) {
     body.replaceChildren(
       h("p", { class: "small", text: "Scannez vos tomes à la suite, ou tapez leur ISBN : chacun est marqué possédé, sans dépense enregistrée." }),
       h("p", { dataset: { testid: "inventaire-compteur" } }, h("b", { text: summary() })),
-      h("p", { class: "small", role: "status", text: message }),
+      h("p", { class: "small", role: "status" }, sparkle(message)),
       entries.length ? h("ul", { class: "list" }, entries.slice(0, SHOWN).map(row)) : null);
   }
 
@@ -88,6 +89,8 @@ export function Inventory({ onToggle }) {
     if (found?.owned) entry.kind = "deja";
     else if (found?.ordered) entry.kind = "commande";
     else if (found) {
+      const mine = store.volume(found.v.id);
+      entry.gain = mine ? announce("", [mine], { owned: true }) : found.v.read ? " ✦ +1 mana" : " ✦ Réserve de mana +1"; // édition pas encore dans la collection
       entry.result = await send(`/api/volumes/${encodeURIComponent(found.v.id)}/owned`, "PUT", { owned: true }, { noQueue: true });
       entry.kind = "ajoute";
       entry.copies = 1;
@@ -98,7 +101,7 @@ export function Inventory({ onToggle }) {
     if (same >= 0) entries.splice(same, 1);
     entries.unshift(entry);
     if (navigator.vibrate) navigator.vibrate(entry.kind === "ajoute" ? 60 : [60, 60, 60]);
-    return found ? `${entry.title} : ${KIND[entry.kind].label.toLowerCase()}.` : `ISBN ${isbn} inconnu de votre catalogue.`;
+    return found ? `${entry.title} : ${KIND[entry.kind].label.toLowerCase()}.${entry.gain || ""}` : `ISBN ${isbn} inconnu de votre catalogue.`;
   }
 
   /** Ajoute un code ; rend le texte du résultat (erreur comprise : le code pourra être rescanné). */

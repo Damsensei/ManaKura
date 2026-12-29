@@ -16,6 +16,7 @@ import { get, request, send } from "../core/api.js";
 import { navigate } from "../core/router.js";
 import { undoToast } from "../core/undo.js";
 import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, input, readableForm, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
+import { announce } from "../core/mana.js";
 import { date, eur, ranges } from "../core/format.js";
 import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, targetLabel, today } from "./achats-common.js";
 import { announceDialog, cancelSale, saleDialog, withdraw } from "./collection-ventes.js";
@@ -59,6 +60,8 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     if (done === false) return;
     await refresh(key);
   }, { success });
+  /** Tomes de l'édition jusqu'à celui-ci : ceux que « Lu jusqu'ici » concerne. */
+  const upTo = () => store.volumesOf(v.edition_id).filter((x) => Number.isInteger(x.number) && x.number <= v.number);
 
   /** Possédé / retiré : même action partout, avec « Annuler » dans le message. */
   const own = (message, run) => (event) => guard(event.currentTarget, async () => {
@@ -74,11 +77,12 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   if (st.owned) {
     append(primary, [
       Button({ write: true, label: st.read ? "Marquer non lu" : "Marquer lu", icon: "check", variant: st.read ? "secondary" : "primary",
-        onClick: act(null, () => send(`/api/volumes/${id}/read`, "POST", { read: !st.read }, { noQueue: true })) }),
+        onClick: act(null, () => send(`/api/volumes/${id}/read`, "POST", { read: !st.read }, { noQueue: true }), st.read ? null : announce(`Tome ${v.number ?? ""} marqué lu.`.replace("  ", " "), [v], { read: true })) }),
       !st.read && Number.isInteger(v.number) && v.number > 1
         ? Button({ write: true, label: `Lu jusqu'ici (t.1 → ${v.number})`, icon: "book-open", onClick: act(null, async () => {
+          const said = announce("", upTo(), { read: true });
           const result = await send(`/api/volumes/${id}/read-until`, "POST", { read: true }, { noQueue: true });
-          toast(`${result.changed} tome(s) marqué(s) lu(s).`, { tone: "success" });
+          toast(`${result.changed} tome(s) marqué(s) lu(s).${said}`, { tone: "success" });
         }) }) : null,
       Button({ write: true, label: "Retirer de la collection", variant: "ghost", onClick: own(`Tome ${v.number} retiré de la collection.`, () => setOwned(false)) })]);
     if (st.loaned) {
@@ -94,7 +98,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     const ordered = Boolean(todo && todo.status !== "a_acheter");
     append(primary, [
       Button({ write: true, label: "Marquer possédé", icon: "check", variant: ordered ? "secondary" : "primary",
-        onClick: own(`Tome ${v.number} marqué possédé.`, () => setOwned(true)) }),
+        onClick: own(announce(`Tome ${v.number} marqué possédé.`, [v], { owned: true }), () => setOwned(true)) }),
       Button({ write: true, label: "Acheter", icon: "euro", onClick: () => buyDialog(v, refresh) }),
       todo ? null : Button({ write: true, label: "Ajouter à la liste", icon: "cart", onClick: act(null, () => addToTodo(v), "Ajouté à la liste d'achats.") }),
       todo?.status === "a_acheter" ? Button({ write: true, label: targetLabel(todo.target_price), icon: "bell", variant: "ghost",
@@ -128,7 +132,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     ? h("div", { class: "stack-s", "data-write": true },
       h("p", { text: `Marquer aussi les tomes précédents comme possédés ? ${ranges(earlier.map((volume) => volume.number))}` }),
       h("div", { class: "btn-row" }, Button({ label: "Marquer ce tome et les précédents",
-        onClick: own(`Tomes ${covered} marqués possédés.`, () => send(`/api/editions/${enc(v.edition_id)}/owned-range`, "POST", { numbers: covered, owned: true }, { noQueue: true })) })))
+        onClick: own(announce(`Tomes ${covered} marqués possédés.`, [...earlier, v], { owned: true }), () => send(`/api/editions/${enc(v.edition_id)}/owned-range`, "POST", { numbers: covered, owned: true }, { noQueue: true })) })))
     : null;
 
   // ---------------------------------------------------------------- rubriques repliables
@@ -235,9 +239,10 @@ function buyDialog(v, refresh) {
     const el = modal.body.querySelector("form");
     const body = { price: readMoney(el, "price", "Prix payé"), purchased_at: el.elements.purchased_at.value || null,
       shop: text(el.elements.shop.value), condition: el.elements.condition.value || null };
+    const said = announce("", [v], { owned: true });
     const result = await send(`/api/volumes/${enc(v.id)}/buy`, "POST", body, { noQueue: true });
     modal.close(true);
-    toast(result.mode === "liste" ? "Acheté : l'article de votre liste est reçu." : "Acheté : ajouté à la collection et au registre.", { tone: "success" });
+    toast((result.mode === "liste" ? "Acheté : l'article de votre liste est reçu." : "Acheté : ajouté à la collection et au registre.") + said, { tone: "success" });
     await refresh(null);
   });
   modal = Modal({

@@ -494,6 +494,7 @@ class Catalog:
             "owned": len(owned),
             "released": len(released),
             "total": total,
+            "last_number": edition["last_volume_number"],  # édition terminée : dernier numéro annoncé
             "missing": len(missing),
             "upcoming": len(upcoming),
             "owned_elsewhere": sum(1 for v in volumes if v["id"] in self.elsewhere),
@@ -548,6 +549,7 @@ class Catalog:
             "title": volume["title"],
             "release_date": None if volume["release_date"] == PAST else volume["release_date"],
             "release_known": volume["release_date"] != PAST,
+            **({"not_sold": True} if volume["not_sold"] else {}),
             "isbn": volume["isbn"],
             "asin": volume["asin"],
             "image": volume["image_url"],

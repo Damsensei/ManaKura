@@ -10,8 +10,9 @@ import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { isReadOnly } from "../core/collections.js";
 import { goBack, isLeaving, href, navigate } from "../core/router.js";
-import { Button, Cover, ErrorState, Field, Gauge, Legend, Menu, Notice, PageHead, Segmented, Sheet, Switch, Tabs, Tag, VolumeTile, confirmDialog, guard, h, icon, select, toast } from "../core/ui.js";
+import { Button, Cover, ErrorState, Field, Gauge, Legend, Menu, Notice, PageHead, Segmented, Sheet, Switch, Tabs, Tag, VolumeTile, confirmDialog, guard, h, icon, select, sparkle, toast } from "../core/ui.js";
 import { eur, plural } from "../core/format.js";
+import { announce, skill } from "../core/mana.js";
 import { addTodos, cameFrom, isFavorite, loadLists, setFavorite, smartBack, useCss } from "./collection-shared.js";
 
 import { ShoppingSearch, ensureCss, isEstimated } from "./achats-common.js";
@@ -120,7 +121,7 @@ function toggleRead(vol, button) {
   if (isReadOnly()) return undefined; // droits arrivés après le dessin de la grille
   const read = !vol.read;
   const affected = store.volumesOf(vol.edition_id).filter((x) => Number.isInteger(x.number) && (read ? x.number <= vol.number : x.number >= vol.number));
-  const label = read ? `Lus : tomes 1 à ${vol.number}.` : `Non lus : tome ${vol.number} et suivants.`;
+  const label = read ? announce(`Lus : tomes 1 à ${vol.number}.`, affected, { read: true }) : `Non lus : tome ${vol.number} et suivants.`;
   return guard(button, () => store.mutate({
     apply: () => {
       const before = affected.map((x) => [x, x.read]);
@@ -294,6 +295,13 @@ export function render(root, params, ctx) {
       }) }) : null,
     ].filter(Boolean));
   }
+  /** Où en est la compétence de cette édition ; rien tant qu'aucun tome possédé n'est lu. */
+  function skillTag(e) {
+    const known = skill(e, store.volumesOf(e.id), store.data()?.today);
+    if (!known) return null;
+    const done = ["acquise", "a-jour"].includes(known.state);
+    return h("p", { class: "serie-skill", dataset: { skill: known.state } }, Tag(done ? sparkle(`✦ ${known.label}`) : known.label, done ? { tone: "read" } : { icon: "book-open" }));
+  }
   /** Case « couverture » : image propre au tome (choisie, ou différente de la couverture d'édition) ;
    *  sinon couverture typographique numérotée, pour ne pas répéter la couverture d'édition. */
   function coverCell(v, e) {
@@ -318,6 +326,7 @@ export function render(root, params, ctx) {
       el.refresh();
       return h("section", { class: "card stack-s", dataset: { editionId: e.id } },
         h("div", { class: "row-between" }, h("h3", { text: e.edition }), h("span", { class: "muted small", text: e.publisher })),
+        skillTag(e),
         h("div", { class: ["vol-grid", !reading && view.covers && "vol-grid--covers"] }, store.volumesOf(e.id).map((v) => (reading
           ? VolumeTile(v, { mode: "lecture", state: v.read && !store.volumeState(v).owned ? "lu" : undefined, onClick: isReadOnly() ? undefined : (vol, event) => toggleRead(vol, event.currentTarget) })
           : view.covers ? coverCell(v, e)

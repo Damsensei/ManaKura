@@ -25,6 +25,9 @@
 .widget-actions:empty { display: none; }
 .widget-actions .btn { white-space: normal; text-align: center; }
 .widget-figure { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); }
+.mana-up .mana-spark { display: inline-block; animation: mana-up 700ms var(--ease) 1; }
+@keyframes mana-up { 40% { scale: 1.6; } }
+@media (prefers-reduced-motion: reduce) { .mana-up .mana-spark { animation: none; } }
 .widget-sub { font-size: var(--fs-s); margin: 0; color: var(--muted); }
 
 .widget-list { margin: 0; padding: 0; list-style: none; }

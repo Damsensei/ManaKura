@@ -7,6 +7,7 @@ import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, Cover, EmptyState, Field, Menu, Meter, Modal, PageHead, SectionHead, Tabs, guard, h, select } from "../core/ui.js";
 import { date, num, plural, ranges, relative } from "../core/format.js";
+import { announce } from "../core/mana.js";
 import { normalize } from "../core/search.js";
 import { pageSearch } from "../core/page-search.js";
 import { useCss } from "./collection-shared.js";
@@ -32,7 +33,11 @@ export async function render(root, params, ctx) {
   };
   const search = pageSearch({ label: "Rechercher dans la lecture", placeholder: "Ma lecture…", onInput: show });
   // Après une action, la liste se met à jour sur place : pas de squelette, on garde sa position pour cocher à la suite.
-  const reload = async () => { data = await get("/api/reading"); show(); };
+  // Hors ligne, l'écriture est déjà en file : la liste reste telle quelle, sans annoncer un échec.
+  const reload = async () => {
+    try { data = await get("/api/reading"); } catch (error) { if (!error.network) throw error; }
+    show();
+  };
   if (tab === "historique") {
     show();
     const off = store.subscribe(show, "data");
@@ -92,6 +97,7 @@ function item(e, reload, queue) {
   const queueUrl = `/api/reading/queue/${encodeURIComponent(e.edition_id)}`;
   const act = (run, options) => (ev) => guard(ev.currentTarget, async () => { await run(); await reload(); }, options);
   const next = e.next;
+  const nextRead = () => store.mutate({ apply: () => store.patchVolume(next.id, { read: true }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) });
   const move = (delta) => act(async () => {
     const ids = [...queue.ids];
     const [moved] = ids.splice(queue.index, 1);
@@ -106,7 +112,10 @@ function item(e, reload, queue) {
   ].filter(Boolean);
   const actions = [
     next ? Button({ write: true, label: `Lu : t.${next.number}`, icon: "check", size: "small", attrs: { "aria-label": `Lu : t.${next.number}, ${e.series}` },
-      onClick: act(() => store.mutate({ apply: () => store.patchVolume(next.id, { read: true }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) }), { success: `${e.series} : tome ${next.number} marqué lu.` }) }) : null,
+      onClick: (ev) => {
+        const message = announce(`${e.series} : tome ${next.number} marqué lu.`, [store.volume(next.id)].filter(Boolean), { read: true }); // avant d'écrire
+        act(nextRead, { success: message })(ev);
+      } }) : null,
     ...(queue ? [
       Button({ write: true, label: `Monter ${e.series}`, icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: queue.index === 0, class: "btn btn--ghost btn--small btn--icon lib-up" }, onClick: move(-1) }),
       Button({ write: true, label: `Descendre ${e.series}`, icon: "chevron-down", variant: "ghost", size: "small", iconOnly: true, attrs: { disabled: queue.index === queue.ids.length - 1 }, onClick: move(1) }),
@@ -132,11 +141,14 @@ function readUntil(e, reload) {
   Modal({ title: `${e.series} : lu jusqu'au…`,
     content: h("div", { class: "stack" }, Field({ label: "Dernier tome lu", control: choice, help: "Ce tome et tous ceux d'avant seront marqués lus, à la date du jour." })),
     actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Marquer lus", variant: "primary", icon: "check", onClick: (ev, modal) => guard(ev.currentTarget, async () => {
+      const upTo = left.slice(0, left.findIndex((v) => v.id === choice.value) + 1);
+      const message = announce(`${e.series} : lectures enregistrées.`, upTo, { read: true });
       await send(`/api/volumes/${encodeURIComponent(choice.value)}/read-until`, "POST", { read: true });
       store.revalidate({ delay: 0 });
       modal.close(true);
       await reload();
-    }, { success: `${e.series} : lectures enregistrées.` }) }] });
+      return message;
+    }, { success: (message) => message }) }] });
 }
 
 /** Tomes lus d'une édition, du dernier au premier. */

@@ -297,6 +297,9 @@ button.legend-item[aria-pressed="true"] { color: var(--text); background: var(--
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
+/* ------------------------------------------------------------------ mana (core/mana.js) */
+.mana-spark { color: var(--brand-agura); }
+
 /* ------------------------------------------------------------------ toasts */
 .toasts {
   position: fixed; z-index: 90; left: 50%; translate: -50% 0;

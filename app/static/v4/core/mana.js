@@ -1,0 +1,119 @@
+/* Mana, compétences et chemins : une seule règle pour l'accueil, la fiche série, les messages et Lecture › Mon parcours.
+   Tout est calculé depuis le store, donc aussi hors ligne ; rien n'est enregistré (docs/DECISIONS.md, 30/12/2026).
+   - réserve = tomes possédés ; mana = tomes possédés et lus ;
+   - chemin = les tomes d'une édition que l'on possède ; compétence = une édition terminée, possédée et lue en entier.
+   Les calculs prennent (édition, tomes, aujourd'hui) en paramètres : ils se vérifient sans données réelles. */
+
+import * as store from "./store.js";
+import { plural } from "./format.js";
+
+const owned = (v) => v.state === "possede";
+export const inMana = (v) => owned(v) && Boolean(v.read);
+
+/** Tome paru. Un tome déjà possédé compte même si sa date dit le contraire ; un tome « pas à vendre » n'est jamais attendu. */
+export const isOut = (v, today) => !v.not_sold && (owned(v) || v.release_known === false || Boolean(v.release_date && v.release_date <= today));
+
+/** Dernier numéro paru (null : tome unique sans numéro). */
+export const lastNumber = (volumes) => volumes.reduce((max, v) => (v.number != null && (max === null || v.number > max) ? v.number : max), null);
+
+/** Édition terminée ET entièrement connue. Au moindre doute (tome annoncé, tome absent de la liste, arrêt), non. */
+export function isFinished(edition, volumes, today) {
+  if (edition.status !== "terminee" || edition.last_number == null) return false;
+  const known = lastNumber(volumes) ?? volumes.length;
+  return known >= edition.last_number && volumes.length >= (edition.total || 0) && volumes.every((v) => v.not_sold || isOut(v, today));
+}
+
+/** Tous les tomes parus sont possédés. */
+export function pathOpen(volumes, today) {
+  const out = volumes.filter((v) => isOut(v, today));
+  return out.length > 0 && out.every(owned);
+}
+
+/** Premier tome paru après que tout avait été lu, ou null. Une date inconnue ne permet pas de l'affirmer. */
+function improvement(out) {
+  const rest = out.filter((v) => !inMana(v));
+  const known = out.filter(inMana);
+  if (known.some((v) => !v.read_at || !v.acquired_at) || rest.some((v) => !v.release_date)) return null;
+  const upToDate = known.reduce((day, v) => [day, v.read_at.slice(0, 10), v.acquired_at.slice(0, 10)].sort().pop(), "");
+  return rest.every((v) => v.release_date > upToDate) ? rest.reduce((first, v) => ((v.number ?? 0) < (first.number ?? 0) ? v : first)) : null;
+}
+
+/** Compétence d'une édition : { state, label, left?, volume? }, ou null si aucun tome possédé n'est lu. */
+export function skill(edition, volumes, today) {
+  const out = volumes.filter((v) => isOut(v, today));
+  const known = out.filter(inMana).length;
+  if (!known) return null;
+  if (known === out.length) {
+    return isFinished(edition, volumes, today) ? { state: "acquise", label: "Compétence acquise" } : { state: "a-jour", label: "Compétence à jour" };
+  }
+  const next = improvement(out);
+  if (next) return { state: "amelioration", volume: next, label: `Amélioration disponible · t. ${next.number ?? "?"}` };
+  if (out.every(owned)) return { state: "a-portee", left: out.length - known, label: `Compétence à portée · encore ${plural(out.length - known, "tome")} à lire` };
+  return { state: "apprentissage", label: `Compétence en apprentissage · ${known} / ${out.length}` };
+}
+
+/** Réserve de la collection ouverte. */
+export function totals({ editions = store.editions(), volumesOf = store.volumesOf, today = store.data()?.today } = {}) {
+  const result = { owned: 0, read: 0, skills: 0, paths: 0 };
+  for (const edition of editions) {
+    const volumes = volumesOf(edition.id);
+    result.owned += volumes.filter(owned).length;
+    result.read += volumes.filter(inMana).length;
+    if (skill(edition, volumes, today)?.state === "acquise") result.skills += 1;
+    if (pathOpen(volumes, today) && volumes.some((v) => isOut(v, today) && !v.read)) result.paths += 1;
+  }
+  return result;
+}
+
+// ------------------------------------------------------------------ messages
+/** « de Naruto », « d'Akira ». */
+export const ofTitle = (title) => (/^[aeiouàâéèêëîïôöùûü]/i.test(title) ? `d'${title}` : `de ${title}`);
+
+export function pathText(edition, volumes, today) {
+  const last = lastNumber(volumes.filter((v) => isOut(v, today)));
+  return `Le chemin ${ofTitle(edition.series)} est ouvert ${isFinished(edition, volumes, today) ? "jusqu'au bout" : last === null ? "jusqu'au dernier tome paru" : `jusqu'au tome ${last}`}`;
+}
+
+/** Ce qu'une action a changé, en une phrase ("" si rien). `changes` : [{ edition, before: [tomes], after: [tomes] }]. */
+export function gainText(changes, today) {
+  let mana = 0;
+  let reserve = 0;
+  const skills = [];
+  const paths = [];
+  for (const { edition, before, after } of changes) {
+    const old = new Map(before.map((v) => [v.id, v]));
+    let read = false;
+    let added = 0;
+    for (const v of after) {
+      const was = old.get(v.id) || {};
+      if (inMana(v) && !inMana(was)) {
+        mana += 1;
+        read ||= !was.read;
+      } else if (owned(v) && !owned(was)) added += 1;
+    }
+    reserve += added;
+    if (read && skill(edition, after, today)?.state === "acquise") skills.push(edition.series);
+    if (added && pathOpen(after, today) && !pathOpen(before, today)) paths.push(pathText(edition, after, today));
+  }
+  if (skills.length) return skills.length === 1 ? `✦ Compétence acquise : ${skills[0]}` : `✦ ${skills.length} compétences acquises`;
+  return [reserve ? (paths.length === 1 && changes.length === 1 ? paths[0] : `✦ Réserve de mana +${reserve}`) : null, mana ? `✦ +${mana} mana` : null].filter(Boolean).join(" · ");
+}
+
+const joined = (message, gain) => (gain ? `${message} ${gain}` : message);
+
+/** Message complété par ce que `patch` ({ read: true } ou { owned: true }) apporte à ces tomes. À appeler AVANT d'écrire. */
+export function announce(message, volumes, patch) {
+  const ids = new Set(volumes.map((v) => v.id));
+  const next = (v) => (ids.has(v.id) ? { ...v, ...(patch.read ? { read: true } : {}), ...(patch.owned ? { state: "possede" } : {}) } : v);
+  const changes = [...new Set(volumes.map((v) => v.edition_id))].map((id) => ({ edition: store.edition(id), before: store.volumesOf(id) }))
+    .filter((c) => c.edition).map((c) => ({ ...c, after: c.before.map(next) }));
+  return joined(message, gainText(changes, store.data()?.today));
+}
+
+/** Quand seul le serveur sait quels tomes changent (coffret, série créée) : photo avant, puis message une fois le store rechargé.
+    `only(édition)` limite la comparaison à ce que l'action peut toucher. */
+export function watch(only) {
+  const copy = () => new Map(store.editions().filter(only).map((e) => [e.id, store.volumesOf(e.id).map((v) => ({ ...v }))]));
+  const before = copy();
+  return (message) => joined(message, gainText([...copy()].map(([id, after]) => ({ edition: store.edition(id), before: before.get(id) || [], after })), store.data()?.today));
+}

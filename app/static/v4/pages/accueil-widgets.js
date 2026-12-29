@@ -9,7 +9,8 @@
 import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Cover, Notice, Tag, guard, h, icon, toast } from "../core/ui.js";
+import { Button, Cover, Meter, Notice, Tag, guard, h, icon, sparkle, toast } from "../core/ui.js";
+import { announce, totals } from "../core/mana.js";
 import { addDays, date, eur, num, plural, ranges, relative, today as deviceToday } from "../core/format.js";
 import { Split, StatTile } from "../charts.js";
 import { CalendarToggle, MonthCalendar, calendarDate, releaseTone } from "../core/calendar.js";
@@ -338,11 +339,12 @@ async function lecture(src, { refresh }) {
 async function markRead(btn, x, refresh) {
   const id = x.next.id;
   const day = today();
+  const message = announce(`${x.series} t. ${x.next.number} marqué lu.`, [store.volume(id)].filter(Boolean), { read: true });
   btn.disabled = true;
   btn.setAttribute("aria-busy", "true");
   try {
     await store.mutate({ apply: () => store.patchVolume(id, { read: true, read_at: day }), run: () => send(`/api/volumes/${encodeURIComponent(id)}/read`, "POST", { read: true, read_at: day }) });
-    toast(`${x.series} t. ${x.next.number} marqué lu.`, { tone: "success", action: { label: "Annuler", onClick: () => {
+    toast(message, { tone: "success", action: { label: "Annuler", onClick: () => {
       store.mutate({ apply: () => store.patchVolume(id, { read: false, read_at: null }), run: () => send(`/api/volumes/${encodeURIComponent(id)}/read`, "POST", { read: false }) })
         .then(() => refresh("reading"), (e) => toast(e.message, { tone: "error" }));
     } } });
@@ -366,6 +368,23 @@ async function pile(src) {
     body.push(h("p", { class: "small muted" }, `${plural(s.this_month || 0, "tome lu", "tomes lus")} ce mois-ci · ${s.percent_read ?? 0} % de la collection lue.`));
   }
   return { body, actions: [Button({ label: "Choisir ma prochaine lecture", icon: "book-open", href: "#/lecture" }), Button({ label: "Rythme de lecture", icon: "chart", variant: "ghost", href: "#/stats/lecture" })] };
+}
+
+// ------------------------------------------------------------------ Mana
+let lastMana = null; // pour l'éclat : seulement quand le mana monte sous les yeux de l'utilisateur
+/** Tomes possédés et lus sur tomes possédés. Des nombres, jamais un pourcentage : il baisserait à chaque achat. */
+function mana() {
+  const t = totals();
+  const actions = [Button({ label: "Mon parcours", icon: "book-open", variant: "ghost", href: "#/lecture/parcours" })];
+  if (!t.owned) return { body: [h("p", { class: "muted", text: "Votre réserve attend son premier tome." })] };
+  const rose = lastMana !== null && t.read > lastMana;
+  lastMana = t.read;
+  const left = t.owned - t.read;
+  return { body: [
+    h("p", { class: ["widget-figure", rose && "mana-up"] }, h("span", { class: "stat-value" }, sparkle("✦ "), h("span", { class: "num", dataset: { metric: "home-mana" }, text: `${num(t.read)} / ${num(t.owned)}` })), left ? null : h("span", { class: "muted", text: "Mana plein" })),
+    Meter({ value: t.read, max: t.owned, tone: "read", label: `Mana : ${num(t.read)} sur ${num(t.owned)}` }),
+    h("p", { class: "small muted", text: [left ? `Encore ${plural(left, "tome")} à lire` : null, t.skills ? plural(t.skills, "compétence acquise", "compétences acquises") : null].filter(Boolean).join(" · ") }),
+  ], actions };
 }
 
 // ------------------------------------------------------------------ Rééditions
@@ -470,6 +489,7 @@ export const WIDGETS = [
   { id: "idee", group: "lire", title: "Que lire ?", question: "Une série non commencée, tirée au hasard.", icon: "shuffle", render: idee },
   { id: "lecture", group: "lire", wide: true, title: "Continuer ma lecture", question: "Quel est le prochain tome à lire dans mes séries en cours ?", icon: "book-open", render: lecture },
   { id: "pile", group: "lire", title: "Reste à lire", question: "Combien de tomes m'attendent, et pour combien de temps ?", icon: "books", render: pile },
+  { id: "mana", group: "lire", title: "Mana", question: "Vos tomes possédés et lus, sur tous ceux que vous possédez.", icon: "star", render: mana },
   { id: "budget", group: "budget", title: "Reste à dépenser ce mois", question: "Combien puis-je encore dépenser ce mois-ci ?", icon: "euro", render: budget },
   { id: "engage", group: "budget", title: "Engagé", question: "Qu'ai-je commandé ou précommandé sans l'avoir encore payé ?", icon: "package", render: engage },
   { id: "acheter", group: "budget", title: "Quoi acheter", question: "Quels tomes acheter en priorité avec mon budget ?", icon: "cart", render: acheter },

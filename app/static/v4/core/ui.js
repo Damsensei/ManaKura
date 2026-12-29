@@ -102,7 +102,7 @@ export async function guard(button, action, { success } = {}) {
   if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
   try {
     const result = await action();
-    if (success) toast(success, { tone: "success" });
+    if (success) toast(typeof success === "function" ? success(result) : success, { tone: "success" });
     return result;
   } catch (error) {
     if (error?.name !== "AbortError") toast(error?.message || String(error), { tone: "error" });
@@ -111,6 +111,10 @@ export async function guard(button, action, { success } = {}) {
     if (button) { button.disabled = false; button.removeAttribute("aria-busy"); }
   }
 }
+
+// ------------------------------------------------------------------ étincelle du mana
+/** Texte où ✦ est un décor ambré, muet pour les lecteurs d'écran. */
+export const sparkle = (text) => String(text).split("✦").flatMap((part, i) => (i ? [h("span", { class: "mana-spark", "aria-hidden": "true", text: "✦" }), part] : [part])).filter(Boolean);
 
 // ------------------------------------------------------------------ Tag, Chip
 const TONES = new Set(["read", "owned", "missing", "ordered", "unreleased", "loan", "gold", "brand"]);
@@ -311,7 +315,7 @@ function toastHost(leaving = null) {
 export function toast(message, { tone = "info", action, duration } = {}) {
   const host = toastHost();
   const ico = tone === "error" ? "alert" : tone === "success" ? "check" : "info";
-  const el = h("div", { class: ["toast", `toast--${tone}`], role: tone === "error" ? "alert" : "status" }, icon(ico), h("span", { class: "toast-msg", text: message }));
+  const el = h("div", { class: ["toast", `toast--${tone}`], role: tone === "error" ? "alert" : "status" }, icon(ico), h("span", { class: "toast-msg" }, sparkle(message)));
   const close = () => el.remove();
   if (action) el.append(h("button", { class: "btn btn--small", type: "button", text: action.label, on: { click: () => { close(); action.onClick?.(); } } }));
   host.append(el);

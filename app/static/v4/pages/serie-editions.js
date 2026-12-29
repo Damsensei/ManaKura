@@ -12,6 +12,7 @@ import * as store from "../core/store.js";
 import { send } from "../core/api.js";
 import { Button, Check, Field, Notice, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
 import { date, eur, ranges } from "../core/format.js";
+import { watch } from "../core/mana.js";
 import { undoToast } from "../core/undo.js";
 import { moneyInput, readMoney, sourceLabel } from "./achats-common.js";
 
@@ -77,9 +78,10 @@ export function EditionTools(edition, ctx) {
         box.owned ? Tag("Possédé", { tone: "owned", icon: "check" }) : null,
         Button({ write: true, label: box.owned ? "Je ne l'ai plus" : "J'ai ce coffret", size: "small", variant: box.owned ? "ghost" : "secondary",
           onClick: (event) => guard(event.currentTarget, async () => {
+            const told = watch((e) => e.series_id === edition.series_id);
             const result = await send(`/api/boxes/${enc(box.id)}/owned`, "PUT", { owned: !box.owned }, { noQueue: true });
-            toast(box.owned ? "Coffret retiré (ses tomes restent possédés)." : `Coffret possédé : ${result.volumes_marked || 0} tome(s) marqué(s) possédé(s).`, { tone: "success" });
             await ctx.reload();
+            toast(told(box.owned ? "Coffret retiré (ses tomes restent possédés)." : `Coffret possédé : ${result.volumes_marked || 0} tome(s) marqué(s) possédé(s).`), { tone: "success" });
           }) }))))
       : h("p", { class: "muted small", text: "Aucun coffret pour cette édition." }));
   }
@@ -105,10 +107,11 @@ export function EditionTools(edition, ctx) {
   // Plage de tomes possédés.
   const numbers = input({ name: "numbers", placeholder: "3-12", maxlength: "200", inputmode: "numeric", autocomplete: "off" });
   const range = async (button, owned) => guard(button, async () => {
+    const told = watch((e) => e.id === edition.id);
     const result = await send(`/api/editions/${eid}/owned-range`, "POST", { numbers: readRange(numbers), owned }, { noQueue: true });
     const unknown = (result.missing_numbers || []).length ? ` (inconnus : ${result.missing_numbers.join(", ")})` : "";
-    undoToast(`${result.changed} tome(s) ${owned ? "marqué(s) possédé(s)" : "retiré(s) de la collection"}${unknown}.`, [result], ctx.reload);
     await ctx.reload();
+    undoToast(told(`${result.changed} tome(s) ${owned ? "marqué(s) possédé(s)" : "retiré(s) de la collection"}${unknown}.`), [result], ctx.reload);
   });
   const rangeForm = form("Plage de tomes", [
     h("div", { class: "row serie-inline" }, Field({ label: "Tomes (ex. 3-12, 15)", control: numbers }),
@@ -133,11 +136,13 @@ export function EditionTools(edition, ctx) {
     const title = box.title.value.trim();
     if (!title) { box.title.setAttribute("aria-invalid", "true"); box.title.focus(); throw new Error("Titre du coffret : obligatoire."); }
     const content = box.numbers.value.trim() ? readRange(box.numbers, "Tomes contenus") : "";
+    const told = watch((e) => e.series_id === edition.series_id);
     await send("/api/boxes", "POST", { edition_id: edition.id, title, numbers: content, price: readMoney(el, "price", "Prix public"), owned: boxOwned }, { noQueue: true });
     el.reset();
     boxOwned = false;
     await ctx.reload();
-  }, { success: "Coffret créé." }));
+    return told("Coffret créé.");
+  }, { success: (message) => message }));
 
   // Nouveaux tomes. Édition d'une source : le serveur réunira chacun avec celui de la source quand elle le citera.
   const vol = {
@@ -156,14 +161,15 @@ export function EditionTools(edition, ctx) {
     h("div", { class: "btn-row" }, Button({ label: "Ajouter le tome", icon: "plus", size: "small", type: "submit" })),
   ], (el, button) => guard(button, async () => {
     const owned = el.elements.owned.checked;
+    const told = watch((e) => e.id === edition.id);
     const result = await send(`/api/local/editions/${eid}/volumes`, "POST", {
       numbers: vol.numbers.value.trim() ? readRange(vol.numbers, "Numéro(s)") : "", release_date: vol.day.value || null,
       isbn: vol.isbn.value.trim() || null, owned, paid_price: readMoney(el, "paid_price", "Prix payé"),
     }, { noQueue: true });
     el.reset();
     const added = result.volumes.map((v) => v.number);
-    toast(added.length > 1 ? `Tomes ${ranges(added)} ajoutés${owned ? " (possédés)" : ""}.` : `Tome ${added[0]} ajouté${owned ? " (possédé)" : ""}.`, { tone: "success" });
     await ctx.reload();
+    toast(told(added.length > 1 ? `Tomes ${ranges(added)} ajoutés${owned ? " (possédés)" : ""}.` : `Tome ${added[0]} ajouté${owned ? " (possédé)" : ""}.`), { tone: "success" });
   }));
 
   const section = (title, write, ...children) => h("section", { class: "stack-s serie-tool", "data-write": write }, h("h4", { class: "small serie-tool-title", text: title }), ...children);

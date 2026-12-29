@@ -76,7 +76,7 @@ class HomeAndReadingTests(unittest.TestCase):
                 add.first.click()
             dialog.get_by_role("button", name="Terminé").click()
             self.settle(page)
-            self.assertEqual(len(self.shown(page)), 16)
+            self.assertEqual(len(self.shown(page)), 17)
             self.assertEqual(page.locator("#view .error-state").count(), 0)
             page.wait_for_timeout(600)
             self.assertTrue(context.request.put("/api/preferences", headers=H, data={}).ok)
