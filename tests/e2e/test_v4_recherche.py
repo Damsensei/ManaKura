@@ -117,6 +117,7 @@ class SearchBrowserTests(base.BrowserTests):
 
             # Recherche globale : rangée dans « Suivies ou connues, non possédées ».
             search.fill(title)
+            page.get_by_role("button", name="partout").click()
             known = page.locator("[data-group=connues]")
             known.get_by_role("option", name=title).wait_for()
             self.assertIn("aucun tome possédé", known.inner_text())

@@ -10,6 +10,7 @@ import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
 import { currentCollection, isArchive, isReadOnly, loadCollections, onCollections } from "./core/collections.js";
 import { globalSearch, unknownFieldsMessage } from "./core/search.js";
+import { pageScope, setSuggesting } from "./core/page-search.js";
 import { CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
@@ -76,13 +77,17 @@ let searchTimer = null;
 let activeIndex = -1;
 let catalogRequest = null;
 let shownQuery = "";
+let everywhere = false; // sur une page qui filtre sa liste : suggestions générales demandées
 
+const suggesting = () => everywhere || !pageScope();
 function closeResults() {
   clearTimeout(searchTimer);
   catalogRequest?.abort();
   shownQuery = "";
   panel.hidden = true;
-  input.setAttribute("aria-expanded", "false");
+  everywhere = false;
+  setSuggesting(!pageScope());
+  if (!pageScope()) input.setAttribute("aria-expanded", "false");
   input.removeAttribute("aria-activedescendant");
   activeIndex = -1;
 }
@@ -263,12 +268,29 @@ function showPanel() {
   activeIndex = -1;
 }
 
-input.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 80); });
-input.addEventListener("focus", () => { if (input.value.trim()) renderResults(); });
+input.addEventListener("input", () => {
+  pageScope()?.onInput(input.value);
+  if (!suggesting()) return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(renderResults, 80);
+});
+input.addEventListener("focus", () => { if (suggesting() && input.value.trim()) renderResults(); });
+window.addEventListener("mt4:search-everywhere", () => {
+  everywhere = true;
+  setSuggesting(true);
+  input.focus({ preventScroll: true });
+  renderResults();
+});
 input.addEventListener("keydown", (e) => {
+  if (!suggesting()) {
+    const scope = pageScope();
+    if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = ""; scope.onInput(""); }
+    else if (e.key === "Enter") { e.preventDefault(); if (scope.onSubmit) scope.onSubmit(input.value); else input.blur(); }
+    return;
+  }
   if (e.key === "ArrowDown") { e.preventDefault(); if (panel.hidden) renderResults(); setActive(activeIndex + 1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); setActive(activeIndex - 1); }
-  else if (e.key === "Escape") { closeResults(); }
+  else if (e.key === "Escape") { if (pageScope()) e.preventDefault(); closeResults(); }
   else if (e.key === "Enter") {
     e.preventDefault();
     clearTimeout(searchTimer);

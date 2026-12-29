@@ -5,8 +5,10 @@
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Cover, EmptyState, Field, Menu, Meter, Modal, PageHead, SectionHead, Tabs, guard, h, input, select } from "../core/ui.js";
+import { Button, Cover, EmptyState, Field, Menu, Meter, Modal, PageHead, SectionHead, Tabs, guard, h, select } from "../core/ui.js";
 import { date, num, plural, ranges, relative } from "../core/format.js";
+import { normalize } from "../core/search.js";
+import { pageSearch } from "../core/page-search.js";
 import { useCss } from "./collection-shared.js";
 import { loading } from "./collection-tabs.js";
 import { ReadingIdea } from "./lecture-idee.js";
@@ -23,28 +25,42 @@ export async function render(root, params, ctx) {
   root.append(h("div", { class: "page" }, PageHead({ title: "Lecture" }),
     Tabs({ label: "Vues de la lecture", current: tab, items: TABS.map(([id, label]) => ({ id, label, href: id === "a-lire" ? "#/lecture" : `#/lecture/${id}` })) }),
     host));
+  let data = null;
+  const show = () => {
+    if (tab === "historique") host.replaceChildren(...history(search.value));
+    else if (data) host.replaceChildren(...draw(tab, data, reload, search.value));
+  };
+  const search = pageSearch({ label: "Rechercher dans la lecture", placeholder: "Ma lecture…", onInput: show });
   // Après une action, la liste se met à jour sur place : pas de squelette, on garde sa position pour cocher à la suite.
-  const reload = async () => host.replaceChildren(...draw(tab, await get("/api/reading"), reload));
+  const reload = async () => { data = await get("/api/reading"); show(); };
   if (tab === "historique") {
-    const show = () => host.replaceChildren(...history());
     show();
-    return store.subscribe(show, "data");
+    const off = store.subscribe(show, "data");
+    return () => { off(); search.release(); };
   }
-  await loading(host, () => get("/api/reading"), (r) => host.replaceChildren(...draw(tab, r, reload)));
-  return undefined;
+  await loading(host, () => get("/api/reading"), (r) => { data = r; show(); });
+  return () => search.release();
 }
 
-function draw(tab, r, reload) {
+const matching = (list, query) => (query.trim() ? list.filter((e) => normalize(editionTitle(e)).includes(normalize(query))) : list);
+const nothing = () => h("p", { class: "muted", text: "Aucune série ne correspond." });
+
+function draw(tab, r, reload, query) {
   if (tab === "a-commencer") {
-    return listPage(r.not_started || [], reload, { title: "Pas commencées", empty: "Vous avez commencé toutes vos séries.",
+    return listPage(r.not_started || [], reload, query, { title: "Pas commencées", empty: "Vous avez commencé toutes vos séries.",
       note: (r.stats?.series_not_started || 0) > (r.not_started || []).length ? `Les ${num(r.not_started.length)} plus fournies sont affichées, sur ${num(r.stats.series_not_started)}.` : null });
   }
-  if (tab === "terminees") return listPage(r.finished || [], reload, { title: "Terminées", empty: "Aucune série dont tous vos tomes sont lus." });
+  if (tab === "terminees") return listPage(r.finished || [], reload, query, { title: "Terminées", empty: "Aucune série dont tous vos tomes sont lus." });
   const s = r.stats || {};
   const queue = r.queue || [];
   const current = r.in_progress || [];
   if (!queue.length && !current.length && !r.not_started?.length) {
     return [EmptyState({ icon: "book-open", title: "Rien à lire pour l'instant", text: "Les tomes possédés non lus apparaîtront ici, avec le suivant à lire pour chaque série.", action: { label: "Voir ma collection", href: "#/collection" } })];
+  }
+  if (query.trim()) {
+    const lists = [["Pile à lire", queue, { queue: true }], ["En cours", current], ["Pas commencées", r.not_started || []]]
+      .map(([title, list, options]) => [title, matching(list, query), { ...options, all: list }]).filter(([, list]) => list.length);
+    return lists.length ? lists.map(([title, list, options]) => section(title, list, reload, options)) : [nothing()];
   }
   return [
     h("p", { class: "muted", text: [plural(s.pile ?? 0, "tome à lire", "tomes à lire"), `${plural(s.this_month ?? 0, "lu", "lus")} ce mois-ci`, s.months_to_clear ? `environ ${plural(Math.ceil(s.months_to_clear), "mois", "mois")} de lecture` : null].filter(Boolean).join(" · ") }),
@@ -55,25 +71,17 @@ function draw(tab, r, reload) {
   ].filter(Boolean);
 }
 
-/** Liste avec filtre par titre, pour les grandes collections. */
-function listPage(items, reload, { title, empty, note }) {
+/** Une liste entière, réduite aux titres cherchés. */
+function listPage(items, reload, query, { title, empty, note }) {
   if (!items.length) return [EmptyState({ icon: "book-open", title, text: empty })];
-  const slot = h("div", { class: "stack-s" });
-  const show = (query) => {
-    const found = items.filter((e) => fold(e.series).includes(fold(query)));
-    slot.replaceChildren(found.length ? section(title, found, reload) : h("p", { class: "muted", text: "Aucune série ne correspond." }));
-  };
-  show("");
-  return [
-    items.length > 10 ? Field({ label: "Filtrer par titre", control: input({ type: "search", name: "filtre", autocomplete: "off", on: { input: (e) => show(e.target.value) } }) }) : null,
-    note ? h("p", { class: "muted small", text: note }) : null, slot,
-  ].filter(Boolean);
+  const found = matching(items, query);
+  return [note ? h("p", { class: "muted small", text: note }) : null, found.length ? section(title, found, reload) : nothing()].filter(Boolean);
 }
-const fold = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-function section(title, list, reload, { queue = false, limit = 30 } = {}) {
-  const ids = list.map((e) => e.edition_id);
-  const rows = (n) => list.slice(0, n).map((e, i) => item(e, reload, queue ? { ids, index: i } : null));
+/** `all` : la pile entière quand `list` n'en montre qu'une partie (l'ordre se change dans la pile entière). */
+function section(title, list, reload, { queue = false, limit = 30, all = list } = {}) {
+  const ids = all.map((e) => e.edition_id);
+  const rows = (n) => list.slice(0, n).map((e) => item(e, reload, queue ? { ids, index: ids.indexOf(e.edition_id) } : null));
   const ul = h("ul", { class: "lib-read-list" }, rows(limit));
   const more = list.length > limit ? Button({ label: `Afficher les ${num(list.length - limit)} autres`, variant: "ghost", onClick: () => { ul.replaceChildren(...rows(list.length)); more.remove(); } }) : null;
   return h("section", { class: "stack-s" }, SectionHead({ title: `${title} (${num(list.length)})` }), ul, more);
@@ -172,8 +180,10 @@ export const volumeRange = (volumes) => {
   return numbers.length ? `t. ${ranges(numbers)}` : "";
 };
 
-function history() {
-  const events = readingEvents().slice(0, 100);
+function history(query) {
+  const all = readingEvents();
+  const events = (query.trim() ? all.filter((e) => matching([e.edition], query).length) : all).slice(0, 100);
+  if (!events.length && all.length) return [nothing()];
   if (!events.length) return [EmptyState({ icon: "clock", title: "Aucune lecture datée", text: "Marquez un tome lu : il apparaîtra ici, avec sa date.", action: { label: "Choisir une lecture", href: "#/lecture" } })];
   const days = new Map();
   for (const e of events) days.set(e.day, [...(days.get(e.day) || []), e]);

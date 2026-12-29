@@ -14,7 +14,7 @@
    Styles : app/static/v4/css/pages/stats.css (classes chart-*, hbar*, split*, donut*, stack*,
    ring*, spark*). Appelants : pages/stats*.js, pages/accueil-widgets.js (Split). */
 
-import { h, icon } from "./core/ui.js";
+import { Cover, h, icon } from "./core/ui.js";
 import { num } from "./core/format.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -35,11 +35,11 @@ function colorAttr(color) {
 const pct = (v, total) => (total ? Math.round((v / total) * 1000) / 10 : 0);
 const pctText = (v, total) => `${num(pct(v, total))} %`;
 
-/** Graduation « ronde » au-dessus du maximum (1, 2, 2,5, 5 × 10^n). */
+/** Graduation « ronde » juste au-dessus du maximum, de moitié entière (l'axe l'écrit) : le tracé remplit sa hauteur. */
 function niceMax(max) {
-  if (max <= 0) return 1;
+  if (max <= 2) return 2;
   const p = 10 ** Math.floor(Math.log10(max));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= max) return m * p;
+  for (const m of p === 1 ? [2, 4, 6, 8, 10] : [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10]) if (m * p >= max) return Math.round(m * p);
   return 10 * p;
 }
 
@@ -109,15 +109,17 @@ function barPath(x, y, w, hgt) {
  * format, valueLabel, emptyText, summary, color = 1, kind: "bar"|"area", highlightLabel, hideTitle }).
  * `hideTitle` : titre réservé aux lecteurs d'écran (carte déjà titrée).
  * `highlight` = période en cours (partielle) : barre hachurée de la même teinte + mention en note.
+ * `lead` = nœud placé sous le titre (la phrase à retenir). Seuls le record et la période en cours portent leur valeur.
  * `kind: "area"` = courbe 2 px + lavis (cumuls, tendances). Hauteur fixe 200 px.
  */
-export function BarChart({ title, data = [], format = num, valueLabel = "Valeur", emptyText = "Aucune donnée sur la période.", summary, color = 1, kind = "bar", highlightLabel = "mois en cours", hideTitle = false } = {}) {
+export function BarChart({ title, data = [], format = num, valueLabel = "Valeur", emptyText = "Aucune donnée sur la période.", summary, color = 1, kind = "bar", highlightLabel = "mois en cours", hideTitle = false, lead = null } = {}) {
   const c = colorAttr(color);
   const fig = h("figure", { class: "chart", dataset: { c } }, h("figcaption", { class: hideTitle ? "chart-title sr-only" : "chart-title", text: title }));
   if (!data.length || data.every((d) => !d.value)) {
     fig.append(ChartEmpty(emptyText));
     return fig;
   }
+  if (lead) fig.append(lead);
   const max = Math.max(...data.map((d) => d.value));
   const peak = data.find((d) => d.value === max);
   const total = data.reduce((t, d) => t + (Number(d.value) || 0), 0);
@@ -181,7 +183,6 @@ export function BarChart({ title, data = [], format = num, valueLabel = "Valeur"
       marks.push(dot);
     } else {
       root.append(cursor);
-      const valueFits = data.every((d) => textWidth(format(d.value)) <= slot);
       data.forEach((d, i) => {
         const bh = top + plotH - ys[i];
         const bar = svg("path", { d: barPath(xs[i] - barW / 2, ys[i], barW, bh), class: d.highlight ? "chart-bar is-partial" : "chart-bar" });
@@ -189,7 +190,7 @@ export function BarChart({ title, data = [], format = num, valueLabel = "Valeur"
         if (d.highlight) bar.style.setProperty("fill", `url(#${patId})`);
         marks.push(bar);
         root.append(bar);
-        if (d.value > 0 && (valueFits || d === peak || d.highlight)) {
+        if (d.value > 0 && (d === peak || d.highlight)) {
           const v = svg("text", { x: xs[i], y: ys[i] - 4, "text-anchor": "middle", class: "chart-text chart-value" });
           v.textContent = format(d.value);
           root.append(v);
@@ -250,22 +251,25 @@ export function BarChart({ title, data = [], format = num, valueLabel = "Valeur"
 }
 
 /**
- * Barres horizontales classées (catégories) : HBars({ title, rows: [{ label, value, href, sub, valueText }],
- * format, tone: "owned"|"read"|"ordered"|"missing", color: 1..8, limit }). HTML pur : libellé,
- * barre, valeur écrite. `color` (palette) l'emporte sur `tone` (état).
+ * Barres horizontales classées (catégories) : HBars({ title, rows: [{ label, value, href, sub, valueText, cover }],
+ * format, tone: "owned"|"read"|"ordered"|"missing", color: 1..8, limit, max }). HTML pur : libellé et
+ * valeur, puis la barre sur toute la largeur. `color` (palette) l'emporte sur `tone` (état). `cover`
+ * (adresse ou null) ajoute une vignette. `max` fixe la pleine barre (100 pour un pourcentage).
  */
-export function HBars({ title, rows = [], format = num, tone = "owned", color, limit = 10, emptyText = "Aucune donnée." } = {}) {
+export function HBars({ title, rows = [], format = num, tone = "owned", color, limit = 10, max: full, emptyText = "Aucune donnée." } = {}) {
   const fig = h("figure", { class: "chart" }, title ? h("figcaption", { class: "chart-title", text: title }) : null);
   const shown = rows.slice(0, limit);
   if (!shown.length || shown.every((r) => !r.value)) { fig.append(ChartEmpty(emptyText)); return fig; }
-  const max = Math.max(1, ...shown.map((r) => r.value));
+  const max = full || Math.max(1, ...shown.map((r) => r.value));
   fig.append(h("ul", { class: "hbars", dataset: { tone, c: color ? colorAttr(color) : undefined } }, shown.map((r) => {
     const content = [
-      h("span", { class: "hbar-label" }, h("span", { class: "truncate", text: r.label }), r.sub ? h("small", { class: "muted", text: r.sub }) : null),
+      r.cover === undefined ? null : h("span", { class: "hbar-cover", "aria-hidden": "true" }, Cover({ src: r.cover, title: r.label })),
+      h("span", { class: "hbar-label" }, h("span", { class: "truncate", text: r.label }), r.sub ? h("small", { class: "muted truncate", text: r.sub }) : null),
       h("span", { class: "hbar-track", "aria-hidden": "true" }, h("span", { class: "hbar-fill", vars: { "--p": Math.max(r.value > 0 ? 1 : 0, Math.round((r.value / max) * 100)) } })),
       h("span", { class: "hbar-value num", text: r.valueText ?? format(r.value) }),
     ];
-    return h("li", {}, r.href ? h("a", { class: "hbar", href: r.href }, content) : h("div", { class: "hbar" }, content));
+    const cls = ["hbar", r.cover !== undefined && "hbar--cover"];
+    return h("li", {}, r.href ? h("a", { class: cls, href: r.href }, content) : h("div", { class: cls }, content));
   })));
   if (rows.length > limit) fig.append(h("p", { class: "chart-note", text: `${num(limit)} premiers sur ${num(rows.length)}.` }));
   return fig;

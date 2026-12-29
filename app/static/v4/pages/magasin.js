@@ -18,6 +18,7 @@ import { barcodeDetector } from "../core/android.js";
 import { currentCollection } from "../core/collections.js";
 import { href } from "../core/router.js";
 import { asIsbn, globalSearch } from "../core/search.js";
+import { pageSearch } from "../core/page-search.js";
 import {
   Button, Check, CollectionTarget, Cover, EmptyState, Field, Modal, Notice, PageHead, Switch, Tag, VolumeTile, elsewhereText, guard, h, icon, input, toast,
 } from "../core/ui.js";
@@ -112,13 +113,14 @@ export async function render(root, params, ctx) {
   let planToken = 0;
   let monthOverview = null; // « disponible ce mois », affiché même panier vide
 
-  const field = input({ name: "q", type: "search", maxlength: 200, placeholder: "ISBN ou titre", autocomplete: "off", enterkeyhint: "search", "aria-label": "ISBN ou titre", value: params.query?.isbn || params.query?.q || "" });
+  const field = pageSearch({ label: "ISBN ou titre", placeholder: "ISBN ou titre…", value: params.query?.isbn || params.query?.q || "", onSubmit: () => submit() });
   const detector = barcodeDetector();
   const canScan = Boolean(detector);
-  const form = h("form", { class: "shop-search", role: "search" },
-    icon("search", "shop-search-ico"), field,
-    Button({ label: "Chercher", type: "submit", variant: "primary" }),
-    Button({ label: h("span", { class: "shop-btn-label", text: "Scanner" }), icon: "scan", onClick: () => scan(), attrs: { disabled: !canScan, title: canScan ? "Scanner un code-barres" : "Scan caméra indisponible sur ce navigateur" } }));
+  const start = h("div", { class: "card search-prompt" },
+    h("p", { text: "Scannez le code-barres, ou écrivez l'ISBN ou le titre dans la barre du haut." }),
+    h("div", { class: "btn-row" },
+      Button({ label: "Scanner", icon: "scan", variant: "primary", onClick: () => scan(), attrs: { disabled: !canScan, title: canScan ? "Scanner un code-barres" : "Scan caméra indisponible sur ce navigateur" } }),
+      Button({ label: "Chercher", icon: "search", onClick: () => { if (field.value.trim()) submit(); else field.focus(); } })));
   const answer = h("section", { class: "shop-answer", "aria-live": "polite" });
   const online = h("section", { class: "shop-online", "aria-label": "En boutique" });
   const cartEl = h("section", { class: "card stack-s shop-cart", "aria-label": "Panier du jour" });
@@ -146,19 +148,18 @@ export async function render(root, params, ctx) {
   root.append(h("div", { class: "page magasin" },
     PageHead({ title: "Mode magasin", subtitle: "« Je l'ai déjà ? » et « ça rentre dans mon budget ? »" }),
     CollectionTarget({ label: "Scan et achats dans" }),
-    form,
+    start,
     canScan ? null : h("p", { class: "muted xs", text: "Le scan caméra n'est pas pris en charge par ce navigateur : saisissez l'ISBN (13 chiffres sous le code-barres) ou le titre." }),
     help, // après le champ : chercher et scanner restent visibles dès la première visite
     inventory.el, main, cartBar, cartEl));
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!inventory.active()) { lookup(field.value); return; }
+  function submit() {
+    if (!inventory.active()) { field.done(); lookup(field.value); return; }
     const isbn = asIsbn(field.value.trim());
     if (!isbn) { toast("Inventaire : saisissez l'ISBN du tome (13 chiffres).", { tone: "error" }); return; }
     field.value = ""; // prêt pour le suivant (lecteur de codes-barres USB ou saisie)
     inventory.add(isbn);
-  });
+  }
 
   // ---------------------------------------------------------------- recherche
   async function lookup(raw) {
@@ -577,7 +578,7 @@ export async function render(root, params, ctx) {
   fetchOverview().then((o) => { monthOverview = o; if (!cart.lines.length) drawCart(); }, () => {});
   if (params.query?.isbn || params.query?.q) lookup(params.query.isbn || params.query.q);
   if (params.query?.scan && canScan) scan();
-  else field.focus({ preventScroll: true });
+  else field.start();
   const off = store.subscribe(() => { if (cart.lines.length) computeCart(); }, "todos");
-  return () => off();
+  return () => { off(); field.release(); };
 }

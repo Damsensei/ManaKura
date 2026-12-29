@@ -10,6 +10,7 @@ import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, EmptyState, Field, Notice, PageHead, Segmented, Tag, confirmDialog, guard, h, icon, input, toast } from "../core/ui.js";
 import { normalize } from "../core/search.js";
+import { pageSearch } from "../core/page-search.js";
 import { plural } from "../core/format.js";
 import { ShoppingSearch, ensureCss } from "./achats-common.js";
 import { openDiscover } from "./collection-tabs.js";
@@ -18,21 +19,21 @@ import { activeConnectors } from "./serie-actions.js";
 export function render(root, params, ctx) {
   ensureCss("achats");
   ctx.setTitle("Ajouter une série");
-  const field = input({ name: "q", type: "search", maxlength: 200, placeholder: "Titre de la série", autocomplete: "off", enterkeyhint: "search", "aria-label": "Titre de la série", value: params.query?.q || "" });
+  const field = pageSearch({ label: "Titre de la série", placeholder: "Titre à ajouter…", value: params.query?.q || "",
+    onInput: () => { clearTimeout(timer); timer = setTimeout(search, 250); }, onSubmit: () => { clearTimeout(timer); field.done(); search(); } });
   const results = h("div", { class: "stack-s", "aria-live": "polite" });
   const mcHost = h("div", { "data-write": true });
   const formHost = h("div", { "data-write": true });
   let timer = null;
   let token = 0;
 
-  const searchForm = h("form", { class: "shop-search", role: "search" }, icon("search", "shop-search-ico"), field, Button({ label: "Chercher", type: "submit", variant: "primary" }));
-  searchForm.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(timer); search(); });
-  field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 250); });
+  const prompt = () => h("div", { class: "card search-prompt" }, icon("search"), h("p", { text: "Écrivez le titre dans la barre du haut : les séries connues s'affichent ici." }),
+    Button({ label: "Écrire le titre", onClick: () => field.focus() }));
 
   root.append(h("div", { class: "page ajout" },
     PageHead({ title: "Ajouter une série", subtitle: "Cherchez le titre ; s'il n'est pas connu, créez-la vous-même en un formulaire." }),
     h("ol", { class: "steps", "aria-label": "Étapes" }, h("li", { text: "Chercher" }), h("li", { text: "Choisir ou créer" }), h("li", { text: "C'est fait" })),
-    searchForm, results, formHost,
+    results, formHost,
     h("section", { class: "card stack-s ajout-others" }, h("h2", { text: "Autres façons d'ajouter" }),
       h("div", { class: "btn-row" },
         Button({ label: "Scanner un code-barres", icon: "scan", href: href("/magasin", { scan: 1 }) }),
@@ -62,7 +63,7 @@ export function render(root, params, ctx) {
   async function search() {
     const q = field.value.trim().slice(0, 200);
     const mine = ++token;
-    if (q.length < 2) { results.replaceChildren(); return; }
+    if (q.length < 2) { results.replaceChildren(prompt()); return; }
     let found = [];
     const online = connectors.then((c) => Boolean(c.anilist));
     try { found = (await get(`/api/catalog/search?q=${encodeURIComponent(q)}`)).local || []; } catch (error) {
@@ -172,6 +173,7 @@ export function render(root, params, ctx) {
   const toastErr = (message) => toast(message, { tone: "error" });
 
   if (params.query?.creer) showForm(field.value.trim());
-  if (field.value) search();
-  else field.focus({ preventScroll: true });
+  if (field.value || !params.query?.creer) search();
+  if (!field.value && !params.query?.creer) field.start();
+  return () => { clearTimeout(timer); token += 1; field.release(); };
 }

@@ -6,13 +6,13 @@
 
 import * as store from "../core/store.js";
 import { href } from "../core/router.js";
-import { Button, Field, Meter, Notice, SectionHead, h, input } from "../core/ui.js";
+import { Button, Field, SectionHead, h, input } from "../core/ui.js";
 import { eur, month, num, plural } from "../core/format.js";
-import { BarChart, Donut, HBars, Ring, StackBar, StatTile } from "../charts.js";
+import { BarChart, Donut, HBars, Ring, StatTile } from "../charts.js";
 import { SortTable } from "./stats-table.js";
 import {
-  card, currentMonth, demographicParts, entityParts, eur0, longMonth, monthly, q, serieLink, shelfBlock, statesStack, tagEst, tagPaid, tagPublic, tiles,
-  valueBlock,
+  card, closestRows, currentMonth, demographicParts, entityParts, eur0, facts, longMonth, monthly, ownedRows, q, readRows, serieLink, seriesRows, shelfBlock, statesStack,
+  tagEst, tagPaid, tagPublic, tiles, trend, valueBlock,
 } from "./stats-common.js";
 import { Board } from "./stats-blocks.js";
 import { ValueGroupsCard } from "./achats-valeur.js";
@@ -43,21 +43,24 @@ export function collection(s) {
   const c = s.collection;
   return [
     tiles([
-      StatTile({ label: "Tomes possédés", value: num(c.owned), hint: `${plural(c.editions, "édition")} dont ${num(c.complete_editions)} ${c.complete_editions > 1 ? "complètes" : "complète"}`, href: "#/collection", color: 1 }),
-      StatTile({ label: "Coffrets", value: num(c.boxes), href: href("/collection", { q: "coffret:oui" }) }),
+      StatTile({ label: "Tomes possédés", value: num(c.owned), hint: `${plural(c.editions, "édition")} dont ${num(c.complete_editions)} ${c.complete_editions > 1 ? "complètes" : "complète"}`, href: "#/collection", color: 6 }),
       StatTile({ label: "Manquants (parus)", value: num(c.missing), tag: tagEst(), hint: eur0(c.missing_cost), href: href("/collection", { q: "etat:manquant" }), color: "missing" }),
       StatTile({ label: "À paraître", value: num(c.upcoming), tag: tagEst(), hint: eur0(c.upcoming_cost), href: "#/achats/plan", color: "unreleased" }),
-      StatTile({ label: "Valeur de la collection", value: eur0(c.value_new), tag: tagPublic(), hint: `occasion ≈ ${eur0(c.value_used)}` }),
-      StatTile({ label: "Prix moyen d'un tome", value: eur(c.average_price), tag: tagPublic() }),
-      StatTile({ label: "Pages", value: num(c.pages) }),
-      StatTile({ label: "Prêtés", value: num(c.loans), href: href("/collection", { q: "pret:oui" }), color: "loan" }),
+      StatTile({ label: "Valeur de la collection", value: eur0(c.value_new), tag: tagPublic(), hint: `occasion ≈ ${eur0(c.value_used)}`, color: 4 }),
     ]),
     h("div", { class: "stats-cols" },
       block("État des tomes", statesStack({ ...s.overview, owned: c.owned, missing: c.missing, upcoming: c.upcoming })),
-      block("Longueur d'étagère", ...shelfBlock(s))),
+      block("Séries les plus fournies", HBars({ color: 6, limit: 5, rows: seriesRows(s.by_series) }))),
     h("div", { class: "stats-cols" },
-      block("Éditions par statut de parution", Donut({ parts: (c.by_status || []).map((r, i) => ({ label: r.label, value: r.count, color: i + 1, href: q("statut", r.label) })), centerLabel: "éditions" })),
-      block("Séries les plus fournies", HBars({ color: 1, limit: 8, rows: (s.by_series || []).slice().sort((a, b) => b.owned - a.owned).map((r) => ({ label: r.name, value: r.owned, sub: `${r.read} lus · ${r.missing} manquants`, href: serieLink(r) })) }))),
+      block("Longueur d'étagère", ...shelfBlock(s)),
+      block("Éditions par statut de parution", Donut({ parts: (c.by_status || []).map((r, i) => ({ label: r.label, value: r.count, color: i + 1, href: q("statut", r.label) })), centerLabel: "éditions" }))),
+    SectionHead({ title: "En détail" }),
+    facts([
+      { label: "Coffrets", value: num(c.boxes), href: href("/collection", { q: "coffret:oui" }) },
+      { label: "Tomes prêtés", value: num(c.loans), href: href("/collection", { q: "pret:oui" }) },
+      { label: "Prix moyen d'un tome", hint: "au prix public", value: eur(c.average_price) },
+      { label: "Pages", value: num(c.pages) },
+    ]),
     SectionHead({ title: "Par série" }),
     SortTable({ caption: "Statistiques par série", columns: stdColumns("Série").filter((col) => col.key !== "series_count"), rows: s.by_series || [], link: serieLink, sort: { key: "owned" } }),
   ];
@@ -71,24 +74,23 @@ export function lecture(s, ctx) {
   const owned = (r.read || 0) + (r.to_read || 0);
   return [
     tiles([
-      StatTile({ label: ctx.filters.from ? "Lus sur la période" : "Tomes lus", value: num(ctx.filters.from ? r.read_in_period : r.read), hint: `${r.read_rate} % de la collection lue`, href: href("/collection", { q: "lu:oui" }), color: "read" }),
+      StatTile({ label: ctx.filters.from ? "Lus sur la période" : "Tomes lus", value: num(ctx.filters.from ? r.read_in_period : r.read), hint: `${num(r.read_rate)} % de la collection lue`, href: href("/collection", { q: "lu:oui" }), color: "read" }),
       StatTile({ label: "Pile à lire", value: num(r.to_read), tag: tagPublic(), hint: eur0(r.to_read_value), href: href("/collection", { q: "lu:non" }), color: "owned" }),
       StatTile({ label: "Rythme", value: pace ? `${num(Math.round(pace * 10) / 10)} / mois` : "—", hint: "moyenne des 12 derniers mois" }),
       StatTile({ label: "Durée estimée de la pile", value: pace && rs.months_to_clear ? plural(Math.ceil(rs.months_to_clear), "mois", "mois") : "—", hint: pace ? "au rythme actuel" : "aucune lecture datée récente" }),
-      StatTile({ label: "Pages lues", value: num(r.pages_read) }),
     ]),
+    block("Tomes lus par mois", trend(r.by_month, "read", ctx, { title: "Tomes lus par mois", valueLabel: "Tomes lus", color: "read" })),
     h("div", { class: "stats-cols" },
       block("Taux de lecture", h("div", { class: "block-ring" },
-        Ring({ value: r.read || 0, max: owned || 1, color: "read", label: `${r.read_rate} % des tomes possédés sont lus`, sub: `${num(r.read || 0)} lus sur ${num(owned)} possédés` }),
-        StackBar({ caption: "Lus et à lire", parts: [
-          { label: "Lus", value: r.read || 0, color: "read", href: href("/collection", { q: "lu:oui" }) },
-          { label: "À lire", value: r.to_read || 0, color: "owned", href: href("/collection", { q: "lu:non" }) },
-        ] }))),
+        Ring({ value: r.read || 0, max: owned || 1, color: "read", label: `${r.read_rate} % des tomes possédés sont lus`, sub: "de la collection lue" }),
+        h("ul", { class: "block-facts" },
+          h("li", {}, h("a", { href: href("/collection", { q: "lu:oui" }) }, h("b", { class: "num", text: num(r.read || 0) }), ` lus sur ${num(owned)}`)),
+          h("li", {}, h("a", { href: href("/collection", { q: "lu:non" }) }, h("b", { class: "num", text: num(r.to_read || 0) }), " à lire")),
+          r.pages_read ? h("li", {}, h("b", { class: "num", text: num(r.pages_read) }), " pages lues") : null))),
       goalCard(ctx)),
-    card(null, BarChart({ title: "Tomes lus par mois", data: monthly(r.by_month, "read", ctx), valueLabel: "Tomes lus", color: "read" })),
     h("div", { class: "stats-cols" },
-      card(null, HBars({ title: "Lecture par auteur", tone: "read", rows: (s.by_author || []).filter((a) => a.owned).sort((a, b) => b.read - a.read).map((a) => ({ label: a.name, value: a.read, valueText: `${num(a.read)} / ${num(a.owned)}`, sub: `${a.read_rate} % lus · ${a.to_read} à lire`, href: q("auteur", a.name) })) })),
-      card(null, HBars({ title: "Lecture par genre", tone: "read", rows: (s.by_kind || []).filter((a) => a.owned).sort((a, b) => b.read - a.read).map((a) => ({ label: a.name, value: a.read, valueText: `${num(a.read)} / ${num(a.owned)}`, sub: `${a.read_rate} % lus · ${a.to_read} à lire`, href: q("genre", a.name) })) }))),
+      block("Part lue par auteur", HBars({ tone: "read", max: 100, limit: 8, rows: readRows(s.by_author, "auteur") })),
+      block("Part lue par genre", HBars({ tone: "read", max: 100, limit: 8, rows: readRows(s.by_kind, "genre") }))),
   ];
 }
 
@@ -105,9 +107,7 @@ function goalCard(ctx) {
     const monthsLeft = 12 - m + 1;
     body.push(h("div", { class: "block-ring" },
       Ring({ value: Math.min(done, goal), max: goal, color: "read", text: `${num(done)}/${num(goal)}`, label: `Objectif ${year} : ${done} sur ${goal}`, sub: `tomes lus en ${year}` }),
-      h("div", { class: "stack-s" },
-        Meter({ value: Math.min(done, goal), max: goal, tone: "read", label: `Objectif ${year} : ${done} sur ${goal}` }),
-        h("p", { class: "small muted", text: left ? `Encore ${plural(left, "tome")}, soit environ ${num(Math.ceil(left / monthsLeft))} par mois d'ici la fin de l'année.` : "Objectif atteint." }))));
+      h("p", { class: "small muted", text: left ? `Encore ${plural(left, "tome")}, soit environ ${num(Math.ceil(left / monthsLeft))} par mois d'ici la fin de l'année.` : "Objectif atteint." })));
   } else {
     body.push(h("p", { class: "small muted", text: "Fixez un nombre de tomes à lire cette année : la progression s'affiche ici, sans rappel ni pénalité." }));
   }
@@ -124,29 +124,30 @@ export function finances(s, ctx) {
   const forecast = (b?.forecast || []).reduce((t, m) => t + (Number(m.cost) || 0), 0);
   const value = valueBlock(s);
   const nodes = [
-    Notice({ text: "Payé = montants réellement débités (registre des dépenses). Estimé = prix moyen ou public d'un tome pas encore acheté, ou valeur actuelle estimée. Prix public = valeur neuve. Ces montants ne s'additionnent jamais." }),
+    h("details", { class: "disclosure" }, h("summary", { text: "Payé, estimé, prix public : que veulent dire ces montants ?" }), h("p", { class: "small muted", text: "Payé = montants réellement débités (registre des dépenses). Estimé = prix moyen ou public d'un tome pas encore acheté, ou valeur actuelle estimée. Prix public = valeur neuve. Ces montants ne s'additionnent jamais." })),
     tiles([
       StatTile({ label: ctx.filters.from ? "Payé sur la période" : "Payé (total)", value: eur(f.paid), tag: tagPaid(), hint: `${plural(f.lines, "ligne")} · achats ${eur0(f.purchases)} + port ${eur0(f.shipping)} − remb. ${eur0(f.refunds)}`, metric: "stats-paid", color: 4 }),
       StatTile({ label: "Engagé (commandes en cours)", value: eur(f.committed), hint: `${plural(f.preorders, "précommande comprise", "précommandes comprises")} · débité à réception`, href: "#/achats", color: "ordered" }),
       StatTile({ label: "Prévu (12 mois)", value: eur0(forecast), tag: tagEst(), hint: b ? `ce mois-ci ${eur0(b.estimated)}` : "sorties suivies", href: "#/achats/plan" }),
-      StatTile({ label: "Remboursé", value: eur(f.refunds) }),
-      StatTile({ label: "Revente", value: eur(f.resale), hint: "à part du payé" }),
-      StatTile({ label: "Prix moyen payé", value: eur(f.average_paid), tag: tagPaid(), hint: plural(f.paid_volumes, "tome payé", "tomes payés") }),
-      StatTile({ label: "Coût pour compléter", value: eur0(c.missing_cost), tag: tagEst(), hint: plural(c.missing, "tome manquant", "tomes manquants"), href: href("/collection", { q: "etat:manquant" }) }),
       StatTile({ label: "Valeur de la collection", value: eur0(c.value_new), tag: tagPublic() }),
+    ]),
+    block("Payé par mois", trend(f.by_month, "paid", ctx, { title: "Payé par mois", format: eur0, valueLabel: "Payé", color: 4 })),
+    SectionHead({ title: "En détail" }),
+    facts([
       // Le détail du budget du mois (payé / engagé / prévu) vit dans Achats › Budget et sur l'accueil (R9).
-      b && Number(b.budget) > 0 ? StatTile({ label: `Budget de ${longMonth(b.month)}`, value: eur0(b.available), hint: `reste sur ${eur0(b.budget)} · hors filtres`, href: "#/achats/budget" }) : null,
-    ].filter(Boolean)),
+      b && Number(b.budget) > 0 ? { label: `Reste du budget de ${longMonth(b.month)}`, hint: `sur ${eur0(b.budget)}, hors filtres`, value: eur0(b.available), href: "#/achats/budget" } : null,
+      { label: "Coût pour compléter", hint: `estimé, ${plural(c.missing, "tome manquant", "tomes manquants")}`, value: eur0(c.missing_cost), href: href("/collection", { q: "etat:manquant" }) },
+      { label: "Prix moyen payé", hint: plural(f.paid_volumes, "tome payé", "tomes payés"), value: eur(f.average_paid) },
+      { label: "Remboursé", value: eur(f.refunds) },
+      { label: "Revente", hint: "à part du payé", value: eur(f.resale) },
+    ]),
   ];
-  const top = [];
-  if (value) top.push(block("Payé réel vs valeur estimée", ...value));
-  if (top.length) nodes.push(top[0]);
+  if (value) nodes.push(block("Payé réel vs valeur estimée", ...value));
   // Valeur actuelle (coût aujourd'hui) : ici et non dans Achats › Budget, qui ne parle que de ce qu'on met de côté.
   nodes.push(ValueGroupsCard());
-  nodes.push(card(null, BarChart({ title: "Payé par mois", data: monthly(f.by_month, "paid", ctx), format: eur0, valueLabel: "Payé", color: 4 })));
   const shops = byShop(ctx.extras.ledger, ctx.filters);
   nodes.push(h("div", { class: "stats-cols" },
-    card(null, HBars({ title: "Payé par boutique", color: 2, rows: shops.map((r) => ({ label: r.shop, value: r.paid, valueText: eur(r.paid), sub: plural(r.lines, "ligne") })), emptyText: "Aucune dépense enregistrée sur la période." })),
+    card(null, HBars({ title: "Payé par boutique", color: 4, rows: shops.map((r) => ({ label: r.shop, value: r.paid, valueText: eur(r.paid), sub: plural(r.lines, "ligne") })), emptyText: "Aucune dépense enregistrée sur la période." })),
     card(null, HBars({ title: "Séries où vous dépensez le plus", color: 4, rows: (f.top_series || []).map((r) => ({ label: r.name, value: r.paid, valueText: eur(r.paid), href: serieLink(r) })) }))));
   return nodes;
 }
@@ -177,31 +178,26 @@ function byShop(ledger, filters) {
 
 
 // ------------------------------------------------------------------ Auteurs, Éditeurs, Genres, Éditions
-/**
- * Section par dimension. Auteurs : barres classées (une teinte). Éditeurs et genres : anneau de
- * répartition (couleur stable par entité) + barres classées du taux de lecture.
- */
-function dimension(rows, first, field, { color, entity } = {}) {
-  const ranked = HBars({ title: `${first}s les plus présents`, color, rows: rows.map((r) => ({ label: r.name, value: r.owned, sub: `${plural(r.series_count, "série")} · ${r.read_rate} % lus`, href: q(field, r.name) })) });
-  const nodes = [];
-  if (entity) {
-    nodes.push(h("div", { class: "stats-cols" },
-      block(`Répartition des tomes par ${first.toLowerCase()}`, Donut({ parts: entityParts(rows, entity, field), centerLabel: "tomes" }),
-        entity === "kinds" ? h("p", { class: "stats-legend-note", text: "Un tome compte dans chacun des genres de sa série." }) : null),
-      card(null, ranked)));
-  } else nodes.push(card(null, ranked));
-  nodes.push(SortTable({ caption: `Statistiques par ${first.toLowerCase()}`, columns: stdColumns(first), rows, link: (r) => q(field, r.name), sort: { key: "owned" } }));
-  return nodes;
+/** Section par dimension : ce qu'on possède, la part lue, puis le tableau complet. */
+function dimension(rows, first, field, { donut } = {}) {
+  const name = first.toLowerCase();
+  return [
+    h("div", { class: "stats-cols" },
+      donut ? block(`Répartition des tomes par ${name}`, Donut({ parts: entityParts(rows, donut, field), centerLabel: "tomes" }))
+        // Un tome a souvent plusieurs auteurs ou genres : des barres, pas les parts d'un tout.
+        : block(`${first}s les plus présents`, HBars({ color: 6, limit: 8, rows: ownedRows(rows, field) }),
+          field === "genre" ? h("p", { class: "stats-legend-note", text: "Un tome compte dans chacun des genres de sa série." }) : null),
+      block(`Part lue par ${name}`, HBars({ tone: "read", max: 100, limit: 8, rows: readRows(rows, field) }))),
+    SortTable({ caption: `Statistiques par ${name}`, columns: stdColumns(first), rows, link: (r) => q(field, r.name), sort: { key: "owned" } }),
+  ];
 }
-export const auteurs = (s) => dimension(s.by_author || [], "Auteur", "auteur", { color: 6 });
-// Avec un anneau par entité, les barres classées restent à l'encre « possédé » : une teinte de la
-// palette y désignerait à tort l'entité qui porte cette couleur dans l'anneau.
-export const editeurs = (s) => dimension(s.by_publisher || [], "Éditeur", "editeur", { entity: "publishers" });
+export const auteurs = (s) => dimension(s.by_author || [], "Auteur", "auteur");
+export const editeurs = (s) => dimension(s.by_publisher || [], "Éditeur", "editeur", { donut: "publishers" });
 export function genres(s, ctx) {
-  const nodes = dimension(s.by_kind || [], "Genre", "genre", { entity: "kinds" });
+  const nodes = dimension(s.by_kind || [], "Genre", "genre");
   const demo = demographicParts(s.by_demographic, (code) => href("/stats/genres", { ...ctx.scopeQuery, demographie: code }));
   // Par démographie (shōnen, seinen…) : affiché seulement si le serveur fournit by_demographic.
-  if (demo) nodes.unshift(block("Par démographie", Donut({ parts: demo, centerLabel: "tomes", max: 8, emptyText: "Aucune démographie renseignée." }),
+  if (demo) nodes.push(block("Par démographie", Donut({ parts: demo, centerLabel: "tomes", max: 8, emptyText: "Aucune démographie renseignée." }),
     h("p", { class: "stats-legend-note", text: "Démographie éditoriale de la série (public visé), distincte des genres. Une part filtre la page." }),
     SortTable({ caption: "Statistiques par démographie", columns: stdColumns("Démographie").map((c) => (c.key === "name" ? { ...c, value: (r) => r.label || r.name } : c)), rows: s.by_demographic || [], link: (r) => href("/stats/genres", { ...ctx.scopeQuery, demographie: r.name }), sort: { key: "owned" } })));
   return nodes;
@@ -212,7 +208,7 @@ export function editions(s) {
     const label = e?.edition && !/^[ÉE]dition simple$/i.test(e.edition) ? `${r.name} · ${e.edition}` : r.name;
     return { ...r, label, publisher: e?.publisher || "—" };
   });
-  return [card(null, HBars({ title: "Éditions les plus fournies", color: 8, limit: 8, rows: rows.slice().sort((x, y) => y.owned - x.owned).map((r) => ({ label: r.label, value: r.owned, sub: `${r.publisher} · ${r.read_rate} % lus`, href: serieLink(r) })) })),
+  return [card(null, HBars({ title: "Éditions les plus fournies", color: 6, limit: 8, rows: rows.slice().sort((x, y) => y.owned - x.owned).map((r) => ({ label: r.label, value: r.owned, sub: `${r.publisher} · ${r.read_rate} % lus`, href: serieLink(r) })) })),
     SortTable({ caption: "Statistiques par édition", rows, link: serieLink, sort: { key: "owned" }, columns: [
     { key: "label", label: "Édition" }, { key: "publisher", label: "Éditeur" },
     ...stdColumns("").slice(2),
@@ -224,11 +220,12 @@ export function temps(s, ctx) {
   const note = ctx.filters.from ? null : h("p", { class: "stats-legend-note", text: "Sans période choisie : 24 derniers mois. Choisissez une date de début pour remonter plus loin." });
   return [
     note,
-    h("div", { class: "stats-cols" },
-      card(null, BarChart({ title: "Tomes ajoutés par mois", data: monthly(s.timeline, "acquired", ctx), valueLabel: "Ajoutés", color: 1 })),
-      card(null, BarChart({ title: "Tomes lus par mois", data: monthly(s.timeline, "read", ctx), valueLabel: "Lus", color: "read" })),
-      card(null, BarChart({ title: "Payé par mois", data: monthly(s.timeline, "paid", ctx), format: eur0, valueLabel: "Payé", color: 4 })),
-      card(null, BarChart({ title: "Tomes possédés parus par mois", data: monthly(s.timeline, "released", ctx), valueLabel: "Parus", color: 3 }))),
+    h("div", { class: "stats-cols" }, [
+      ["Tomes ajoutés par mois", "acquired", { valueLabel: "Ajoutés", color: 6 }],
+      ["Tomes lus par mois", "read", { valueLabel: "Lus", color: "read" }],
+      ["Payé par mois", "paid", { valueLabel: "Payé", color: 4, format: eur0 }],
+      ["Tomes possédés parus par mois", "released", { valueLabel: "Parus", color: 6 }],
+    ].map(([title, key, options]) => block(title, trend(s.timeline, key, ctx, { title, ...options })))),
     SectionHead({ title: "Par année" }),
     SortTable({ caption: "Statistiques par année", rows: s.by_year || [], sort: { key: "year", dir: "desc" }, link: (r) => href("/stats/apercu", { from: `${r.year}-01-01`, to: `${r.year}-12-31` }), columns: [
       { key: "year", label: "Année" }, { key: "acquired", label: "Ajoutés", num: true }, { key: "read", label: "Lus", num: true },
@@ -244,13 +241,13 @@ export function progression(s, ctx) {
   return [
     h("div", { class: "stats-cols" },
       block("Complétion", h("div", { class: "block-ring" },
-        Ring({ value: p.completion, max: 100, color: 3, label: `Complétion : ${p.completion} % des tomes parus possédés (séries suivies)`, sub: "tomes parus possédés, séries suivies" }),
+        Ring({ value: p.completion, max: 100, color: 6, label: `Complétion : ${p.completion} % des tomes parus possédés (séries suivies)`, sub: "tomes parus possédés, séries suivies" }),
         h("ul", { class: "block-facts" },
           h("li", {}, h("b", { class: "num", text: num(s.collection.complete_editions) }), ` ${s.collection.complete_editions > 1 ? "éditions complètes" : "édition complète"} sur ${num(s.collection.editions)}`)))),
-      card(null, HBars({ title: "Éditions par taux de complétion", color: 3, rows: (p.distribution || []).map((d) => ({ label: d.label, value: d.count })) }))),
+      card(null, HBars({ title: "Éditions par taux de complétion", color: 6, rows: (p.distribution || []).map((d) => ({ label: d.label, value: d.count })) }))),
     h("div", { class: "stats-cols" },
-      card(null, BarChart({ title: "Tomes possédés (cumul en fin de mois)", kind: "area", data: cumul, valueLabel: "Possédés", color: 1, summary: cumul.length ? `Tomes possédés : de ${num(cumul[0].value)} à ${num(cumul.at(-1).value)} sur la période.` : undefined })),
-      card(null, HBars({ title: "Les plus proches de la fin", tone: "missing", rows: (p.closest_to_complete || []).map((r) => ({ label: r.label, value: r.completion, valueText: `${r.completion} %`, sub: `manque ${plural(r.missing, "tome")} · ${eur(r.missing_cost)} estimés`, href: serieLink(r) })) }))),
+      card(null, BarChart({ title: "Tomes possédés (cumul en fin de mois)", kind: "area", data: cumul, valueLabel: "Possédés", color: 6, summary: cumul.length ? `Tomes possédés : de ${num(cumul[0].value)} à ${num(cumul.at(-1).value)} sur la période.` : undefined })),
+      card(null, HBars({ title: "Les plus proches de la fin", color: 6, max: 100, limit: 6, rows: closestRows(s) }))),
   ];
 }
 

@@ -4,6 +4,17 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.14.0 — statistiques lisibles, une seule recherche (bêta)
+
+- **Statistiques refaites** : un grand bandeau (tomes possédés, part lue, quatre repères), puis des graphiques aérés. Chaque graphique mensuel dit sa
+  moyenne et son record. Trois couleurs gardent toujours le même sens : violet pour la collection, vert pour la lecture, ambre pour l'argent.
+- **Six rubriques au lieu de dix** : Auteurs, Éditeurs, Genres et Éditions sont dans « Répartition », Temps et Progression dans « Évolution ».
+  Les anciennes adresses fonctionnent toujours.
+- **Période en un geste** : Tout, 12 mois, Cette année. Les autres filtres s'ouvrent avec « Filtrer » et se retirent un par un.
+- La vue d'ensemble affiche sept blocs ; les autres s'ajoutent avec « Personnaliser ». Une vue déjà personnalisée est conservée.
+- **Une seule barre de recherche**, en haut, qui s'adapte : elle filtre la page dans Mes séries, Créateurs suivis, À vendre et Lecture, et sert à
+  chercher dans Ajouter et en Mode magasin. « Chercher partout » élargit au catalogue, aux créateurs et à la recherche en ligne.
+
 ## 0.13.2 — mises à jour plus simples (bêta)
 
 - **Application** : un seul bouton « Mettre à jour » enchaîne recherche, téléchargement, contrôle et installation. Android demande toujours sa

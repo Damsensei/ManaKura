@@ -149,7 +149,11 @@ sous la grille de son édition, case du tome encadrée (`.is-current`) ; < 768 p
 qu'il n'existe qu'une collection. Avant un scan, un import ou une vente, `CollectionTarget` rappelle la collection visée, avec
 « Lecture seule » le cas échéant.
 
-Recherche globale : titres, auteurs, éditeurs, **ISBN** (tome ouvert directement, ou mode magasin
+**Une seule barre de recherche par écran**, celle de l'en-tête. Une page qui a sa propre liste la prend en charge avec `pageSearch()`
+(`core/page-search.js`) : libellé et texte d'invite de la page, saisie qui filtre la page, `release()` en la quittant. Ne pas ajouter de champ de
+recherche dans une page ; seule exception, le tri d'une liste de choix dans un formulaire (export par séries).
+
+Sans page qui la prenne : titres, auteurs, éditeurs, **ISBN** (tome ouvert directement, ou mode magasin
 si absent), syntaxe avancée (`core/search.js`). Raccourci `/`. Le menu ＋ propose : Ajouter une
 série · Scanner · Mode magasin · Importer. Contenu centré, largeur max 1 680 px ; en mode ordinateur, toute la largeur.
 
@@ -193,7 +197,10 @@ si paru ; sinon non paru (`a_paraitre`, `date_inconnue`, `non_suivi`).
 - **Notice** : message contextuel (info / avertissement / succès). **Section** : titre + filet vertical d'encre + séparateur.
 - **Graphiques** (`charts.js`, §2 bis) : `BarChart` (histogramme ou aire, hauteur 200 px), `HBars`, `StackBar` (barre 100 %, règle graduée), `Donut`, `Ring`, `Sparkline`, `StatTile` (+ mini-courbe), `Split` (budget). Libellés 12 px non mis à l'échelle, valeurs inscrites avec parcimonie, grille `--border`. Couleur : `color: 1..8` (palette `--viz-*`) ou un état (`"read"`, `"missing"`…).
 - **Calendrier mensuel** (`MonthCalendar`, `core/calendar.js`) : grille lundi → dimanche, jour = bouton ≥ 40 px avec `aria-label` complet, aujourd'hui cerclé d'encre, sélection `--brand-soft` + contour `--brand`, pastilles d'état (à réserver : hachures + contour `--st-unreleased` ; précommandé : pointillé `--st-ordered` ; commandé : plein `--st-ordered`), légende des seuls états présents. Toujours masquable (`CalendarToggle`, choix mémorisé).
-- **Statistiques › Vue d'ensemble** : tableau de bord de blocs choisis, ordonnés et masqués par l'utilisateur (« Personnaliser » : cases, ↑ ↓, glisser-déposer) ; préférence `stats_blocks` de `/api/preferences` (`pages/stats-blocks.js`).
+- **Statistiques** : trois couleurs à sens fixe, violet (`color: 6`) collection, vert (`read`) lecture, ambre (`4`) argent ; une palette
+  complète seulement pour les parts d'un tout. Chaque série mensuelle porte sa phrase à retenir (`trend`, `trendLead`). Quatre `StatTile` au plus par
+  rubrique, le reste en liste (`facts`). Un tome à plusieurs genres ou auteurs : `HBars`, jamais un anneau.
+- **Statistiques › Vue d'ensemble** : bandeau `.stats-hero`, puis tableau de bord de blocs choisis, ordonnés et masqués par l'utilisateur (« Personnaliser » : cases, ↑ ↓, glisser-déposer) ; préférence `stats_blocks` de `/api/preferences` (`pages/stats-blocks.js`).
 
 ## 8. Interactions
 

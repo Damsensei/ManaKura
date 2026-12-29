@@ -79,7 +79,7 @@ class Lot9Tests(unittest.TestCase):
             page.goto("/#/magasin")
             self.settle(page)
             page.locator("label.switch", has_text="Inventaire").click()
-            page.locator(".shop-search").get_by_role("button", name="Scanner").click()
+            page.locator(".search-prompt").get_by_role("button", name="Scanner").click()
             dialog = page.locator("dialog[open]")
             dialog.wait_for()
             for isbn, text in (("9782505088288", "1 tome ajouté."), ("9782723492607", "1 tome ajouté · 1 déjà possédé.")):

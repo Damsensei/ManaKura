@@ -1,6 +1,6 @@
 /* Mode magasin (pages/magasin.js) — écran clé en librairie, pensé pour le téléphone d'abord.
    Deux questions visibles d'emblée à 390 px : « Je l'ai déjà ? » (verdict) et « ça rentre dans
-   mon budget ? » (panier). Le champ de recherche large (.shop-search), les tags de prix et le
+   mon budget ? » (panier). L'invitation à chercher (.search-prompt), les tags de prix et le
    comparateur viennent de achats.css (chargée aussi par la page). Jetons uniquement. */
 
 /* ------------------------------------------------------------------ mise en page */
@@ -18,15 +18,6 @@
   .magasin { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: var(--sp-5); }
   .magasin > .shop-main { grid-column: 1; }
   .magasin > .shop-cart { grid-column: 2; position: sticky; top: calc(var(--header-h) + var(--sp-4)); }
-}
-
-/* Libellé « Scanner » réduit à l'icône sur petit écran (reste lu par les lecteurs d'écran) */
-@media (max-width: 479px) {
-  .shop-search .shop-btn-label {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
-  .shop-search .btn:has(.shop-btn-label) { padding: 0; width: var(--tap); }
 }
 
 /* ------------------------------------------------------------------ choix de la série */

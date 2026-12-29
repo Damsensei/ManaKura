@@ -7,6 +7,7 @@
 import * as store from "../core/store.js";
 import { download, send } from "../core/api.js";
 import { filter as searchFilter, HELP, unknownFieldsMessage } from "../core/search.js";
+import { pageSearch } from "../core/page-search.js";
 import { isReadOnly } from "../core/collections.js";
 import { getView, resetView, savedScroll, setView } from "../core/state.js";
 import { href } from "../core/router.js";
@@ -162,17 +163,17 @@ export function renderLibrary(container, params, ctx) {
   }
 
   // ---- éléments de la barre d'outils
-  const search = input({ type: "search", value: view.q, placeholder: "Titre, auteur, ISBN, editeur:…, lu:non…", "aria-label": "Rechercher dans la collection", class: "input lib-search-input", autocomplete: "off" });
-  const helpBtn = Button({ label: "Aide de la recherche", icon: "info", variant: "ghost", iconOnly: true, onClick: (e) => Menu(e.currentTarget, HELP.map(([k, t]) => ({ label: k, hint: t, onClick: () => insertQuery(k.split(" ")[0]) }))) });
+  const search = pageSearch({ label: "Rechercher dans la collection", placeholder: "Ma collection…", value: view.q, onInput: onSearch });
+  const helpBtn = Button({ label: "Aide de la recherche", icon: "info", variant: "ghost", iconOnly: true, attrs: { class: "btn btn--ghost btn--icon lib-help" }, onClick: (e) => Menu(e.currentTarget, HELP.map(([k, t]) => ({ label: k, hint: t, onClick: () => insertQuery(k.split(" ")[0]) }))) });
   const filterBtn = Button({ label: "Filtres", icon: "filter", onClick: openFilters, attrs: { "aria-haspopup": "dialog" } });
   const sortSel = h("select", { class: "select lib-sort", "aria-label": "Trier par", on: { change: () => { const def = sorts()[sortSel.value]; save({ sort: sortSel.value, dir: def?.desc ? "desc" : "asc" }); refresh(); } } });
   const dirBtn = Button({ label: "Inverser l'ordre", icon: "chevron-down", variant: "ghost", iconOnly: true, onClick: () => { save({ dir: view.dir === "asc" ? "desc" : "asc" }); refresh(); } });
   const viewBtn = Button({ label: "Affichage", icon: "grid", onClick: (e) => openViewMenu(e.currentTarget), attrs: { "aria-haspopup": "menu" } });
   const selectBtn = Button({ write: true, label: "Sélectionner", icon: "check", onClick: () => setSelecting(!selecting) });
-  // Sous 768 px : une seule rangée (recherche + Filtres + Affichage) ; tri, mode, densité, unité et
+  // Sous 768 px : une seule rangée (Filtres + Affichage) ; tri, mode, densité, unité et
   // sélection passent dans un Sheet « Affichage » (la barre complète .lib-tools est masquée en CSS).
-  const mFilterBtn = Button({ label: "Filtres", icon: "filter", iconOnly: true, onClick: openFilters, attrs: { "aria-haspopup": "dialog", class: "btn btn--icon lib-mobile-only" } });
-  const displayBtn = Button({ label: "Affichage", icon: "sliders", iconOnly: true, onClick: openDisplay, attrs: { "aria-haspopup": "dialog", class: "btn btn--icon lib-mobile-only" } });
+  const mFilterBtn = Button({ label: "Filtres", icon: "filter", onClick: openFilters, attrs: { "aria-haspopup": "dialog", class: "btn lib-mobile-only" } });
+  const displayBtn = Button({ label: "Affichage", icon: "sliders", onClick: openDisplay, attrs: { "aria-haspopup": "dialog", class: "btn lib-mobile-only" } });
   const wide = () => matchMedia("(min-width: 768px)").matches;
   const unitSeg = h("div");
   const density = h("div");
@@ -823,8 +824,6 @@ export function renderLibrary(container, params, ctx) {
       refresh({ resetLimit: true });
     }, 90);
   }
-  search.addEventListener("input", onSearch);
-  search.addEventListener("keydown", (e) => { if (e.key === "Escape" && search.value) { e.preventDefault(); search.value = ""; onSearch(); } });
 
   function refresh({ resetLimit = false } = {}) {
     drawQueryHint();
@@ -845,10 +844,11 @@ export function renderLibrary(container, params, ctx) {
   // ---- assemblage
   container.append(
     h("div", { class: "lib-toolbar" },
-      h("div", { class: "lib-search" }, icon("search", "lib-search-ico"), search, helpBtn, mFilterBtn, displayBtn), queryHint,
-      h("div", { class: "lib-tools" }, filterBtn, h("div", { class: "lib-sortbox" }, sortSel, dirBtn), viewBtn, density, unitSeg, selectBtn)),
+      mFilterBtn, displayBtn,
+      h("div", { class: "lib-tools" }, filterBtn, h("div", { class: "lib-sortbox" }, sortSel, dirBtn), viewBtn, density, unitSeg, selectBtn), helpBtn),
+    queryHint,
     savedRow, activeRow,
-    h("div", { class: "row-between lib-meta" }, count, legendBox), followedNote,
+    h("div", { class: "row-between lib-meta" }, count, legendBox), search.more, followedNote,
     results, sentinel, selBar);
 
   computeScope();
@@ -884,7 +884,7 @@ export function renderLibrary(container, params, ctx) {
   });
   const offTodos = store.subscribe(() => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { compute(); draw(); }); }, "todos");
 
-  return () => { observer?.disconnect(); offData(); offTodos(); offLists(); clearTimeout(timer); cancelAnimationFrame(pending); };
+  return () => { search.release(); observer?.disconnect(); offData(); offTodos(); offLists(); clearTimeout(timer); cancelAnimationFrame(pending); };
 }
 
 function stateTag(st, v) {

@@ -6,6 +6,7 @@ import { get, send } from "../core/api.js";
 import { currentCollection, isReadOnly } from "../core/collections.js";
 import { href } from "../core/router.js";
 import * as store from "../core/store.js";
+import { pageSearch } from "../core/page-search.js";
 import { Button, CollectionTarget, EmptyState, ErrorState, Field, Modal, Notice, Segmented, Skeleton, Tag, append, confirmDialog, guard, h, input, toast } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
 import { ensureCss, moneyInput, readMoney, today } from "./achats-common.js";
@@ -147,7 +148,8 @@ export function renderSales(host, params) {
   ensureCss("ventes");
   let data = null;
   let view = ["doubles", "vendus"].includes(params?.query?.liste) ? params.query.liste : "vente";
-  let filter = "";
+  let redraw = () => {};
+  const search = pageSearch({ label: "Filtrer les exemplaires", placeholder: "Mes ventes…", onInput: () => redraw() });
   const chosen = new Set();
 
   async function load() {
@@ -173,8 +175,7 @@ export function renderSales(host, params) {
       return;
     }
     const list = h("div", { class: "stack-s" });
-    const search = input({ type: "search", placeholder: "Titre, édition, emplacement…", "aria-label": "Filtrer les exemplaires", value: filter });
-    search.addEventListener("input", () => { filter = search.value; drawList(list, readOnly); });
+    redraw = () => drawList(list, readOnly);
     host.replaceChildren(
       CollectionTarget({ label: "Ventes de la collection" }),
       h("dl", { class: "card sale-summary" }, [
@@ -184,26 +185,25 @@ export function renderSales(host, params) {
       h("div", { class: "sale-tools" },
         Segmented({ label: "Exemplaires affichés", value: view, options: [
           { value: "vente", label: `En vente (${num(s.listed)})` }, { value: "doubles", label: `Mes doubles (${num(s.doubles)})` }, { value: "vendus", label: `Vendus (${num(s.sold)})` },
-        ], onChange: (value) => { view = value; chosen.clear(); drawList(list, readOnly); } }),
-        h("div", { class: "grow" }, search)),
+        ], onChange: (value) => { view = value; chosen.clear(); drawList(list, readOnly); } })),
       list);
     drawList(list, readOnly);
   }
 
   function drawList(list, readOnly) {
-    const words = filter.toLocaleLowerCase("fr").split(/\s+/).filter(Boolean);
+    const words = search.value.toLocaleLowerCase("fr").split(/\s+/).filter(Boolean);
     const matches = (c) => {
       const text = [title(c), c.edition, c.condition, c.location, c.channel, c.isbn].filter(Boolean).join(" ").toLocaleLowerCase("fr");
       return words.every((w) => text.includes(w));
     };
     if (view === "vendus") {
       const sales = data.sales.filter(matches);
-      list.replaceChildren(sales.length ? h("ul", { class: "list card" }, sales.map((x) => saleRow(x, readOnly))) : h("p", { class: "muted small", text: "Aucune vente." }));
+      list.replaceChildren(sales.length ? h("ul", { class: "list card" }, sales.map((x) => saleRow(x, readOnly))) : h("p", { class: "muted small", text: words.length ? "Aucune vente ne correspond." : "Aucune vente." }));
       return;
     }
     const copies = data.copies.filter((c) => (view === "doubles" || c.status === "a_vendre") && matches(c));
     if (!copies.length) {
-      list.replaceChildren(h("p", { class: "muted small", text: view === "vente" ? "Rien en vente. Choisissez un exemplaire dans « Mes doubles »." : "Aucun double ne correspond." }));
+      list.replaceChildren(h("p", { class: "muted small", text: view === "vente" && !words.length ? "Rien en vente. Choisissez un exemplaire dans « Mes doubles »." : "Aucun exemplaire ne correspond." }));
       return;
     }
     const bar = h("div", { class: "sale-bar", role: "group", "aria-label": "Exemplaires sélectionnés" });
@@ -256,4 +256,5 @@ export function renderSales(host, params) {
 
   host.replaceChildren(Skeleton({ kind: "lines", count: 6 }));
   load();
+  return () => search.release();
 }

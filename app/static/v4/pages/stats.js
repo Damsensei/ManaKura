@@ -1,7 +1,8 @@
 import { get } from "../core/api.js";
-import { Button, ErrorState, Field, PageHead, Sheet, Tabs, h, input, select } from "../core/ui.js";
+import { Button, Chip, ErrorState, Field, PageHead, Sheet, Tabs, h, icon, input, select } from "../core/ui.js";
 import * as store from "../core/store.js";
 import { href } from "../core/router.js";
+import { date } from "../core/format.js";
 import { loadPrefs, pick, setPref } from "./accueil-prefs.js";
 import { useCss } from "./collection-shared.js";
 import * as sections from "./stats-sections.js";
@@ -15,13 +16,18 @@ function StatsSkeleton() {
     h("div", { class: "card stack-s" }, h("div", { class: "skeleton skeleton--line short" }), h("div", { class: "skeleton skeleton--chart" })));
 }
 
-const tabs = [["apercu", "Vue d'ensemble"], ["collection", "Collection"], ["lecture", "Lecture"],
-  ["finances", "Finances"], ["auteurs", "Auteurs"], ["editeurs", "Éditeurs"], ["genres", "Genres"],
-  ["editions", "Éditions"], ["temps", "Temps"], ["progression", "Progression"]];
+/** Six rubriques ; les deux dernières se divisent (mêmes regroupements dans core/nav.js). */
+const tabs = [
+  ["Vue d'ensemble", [["apercu"]]], ["Collection", [["collection"]]], ["Lecture", [["lecture"]]], ["Finances", [["finances"]]],
+  ["Répartition", [["genres", "Genres"], ["editeurs", "Éditeurs"], ["auteurs", "Auteurs"], ["editions", "Éditions"]]],
+  ["Évolution", [["temps", "Mois par mois"], ["progression", "Complétion"]]],
+];
+const FILTER_LABELS = { editeur: "Éditeur", genre: "Genre", demographie: "Démographie" };
 
 export function render(root, params, ctx) {
   useCss("stats");
-  const section = tabs.find(([id]) => id === params.section)?.[0] || "apercu";
+  const [, parts] = tabs.find(([, list]) => list.some(([id]) => id === params.section)) || tabs[0];
+  const section = parts.some(([id]) => id === params.section) ? params.section : "apercu";
   const filters = {};
   const form = h("form", { class: "stats-filters" });
   const list = store.seriesList();
@@ -39,7 +45,10 @@ export function render(root, params, ctx) {
   }
   const body = h("div", { class: "stats-body", "aria-live": "polite" });
   const tabsHost = h("div");
-  const baseYear = (store.data()?.today || new Date().toISOString()).slice(0, 4);
+  const bar = h("div", { class: "stats-bar" });
+  const today = (store.data()?.today || new Date().toISOString()).slice(0, 10);
+  const baseYear = today.slice(0, 4);
+  const yearAgo = (() => { const d = new Date(Number(baseYear), Number(today.slice(5, 7)) - 12, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; })();
   const goalPath = "reading.goals." + baseYear;
   let request = null;
   let refocus = false;
@@ -48,8 +57,9 @@ export function render(root, params, ctx) {
     request?.abort();
     const controller = new AbortController();
     request = controller;
-    tabsHost.replaceChildren(Tabs({ label: "Sections des statistiques", current: section,
-      items: tabs.map(([id, label]) => ({ id, label, href: href("/stats", id, filters) })) }));
+    tabsHost.replaceChildren(Tabs({ label: "Sections des statistiques", current: parts[0][0],
+      items: tabs.map(([label, [[id]]]) => ({ id, label, href: href("/stats", id, filters) })) }));
+    drawBar();
     body.replaceChildren(StatsSkeleton());
     const { from, to, editeur, genre, demographie } = filters;
     const query = (obj) => new URLSearchParams(Object.entries(obj).filter(([, value]) => value)).toString();
@@ -107,23 +117,43 @@ export function render(root, params, ctx) {
   }
 
   form.append(h("button", { type: "submit", class: "btn", text: "Appliquer les filtres" }));
-  // Sous 768 px, les filtres vivent dans une feuille du bas (bouton « Filtrer (n) ») : le formulaire
-  // y est déplacé à l'ouverture et remis à sa place à la fermeture (un seul formulaire, un seul état).
-  const formSlot = h("div", { class: "stats-filters-slot" }, form);
-  const filterLabel = () => { const n = Object.values(filters).filter(Boolean).length; return n ? `Filtrer (${n})` : "Filtrer"; };
-  const filterBtn = Button({ label: filterLabel(), icon: "filter", attrs: { class: "btn stats-filter-btn", "aria-haspopup": "dialog" }, onClick: () => {
-    sheet = Sheet({ title: "Filtrer les statistiques", content: form, keepsDraft: true, onClose: () => { sheet = null; formSlot.append(form); } });
-  } });
+  // Les filtres vivent dans une feuille : la page ne montre que la période et les filtres posés.
   let sheet = null;
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    for (const [key, , control] of fields) filters[key] = control.value;
-    filterBtn.lastChild.textContent = filterLabel();
-    sheet?.close("ok");
+  const filterBtn = Button({ label: "Filtrer", icon: "filter", attrs: { class: "btn stats-filter-btn", "aria-haspopup": "dialog" }, onClick: () => {
+    sheet = Sheet({ title: "Filtrer les statistiques", content: form, keepsDraft: true, onClose: () => { sheet = null; } });
+  } });
+  function apply(patch) {
+    for (const [key, , control] of fields) {
+      if (key in patch) control.value = patch[key];
+      filters[key] = control.value;
+    }
     ctx.setQuery(filters);
     draw();
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sheet?.close("ok");
+    apply({});
   });
-  root.append(h("div", { class: "page stats-page" }, PageHead({ title: "Statistiques", actions: [filterBtn] }), tabsHost, formSlot, body));
+  function drawBar() {
+    const { from, to } = filters;
+    const periods = [["Tout", ""], ["12 mois", yearAgo], ["Cette année", `${baseYear}-01-01`]];
+    const custom = (from || to) && !periods.some(([, start]) => start === from && !to);
+    const removable = (label, patch) => h("button", { class: "chip stats-active", type: "button", "aria-label": `Retirer le filtre ${label}`, on: { click: () => apply(patch) } }, label, icon("x"));
+    bar.replaceChildren(
+      ...(parts.length > 1 ? [h("nav", { class: "chip-row stats-parts", "aria-label": "Détail" }, parts.map(([id, label]) =>
+        h("a", { class: "chip", href: href("/stats", id, filters), "aria-current": id === section ? "page" : null, text: label })))] : []),
+      h("div", { class: "stats-filter-row" },
+        h("div", { class: "chip-row", role: "group", "aria-label": "Période" },
+          periods.map(([label, start]) => Chip(label, { pressed: !custom && (from || "") === start && !to, onClick: () => apply({ from: start, to: "" }) })),
+          custom ? removable([from ? `du ${date(from)}` : null, to ? `au ${date(to)}` : null].filter(Boolean).join(" "), { from: "", to: "" }) : null,
+          Object.entries(FILTER_LABELS).filter(([key]) => filters[key]).map(([key, label]) => {
+            const control = fields.find(([k]) => k === key)[2];
+            return removable(`${label} : ${control.selectedOptions?.[0]?.text || filters[key]}`, { [key]: "" });
+          })),
+        filterBtn));
+  }
+  root.append(h("div", { class: "page stats-page" }, PageHead({ title: "Statistiques" }), tabsHost, bar, body));
   draw();
   return () => { request?.abort(); sheet?.close("quitter"); };
 }

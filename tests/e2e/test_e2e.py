@@ -9,6 +9,7 @@ Captures : tests/e2e/screenshots/ (données fictives, non suivies par Git).
 """
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -236,7 +237,7 @@ class BrowserTests(unittest.TestCase):
                     page.goto("/#/collection?q=100%25%3F%26")
                     # Le changement d'adresse est traité après goto : attendre la valeur, sans délai fixe.
                     # Champ relu à chaque essai : la page peut être redessinée entre-temps.
-                    page.wait_for_function("() => document.querySelector('.lib-search-input')?.value === '100%?&'")
+                    page.wait_for_function("() => document.querySelector('#global-search')?.value === '100%?&'")
                 finally:
                     context.close()
                 self.assertEqual(external, [])
@@ -273,15 +274,21 @@ class BrowserTests(unittest.TestCase):
             page.wait_for_url("**/#/collection?q=Lame")
             page.goto("/#/stats/editeurs")
             page.locator(".stats-body table, .stats-body .card").first.wait_for()
-            if page.locator(".stats-filter-btn").is_visible():  # < 768 px : filtres dans la feuille « Filtrer »
-                page.locator(".stats-filter-btn").click()
-                page.locator("dialog.sheet .stats-filters").wait_for()
+            page.locator(".stats-filter-btn").click()
+            page.locator("dialog.sheet .stats-filters").wait_for()
             page.get_by_label("Éditeur", exact=True).select_option("Éditions Fictives")
             page.get_by_role("button", name="Appliquer les filtres").click()
             page.locator(".stats-body table tbody tr").first.wait_for()
             self.assertEqual(page.locator(".stats-body tbody tr").count(), 1)
             self.assertIn("Éditions Fictives", page.locator(".stats-body tbody").inner_text())
             self.assertNotIn("null", page.locator(".stats-body").inner_text().splitlines())
+            # Le filtre posé reste visible, suit les rubriques et se retire d'un geste ; la période se choisit d'un geste.
+            page.get_by_role("group", name="Période").get_by_role("button", name="12 mois").click()
+            page.wait_for_url(re.compile(r"from=\d{4}-\d{2}-01"))
+            page.get_by_role("navigation", name="Détail").get_by_role("link", name="Genres").click()
+            page.get_by_role("heading", name="Part lue par genre").wait_for()
+            page.get_by_role("button", name="Retirer le filtre Éditeur : Éditions Fictives").click()
+            page.wait_for_url(lambda url: "editeur" not in url and "from=" in url)
 
             page.goto("/#/magasin?isbn=9782723492607")
             page.get_by_text("Déjà possédé", exact=True).first.wait_for()
@@ -308,7 +315,15 @@ class BrowserTests(unittest.TestCase):
                     self.settle(page)
                     board = page.locator(".stats-board")
                     board.locator(".stats-block[data-block=kpi] .stat-tiles").wait_for()
-                    self.assertGreaterEqual(board.locator(".stats-block").count(), 8)
+                    shown = board.locator(".stats-block").evaluate_all("(els) => els.map((e) => e.dataset.block)")
+                    self.assertEqual(shown, ["kpi", "lectures", "ajouts", "series", "genres", "objectif", "depenses"])
+                    # Tous les autres blocs restent disponibles.
+                    page.get_by_role("button", name="Personnaliser").click()
+                    for box in page.locator("dialog.sheet input[type=checkbox]").all():
+                        box.check()
+                    page.locator("dialog.sheet").get_by_role("button", name="Enregistrer").click()
+                    page.locator("dialog.sheet").wait_for(state="detached")
+                    board.locator(".stats-block[data-block=proches]").wait_for()
                     shelf = board.locator(".stats-block[data-block=etagere]")
                     self.assertRegex(shelf.inner_text(), r"≈ \d")
                     self.assertIn("estimation", shelf.inner_text())
@@ -361,14 +376,14 @@ class BrowserTests(unittest.TestCase):
                     sheet.get_by_role("button", name="Rétablir par défaut").click()
                     sheet.get_by_role("button", name="Enregistrer").click()
                     page.locator(".stats-board .stats-block[data-block=series]").wait_for()
-                    self.assertEqual(order(), before)
+                    self.assertEqual(order(), shown)
                     if stats.get("by_demographic") is not None:
                         # Filtre Démographie (une part de l'anneau y mène) : appliqué à /api/stats.
                         with page.expect_response(lambda r: "/api/stats?" in r.url and "demographic=inconnu" in r.url) as hit:
                             page.goto("/#/stats/genres?demographie=inconnu")
                         self.assertTrue(hit.value.ok)
                         self.settle(page)
-                        self.assertEqual(page.get_by_label("Démographie", exact=True).input_value(), "inconnu")
+                        page.get_by_role("button", name="Retirer le filtre Démographie : Inconnu").wait_for()
                         self.assert_clean_view(page, f"stats-demographie-{width}")
                 finally:
                     context.close()
@@ -472,7 +487,7 @@ class BrowserTests(unittest.TestCase):
             page.get_by_role("searchbox", name="Rechercher dans la collection").fill(title)
             page.wait_for_url("**/#/collection?q=*")
             self.assertEqual(page.locator(f'.lib-results a[href="#/serie/{sid}"]').count(), 0)
-            page.locator("#global-search").fill(title)
+            page.get_by_role("button", name="partout").click()  # hors collection : suggestions générales
             page.locator("[data-group=connues]").get_by_role("option", name=title).click()
             page.get_by_role("button", name="Réintégrer à la collection").click()
             more.wait_for()

@@ -76,7 +76,19 @@ Trois étagères, et rien d'autre : **derniers ajouts**, **dernières lectures**
 
 ## Rechercher
 
-La recherche de l'en-tête (raccourci `/`) trouve séries, tomes, auteurs, éditeurs et ISBN. Celle de la bibliothèque filtre l'écran.
+Une seule barre, en haut de l'écran (raccourci `/`), s'adapte à la page ouverte :
+
+| Page | Ce que fait la barre |
+| --- | --- |
+| Collection › Mes séries | filtre la bibliothèque |
+| Collection › Créateurs suivis | filtre vos créateurs suivis et propose les autres créateurs de vos séries |
+| Collection › À vendre | filtre les exemplaires |
+| Lecture | filtre la liste affichée |
+| Ajouter une série | cherche le titre à ajouter |
+| Mode magasin | cherche un ISBN ou un titre (touche Entrée) |
+| Partout ailleurs | propose séries, tomes, auteurs, éditeurs et ISBN |
+
+Dans Mes séries, « Chercher … partout » élargit la recherche au catalogue, aux créateurs et à la recherche en ligne.
 Accents et majuscules sont ignorés ; tous les mots doivent correspondre.
 
 **Un tome précis** s'écrit comme on le dit : `boruto tome 4`, `naruto t12`, `vol. 3`, `n°4`.
@@ -93,7 +105,7 @@ Accents et majuscules sont ignorés ; tous les mots doivent correspondre.
 | `serie:` `isbn:` `annee:` | titre, code, année de parution | `annee:2025` |
 | `note` `prix` `tome` suivis de `>` ou `<` | comparaison | `note>7 prix<8` |
 
-Le bouton d'aide à côté du champ rappelle ces formes.
+Dans Mes séries, le bouton d'aide (ⓘ) rappelle ces formes.
 
 ## Collection
 
@@ -185,7 +197,7 @@ Tout ce qui se lit, sans le reste de la collection.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/magasin-telephone-sombre.png">
-  <img alt="Navigateur sur téléphone : mode magasin, champ de recherche, inventaire et panier du jour" src="images/magasin-telephone-clair.png" width="280">
+  <img alt="Navigateur sur téléphone : mode magasin, barre de recherche en haut, bouton Scanner, aide et panier du jour" src="images/magasin-telephone-clair.png" width="280">
 </picture>
 
 En librairie, en convention ou sur un salon : savoir en quelques secondes si vous avez déjà un tome et s'il rentre dans le budget.
@@ -265,11 +277,15 @@ Détail par boutique : [Sources et limites](sources-et-limites.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/statistiques-ordinateur-sombre.png">
-  <img alt="Navigateur sur ordinateur : vue d'ensemble des statistiques, chiffres clés et état des tomes" src="images/statistiques-ordinateur-clair.png">
+  <img alt="Navigateur sur ordinateur : vue d'ensemble des statistiques, bandeau des tomes possédés et lus, puis graphiques mensuels" src="images/statistiques-ordinateur-clair.png">
 </picture>
 
-Vue d'ensemble, Collection, Lecture, Finances, Auteurs, Éditeurs, Genres, Éditions, Temps, Progression. Dans la Vue d'ensemble,
-« Personnaliser » choisit les blocs et leur ordre. Les filtres s'appliquent à la section ouverte.
+Six rubriques : Vue d'ensemble, Collection, Lecture, Finances, Répartition (genres, éditeurs, auteurs, éditions) et Évolution (mois par mois,
+complétion). Violet = collection, vert = lecture, ambre = argent.
+
+- **Période** : Tout, 12 mois ou Cette année, en un geste. « Filtrer » ajoute des dates précises, un éditeur, un genre ou une démographie ; chaque
+  filtre posé reste affiché, suit d'une rubrique à l'autre et se retire d'un geste.
+- **Personnaliser**, en bas de la vue d'ensemble, choisit les blocs et leur ordre : état des tomes, étagère, éditeurs, valeur estimée…
 
 ## Paramètres
 

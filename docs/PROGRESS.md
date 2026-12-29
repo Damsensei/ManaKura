@@ -272,3 +272,9 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - 0.13.2 : mise à jour de l'application en un bouton et annonce sur l'accueil (`pages/maj.js`), commande du serveur à copier. APK 1302, schéma v22.
 - Preuves : 762 tests serveur, 163 parcours navigateur (un test au résultat aléatoire corrigé, puis repassé trois fois) ; émulateur Android 15.
 - Non testé : vrai téléphone.
+
+## 0.14.0 — 29 décembre 2026 (Claude)
+
+- Statistiques refaites (bandeau, six rubriques, périodes en un geste) et barre de recherche commune (`core/page-search.js`). APK 1400, schéma v22.
+- Preuves : 762 tests serveur, 166 parcours navigateur, aucun échec ; captures en 360, 390, 820 et 1440 px, clair et sombre.
+- Non testé : vrai téléphone.

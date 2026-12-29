@@ -47,7 +47,7 @@ class SalesBrowserTests(base.BrowserTests):
                     for _ in range(2):
                         self.api(context, "POST", "/api/copies", {"volume_id": volume, "paid_price": 6, "condition": "bon"})
                     self.go(page, "collection/ventes?liste=doubles")
-                    page.get_by_label("Filtrer les exemplaires").fill(f"Doubles {width}")
+                    page.get_by_role("searchbox", name="Filtrer les exemplaires").fill(f"Doubles {width}")
                     rows = page.locator(".sale-row")
                     self.assertEqual(rows.count(), 2)
                     for box in rows.locator("input[type=checkbox]").all():

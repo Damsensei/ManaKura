@@ -8,7 +8,7 @@ import * as store from "../core/store.js";
 import { href } from "../core/router.js";
 import { Tag, h } from "../core/ui.js";
 import { eur, num, plural } from "../core/format.js";
-import { ChartEmpty, StackBar } from "../charts.js";
+import { BarChart, ChartEmpty, StackBar } from "../charts.js";
 
 export const eur0 = (v) => eur(v, { round: true });
 export const tagPaid = () => Tag("payé", { tone: "owned", icon: "check", title: "Montant réellement dépensé (registre)" });
@@ -39,6 +39,44 @@ export function monthly(rows, key, { filters, max = 24 } = {}) {
   const first = data.findIndex((d) => d.value);
   return first > 0 ? data.slice(first) : data;
 }
+
+/** La phrase à retenir d'une série mensuelle : moyenne des mois terminés, et record. */
+export function trendLead(data, format = num) {
+  // Mois terminés seulement : ni le mois en cours, ni les sorties à venir.
+  const now = data.findIndex((d) => d.highlight);
+  const done = now < 0 ? data : data.slice(0, now);
+  if (done.length < 2 || !done.some((d) => d.value)) return null;
+  const mean = done.reduce((t, d) => t + d.value, 0) / done.length;
+  const best = (now < 0 ? data : data.slice(0, now + 1)).reduce((a, b) => (b.value > a.value ? b : a));
+  return h("p", { class: "stats-lead" }, h("b", { class: "num", text: format(mean < 10 ? Math.round(mean * 10) / 10 : Math.round(mean)) }), " par mois en moyenne",
+    h("span", { class: "muted", text: ` · record en ${best.title} : ${format(best.value)}` }));
+}
+
+/** Barres mensuelles d'un bloc déjà titré, avec leur phrase à retenir. */
+export function trend(rows, key, ctx, { title, format = num, valueLabel, color }) {
+  const data = monthly(rows, key, ctx);
+  return BarChart({ title, hideTitle: true, data, format, valueLabel, color, lead: trendLead(data, format) });
+}
+
+/** Chiffres secondaires, en liste : facts([{ label, value, hint, href }]). */
+export const facts = (list) => h("dl", { class: "card stats-facts" }, list.filter(Boolean).map((f) => h("div", {},
+  h("dt", {}, f.href ? h("a", { href: f.href, text: f.label }) : f.label, f.hint ? h("small", { class: "muted", text: f.hint }) : null), h("dd", { class: "num", text: f.value }))));
+
+/** Séries les plus fournies, avec leur couverture. */
+export const seriesRows = (rows) => (rows || []).slice().sort((a, b) => b.owned - a.owned).map((r) => ({ label: r.name, value: r.owned, cover: store.series(r.series_id)?.cover || null,
+  sub: [`${num(r.read)} lus`, r.missing ? `${num(r.missing)} manquant${r.missing > 1 ? "s" : ""}` : null].filter(Boolean).join(" · "), href: serieLink(r) }));
+
+/** Tomes possédés par auteur, genre ou éditeur. */
+export const ownedRows = (rows, field) => (rows || []).filter((r) => r.owned).sort((a, b) => b.owned - a.owned)
+  .map((r) => ({ label: r.name, value: r.owned, sub: plural(r.series_count, "série"), href: q(field, r.name) }));
+
+/** Éditions presque complètes. */
+export const closestRows = (s) => (s.progression?.closest_to_complete || []).map((r) => ({ label: r.label, value: r.completion, valueText: `${num(r.completion)} %`,
+  sub: `manque ${plural(r.missing, "tome")} · ${eur(r.missing_cost)} estimés`, href: serieLink(r) }));
+
+/** Part lue de chaque auteur, genre ou éditeur, du plus présent au moins présent. */
+export const readRows = (rows, field) => (rows || []).filter((r) => r.owned).sort((a, b) => b.owned - a.owned).map((r) => ({ label: r.name, value: r.read_rate, valueText: `${num(r.read_rate)} %`,
+  sub: `${num(r.read)} lus sur ${num(r.owned)}`, href: q(field, r.name) }));
 
 /** 12 dernières valeurs mensuelles (mini-courbes des chiffres clés). */
 export function lastMonths(rows, key, n = 12) {
@@ -175,8 +213,8 @@ export function valueBlock(s) {
       h("span", { class: "vs-amount num", text: eur0(amount) })));
   return [
     h("div", { class: "vs", role: "group", "aria-label": `Payé réel ${eur0(paid)} ; valeur actuelle estimée ${eur0(val.total)}` },
-      row("Payé réel", paid, "1", "solid", tagPaid()),
-      row("Valeur actuelle estimée", val.total, "2", "hatch", tagEst("estimation", "Valeur estimée : pas une dépense ni une vente"))),
+      row("Payé réel", paid, "4", "solid", tagPaid()),
+      row("Valeur actuelle estimée", val.total, "4", "hatch", tagEst("estimation", "Valeur estimée : pas une dépense ni une vente"))),
     h("p", { class: "small muted", text: `${diff >= 0 ? "Écart estimé : +" : "Écart estimé : −"}${eur0(Math.abs(diff))} par rapport au payé (indicatif).` }),
     val.sources.length ? h("ul", { class: "vs-sources", "aria-label": "Sources de l'estimation" }, val.sources.map((r) => h("li", {},
       h("span", { text: `Source : ${valueSourceLabel(r.source)}` }),

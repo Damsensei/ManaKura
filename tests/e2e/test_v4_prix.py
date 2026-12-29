@@ -175,7 +175,7 @@ class PrixBrowserTests(unittest.TestCase):
                     page.goto("/#/magasin")
                     self.settle(page)
                     # Titre hors collection : résultats et refus quand même.
-                    page.fill("input[name=q]", "Titre inconnu ailleurs")
+                    page.fill("#global-search", "Titre inconnu ailleurs")
                     page.keyboard.press("Enter")
                     page.get_by_role("heading", name="Pas dans votre collection").wait_for()
                     ok = page.locator(".shopres[data-shop=bdfugue]")
@@ -191,7 +191,7 @@ class PrixBrowserTests(unittest.TestCase):
                     self.assertIn("Refusé par le site", refused.inner_text())
                     self.assertTrue(refused.locator("a", has_text="Voir sur le site").get_attribute("href").startswith("https://www.cultura.com/"))
                     # ISBN d'un tome manquant : verdict immédiat, ajout au panier au prix trouvé.
-                    page.fill("input[name=q]", "9782505088288")
+                    page.fill("#global-search", "9782505088288")
                     page.keyboard.press("Enter")
                     page.locator(".shop-verdict[data-verdict=manquant]").wait_for()
                     page.locator(".shopres-head", has_text="ISBN 9782505088288").wait_for()

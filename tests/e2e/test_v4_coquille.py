@@ -149,9 +149,9 @@ class ShellBrowserTests(unittest.TestCase):
                 self.assertEqual(page.locator("#view details[open]").count(), 1)
                 limit = page.locator(".app-nav").bounding_box()["y"]
                 for name in ("Chercher", "Scanner"):
-                    box = page.locator(".shop-search").get_by_role("button", name=name).bounding_box()
+                    box = page.locator(".search-prompt").get_by_role("button", name=name).bounding_box()
                     self.assertLessEqual(box["y"] + box["height"], limit)
                     self.assertLessEqual(box["x"] + box["width"], width)
-                self.assertEqual(page.evaluate("[...document.querySelectorAll('.shop-search .btn')].filter(b => b.scrollWidth > b.clientWidth).length"), 0)
+                self.assertEqual(page.evaluate("[...document.querySelectorAll('.search-prompt .btn')].filter(b => b.scrollWidth > b.clientWidth).length"), 0)
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 context.close()

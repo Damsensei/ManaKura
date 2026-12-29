@@ -162,16 +162,10 @@ summary.plan-month-head:hover { background: var(--surface-2); }
 .ajout-advanced > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: var(--fw-semi); color: var(--brand); }
 .ajout-advanced[open] > summary { margin-bottom: var(--sp-3); }
 
-/* Champ de recherche large (ajout, magasin) */
-.shop-search {
-  display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-l); min-width: 0;
-}
-.shop-search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--focus); }
-.shop-search .input { border: 0; box-shadow: none; flex: 1 1 auto; min-width: 0; font-size: var(--fs-m); background: transparent; padding-left: 0; }
-.shop-search .input:focus-visible { outline: none; box-shadow: none; }
-.shop-search .btn { flex: none; }
-.shop-search-ico { color: var(--muted); flex: none; }
+/* Ajout et magasin : invitation à écrire dans la barre du haut, ou à scanner */
+.search-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.search-prompt > .ico { flex: none; width: 24px; height: 24px; color: var(--brand); }
+.search-prompt > p { flex: 1 1 220px; margin: 0; }
 
 .budget-history { min-width: 0; }
 .achats-summary:empty { display: none; }
