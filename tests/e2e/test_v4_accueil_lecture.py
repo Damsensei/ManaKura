@@ -86,7 +86,7 @@ class HomeAndReadingTests(unittest.TestCase):
     def test_reading_section_suggests_an_unread_series(self):
         def steps(context, page):
             api = context.request
-            for title in ("Hasard Un", "Hasard Deux", "Hasard Trois"):
+            for title in (f"Hasard {n} {page.viewport_size['width']}" for n in ("Un", "Deux", "Trois")):  # noms distincts à chaque passage
                 api.post("/api/local/series/create", headers=H, data={"title": title, "publisher": "Éditions Fictives", "released": 3, "total": 3, "owned": "1-3", "status": "terminee"})
             page.goto("/#/lecture")
             page.reload()

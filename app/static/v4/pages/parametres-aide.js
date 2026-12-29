@@ -14,7 +14,8 @@ import {
 } from "../core/ui.js";
 import { bytes, dateTime, num, plural } from "../core/format.js";
 import { clientContext } from "../core/diagnostics.js";
-import { card, form, submit } from "./parametres-common.js";
+import { card, copyField, form, submit } from "./parametres-common.js";
+import { pendingUpdate, phoneState, updateNow } from "./maj.js";
 import { servicesCard } from "./parametres-services.js";
 
 // ------------------------------------------------------------------ signaler un problème
@@ -182,7 +183,8 @@ function updateCard(state, redraw) {
     status = h("div", { class: "stack-s" },
       Notice({ tone: "ok", text: `Nouvelle version disponible : ${latest.name || latest.version}${latest.published_at ? `, publiée ${relativeDate(latest.published_at)}` : ""}.` }),
       latest.notes ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
-      h("p", { class: "small", text: "Pour l'installer : sur le serveur, git pull, docker compose up -d --build, puis docker compose restart proxy (ou la tâche Semaphore), puis rechargez cette page." }),
+      h("p", { class: "small", text: "Pour l'installer : lancez votre tâche de déploiement, ou cette commande dans le dossier de MangaTrack sur le serveur, puis rechargez cette page." }),
+      copyField("git pull && docker compose up -d --build && docker compose restart proxy", "Commande de mise à jour", "Commande copiée."),
       h("div", { class: "btn-row" }, latest.url ? Button({ label: "Voir sur GitHub", icon: "external", href: latest.url, attrs: { target: "_blank", rel: "noopener noreferrer" } }) : null));
   } else {
     status = h("div", { class: "row" },
@@ -198,7 +200,7 @@ function updateCard(state, redraw) {
 const APP = "/api/versions/application";
 
 async function appCard(redraw) {
-  const [state, phone] = await Promise.all([get(APP, { noQueue: true }).catch(() => null), isApp ? updates.state() : null]);
+  const [state, phone] = await Promise.all([get(APP, { noQueue: true }).catch(() => null), isApp ? phoneState() : null]);
   if (!state || (!isApp && !state.admin)) return null;
   const { latest, ready, progress } = state;
   const act = (path, body = {}) => send(`${APP}${path}`, path ? "POST" : "PUT", body, { noQueue: true });
@@ -212,16 +214,8 @@ async function appCard(redraw) {
     redraw();
   });
   const fetchIt = async (e) => {
-    const button = e.currentTarget;
-    const network = isApp ? await updates.state() : null; // le réseau a pu changer depuis l'affichage
-    if (network?.metered && state.wifi && !await confirmDialog({ title: "Télécharger sans Wi-Fi ?", text: `${bytes(latest.size)} sur votre forfait mobile.`, confirmLabel: "Télécharger" })) return;
-    if (latest.problem && !await confirmDialog({ title: "Mettre à jour quand même ?", text: latest.problem, confirmLabel: "Télécharger" })) return;
-    if (await guard(button, () => act("/telecharger", { force: Boolean(latest.problem) }))) redraw();
+    if (await guard(e.currentTarget, () => act("/telecharger"))) redraw();
   };
-  const install = (e) => guard(e.currentTarget, async () => {
-    if (!phone.allowed) { await updates.allow(); return; }
-    try { await updates.install(); } finally { setTimeout(redraw, 1500); }
-  });
 
   const bar = h("div", { class: "stack-s", "aria-live": "polite" });
   if (progress.running) {
@@ -242,7 +236,6 @@ async function appCard(redraw) {
   const served = state.served;
   return card("Application Android", isApp ? "Vos collections sont conservées. Android vérifie que la mise à jour vient du même éditeur et vous demande de confirmer."
     : "Fichier proposé aux téléphones par ce serveur. Chaque version est vérifiée (éditeur, empreinte, compatibilité) avant de remplacer la précédente.",
-  phone?.installed ? Notice({ tone: "ok", text: `Version ${state.installed.version} installée.` }) : null,
   phone?.result && waiting ? Notice({ tone: "warn", text: phone.result }) : null,
   progress.error || state.error ? Notice({ tone: "warn", text: progress.error || state.error }) : null,
   latest?.problem && offered ? Notice({ tone: "warn", text: latest.problem }) : null,
@@ -253,12 +246,13 @@ async function appCard(redraw) {
     h("dt", { text: "Dernière vérification" }), h("dd", { text: state.checked_at ? dateTime(state.checked_at) : "Jamais" })),
   latest?.notes && latest.newer ? h("details", { class: "disclosure" }, h("summary", { text: "Notes de version" }), h("pre", { class: "release-notes", text: latest.notes })) : null,
   bar,
-  waiting && !phone.allowed ? h("p", { class: "small", text: "Android doit d'abord autoriser MangaTrack à installer des applications : activez l'option, revenez ici, puis installez." }) : null,
   h("div", { class: "btn-row" },
-    waiting ? Button({ label: phone.allowed ? `Installer la version ${waiting.version}` : "Ouvrir le réglage d'Android", icon: "download", variant: "primary", onClick: install }) : null,
-    offered && !progress.running ? Button({ label: latest.started ? "Reprendre le téléchargement" : `Télécharger (${bytes(latest.size)})`, icon: "download", variant: "primary", onClick: fetchIt }) : null,
-    Button({ label: "Vérifier maintenant", icon: "refresh", attrs: { disabled: progress.running }, onClick: check }),
-    isApp && (waiting || offered) && !state.postponed ? Button({ label: "Plus tard", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: () => set({ postpone: 7 }) }) : null),
+    // Téléphone : un seul bouton, qui enchaîne recherche, téléchargement et installation (pages/maj.js).
+    isApp ? Button({ label: pendingUpdate(state) ? `Mettre à jour vers ${pendingUpdate(state).version}` : "Rechercher une mise à jour", icon: pendingUpdate(state) ? "download" : "refresh", variant: "primary",
+      onClick: async () => { await updateNow(); redraw(); } }) : null,
+    !isApp && offered && !progress.running ? Button({ label: latest.started ? "Reprendre le téléchargement" : `Télécharger (${bytes(latest.size)})`, icon: "download", variant: "primary", onClick: fetchIt }) : null,
+    isApp ? null : Button({ label: "Vérifier maintenant", icon: "refresh", attrs: { disabled: progress.running }, onClick: check }),
+    isApp && pendingUpdate(state) && !state.postponed ? Button({ label: "Plus tard", variant: "ghost", title: "Ne plus le rappeler pendant une semaine", onClick: () => set({ postpone: 7 }) }) : null),
   state.postponed ? h("p", { class: "small muted", text: "Rappel reporté d'une semaine." }) : null,
   isApp ? h("div", { class: "stack-s" },
     Switch({ label: "Vérifier automatiquement (une fois par jour)", checked: state.auto, onChange: (on) => set({ auto: on }) }),

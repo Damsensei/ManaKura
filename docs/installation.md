@@ -182,7 +182,7 @@ Sans serveur d'envoi, téléchargez le fichier (Excel, PDF ou CSV) et joignez-le
 ## Mise à jour
 
 ```sh
-docker compose build && docker compose up -d && docker compose restart proxy
+git pull && docker compose up -d --build && docker compose restart proxy
 ```
 
 (ou relancer la tâche Semaphore en mode *Mettre à jour*). Les données sont conservées : les

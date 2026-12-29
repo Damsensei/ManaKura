@@ -265,3 +265,10 @@ Reprise : relire docs/MISSION-REFONTE.md, ce tableau, puis les rapports docs/aud
 - Preuves : 762 tests serveur, 159 parcours navigateur, aucun échec ; suite Pydantic 1 passée avant la dernière retouche CSS.
 - Émulateur Android 15 : mise à jour de 0.12.0 vers 0.13.0 par-dessus, données fictives conservées (version x86_64, clé d'essai).
 - Non testé : vrai téléphone. Reste : déploiement Semaphore, sur accord ; 0.12.0 et 0.13.0 se synchronisent (même schéma).
+
+## 0.13.1 et 0.13.2 — 29 décembre 2026 (Claude)
+
+- 0.13.1 : retirer une lecture depuis la rubrique Lecture.
+- 0.13.2 : mise à jour de l'application en un bouton et annonce sur l'accueil (`pages/maj.js`), commande du serveur à copier. APK 1302, schéma v22.
+- Preuves : 762 tests serveur, 163 parcours navigateur (un test au résultat aléatoire corrigé, puis repassé trois fois) ; émulateur Android 15.
+- Non testé : vrai téléphone.

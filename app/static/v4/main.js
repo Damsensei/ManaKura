@@ -372,15 +372,11 @@ async function boot() {
   announceUpdate();
 }
 
-/** Nouvelle version publiée sur GitHub (connecteur « github » actif) : un seul message par version. */
+/** Nouvelle version publiée sur GitHub (connecteur « github » actif) : un seul message par version. L'application, elle, l'annonce sur l'accueil (pages/maj.js). */
 async function announceUpdate() {
   const SEEN = "mt4:maj-annoncee";
   try {
-    if (isApp) { // l'application se met à jour elle-même : rappel tant qu'elle est prête et non reportée
-      const { ready, postponed } = await get("/api/versions/application", { noQueue: true });
-      if (ready && !postponed) toast(`MangaTrack ${ready.version} est prête à installer.`, { duration: 10000, action: { label: "Voir", onClick: () => navigate("/parametres/aide") } });
-      return;
-    }
+    if (isApp) return;
     const state = await get("/api/system/update", { noQueue: true });
     const version = state?.latest?.version;
     if (!state?.update_available || !version || localStorage.getItem(SEEN) === version) return;

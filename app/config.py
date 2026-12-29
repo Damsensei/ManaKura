@@ -37,7 +37,7 @@ MANGACOLLEC_USER = os.getenv("MANGACOLLEC_USER", "")
 MANGACOLLEC_BASE = os.getenv("MANGACOLLEC_BASE", "https://www.mangacollec.com").rstrip("/")
 # Version affichée et comparée aux versions publiées sur GitHub (app/updates.py).
 # Bêta : 0.x.y tant que l'application mobile n'est pas validée (décision du 26/12/2026) ; ensuite 1.0.0.
-APP_VERSION = "0.13.1"
+APP_VERSION = "0.13.2"
 # Dépôt dont les versions publiées (releases, sinon étiquettes) annoncent les mises à jour.
 UPDATE_REPO = os.getenv("UPDATE_REPO", "Damsensei/MangaTrack").strip().strip("/")
 USER_AGENT = os.getenv("HTTP_USER_AGENT", f"MangaTrack/{APP_VERSION} (usage personnel, synchronisation lente)")

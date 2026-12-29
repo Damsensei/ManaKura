@@ -4,6 +4,14 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.13.2 — mises à jour plus simples (bêta)
+
+- **Application** : un seul bouton « Mettre à jour » enchaîne recherche, téléchargement, contrôle et installation. Android demande toujours sa
+  confirmation, et, la première fois, l'autorisation d'installer.
+- Une nouvelle version s'annonce sur l'accueil. L'application propose, une seule fois, de les chercher chaque jour ; sans accord, aucune recherche.
+- **Serveur** : la commande de mise à jour se copie d'un clic. Le serveur ne se met toujours jamais à jour tout seul.
+- Ces nouveautés servent à partir de la mise à jour suivante : celle-ci s'installe encore avec les anciens boutons.
+
 ## 0.13.1 — retirer une lecture (bêta)
 
 - **Lecture** : « Retirer une lecture… » dans le menu ⋯ d'une série, et une croix sur chaque ligne de « Lus récemment ». Un tome, ou tous ceux de la

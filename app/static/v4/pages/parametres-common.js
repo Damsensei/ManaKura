@@ -41,10 +41,10 @@ export async function saveSettings(values, button, message = "Enregistré.") {
   });
 }
 
-export function copyField(value, label) {
+export function copyField(value, label, done = "Adresse copiée.") {
   const field = input({ value, readonly: true, "aria-label": label });
   return h("div", { class: "row" }, h("div", { class: "grow" }, field),
     Button({ label: "Copier", icon: "copy", onClick: async () => {
-      try { await navigator.clipboard.writeText(value); toast("Adresse copiée.", { tone: "success" }); } catch { field.select(); }
+      try { await navigator.clipboard.writeText(value); toast(done, { tone: "success" }); } catch { field.select(); }
     } }));
 }

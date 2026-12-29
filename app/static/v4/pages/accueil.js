@@ -12,6 +12,7 @@ import { addDays, relative } from "../core/format.js";
 import { isApp } from "../core/android.js";
 import { isReadOnly } from "../core/collections.js";
 import { getPref, setPref } from "./accueil-prefs.js";
+import { updateNotice } from "./maj.js";
 
 const PREF = "home.shown";
 const DEFAULT = WIDGETS.filter((w) => w.byDefault).map((w) => w.id);
@@ -201,6 +202,8 @@ export async function render(root, params, ctx) {
 
   drawGrid();
   if (store.isOffline()) page.insertBefore(Notice({ tone: "warn", text: "Hors ligne : certains widgets (budget, plan, lecture) ont besoin du serveur." }), grid);
+
+  updateNotice().then((notice) => { if (alive && notice) page.insertBefore(notice, grid); }).catch(() => { /* rien à annoncer */ });
 
   // Données modifiées ailleurs (achat, lecture, synchronisation) : budget, plan et lecture rechargés.
   let timer = null;

@@ -5,7 +5,9 @@
 
 ## Sur le téléphone
 
-Paramètres › Aide et diagnostic › **Application Android**.
+L'accueil annonce une nouvelle version : touchez **Mettre à jour**. Une seule fenêtre cherche, télécharge, vérifie, puis laisse Android demander
+sa confirmation. **Plus tard** masque l'annonce pendant une semaine. Le même bouton est dans Paramètres › Aide et diagnostic ›
+**Application Android**, avec ces réglages :
 
 | Réglage | Au départ | Effet |
 | --- | --- | --- |
@@ -14,8 +16,10 @@ Paramètres › Aide et diagnostic › **Application Android**.
 | Seulement en Wi-Fi | oui | sinon, le forfait mobile peut servir ; un téléchargement demandé à la main pose la question |
 | Installer sans me demander, quand Android l'accepte | non | visible à partir d'Android 12 |
 
-**Vérifier maintenant** marche sans aucun de ces réglages. **Plus tard** masque le rappel pendant une semaine. Un téléchargement
-interrompu reprend où il s'est arrêté.
+L'application propose une seule fois, sur l'accueil, d'activer la vérification automatique. Le bouton marche aussi sans elle. Un
+téléchargement interrompu reprend où il s'est arrêté.
+
+De la 0.12.0 à la 0.13.1, les étapes sont encore séparées : **Vérifier maintenant**, **Télécharger**, puis **Installer**.
 
 **Depuis la 0.11.0**, ces réglages n'existent pas encore : touchez Paramètres › Aide et diagnostic › **Chercher une mise à jour**.
 
@@ -78,4 +82,6 @@ Changer le schéma de la base impose un nouvel APK : sinon le serveur propose un
 - **Émulateur, avec le vrai GitHub et la version publique 0.11.0** (27 décembre 2026) : recherche, téléchargement, coupure et reprise, taille et
   empreinte, question sans Wi-Fi, tâche automatique application fermée. L'application d'essai avait une autre signature : elle a refusé
   l'installation, comme prévu.
+- **Émulateur, bouton unique de la 0.13.2** (29 décembre 2026) : version publique trouvée et téléchargée depuis GitHub, puis refusée car l'application
+  d'essai a une autre signature ; hors ligne, fichier déjà prêt, autorisation d'Android, annulation, nouvel essai, installation, données conservées.
 - **Pas essayé** : installation d'un APK signé par la clé de publication depuis GitHub, téléphone réel, autres versions d'Android.
