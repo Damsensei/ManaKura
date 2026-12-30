@@ -31,6 +31,8 @@ function form(label, children, onSubmit) {
   return el;
 }
 
+/** Tomes cités par un coffret et absents de la fiche : à créer, sinon ils ne seront jamais comptés. */
+const unknownNumbers = (result) => (result?.unknown_numbers?.length ? ` Absents de cette édition, à créer dans « Nouveaux tomes » : ${result.unknown_numbers.join(", ")}.` : "");
 function readRange(control, label = "Tomes") {
   const value = cleanRange(control.value);
   if (!RANGE.test(value)) {
@@ -81,7 +83,7 @@ export function EditionTools(edition, ctx) {
             const told = watch((e) => e.series_id === edition.series_id);
             const result = await send(`/api/boxes/${enc(box.id)}/owned`, "PUT", { owned: !box.owned }, { noQueue: true });
             await ctx.reload();
-            toast(told(box.owned ? "Coffret retiré (ses tomes restent possédés)." : `Coffret possédé : ${result.volumes_marked || 0} tome(s) marqué(s) possédé(s).`), { tone: "success" });
+            toast(told(box.owned ? "Coffret retiré : ses tomes restent possédés, sa dépense aussi." : `Coffret possédé : ${result.volumes_marked || 0} tome(s) marqué(s) possédé(s).${unknownNumbers(result)}`), { tone: "success" });
           }) }))))
       : h("p", { class: "muted small", text: "Aucun coffret pour cette édition." }));
   }
@@ -137,11 +139,11 @@ export function EditionTools(edition, ctx) {
     if (!title) { box.title.setAttribute("aria-invalid", "true"); box.title.focus(); throw new Error("Titre du coffret : obligatoire."); }
     const content = box.numbers.value.trim() ? readRange(box.numbers, "Tomes contenus") : "";
     const told = watch((e) => e.series_id === edition.series_id);
-    await send("/api/boxes", "POST", { edition_id: edition.id, title, numbers: content, price: readMoney(el, "price", "Prix public"), owned: boxOwned }, { noQueue: true });
+    const made = await send("/api/boxes", "POST", { edition_id: edition.id, title, numbers: content, price: readMoney(el, "price", "Prix public"), owned: boxOwned }, { noQueue: true });
     el.reset();
     boxOwned = false;
     await ctx.reload();
-    return told("Coffret créé.");
+    return told(`Coffret créé.${unknownNumbers(made)}`);
   }, { success: (message) => message }));
 
   // Nouveaux tomes. Édition d'une source : le serveur réunira chacun avec celui de la source quand elle le citera.

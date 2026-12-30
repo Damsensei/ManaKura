@@ -148,6 +148,17 @@ class GuardTests(SalesBase):
         self.assertEqual(self.sell(b).status_code, 409)
         self.assertEqual(self.admin.put("/api/ventes/annonces", json={"copies": [b]}).status_code, 409)
 
+    def test_copies_of_an_unticked_volume_keep_their_value(self):
+        def worth():
+            return self.admin.get("/api/budget/overview").json()["valuation"]
+        self.double(), self.double()
+        before = worth()
+        price = before["estimated_value"] / before["owned"]
+        self.admin.put(f"/api/volumes/{self.ids[0]}/owned", json={"owned": False})
+        after = worth()
+        self.assertEqual(after["owned"], before["owned"] - 1)
+        self.assertAlmostEqual(after["estimated_value"], before["estimated_value"] - price, places=2)
+
     def test_lending_the_first_copy_leaves_the_double_sellable(self):
         copy = self.double()
         self.admin.post("/api/loans", json={"borrower": "Ami", "volume_ids": [self.ids[0]]})

@@ -117,3 +117,9 @@ export function watch(only) {
   const before = copy();
   return (message) => joined(message, gainText([...copy()].map(([id, after]) => ({ edition: store.edition(id), before: before.get(id) || [], after })), store.data()?.today));
 }
+
+/** La même photo pour des tomes précis (achat, réception) ; un tome pas encore dans la collection compte aussi. */
+export function watchVolumes(ids) {
+  const mine = new Set(ids);
+  return watch((edition) => store.volumesOf(edition.id).some((v) => mine.has(v.id)));
+}

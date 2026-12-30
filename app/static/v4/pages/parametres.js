@@ -1,12 +1,11 @@
 /* Paramètres — chaque réglage existe à un seul endroit, dans la rubrique où il sert.
-   Quatre groupes, le quotidien d'abord (core/nav.js › SETTINGS_GROUPS) ; une rubrique par fichier dès qu'elle est
-   longue : parametres-collections, -transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -maj, -aide.
+   Quatre groupes, le quotidien d'abord (GROUPS) ; une rubrique par fichier dès qu'elle est
+   longue : parametres-profils, -collections, -transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -maj, -aide.
    « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les anciennes adresses
    mènent à la rubrique qui les a reprises (ALIASES).
-   Routes : #/parametres (liste sur mobile, 1re rubrique sur grand écran), #/parametres/<rubrique>. */
+   Routes : #/parametres (toutes les rubriques, à toutes les tailles), #/parametres/<rubrique>. Aucun menu dans la barre latérale. */
 
 import * as store from "../core/store.js";
-import * as offline from "../core/offline.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import {
@@ -14,25 +13,26 @@ import {
   confirmDialog, guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
-import { REVOKED_ACCESSES, card, form, isExpert, numberInput, revokedText, saveSettings, setExpert, submit } from "./parametres-common.js";
+import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
 import { renderUpdates } from "./parametres-maj.js";
 import { renderSync } from "./parametres-synchro.js";
 import { renderCollections } from "./parametres-collections.js";
+import { renderProfile } from "./parametres-profils.js";
 import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
 import { apiTokenCard, renderConnectors, servicesCard } from "./parametres-services.js";
 import { isApp } from "../core/android.js";
 import { isReadOnly, onCollections } from "../core/collections.js";
-import { SETTINGS_GROUPS, diffState, isDesktop } from "../core/nav.js";
+import { diffState } from "../core/nav.js";
 
 export { isExpert };
 
-// Groupes et ordre d'affichage : core/nav.js › SETTINGS_GROUPS, communs au téléphone et à l'ordinateur.
 const SECTIONS = [
+  { id: "profil", label: isApp ? "Profils" : "Profil et comptes", hint: isApp ? "Qui utilise ce téléphone" : "Mon compte, mot de passe, déconnexion", icon: "user", render: renderProfile },
+  { id: "collections", label: "Collections", hint: isApp ? "Créer, ouvrir, archiver" : "Créer, ouvrir, partager, archiver", icon: "books", render: renderCollections },
   { id: "apparence", label: "Apparence", hint: "Thème clair ou sombre, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail, rappels de sortie", icon: "bell", render: renderNotifications },
-  { id: "collections", label: "Collections et comptes", hint: isApp ? "Plusieurs collections, profils" : "Collections, partage, mot de passe", icon: "books", render: renderPeople },
   { id: "mises-a-jour", label: "Mises à jour", hint: `Version ${document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || ""}`, icon: "refresh", render: renderUpdates },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
@@ -42,64 +42,60 @@ const SECTIONS = [
   { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },
   { id: "avance", label: "Avancé", hint: "Jeton d'API, autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ];
+// Groupes et ordre d'affichage.
+const GROUPS = [
+  { id: "general", label: "Général", sections: ["profil", "collections", "apparence", "notifications", "mises-a-jour"] },
+  { id: "donnees", label: "Mes données", sections: ["transfert", "sauvegardes", "synchro"] },
+  { id: "sources", label: "Sources et prix", sections: ["connecteurs", "prix"] },
+  { id: "aide", label: "Aide", sections: ["aide", "avance"] },
+];
 // Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
 // anciennes rubriques fusionnées dans une autre.
 const HIDDEN = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
 ];
-const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes", compte: "collections" };
+const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes", compte: "profil" };
 const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
 
 // Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
 const OWNED = new Set(["prix", "connecteurs", "notifications", "avance", "ecarts"]);
 
-const wide = () => window.matchMedia("(min-width: 1024px)").matches;
 let token = 0;
 
 export function render(root, params, ctx) {
   const section = findSection(params.section);
-  const current = section || (wide() ? SECTIONS[0] : null);
-  if (current) ctx.setTitle(`${current.label} · Paramètres`);
+  if (!section) return renderIndex(root);
+  ctx.setTitle(`${section.label} · Paramètres`);
+  const content = h("div", { class: "settings-content" });
+  root.append(h("div", { class: "page" }, PageHead({ title: section.label, back: { href: "#/parametres", label: "Paramètres" } }), content));
+  drawSection(section, content);
+  let locked = isReadOnly();
+  return onCollections(() => { if (locked !== isReadOnly()) { locked = isReadOnly(); drawSection(section, content); } });
+}
 
-  // Sans barre latérale (téléphone, tablette), « Écarts entre sources » s'ajoute en tête de Sources et prix
-  // quand une source synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2).
+/** Toutes les rubriques, groupées. « Écarts entre sources » s'ajoute en tête de Sources et prix quand une source
+    synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2). */
+function renderIndex(root) {
   const row = (s, badge = null) => h("li", {},
-    h("a", { class: "list-row settings-link", href: href("/parametres", s.id), "aria-current": current?.id === s.id ? "page" : null },
+    h("a", { class: "list-row settings-link", href: href("/parametres", s.id) },
       h("span", { class: "settings-ico" }, icon(s.icon)),
       h("span", { class: "list-row-main" }, h("span", { text: s.label }), h("small", { text: s.hint })),
       badge, icon("chevron-right", "ico-s settings-chevron")));
-  const list = h("div");
-  const drawList = () => {
+  const nav = h("nav", { class: "settings-nav", "aria-label": "Rubriques des paramètres" });
+  const draw = () => {
     const { available, count } = diffState();
     const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer ManaKura et les sites synchronisés" },
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
-    list.replaceChildren(...SETTINGS_GROUPS.map((group) => {
-      const rows = group.children.map((child) => SECTIONS.find((s) => child.path === `/parametres/${s.id}`)).filter(Boolean).map((s) => row(s));
-      if (group.id === "sources" && diffRow) rows.unshift(diffRow);
-      if (!rows.length) return null; // un titre seul n'annoncerait rien
+    nav.replaceChildren(...GROUPS.map((group) => {
       const id = `settings-group-${group.id}`;
       return h("section", { class: "settings-group" }, h("h2", { class: "settings-group-title", id, text: group.label }),
-        h("ul", { class: "list", "aria-labelledby": id }, rows));
-    }).filter(Boolean));
+        h("ul", { class: "list", "aria-labelledby": id }, group.id === "sources" ? diffRow : null, group.sections.map((s) => row(findSection(s)))));
+    }));
   };
-  drawList();
-  window.addEventListener("mt4:diffs-state", drawList);
-  const nav = h("nav", { class: "settings-nav", "aria-label": "Rubriques des paramètres" }, list);
-
-  const content = h("div", { class: "settings-content" });
-  const layout = h("div", { class: ["settings-layout", current ? "has-section" : "is-index"] }, nav, content);
-  root.append(h("div", { class: "page" },
-    // Sans la liste à côté (téléphone, ordinateur à barre latérale), le titre dit où l'on est.
-    PageHead(current && !wide() ? { title: current.label, back: { href: "#/parametres", label: "Paramètres" } } : { title: current && isDesktop() ? current.label : "Paramètres" }),
-    layout));
-  if (current) drawSection(current, content);
-  let locked = isReadOnly();
-  const offRights = onCollections(() => { if (locked !== isReadOnly()) { locked = isReadOnly(); if (current) drawSection(current, content); } });
-  // Passage mobile ⇄ grand écran : la liste ou la rubrique doit rester cohérente.
-  const mq = window.matchMedia("(min-width: 1024px)");
-  const onChange = () => { if (!section) { root.replaceChildren(); render(root, params, ctx); } };
-  mq.addEventListener("change", onChange);
-  return () => { offRights(); mq.removeEventListener("change", onChange); window.removeEventListener("mt4:diffs-state", drawList); };
+  draw();
+  window.addEventListener("mt4:diffs-state", draw);
+  root.append(h("div", { class: "page" }, PageHead({ title: "Paramètres" }), nav));
+  return () => window.removeEventListener("mt4:diffs-state", draw);
 }
 
 async function drawSection(section, content) {
@@ -425,57 +421,6 @@ async function renderAppearance() {
       { value: "auto", label: "Automatique", icon: "refresh" }, { value: "light", label: "Clair", icon: "palette" }, { value: "dark", label: "Sombre", icon: "palette" },
     ], onChange: (mode) => { window.Theme?.set?.(mode); toast(`Thème : ${{ auto: "automatique (système)", light: "clair", dark: "sombre" }[mode]}.`); } }),
     h("p", { class: "muted small", text: "« Automatique » suit le réglage clair/sombre de votre téléphone ou ordinateur." })), languageCard];
-}
-
-// ------------------------------------------------------------------ Collections et comptes
-/** Collections, puis mon compte : deux rubriques qui n'en font qu'une. Pas de compte dans l'application Android. */
-async function renderPeople(redraw) {
-  const [people, mine] = await Promise.all([renderCollections(redraw), isApp ? [] : renderAccount()]);
-  return [people[0], ...mine, ...people.slice(1)]; // les comptes du serveur, pour l'administrateur, en dernier
-}
-
-async function renderAccount() {
-  const status = await store.loadStatus().catch(() => ({}));
-  const acc = status.account || {};
-  const account = card("Mon compte", null,
-    h("dl", { class: "kv" }, h("dt", { text: "Connecté en tant que" }), h("dd", {}, h("strong", { text: acc.username || "—" }))),
-    ["assistant", "compte"].includes(acc.source)
-      ? form(async (data, button, el) => {
-        await guard(button, async () => {
-          const done = await send("/api/account/password", "POST", { current: data.get("current"), new: data.get("new"), revoke_accesses: data.has("revoke") });
-          el.reset();
-          toast(`Mot de passe changé.${revokedText(done.revoked)}`, { tone: "success" });
-        });
-      }, h("h4", { text: "Changer le mot de passe" }),
-      h("div", { class: "form-grid" },
-        Field({ label: "Mot de passe actuel", control: input({ name: "current", type: "password", autocomplete: "current-password", required: true }) }),
-        Field({ label: "Nouveau mot de passe", control: input({ name: "new", type: "password", autocomplete: "new-password", minlength: "10", required: true }), help: "10 caractères minimum. Vos autres navigateurs seront déconnectés." })),
-      Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES }),
-      h("div", { class: "form-actions" }, submit("Changer le mot de passe")))
-      : Notice({ text: "Le mot de passe est défini par le déploiement (variable d'environnement) : il se change côté serveur." }));
-
-  const logout = card("Session", "La déconnexion efface aussi la copie hors ligne enregistrée sur cet appareil.",
-    h("div", {}, Button({ label: "Se déconnecter", icon: "logout", variant: "danger", onClick: (e) => guard(e.currentTarget, logOut) })));
-  return [account, logout];
-}
-
-/** Écritures faites hors ligne et pas encore envoyées : la personne choisit ce qu'elles deviennent. */
-async function logOut() {
-  const { waiting, refused } = await offline.pending();
-  if (!waiting && !refused) return offline.logout();
-  const modal = Modal({ title: "Modifications non enregistrées",
-    content: h("div", { class: "stack-s" },
-      h("p", { text: `Faites hors ligne sur cet appareil : ${[waiting && `${waiting} en attente d'envoi`, refused && plural(refused, "refusée par le serveur", "refusées par le serveur")].filter(Boolean).join(", ")}.` }),
-      h("p", { class: "small muted", text: "« Garder » : elles restent dans ce navigateur, invisibles pour les autres comptes, et partent à votre prochaine connexion ici. Sur un appareil qui n'est pas à vous, envoyez-les ou effacez-les." })),
-    actions: [{ label: "Effacer", variant: "danger", value: "drop" }, { label: "Garder", variant: waiting ? "ghost" : "primary", value: "keep" }, ...(waiting ? [{ label: "Envoyer", variant: "primary", value: "send" }] : [])] });
-  const choice = await modal.closed;
-  if (choice === "send") {
-    await offline.replay();
-    const left = await offline.pending();
-    if (left.waiting) return toast("Envoi impossible pour le moment : vous restez connecté.", { tone: "error" });
-    if (left.refused) return toast("Certaines modifications ont été refusées : voyez le détail dans le bandeau avant de vous déconnecter.", { tone: "error" });
-  }
-  return ["send", "keep", "drop"].includes(choice) ? offline.logout({ keep: choice === "keep" }) : null;
 }
 
 // ------------------------------------------------------------------ Avancé

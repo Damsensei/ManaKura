@@ -199,7 +199,7 @@ export function render(body) {
       addBtn.disabled = !n;
     };
     // La liste modifiée relance le calcul (abonnement « todos » plus bas).
-    addBtn.addEventListener("click", () => guard(addBtn, () => addVolumesToList(chosen().map((i) => store.volume(i.id) || { id: i.id, series: i.series, number: i.number, price_new: i.price })), { success: "Plan ajouté à la liste d'achats" }));
+    addBtn.addEventListener("click", () => guard(addBtn, () => addVolumesToList(chosen().map((i) => store.volume(i.id) || { id: i.id, series: i.series, number: i.number })), { success: "Plan ajouté à la liste d'achats" }));
     for (const item of items) list.append(planItem(item, refreshAdd));
     refreshAdd();
     const skipped = plan.skipped || [];

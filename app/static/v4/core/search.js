@@ -106,20 +106,22 @@ function findVolume(raw) {
 /**
  * Analyse une requête. Renvoie { tokens, isbn, empty, unknown, volume, title } où chaque jeton vaut
  * { neg, field|null, op: ":"|"<"|">"|"=", value }. volume : numéro de tome décodé (ou null) ;
- * title : saisie sans ce numéro.
+ * title : saisie sans ce numéro ; free : title sans les filtres ni les exclusions, à envoyer hors de la collection.
  */
 export function parse(query) {
   const text = String(query ?? "").trim();
   const isbn = asIsbn(text);
-  if (isbn) return { tokens: [{ neg: false, field: "isbn", op: ":", value: isbn.toLowerCase() }], isbn, empty: false, unknown: [], volume: null, title: "" };
+  if (isbn) return { tokens: [{ neg: false, field: "isbn", op: ":", value: isbn.toLowerCase() }], isbn, empty: false, unknown: [], volume: null, title: "", free: "" };
   let raw = text.match(/-?[\p{L}]+[:<>]"[^"]*"|-?"[^"]*"|\S+/gu) || [];
   const found = findVolume(raw);
   if (found) raw = [...raw.slice(0, found.start), ...raw.slice(found.start + found.count)];
   const unknown = [];
+  const free = []; // mots du titre seulement : ni filtre (« tome:11 »), ni exclusion
   const tokens = raw.map((token) => {
     let neg = false;
     if (token.startsWith("-") && token.length > 1) { neg = true; token = token.slice(1); }
     const m = token.match(/^([\p{L}]+)([:<>])(.*)$/u);
+    if (!neg && !(m && FIELDS[normalize(m[1])])) free.push(token);
     if (m && FIELDS[normalize(m[1])]) {
       const field = FIELDS[normalize(m[1])];
       let value = normalize(m[3].replace(/"/g, ""));
@@ -133,7 +135,8 @@ export function parse(query) {
   // Tome décodé : filtre exact sur le numéro des tomes ; sans effet sur les séries et éditions.
   if (found) tokens.push({ neg: false, field: "volume", op: "=", value: String(found.number) });
   return { tokens, isbn: null, empty: tokens.length === 0, unknown: [...new Set(unknown)],
-    volume: found ? found.number : null, title: raw.join(" ").replace(/"/g, "").trim() };
+    volume: found ? found.number : null, title: raw.join(" ").replace(/"/g, "").trim(),
+    free: free.join(" ").replace(/"/g, "").trim() };
 }
 
 // ------------------------------------------------------------------ index (mis en cache, invalidé à chaque changement du store)
@@ -227,7 +230,7 @@ function suggestionIndex(x) {
 function todoIndex(t) {
   const v = t.ref_id ? store.volume(t.ref_id) : null;
   return {
-    series: v?.series, publisher: v?.publisher, price: t.price, status: t.status, isbn: v?.isbn,
+    series: v?.series, publisher: v?.publisher, price: t.price ?? v?.price_new, status: t.status, isbn: v?.isbn,
     text: normalize([t.label, t.shop, t.note, t.status, v?.series, v?.isbn].join(" ")),
   };
 }

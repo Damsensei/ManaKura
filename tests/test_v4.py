@@ -109,6 +109,36 @@ class LedgerTests(Base):
         self.assertEqual(sheet["spending"]["paid"], round(20 + 7.2, 2))
         self.assertIn(box["id"], {b["id"] for b in self.client.get("/api/boxes").json() if b["owned"]})
 
+    def test_box_no_longer_owned_keeps_its_expense(self):
+        box = self.client.post("/api/boxes", headers=H, json={"edition_id": "e-ongoing", "title": "Coffret", "numbers": "1 - 2, 99",
+                                                              "owned": True, "paid_price": 20, "purchase_date": timeutil.today()}).json()
+        self.assertEqual((box["numbers"], box["unknown_numbers"]), ([1, 2, 99], [99]))
+        for owned in (False, True, False):
+            answer = self.client.put(f"/api/boxes/{box['id']}/owned", headers=H, json={"owned": owned}).json()
+            self.assertEqual(answer["unknown_numbers"], [99] if owned else [])
+            self.assertEqual(self.overview()["paid"], 20, owned)
+        with db.session() as connection:
+            ledger.rebuild(connection)
+        self.assertEqual(self.overview()["paid"], 20)
+
+    def test_planned_price_is_never_a_paid_amount(self):
+        self.add_todo("v-o2", 7.2)  # prix prévu
+        self.assertEqual(self.client.post("/api/volumes/v-o2/buy", headers=H, json={}).json()["paid"]["total"], 0)
+        overview = self.overview()
+        self.assertEqual((overview["paid"], overview["unknown_prices"]["paid_without_price"]), (0, 1))
+
+    def test_paid_amount_is_recorded_once(self):
+        self.add_todo("v-o2", 7.2)
+        self.client.post("/api/volumes/v-o2/buy", headers=H, json={"price": 5})
+        self.assertEqual(self.client.post("/api/volumes/v-o2/buy", headers=H, json={"price": 5}).status_code, 422)
+        self.assertEqual(self.overview()["paid"], 5)
+
+    def test_ordered_price_is_kept_at_reception(self):
+        tid = self.add_todo("v-o2", 7.2)
+        self.client.post(f"/api/todos/{tid}/order", headers=H, json={"price": 6})
+        self.client.post("/api/volumes/v-o2/buy", headers=H, json={})
+        self.assertEqual(self.overview()["paid"], 6)
+
     def test_reception_does_not_double_count_and_note_edit_updates_list_purchase(self):
         tid = self.add_todo("v-o2", 7.2)
         self.client.post(f"/api/todos/{tid}/receive", headers=H, json={})

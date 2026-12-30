@@ -196,6 +196,11 @@ class ReadInput(BaseModel):
     read_at: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+class ReadUntilInput(BaseModel):
+    read: bool = True
+    dates: Literal["jour", "sortie", "inconnue"] = "jour"  # date de lecture des tomes pas encore lus
+
+
 class QueueOrderInput(BaseModel):
     edition_ids: list[str] = Field(max_length=2000)
 
@@ -211,8 +216,8 @@ def volume_read(volume_id: str, values: ReadInput):
 
 
 @router.post("/api/volumes/{volume_id}/read-until", dependencies=Auth)
-def volume_read_until(volume_id: str, values: ReadInput):
-    return _guard(reading.set_read_until, volume_id, values.read)
+def volume_read_until(volume_id: str, values: ReadUntilInput):
+    return _guard(reading.set_read_until, volume_id, values.read, values.dates)
 
 
 @router.post("/api/reading/queue/{edition_id}", dependencies=Auth, status_code=201)

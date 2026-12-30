@@ -167,9 +167,10 @@ def create_box(edition_id, title, numbers="", isbn=None, price=None, release_dat
             raise ValueError("Édition inconnue.")
         connection.execute("INSERT INTO boxes(id, edition_id, title, numbers, isbn, release_date, price, source) VALUES(?,?,?,?,?,?,?,'local')",
                            (box_id, edition_id, title.strip(), json.dumps(parsed), isbn, release_date, price))
+        known = {r[0] for r in connection.execute("SELECT number FROM volumes WHERE edition_id=?", (edition_id,))}
     if owned:
         set_box_owned(box_id, True, paid_price, purchase_date, shop)
-    return {"id": box_id, "numbers": parsed}
+    return {"id": box_id, "numbers": parsed, "unknown_numbers": [n for n in parsed if n not in known]}
 
 
 def set_box_owned(box_id, owned, paid_price=None, purchase_date=None, shop=None):
@@ -177,7 +178,7 @@ def set_box_owned(box_id, owned, paid_price=None, purchase_date=None, shop=None)
     retirer le coffret ne retire pas des tomes peut-être achetés séparément).
     Prix payé facultatif : une ligne d'achat « coffret » dans le registre (date = débit)."""
     now = timeutil.now_iso()
-    marked = 0
+    marked, unknown = 0, []
     with db.session() as connection:
         box = connection.execute("SELECT * FROM boxes WHERE id=?", (box_id,)).fetchone()
         known_source = connection.execute("SELECT 1 FROM box_possessions WHERE box_id=?", (box_id,)).fetchone()
@@ -198,8 +199,10 @@ def set_box_owned(box_id, owned, paid_price=None, purchase_date=None, shop=None)
                     marked += connection.execute(
                         "INSERT INTO local_possessions VALUES(?,1,?) ON CONFLICT(volume_id) DO UPDATE SET owned=1 WHERE owned=0",
                         (volume["id"], now)).rowcount
+                else:
+                    unknown.append(number)
             connection.execute("INSERT OR IGNORE INTO local_follows VALUES(?,1,?)", (box["edition_id"], now))
-    return {"owned": owned, "volumes_marked": marked}
+    return {"owned": owned, "volumes_marked": marked, "unknown_numbers": unknown}
 
 
 # ---- commandes ------------------------------------------------------------------------------
@@ -343,6 +346,8 @@ def buy_volume(volume_id, price=None, purchased_at=None, shop=None, condition=No
             todo = dict(todo)
             if todo["status"] != "precommande":
                 todo["purchased_at"] = day  # débit à la date d'achat déclarée
+            if todo["status"] == "a_acheter":  # prix prévu : une intention, jamais un montant payé
+                connection.execute("UPDATE todos SET price=NULL WHERE id=?", (todo["id"],))
             mark_received(connection, todo, day, price, shop)
             if condition:
                 connection.execute("UPDATE volume_notes SET condition=? WHERE volume_id=?", (condition, volume_id))

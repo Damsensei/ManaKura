@@ -18,7 +18,7 @@ import { undoToast } from "../core/undo.js";
 import { Button, Check, Cover, append, Field, Modal, Notice, Skeleton, Tag, confirmDialog, guard, h, input, readableForm, select, stateTone, textarea, toast, volumeLabel, elsewhereText } from "../core/ui.js";
 import { announce } from "../core/mana.js";
 import { date, eur, ranges } from "../core/format.js";
-import { isReleased, moneyInput, preorderVolume, readMoney, targetDialog, targetLabel, today } from "./achats-common.js";
+import { PaidField, isReleased, moneyInput, preorderVolume, readMoney, targetDialog, targetLabel, today } from "./achats-common.js";
 import { announceDialog, cancelSale, saleDialog, withdraw } from "./collection-ventes.js";
 import { PriceSummary } from "./prix-tome.js";
 import { CreatorsLine } from "./serie-casting.js";
@@ -222,15 +222,14 @@ function copyButton(value, label) {
 
 // ------------------------------------------------------------------ liste d'achats et achat direct
 async function addToTodo(v) {
-  await send("/api/todos", "POST", { kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number ?? "?"}`, price: v.price_new ?? null }, { noQueue: true });
+  await send("/api/todos", "POST", { kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number ?? "?"}` }, { noQueue: true });
   await store.reloadTodos().catch(() => {});
 }
 
 /** Achat direct (en boutique, hors liste) : possession + registre en une action. */
 function buyDialog(v, refresh) {
-  const price = moneyInput("price", v.price_new != null ? String(v.price_new).replace(".", ",") : "");
   const fields = h("div", { class: "form-grid form-grid--compact" },
-    Field({ label: "Prix payé (€)", control: price, help: "Entre au registre des dépenses." }),
+    PaidField({ estimate: v.price_new }),
     Field({ label: "Date d'achat", control: input({ name: "purchased_at", type: "date", value: today(), max: today() }) }),
     Field({ label: "Boutique", control: input({ name: "shop", maxlength: "100", autocomplete: "off" }) }),
     Field({ label: "État", control: select({ name: "condition", value: "neuf" }, CONDITIONS.slice(1)) }));
@@ -242,7 +241,7 @@ function buyDialog(v, refresh) {
     const said = announce("", [v], { owned: true });
     const result = await send(`/api/volumes/${enc(v.id)}/buy`, "POST", body, { noQueue: true });
     modal.close(true);
-    toast((result.mode === "liste" ? "Acheté : l'article de votre liste est reçu." : "Acheté : ajouté à la collection et au registre.") + said, { tone: "success" });
+    toast((result.mode === "liste" ? "Acheté : l'article de votre liste est reçu." : `Acheté : ajouté à la collection${body.price ? " et au registre" : ", sans dépense enregistrée"}.`) + said, { tone: "success" });
     await refresh(null);
   });
   modal = Modal({
@@ -250,7 +249,7 @@ function buyDialog(v, refresh) {
     content: form(fields, () => submit()),
     actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Enregistrer l'achat", variant: "primary", icon: "check", onClick: () => submit() }],
   });
-  price.focus();
+  fields.querySelector("[name=price]").focus();
   return modal;
 }
 

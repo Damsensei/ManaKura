@@ -172,8 +172,9 @@ def sync_copy(connection, copy_id):
 
 
 def sync_box(connection, box_id):
+    """Prix payé d'un coffret. Ne plus l'avoir n'efface pas la dépense : elle a eu lieu."""
     row = connection.execute("SELECT * FROM local_box_possessions WHERE box_id=?", (box_id,)).fetchone()
-    paid = _column(row, "paid_price") if row is not None and row["owned"] else None
+    paid = _column(row, "paid_price") if row is not None else None
     if paid is None:
         _drop(connection, "coffret", box_id)
         return

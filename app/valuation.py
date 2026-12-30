@@ -91,10 +91,11 @@ class Prices:
         return {k: v for k, v in self.cat.price_info(volume).items() if k != "view_source"}
 
 
-def owned_volumes(cat, volume_ids=None):
-    """Tomes possédés hors séries retirées de la collection (même périmètre que Stats/Collection)."""
+def owned_volumes(cat, volume_ids=None, copies=()):
+    """Tomes possédés hors séries retirées de la collection (même périmètre que Stats/Collection), et ceux dont il ne
+    reste qu'un exemplaire en plus (`copies`)."""
     result = []
-    for volume_id in cat.possessions:
+    for volume_id in dict.fromkeys([*cat.possessions, *copies]):
         volume = cat.volumes.get(volume_id)
         if not volume or volume["edition_id"] not in cat.collection_editions:
             continue
@@ -132,7 +133,7 @@ def compute(connection, cat=None, group="categorie", volume_ids=None, lines=None
     copies = defaultdict(int)
     for r in connection.execute("SELECT volume_id, COUNT(*) FROM copies WHERE status IN ('possede','a_vendre') GROUP BY volume_id"):
         copies[r[0]] = r[1]
-    volumes = owned_volumes(cat, volume_ids)
+    volumes = owned_volumes(cat, volume_ids, copies)
     by_source = _empty_sources()
     groups = {}
 
@@ -144,7 +145,7 @@ def compute(connection, cat=None, group="categorie", volume_ids=None, lines=None
     estimated_value = 0.0
     for volume in volumes:
         value = prices.value(volume)
-        quantity = 1 + copies.get(volume["id"], 0)
+        quantity = (volume["id"] in cat.possessions) + copies.get(volume["id"], 0)
         amount = value["price"] * quantity
         estimated_value += amount
         by_source[value["source_kind"]]["count"] += quantity

@@ -718,7 +718,7 @@ class BrowserTests(unittest.TestCase):
             self.assert_clean_view(page, "mobile/magasin")
             page.screenshot(path=str(SHOTS / "mobile-magasin.png"), full_page=True)
             page.get_by_role("button", name="J'ai acheté ces tomes").click()
-            page.locator(".toast", has_text="Achat enregistré").first.wait_for()
+            page.locator(".toast", has_text="Achat enregistré. ").filter(has_text="✦").first.wait_for()
             state = {v["id"]: v["state"] for v in context.request.get("/api/data").json()["volumes"]}
             self.assertEqual(state[self.store_missing["id"]], "possede")
             paid = context.request.get("/api/ledger").json()["lines"]

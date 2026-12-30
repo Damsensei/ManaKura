@@ -1,14 +1,13 @@
 /* Navigation « ordinateur » : barre latérale complète, rubriques et sous-écrans visibles en
-   permanence, groupes repliables ; Mode magasin et Écarts entre sources en bas. Paramètres s'ouvre par
-   la roue de l'en-tête : son menu n'apparaît ici que lorsqu'on y est.
+   permanence, groupes repliables ; Mode magasin et Écarts entre sources en bas. Paramètres n'y figure
+   pas : c'est une page à part, ouverte par la roue de l'en-tête (pages/parametres.js).
 
    Mode ordinateur = grand écran ET souris (isDesktop) : une tablette de 1280 px ou plus, au doigt,
    garde le rail ou la barre latérale simple. Classe « is-desktop » sur <html>, posée ici.
 
-   Les listes de sous-écrans reprennent les onglets des pages (collection.js, achats.js, stats.js,
-   parametres.js › SECTIONS) : les tenir à jour ensemble. Sur ordinateur, ces onglets de page sont
-   masqués (css/base.css) : la barre latérale les remplace. Les groupes de Paramètres et leur ordre
-   ne sont écrits qu'ici (SETTINGS_GROUPS) : la liste du téléphone les reprend. */
+   Les listes de sous-écrans reprennent les onglets des pages (collection.js, achats.js, stats.js) :
+   les tenir à jour ensemble. Sur ordinateur, ces onglets de page sont masqués (css/base.css) : la barre
+   latérale les remplace. */
 
 import { get } from "./api.js";
 import { h, icon } from "./ui.js";
@@ -24,28 +23,6 @@ export function onDesktopChange(fn) { desktopQuery.addEventListener("change", ()
 function applyMode() { document.documentElement.classList.toggle("is-desktop", isDesktop()); }
 applyMode();
 desktopQuery.addEventListener("change", applyMode);
-
-export const SETTINGS_GROUPS = [
-  { id: "general", label: "Général", children: [
-    { label: "Apparence", path: "/parametres/apparence", also: ["/parametres"] },
-    { label: "Notifications", path: "/parametres/notifications" },
-    { label: "Collections et comptes", path: "/parametres/collections", also: ["/parametres/compte"] },
-    { label: "Mises à jour", path: "/parametres/mises-a-jour", also: ["/parametres/application"] },
-  ] },
-  { id: "donnees", label: "Mes données", children: [
-    { label: "Importer / Exporter", path: "/parametres/transfert" },
-    { label: "Sauvegardes", path: "/parametres/sauvegardes", also: ["/parametres/donnees"] },
-    { label: "Synchronisation", path: "/parametres/synchro" },
-  ] },
-  { id: "sources", label: "Sources et prix", children: [
-    { label: "Services connectés", path: "/parametres/connecteurs" },
-    { label: "Prix et boutiques", path: "/parametres/prix" },
-  ] },
-  { id: "aide", label: "Aide", children: [
-    { label: "Aide et diagnostic", path: "/parametres/aide", also: ["/parametres/rapport"] },
-    { label: "Avancé", path: "/parametres/avance" },
-  ] },
-];
 
 export const TREE = [
   { id: "accueil", label: "Accueil", icon: "home", path: "/" },
@@ -80,8 +57,6 @@ export const TREE = [
   "sep",
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
-  { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", onlyInside: true,
-    groups: SETTINGS_GROUPS, children: SETTINGS_GROUPS.flatMap((group) => group.children) },
 ];
 
 const OPEN_KEY = "mt4:nav-ouverts";
@@ -112,11 +87,7 @@ export function buildSidebar(nav) {
     if (item.id === "ecarts") link.hidden = true;
     if (!item.children) { tree.append(link); groups.push({ item, link }); continue; }
     const rows = (children) => children.map((child) => h("li", {}, h("a", { class: "nav-tree-sublink", href: `#${child.path}`, dataset: { path: child.path } }, child.label)));
-    const list = item.groups
-      ? h("div", { class: "nav-tree-sub", id: `nav-sub-${item.id}` }, item.groups.flatMap((group) => [
-        h("h2", { class: "nav-tree-title", id: `nav-group-${group.id}`, text: group.label }),
-        h("ul", { class: "nav-tree-list", "aria-labelledby": `nav-group-${group.id}` }, rows(group.children))]))
-      : h("ul", { class: "nav-tree-sub", id: `nav-sub-${item.id}` }, rows(item.children));
+    const list = h("ul", { class: "nav-tree-sub", id: `nav-sub-${item.id}` }, rows(item.children));
     const toggle = h("button", { class: "nav-tree-toggle", type: "button", "aria-controls": list.id, "aria-label": `Afficher ou masquer ${item.label}`,
       on: { click: () => {
         const expanded = toggle.getAttribute("aria-expanded") !== "true";
@@ -125,30 +96,24 @@ export function buildSidebar(nav) {
         setExpanded(expanded);
       } } }, icon("chevron-down"));
     const setExpanded = (expanded) => { toggle.setAttribute("aria-expanded", String(expanded)); list.hidden = !expanded; };
-    if (item.onlyInside) toggle.hidden = true;
-    const group = h("div", { class: "nav-tree-group", hidden: Boolean(item.onlyInside) }, h("div", { class: "nav-tree-head" }, link, toggle), list);
-    tree.append(group);
-    groups.push({ item, link, list, setExpanded, group });
+    tree.append(h("div", { class: "nav-tree-group" }, h("div", { class: "nav-tree-head" }, link, toggle), list));
+    groups.push({ item, link, list, setExpanded });
   }
   nav.append(tree);
 
   function update(route) {
     const path = route?.path;
-    for (const { item, link, list, setExpanded, group } of groups) {
-      // « Écarts » vit dans Paramètres mais a sa propre entrée : seule elle est active sur son adresse.
-      const active = path === "/parametres/ecarts" ? item.id === "ecarts" : groupOf(item, route);
+    for (const { item, link, list, setExpanded } of groups) {
+      const active = groupOf(item, route);
       const childHit = Boolean(list) && item.children.some((c) => matchesPath(c, path));
       // Le titre du groupe n'est surligné que si aucun sous-écran ne l'est (ex. fiche d'une série).
       if (active && !childHit) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
       if (!list) continue;
       setExpanded(active || open.has(item.id));
-      if (item.onlyInside) group.hidden = !active;
       for (const a of list.querySelectorAll("a")) {
         if (matchesPath(item.children.find((c) => c.path === a.dataset.path), path)) a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
       }
-      // Petit écran d'ordinateur : la rubrique ouverte reste visible, sans défiler pour rien.
-      if (item.onlyInside && childHit) list.querySelector("[aria-current=page]").scrollIntoView({ block: "nearest" });
     }
   }
 

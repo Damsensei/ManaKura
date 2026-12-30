@@ -371,7 +371,7 @@ class SalesBrowserTests(base.BrowserTests):
         page.set_default_timeout(8000)
         try:
             made = self.api(context, "POST", "/api/comptes", {"username": "tom", "password": base.PASSWORD})
-            self.go(page, "parametres/collections")
+            self.go(page, "parametres/profil")
             row = page.locator("[data-account=tom]")
             row.get_by_role("button", name="Nouveau mot de passe").click()
             dialog = page.get_by_role("dialog", name="Mot de passe de tom")
@@ -599,7 +599,7 @@ class SalesBrowserTests(base.BrowserTests):
         context, page, external, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
-            self.go(page, "parametres/collections")
+            self.go(page, "parametres/profil")
             page.get_by_label("Nom de connexion").fill("lea")
             page.get_by_label("Mot de passe provisoire").fill(base.PASSWORD)
             page.get_by_role("button", name="Créer le compte").click()
@@ -626,7 +626,7 @@ class SalesBrowserTests(base.BrowserTests):
             self.go(page, "collection/ventes?liste=doubles")
             page.locator(".collection-target", has_text="Lecture seule").first.wait_for() if page.locator(".sale-row").count() else None
             self.assertEqual(page.get_by_role("button", name="Vendu…").count(), 0)
-            self.go(page, "parametres/collections")
+            self.go(page, "parametres/profil")
             self.assertEqual(page.get_by_text("Comptes du serveur").count(), 0)
         finally:
             context.close()

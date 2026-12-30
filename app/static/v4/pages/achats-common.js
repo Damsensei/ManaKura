@@ -8,6 +8,7 @@ import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { Button, Check, Field, Modal, Notice, Segmented, Tag, guard, h, icon, input, select, toast } from "../core/ui.js";
 import { date, eur, plural, toNumber, today } from "../core/format.js";
+import { watchVolumes } from "../core/mana.js";
 
 export { toNumber, today };
 
@@ -50,6 +51,21 @@ export function PriceTag(v) {
   if (!p) return Tag("Prix inconnu", { tone: "unreleased", icon: "info" });
   return h("span", { class: ["price-tag", p.estimated && "is-estimated"], title: p.text },
     h("b", { class: "num", text: eur(p.value) }), " ", p.estimated ? "estimé" : "public");
+}
+
+/** Prix prévu d'un article ; à défaut, celui du catalogue. Une estimation, jamais un montant payé. */
+export const plannedPrice = (t) => t.price ?? todoVolume(t)?.price_new ?? null;
+
+const decimal = (value) => Number(value).toFixed(2).replace(".", ",");
+/** Champ d'un montant réel : vide tant que rien n'est saisi. `estimate` se lit en filigrane et se reprend d'un geste. */
+export function PaidField({ label = "Prix payé (€)", name = "price", value = null, estimate = null, help = null }) {
+  const control = moneyInput(name, value != null ? decimal(value) : "", estimate != null ? { placeholder: `≈ ${decimal(estimate)}` } : {});
+  const field = Field({ label, control, help: help || "Laissez vide si vous ne le savez plus : aucune dépense n'est inventée." });
+  if (estimate != null && value == null) {
+    const use = Button({ label: `Payé ${eur(estimate)}`, size: "small", variant: "ghost", onClick: () => { control.value = decimal(estimate); use.remove(); control.focus(); } });
+    field.append(h("div", {}, use));
+  }
+  return field;
 }
 
 export const moneyInput = (name, value, attrs = {}) => input({ name, type: "text", inputmode: "decimal", autocomplete: "off", value: value ?? "", placeholder: "0,00", ...attrs });
@@ -171,10 +187,11 @@ export function orderDialog(todos, { onDone, shop = "" } = {}) {
   const single = list.length === 1 ? list[0] : null;
   const vol = single ? todoVolume(single) : null;
   const preorders = list.filter((t) => !isReleased(todoVolume(t))).length;
-  const defaultPrice = single ? (single.price ?? vol?.price_new ?? "") : "";
+  // Une estimation gardée par une ancienne version dans l'article n'est pas un prix convenu.
+  const agreed = single && single.price !== vol?.price_new ? single.price : null;
   let condition = single?.condition || "neuf";
   const fields = [
-    single ? Field({ label: "Prix du tome (€)", control: moneyInput("price", defaultPrice !== "" ? String(defaultPrice).replace(".", ",") : ""), help: vol ? catalogPrice(vol)?.text : "Laisser vide si inconnu" }) : null,
+    single ? PaidField({ label: "Prix du tome (€)", value: agreed, estimate: vol?.price_new, help: catalogPrice(vol)?.text || "Laisser vide si inconnu" }) : null,
     Field({ label: list.length > 1 ? "Frais de port du lot (€)" : "Frais de port (€)", control: moneyInput("shipping", single?.shipping ?? ""), help: list.length > 1 ? "Comptés une seule fois, sur le premier article." : null }),
     Field({ label: "Boutique", control: input({ name: "shop", value: shop || single?.shop || "", maxlength: "100", autocomplete: "off" }) }),
     Field({ label: "Réf. de commande / lot", control: input({ name: "ref", value: single?.order_ref || "", maxlength: "100", autocomplete: "off" }) }),
@@ -227,7 +244,7 @@ export function receiveDialog(todos, { onDone } = {}) {
       drawChecks();
     } } }, [...orders.map(([key, label]) => [key, label]), ["*", `Toutes (${list.length})`]]) }) : null,
     single ? null : h("fieldset", { class: "field full" }, h("legend", { class: "field-label", text: "Articles arrivés" }), checks),
-    single ? Field({ label: "Prix payé (€)", control: moneyInput("price", single.price != null ? String(single.price).replace(".", ",") : ""), help: "Prix réellement payé (port compris à part)." }) : null,
+    single ? PaidField({ value: single.price, estimate: todoVolume(single)?.price_new, help: "Prix réellement payé, port à part. Vide : aucune dépense enregistrée." }) : null,
     Field({ label: "Date de réception", control: input({ name: "received_at", type: "date", value: today(), max: today() }) }),
     h("div", { class: "full" }, Notice({ text: single?.status === "precommande" || list.some((t) => t.status === "precommande")
       ? "Précommande : la dépense est imputée à la date de réception."
@@ -241,12 +258,14 @@ export function receiveDialog(todos, { onDone } = {}) {
       const price = single ? readMoney(form, "price", "Prix payé") : null;
       const received = list.filter((t) => arrived.has(t.id));
       if (!received.length) throw new Error("Cochez au moins un article arrivé.");
+      const said = watchVolumes(received.filter((t) => t.kind === "volume").map((t) => t.ref_id));
       for (const t of received) await send(`/api/todos/${t.id}/receive`, "POST", { received_at: form.elements.received_at.value || null, price: single ? price : null });
       modal.close(true);
       await refreshAll();
+      await store.load({ force: true }).catch(() => {});
       onDone?.(received.length);
-      if (!single) toast(`${plural(received.length, "article reçu", "articles reçus")} : ajoutés à la collection`, { tone: "success" });
-    }, { success: single ? "Reçu : ajouté à la collection" : null });
+      return said(single ? "Reçu : ajouté à la collection." : `${plural(received.length, "article reçu", "articles reçus")} : ajoutés à la collection.`);
+    }, { success: (text) => text });
   };
   modal = Modal({ title: list.length > 1 ? "Confirmer la réception" : `Réception — ${single.label}`, content: dialogForm(fields, () => submit()),
     actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Marquer reçu", variant: "primary", icon: "check", onClick: () => submit() }] });
@@ -306,9 +325,9 @@ export function targetDialog(item, { onDone } = {}) {
   return modal;
 }
 
-/** Ajoute des tomes à la liste « à acheter » (prix = prix catalogue, à titre indicatif). */
+/** Ajoute des tomes à la liste « à acheter ». Leur prix du catalogue reste au catalogue : il n'est pas un prix prévu. */
 export async function addVolumesToList(volumes, { priority = 2 } = {}) {
-  const items = volumes.filter(Boolean).map((v) => ({ kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number}`, priority, price: v.price_new ?? null }));
+  const items = volumes.filter(Boolean).map((v) => ({ kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number}`, priority }));
   if (!items.length) return 0;
   let added = 0;
   for (let i = 0; i < items.length; i += 1000) added += (await send("/api/todos/bulk", "POST", { items: items.slice(i, i + 1000) })).added || 0;
@@ -334,12 +353,12 @@ function ordersOf(list) {
 export async function preorderVolume(v, { price } = {}) {
   let todo = store.todos().find((t) => t.kind === "volume" && t.ref_id === v.id && t.status !== "achete");
   if (!todo) {
-    await send("/api/todos", "POST", { kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number}`, price: price ?? v.price_new ?? null });
+    await send("/api/todos", "POST", { kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number}`, price: price ?? null });
     await store.reloadTodos();
     todo = store.todos().find((t) => t.kind === "volume" && t.ref_id === v.id && t.status !== "achete");
   }
   if (!todo) throw new Error("Article introuvable après l'ajout à la liste.");
-  const res = await send(`/api/todos/${todo.id}/order`, "POST", { price: price ?? todo.price ?? v.price_new ?? null, ordered_at: today() });
+  const res = await send(`/api/todos/${todo.id}/order`, "POST", { price: price ?? null, ordered_at: today() });
   await refreshAll();
   return res;
 }

@@ -42,7 +42,7 @@ reste dans Achats › Envies jusqu'au premier tome.
 | --- | --- |
 | Téléphone | barre du bas : Accueil, Collection, Lecture, ＋, Achats, Stats ; Paramètres en haut à droite ; onglets en haut de page |
 | Tablette | les mêmes entrées dans une barre à gauche |
-| Ordinateur | barre latérale : chaque groupe se déplie sur ses écrans, avec Mode magasin et, si une source synchronisée est active, Écarts entre sources ; Paramètres par la roue en haut à droite, son menu s'ouvre alors à gauche |
+| Ordinateur | barre latérale : chaque groupe se déplie sur ses écrans, avec Mode magasin et, si une source synchronisée est active, Écarts entre sources ; Paramètres par la roue en haut à droite, sur une page à part |
 
 Le retour du navigateur ramène au même endroit, avec les mêmes filtres.
 

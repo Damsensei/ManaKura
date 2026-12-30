@@ -1,18 +1,20 @@
 /* Lecture : tout ce qui se lit, sans le reste de la collection (retour utilisateur du 29/12).
    #/lecture (idée au hasard, pile, séries en cours) · /a-commencer · /historique · /terminees · /parcours (lecture-parcours.js).
-   Données : /api/reading (listes et chiffres) ; l'historique et l'idée viennent du store. */
+   Données : /api/reading (listes et chiffres), ou la copie de la collection sans réseau (lecture-locale.js) ; l'historique et l'idée viennent du store. */
 
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Cover, EmptyState, Field, Menu, Meter, Modal, PageHead, SectionHead, Tabs, guard, h, select } from "../core/ui.js";
-import { date, num, plural, ranges, relative } from "../core/format.js";
+import { Button, Cover, EmptyState, Field, Menu, Meter, Modal, Notice, PageHead, SectionHead, Tabs, guard, h, select } from "../core/ui.js";
+import { date, dateTime, num, plural, ranges, relative } from "../core/format.js";
 import { announce } from "../core/mana.js";
 import { normalize } from "../core/search.js";
 import { pageSearch } from "../core/page-search.js";
 import { useCss } from "./collection-shared.js";
 import { loading } from "./collection-tabs.js";
+import { today } from "./achats-common.js";
 import { ReadingIdea } from "./lecture-idee.js";
+import { localReading } from "./lecture-locale.js";
 import { Journey, journeyLabel } from "./lecture-parcours.js";
 import { editionTitle } from "../core/journey.js";
 
@@ -32,22 +34,33 @@ export async function render(root, params, ctx) {
   let data = null;
   const show = () => {
     if (tab === "historique") host.replaceChildren(...history(search.value));
-    else if (data) host.replaceChildren(...draw(tab, data, reload, search.value));
+    else if (data) host.replaceChildren(...(data.local ? [Notice({ text: `Serveur injoignable : listes calculées depuis la copie du ${dateTime(new Date(data.local).toISOString())}. Cocher un tome lu reste possible ; la pile à lire se modifie au retour du réseau.` })] : []),
+      ...draw(tab, data, reload, search.value));
   };
   const search = pageSearch({ label: "Rechercher dans la lecture", placeholder: "Ma lecture…", onInput: show });
   // Après une action, la liste se met à jour sur place : pas de squelette, on garde sa position pour cocher à la suite.
-  // Hors ligne, l'écriture est déjà en file : la liste reste telle quelle, sans annoncer un échec.
-  const reload = async () => {
-    try { data = await get("/api/reading"); } catch (error) { if (!error.network) throw error; }
-    show();
+  // Hors ligne, l'écriture est déjà en file et dans le store : les listes en sont recalculées.
+  const fetchLists = async () => {
+    try {
+      const lists = await get("/api/reading");
+      store.keepReadingQueue(lists.queue.map((e) => e.edition_id));
+      return lists;
+    } catch (error) {
+      const local = error.network ? localReading() : null;
+      if (!local) throw error;
+      return local;
+    }
   };
+  const reload = async () => { data = await fetchLists(); show(); };
   if (tab === "historique") {
     show();
     const off = store.subscribe(show, "data");
     return () => { off(); search.release(); };
   }
-  await loading(host, () => get("/api/reading"), (r) => { data = r; show(); });
-  return () => search.release();
+  await loading(host, fetchLists, (r) => { data = r; show(); });
+  // Copie affichée : la version du serveur la remplace dès que les données reviennent.
+  const off = store.subscribe(() => { if (data?.local) reload().catch(() => {}); }, "data");
+  return () => { off(); search.release(); };
 }
 
 const matching = (list, query) => (query.trim() ? list.filter((e) => normalize(editionTitle(e)).includes(normalize(query))) : list);
@@ -100,7 +113,7 @@ function item(e, reload, queue) {
   const queueUrl = `/api/reading/queue/${encodeURIComponent(e.edition_id)}`;
   const act = (run, options) => (ev) => guard(ev.currentTarget, async () => { await run(); await reload(); }, options);
   const next = e.next;
-  const nextRead = () => store.mutate({ apply: () => store.patchVolume(next.id, { read: true }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) });
+  const nextRead = () => store.mutate({ apply: () => store.patchVolume(next.id, { read: true, read_at: next.read_at || today() }), run: () => send(`/api/volumes/${encodeURIComponent(next.id)}/read`, "POST", { read: true }) });
   const move = (delta) => act(async () => {
     const ids = [...queue.ids];
     const [moved] = ids.splice(queue.index, 1);
@@ -141,13 +154,18 @@ function readUntil(e, reload) {
   const left = store.volumesOf(e.edition_id).filter((v) => v.state === "possede" && !v.read);
   if (!left.length) return;
   const choice = select({ name: "tome", value: left[0].id }, left.map((v) => [v.id, `Tome ${v.number}`]));
+  const when = select({ name: "dates", value: "jour" }, [["jour", "Aujourd'hui"], ["sortie", "À la sortie de chaque tome"], ["inconnue", "Je ne sais plus"]]);
   Modal({ title: `${e.series} : lu jusqu'au…`,
-    content: h("div", { class: "stack" }, Field({ label: "Dernier tome lu", control: choice, help: "Ce tome et tous ceux d'avant seront marqués lus, à la date du jour." })),
+    content: h("div", { class: "stack" }, Field({ label: "Dernier tome lu", control: choice, help: "Ce tome et tous ceux d'avant seront marqués lus." }),
+      Field({ label: "Date de lecture", control: when, help: "Une date déjà enregistrée ne change pas. « Je ne sais plus » laisse le tome hors de l'historique." })),
     actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Marquer lus", variant: "primary", icon: "check", onClick: (ev, modal) => guard(ev.currentTarget, async () => {
       const upTo = left.slice(0, left.findIndex((v) => v.id === choice.value) + 1);
       const message = announce(`${e.series} : lectures enregistrées.`, upTo, { read: true });
-      await send(`/api/volumes/${encodeURIComponent(choice.value)}/read-until`, "POST", { read: true });
-      store.revalidate({ delay: 0 });
+      const day = (v) => ({ jour: today(), sortie: v.release_date || null, inconnue: null })[when.value];
+      await store.mutate({
+        apply: () => { const undo = upTo.map((v) => store.patchVolume(v.id, { read: true, read_at: day(v) })); return () => undo.forEach((back) => back()); },
+        run: () => send(`/api/volumes/${encodeURIComponent(choice.value)}/read-until`, "POST", { read: true, dates: when.value }),
+      });
       modal.close(true);
       await reload();
       return message;

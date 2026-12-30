@@ -179,6 +179,43 @@ class ManaTests(ManaPage):
         finally:
             context.close()
 
+    def test_buying_and_receiving(self):
+        """Achat en mode magasin (panier, tome seul) et réception d'une commande : la réserve monte aussi."""
+        context, page, _, errors = self.open(390, 844)
+        page.set_default_timeout(8000)
+        try:
+            _, volumes = self.make(context, "Vent Écarlate", "", released=6, total=6)
+            ids = [v["id"] for v in volumes]
+            for v in volumes[:3]:
+                body = {"kind": "volume", "ref_id": v["id"], "label": f"Vent Écarlate t.{v['number']}", "price": 7}
+                made = context.request.post("/api/todos", headers=H, data=body)
+                self.assertTrue(made.ok, made.text())
+                rows = context.request.get("/api/todos").json()
+                todo = next(r for r in (rows if isinstance(rows, list) else rows["items"]) if r["ref_id"] == v["id"])
+                self.assertTrue(context.request.post(f"/api/todos/{todo['id']}/order", headers=H, data={"price": 7}).ok)
+            page.reload()
+            self.go(page, "achats")
+            page.get_by_role("button", name="Reçu : Vent Écarlate t.1").or_(page.locator(".todo-list li", has_text="Vent Écarlate t.1").get_by_role("button", name="Reçu")).first.click()
+            page.get_by_role("button", name="Marquer reçu").click()
+            page.get_by_text("Reçu : ajouté à la collection. ✦ Réserve de mana +1").wait_for()
+            page.get_by_role("button", name="Confirmer la réception").first.click()
+            dialog = page.get_by_role("dialog", name="Confirmer la réception")
+            for box in dialog.get_by_role("checkbox").all():
+                box.set_checked("Vent Écarlate" in box.locator("xpath=ancestor::label").inner_text())
+            page.get_by_role("button", name="Marquer reçu").click()
+            page.get_by_text("2 articles reçus : ajoutés à la collection. ✦ Réserve de mana +2").wait_for()
+            for number, expected in ((4, "✦ Réserve de mana +1"), (5, "✦ Réserve de mana +1"), (6, "Le chemin de Vent Écarlate est ouvert jusqu'au bout")):
+                self.go(page, f"magasin?q=Vent Écarlate {number}")
+                page.get_by_role("button", name="J'ai acheté", exact=True).click()
+                page.get_by_role("button", name="Enregistrer l'achat").click()
+                page.locator(".toast", has_text=f"Achat enregistré. {expected}").last.wait_for()
+                self.go(page, "achats")
+            owned = {v["id"] for v in context.request.get("/api/data").json()["volumes"] if v["state"] == "possede"}
+            self.assertLessEqual(set(ids), owned)
+            self.assertEqual(errors, [])
+        finally:
+            context.close()
+
     def test_batch_box_and_offline(self):
         context, page, _, _ = self.open(1280, 900)
         page.set_default_timeout(8000)

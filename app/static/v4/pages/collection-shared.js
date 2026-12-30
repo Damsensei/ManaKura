@@ -196,7 +196,7 @@ export async function deleteList(id) {
 /** Lignes de liste d'achats pour des tomes (ignore possédés et déjà présents). */
 export function todoItems(volumes) {
   return volumes.filter((v) => v.state !== "possede" && !v.in_todo && !store.todoFor(v.id))
-    .map((v) => ({ kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number ?? "?"}${v.edition && v.edition !== "Édition simple" ? ` (${v.edition})` : ""}`, price: v.price_new ?? null }));
+    .map((v) => ({ kind: "volume", ref_id: v.id, label: `${v.series} t.${v.number ?? "?"}${v.edition && v.edition !== "Édition simple" ? ` (${v.edition})` : ""}` }));
 }
 
 /** Ajoute des tomes à la liste d'achats (lots de 5 000) puis recharge la liste. */

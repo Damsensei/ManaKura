@@ -782,6 +782,8 @@ def payload(connection):
         "editions": sorted(editions.values(), key=lambda e: (normalize(e["series"]), e["edition"])),
         "volumes": volumes,
         "suggestions": catalog.suggestions(),
+        # Pile à lire, dans l'ordre choisi : gardée avec la copie hors ligne (pages/lecture.js).
+        "reading_queue": [r[0] for r in connection.execute("SELECT edition_id FROM reading_queue ORDER BY position")],
         "new_editions": new_editions.visible(catalog),
         "stats": statistics(catalog, editions, volumes),
     }

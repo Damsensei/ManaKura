@@ -180,6 +180,8 @@ small { font-size: max(.83em, var(--fs-xs)); }
 
 /* ------------------------------------------------------------------ collection affichée
    En-tête jusqu'à 1279 px, barre latérale au-delà. Sur téléphone, son nom prend la place de celui du site. */
+.app-header .profile-button { display: none; }
+@media (min-width: 768px) { .app-header .profile-button { display: inline-flex; } }
 .collection-switch { gap: var(--sp-2); max-width: 220px; padding: 0 var(--sp-2); border-color: var(--border); }
 .app-nav .collection-switch { display: none; }
 .collection-target { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-s); }
@@ -304,9 +306,6 @@ small { font-size: max(.83em, var(--fs-xs)); }
   list-style: none; margin: 2px 0 var(--sp-2) calc(var(--sp-3) + 9px); padding: 0 0 0 var(--sp-3);
   border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 1px;
 }
-.nav-tree-title { margin: var(--sp-2) 0 2px; padding: 0 var(--sp-3); color: var(--text); font-family: inherit; font-size: var(--fs-xs); font-weight: var(--fw-semi); line-height: 1.4; }
-.nav-tree-title:first-child { margin-top: 2px; }
-.nav-tree-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .nav-tree-sublink {
   display: block; padding: 6px var(--sp-3); border-radius: var(--r-s);
   color: var(--muted); text-decoration: none; font-size: var(--fs-s);
@@ -323,10 +322,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .is-desktop .app-main nav.tabs[aria-label="Vues de la collection"],
 .is-desktop .app-main nav.tabs[aria-label="Vues de la lecture"],
 .is-desktop .app-main nav.tabs[aria-label="Rubriques des achats"],
-.is-desktop .app-main nav.tabs[aria-label="Sections des statistiques"],
-.is-desktop .settings-layout .settings-nav { display: none !important; }
-.is-desktop .settings-layout { grid-template-columns: minmax(0, 1fr); }
-.is-desktop .settings-layout .settings-content { display: flex; }
+.is-desktop .app-main nav.tabs[aria-label="Sections des statistiques"] { display: none !important; }
 
 /* Report guidé vers un site synchronisé (Paramètres › Écarts entre sources). */
 .report-guide[hidden] { display: none; }

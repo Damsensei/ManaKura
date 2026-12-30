@@ -145,19 +145,23 @@ def build(sort="priority"):
             "following": following, "wish": wish, "demographic": meta["demographic"],
         })
 
+    def distinct(rows):
+        """Tomes différents : un tome aussi en liste d'achats n'est compté qu'une fois, comme son coût."""
+        return sum(i["volumes"] - i.get("volumes_in_list", 0) for i in rows)
+
     items.sort(key=_sort_key(sort))
     by_priority = []
     for level in (1, 2, 3):
         rows = [i for i in items if i["priority"] == level]
         by_priority.append({"priority": level, "count": len(rows),
                             "series": sum(1 for i in rows if i["kind"] == "series"),
-                            "volumes": sum(i["volumes"] for i in rows),
+                            "volumes": distinct(rows),
                             "cost": round(sum(i["cost"] for i in rows), 2),
                             "estimated": sum(1 for i in rows if i["cost_estimated"])})
     return {
         "sort": sort, "items": items,
         "totals": {"count": len(items), "series": sum(1 for i in items if i["kind"] == "series"),
-                   "volumes": sum(i["volumes"] for i in items), "cost": round(sum(i["cost"] for i in items), 2),
+                   "volumes": distinct(items), "cost": round(sum(i["cost"] for i in items), 2),
                    "estimated": sum(1 for i in items if i["cost_estimated"]), "by_priority": by_priority},
         "note": "Coût estimé : prix connu, sinon barème de catégorie. Rien n'est compté comme payé.",
     }

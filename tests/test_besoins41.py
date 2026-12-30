@@ -154,6 +154,8 @@ class WishlistTests(Base):
         self.client.post("/api/todos", headers=H, json={"kind": "volume", "ref_id": volume_id, "label": "t.1", "price": 1.0})
         after = {i["id"]: i for i in self.client.get("/api/wishlist").json()["items"]}
         self.assertEqual(after[created["series_id"]]["volumes_in_list"], 1)
+        totals = self.client.get("/api/wishlist").json()["totals"]  # le tome listé et sa série : trois tomes, pas quatre
+        self.assertEqual((totals["volumes"], sum(p["volumes"] for p in totals["by_priority"])), (3, 3))
         self.assertAlmostEqual(after[created["series_id"]]["cost"] + after[volume_id]["cost"],
                                round(item["cost"] * 2 / 3 + 1.0, 2), places=2)
 

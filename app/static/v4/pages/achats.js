@@ -14,7 +14,7 @@ import {
 } from "../core/ui.js";
 import { date, eur, num, plural } from "../core/format.js";
 import {
-  MAIL_HELP, PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, readMoney,
+  MAIL_HELP, PriceCompare, PriceTag, catalogPrice, dateOr, ensureCss, fetchOverview, moneyInput, orderDialog, plannedPrice, readMoney,
   isReleased, receiveDialog, refreshAll, refundDialog, targetDialog, targetLabel, todoVolume,
 } from "./achats-common.js";
 import { onlineBasket } from "./panier.js";
@@ -135,7 +135,7 @@ function renderList(body, params, ctx) {
     title: "Liste d'achats",
     columns: [{ key: "label", label: "Libellé" }, { key: "status", label: "Statut" }, { key: "priority", label: "Priorité" },
       { key: "price", label: "Prix", type: "money" }, { key: "shop", label: "Boutique" }, { key: "date", label: "Date" }, { key: "note", label: "Note" }],
-    rows: [...store.todos()].sort(cmp).map((t) => [t.label, STATUS[t.status] || t.status, PRIORITY[t.priority ?? 2] || "", t.price ?? null, t.shop || "",
+    rows: [...store.todos()].sort(cmp).map((t) => [t.label, STATUS[t.status] || t.status, PRIORITY[t.priority ?? 2] || "", (t.status === "achete" ? t.price : plannedPrice(t)) ?? null, t.shop || "",
       t.purchased_at || t.ordered_at || t.expected_at || "", t.note || ""]),
   });
   async function exportList() {
@@ -174,11 +174,11 @@ function renderList(body, params, ctx) {
       if (g.status === "achete") items = [...items].sort((a, b) => String(b.received_at || b.purchased_at || "").localeCompare(String(a.received_at || a.purchased_at || "")));
       const total = items.length;
       if (!total && g.status !== "a_acheter") continue;
-      const sum = items.reduce((s, t) => s + (Number(t.price) || 0) + (g.status === "a_acheter" ? 0 : Number(t.shipping) || 0), 0);
+      const sum = items.reduce((s, t) => s + (Number(g.status === "achete" ? t.price : plannedPrice(t)) || 0) + (g.status === "a_acheter" ? 0 : Number(t.shipping) || 0), 0);
       const shown = g.status === "achete" ? items.slice(0, view.receivedLimit) : items;
       const section = h("section", { class: "achats-group", dataset: { status: g.status }, "aria-label": g.title },
         h("div", { class: "section-head" }, h("h2", {}, icon(g.icon), ` ${g.title} `, h("span", { class: "tab-count", text: num(total) })),
-          h("span", { class: "muted small" }, g.status === "achete" ? "" : `${g.status === "a_acheter" ? "prévu" : "engagé"} ${eur(sum)}`),
+          h("span", { class: "muted small" }, g.status === "achete" ? "" : `${g.status === "a_acheter" ? "prévu" : "engagé"} ${items.some((t) => t.price == null && plannedPrice(t) != null) ? "≈ " : ""}${eur(sum)}`),
           (g.status === "commande" || g.status === "precommande") && !selecting ? Button({ write: true, label: "Confirmer la réception", icon: "check", size: "small", attrs: { "aria-label": `Confirmer la réception : ${g.title.toLowerCase()}` }, onClick: () => receiveDialog(items) }) : null,
           selecting && total ? Button({ label: "Tout", size: "small", variant: "ghost", onClick: () => { const all = shown.every((t) => selected.has(t.id)); shown.forEach((t) => (all ? selected.delete(t.id) : selected.add(t.id))); drawGroups(); } }) : null),
         total ? h("ul", { class: "todo-list" }, shown.map((t) => TodoCard(t))) : h("p", { class: "muted small", text: "Rien à acheter pour l'instant." }),
@@ -195,17 +195,17 @@ function renderList(body, params, ctx) {
     const cat = catalogPrice(v);
     const hit = t.target_hit;
     if (t.status === "a_acheter") {
-      lines.push(t.price != null ? `Prix prévu ${eur(t.price)}` : "Prix non saisi");
-      if (cat) lines.push(cat.text);
+      if (t.price != null) lines.push(`Prix prévu ${eur(t.price)}`);
+      if (cat || t.price == null) lines.push(cat?.text || "Prix inconnu");
       if (t.target_price != null) lines.push(targetLabel(t.target_price));
     } else if (t.status === "commande" || t.status === "precommande") {
-      lines.push(`${t.status === "precommande" ? "Précommandé" : "Commandé"} le ${dateOr(t.ordered_at)} · ${eur(t.price)}${t.shipping ? ` + port ${eur(t.shipping)}` : ""} (engagé, non payé)`);
+      lines.push(`${t.status === "precommande" ? "Précommandé" : "Commandé"} le ${dateOr(t.ordered_at)} · ${t.price != null ? eur(t.price) : cat ? `≈ ${eur(cat.value)}` : "prix inconnu"}${t.shipping ? ` + port ${eur(t.shipping)}` : ""} (engagé, non payé)`);
       if (t.status === "precommande") lines.push(`Sortie ${dateOr(t.expected_at || v?.release_date)}`);
       const where = [t.shop, t.order_ref && `réf. ${t.order_ref}`, t.condition === "occasion" && "occasion"].filter(Boolean).join(" · ");
       if (where) lines.push(where);
     } else if (t.status === "achete") {
       const paid = paidByTodo.get(String(t.id));
-      lines.push(`Reçu le ${dateOr(t.received_at)} · payé ${eur(paid ?? 0)} (registre)${t.purchased_at ? ` · débité le ${date(t.purchased_at)}` : ""}`);
+      lines.push(`Reçu le ${dateOr(t.received_at)} · ${paid == null && t.price == null ? "prix payé non saisi" : `payé ${eur(paid ?? 0)} (registre)`}${t.purchased_at ? ` · débité le ${date(t.purchased_at)}` : ""}`);
       if (t.refund) lines.push(`Remboursé ${eur(t.refund)} le ${dateOr(t.refunded_at)}`);
       if (t.shop) lines.push(t.shop);
     }

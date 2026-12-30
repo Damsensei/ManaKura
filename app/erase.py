@@ -1,4 +1,5 @@
-"""Suppression définitive d'une collection archivée : son dossier, ses partages et tout accès qui passait par elle.
+"""Suppression définitive d'une collection archivée : son dossier, ses partages et tout accès qui passait par elle ;
+ou d'un compte (profil sur un téléphone), avec toutes ses collections d'un coup.
 
 Ordre : dossier mis à l'écart (un renommage, refusé par Windows tant qu'un fichier est ouvert), puis registre (une
 transaction, le point de non-retour), puis effacement. Coupé avant la transaction, le démarrage remet le dossier en place ;
@@ -98,6 +99,25 @@ def erase(found, name):
         db.spawn(link.farewell, "dissociation", collections=False, server=server)
 
 
+def _forget(connection, collection_id, phones):
+    """Retire la collection du registre, dans la transaction ouverte."""
+    connection.execute("DELETE FROM members WHERE collection_id=?", (collection_id,))
+    connection.execute("UPDATE users SET active_collection=NULL WHERE active_collection=?", (collection_id,))
+    connection.execute("DELETE FROM collections WHERE id=?", (collection_id,))
+    connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (registry.ERASED + collection_id, json.dumps(
+        {"at": timeutil.now_iso(), "devices": [p["token_hash"] for p in phones]})))
+
+
+def _close_accesses(collection_id):
+    """Après la transaction : ce qui tenait encore à cette collection en mémoire, et ses points de retour."""
+    db.erased(collection_id)
+    registry.damaged.discard(collection_id)
+    devices.forget_code(collection_id)
+    for point in vault.returns():  # point de retour de cette seule collection : il n'a plus où revenir
+        if point["scope"] == "collection" and point["target"] == collection_id:
+            vault._erase(vault.home() / point["name"])
+
+
 def _erase(found, name):
     collection_id = found["id"]
     with db.LOCK:
@@ -116,23 +136,83 @@ def _erase(found, name):
                 if not connection.execute("SELECT 1 FROM collections WHERE owner_id=? AND id<>? AND archived_at IS NULL",
                                           (current["owner_id"], collection_id)).fetchone():
                     raise Refused("C'est votre seule collection : créez-en une autre d'abord.")
-                connection.execute("DELETE FROM members WHERE collection_id=?", (collection_id,))
-                connection.execute("UPDATE users SET active_collection=NULL WHERE active_collection=?", (collection_id,))
-                connection.execute("DELETE FROM collections WHERE id=?", (collection_id,))
-                connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (registry.ERASED + collection_id, json.dumps(
-                    {"at": timeutil.now_iso(), "devices": [p["token_hash"] for p in phones]})))
+                _forget(connection, collection_id, phones)
         except BaseException:
             if aside:
                 aside.rename(folder)
             raise
-        db.erased(collection_id)
-        registry.damaged.discard(collection_id)
-        devices.forget_code(collection_id)
-        for point in vault.returns():  # point de retour de cette seule collection : il n'a plus où revenir
-            if point["scope"] == "collection" and point["target"] == collection_id:
-                vault._erase(vault.home() / point["name"])
+        _close_accesses(collection_id)
     log.info("Collection %s supprimée", collection_id)
     return server
+
+
+# ---- compte ou profil ------------------------------------------------------------------------------
+def _account(user_id, me):
+    """Compte à supprimer, contrôlé, et ses collections. Jamais le premier compte, ni celui qui demande."""
+    row = registry.user(user_id)
+    if not row:
+        raise LookupError("Profil inconnu." if config.PHONE else "Compte inconnu.")
+    if user_id == registry.OWNER:
+        raise Refused("Le premier profil ne se supprime pas : il porte la collection principale." if config.PHONE
+                      else "Le compte principal ne se supprime pas : il porte la collection principale et les réglages du serveur.")
+    if user_id == me:
+        raise Refused("Ouvrez d'abord un autre profil." if config.PHONE else "Vous ne pouvez pas supprimer votre propre compte.")
+    if not config.PHONE and not row["disabled_at"]:
+        raise Refused("Désactivez d'abord ce compte.")
+    with registry.session() as connection:
+        owned = [dict(r) for r in connection.execute("SELECT * FROM collections WHERE owner_id=? ORDER BY created_at, id", (user_id,))]
+    return row, owned
+
+
+def preview_account(user_id, me):
+    """Ce qui sera perdu. Des quantités seulement : l'administrateur ne voit pas les collections des autres."""
+    row, owned = _account(user_id, me)
+    contents = [_contents(c["id"]) for c in owned]
+    known = [counts for counts, _, _ in contents if counts]
+    with registry.session() as connection:
+        members = connection.execute("""SELECT COUNT(DISTINCT m.user_id) FROM members m JOIN collections c ON c.id=m.collection_id
+                                        WHERE c.owner_id=?""", (user_id,)).fetchone()[0]
+    return {"name": row["username"], "collections": len(owned), "counts": {k: sum(c[k] for c in known) for k in _COUNTS},
+            "unreadable": len(owned) - len(known), "members": members, "devices": sum(len(phones) for _, phones, _ in contents)}
+
+
+def erase_account(user_id, name, me):
+    """Supprime le compte et toutes ses collections, ou rien : une seule transaction pour l'ensemble."""
+    with vault._alone():
+        servers = _erase_account(user_id, name, me)
+        recover()
+    for server in servers:
+        db.spawn(link.farewell, "dissociation", collections=False, server=server)
+
+
+def _erase_account(user_id, name, me):
+    with db.LOCK:
+        row, owned = _account(user_id, me)
+        if " ".join(name.split()) != " ".join(row["username"].split()):
+            raise Refused(f"Le nom saisi n'est pas celui du {'profil' if config.PHONE else 'compte'}.")
+        folders = {c["id"]: _folder(c["id"]) for c in owned}
+        contents = {c["id"]: _contents(c["id"]) for c in owned}
+        aside = []
+        try:
+            for collection_id, folder in folders.items():
+                db.close(collection_id)
+                moved = _set_aside(folder)
+                if moved:
+                    aside.append((moved, folder))
+            with registry.session() as connection:
+                for collection_id in folders:
+                    _forget(connection, collection_id, contents[collection_id][1])
+                for table in ("members", "creator_follows", "creator_alerts"):
+                    connection.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))  # noqa: S608 - noms fixes
+                connection.execute("DELETE FROM users WHERE id=?", (user_id,))
+        except BaseException:
+            for moved, folder in aside:
+                moved.rename(folder)
+            raise
+        for collection_id in folders:
+            _close_accesses(collection_id)
+    log.info("Compte %s supprimé avec %d collection(s)", user_id, len(owned))
+    return [server for _, _, server in contents.values() if server]
 
 
 def _sweep():

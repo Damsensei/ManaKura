@@ -159,6 +159,7 @@ function DiagnosticCard() {
 
 // ------------------------------------------------------------------ guides et à propos
 const REPO = "https://github.com/Damsensei/ManaKura";
+const CONTACT = "contact@manakura.fr";
 const DOCS = `${REPO}/blob/main/docs/`;
 const GUIDES = [["Utiliser chaque écran", "utilisation.md"], ["Sur téléphone", "MOBILE.md"], ["Importer et exporter", "ECHANGES.md"], ["Sauvegarder", "SAUVEGARDES.md"],
   ["Collections et partage", "COLLECTIONS.md"], ["Dépannage du serveur", "installation.md#dépannage"]];
@@ -184,6 +185,7 @@ function versionDoor() {
 
 // Aucune licence n'est encore choisie (docs/LICENCE-ETUDE.md) : ne rien annoncer ici tant que ce n'est pas décidé.
 const aboutCard = () => card("À propos", "Projet personnel non affilié aux sites et services qu'il peut lire.", versionDoor(),
+  h("p", { class: "small" }, "Contact : ", h("a", { href: `mailto:${CONTACT}`, text: CONTACT })),
   h("p", { class: "small", text: "Les informations et couvertures appartiennent à leurs sources." }),
   h("p", { class: "small muted", text: "Polices : Inter et Nunito, sous licence SIL OFL 1.1." }));
 

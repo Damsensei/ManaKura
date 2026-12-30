@@ -275,6 +275,19 @@ def accounts_update(user_id: str, values: AccountPatch, request: Request):
     return result
 
 
+@router.get("/api/comptes/{user_id}/suppression", dependencies=Auth)
+def accounts_loss(user_id: str, request: Request):
+    """Ce que la suppression du compte (ou du profil) effacerait : des quantités, jamais le contenu."""
+    return _erasing(erase.preview_account, user_id, auth.current_user(request)["id"])
+
+
+@router.delete("/api/comptes/{user_id}", dependencies=Auth)
+def accounts_erase(user_id: str, values: EraseInput, request: Request):
+    """Définitif, avec ses collections : compte désactivé (serveur) ou profil fermé (téléphone), nom retapé."""
+    _erasing(erase.erase_account, user_id, values.name, auth.current_user(request)["id"])
+    return {"status": "ok"}
+
+
 @router.post("/api/profils/{user_id}/ouvrir", dependencies=Auth)
 def profile_open(user_id: str):
     """Téléphone seulement : change le profil affiché. Aucune protection entre profils : qui tient le téléphone

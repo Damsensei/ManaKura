@@ -139,7 +139,7 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 | < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Paramètres |
 | 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, Paramètres |
 | ≥ 1280 px au doigt | barre latérale 264 px, « ＋ Ajouter » en tête | idem |
-| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques, Paramètres), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués | idem |
+| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués. Paramètres n'y figure pas : page à part, par la roue | idem |
 
 Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre latérale collante.
 Les fiches s'ouvrent en pleine page. Détail d'un tome (≥ 768 px) : carte `.tome-inline` insérée

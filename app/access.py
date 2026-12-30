@@ -86,6 +86,8 @@ _TABLE = {
         GET /api/comptes
         POST /api/comptes
         PATCH /api/comptes/{user_id}
+        GET /api/comptes/{user_id}/suppression
+        DELETE /api/comptes/{user_id}
         PUT /api/versions/application
         POST /api/versions/application/verifier
         POST /api/versions/application/telecharger

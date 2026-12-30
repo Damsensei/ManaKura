@@ -175,6 +175,10 @@ python tools/devserver.py --profile complexe --port 8801   # données fictives
 Stack : Python 3.13, FastAPI, SQLite ; interface en JavaScript sans build ni dépendance externe,
 CSP stricte. Méthode de travail : [docs/SUIVI.md](docs/SUIVI.md).
 
+## Contact
+
+[contact@manakura.fr](mailto:contact@manakura.fr)
+
 ## Licence
 
 À définir : aucune licence n'est encore accordée ([étude](docs/LICENCE-ETUDE.md)).

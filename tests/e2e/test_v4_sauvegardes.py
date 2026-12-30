@@ -92,7 +92,7 @@ class BackupScreenTests(unittest.TestCase):
         try:
             self.visit(page, "donnees")
             page.get_by_role("heading", name="Restaurer").wait_for()
-            self.assertEqual(page.locator(".settings-nav [aria-current=page], .app-nav [aria-current=page]").filter(visible=True).last.inner_text().split("\n")[0], "Sauvegardes")
+            self.assertEqual(page.locator("h1").inner_text(), "Sauvegardes")
             self.assertEqual(page.get_by_text("Collection et données").count(), 0)
             page.get_by_text("Autres formats").click()
             with page.expect_download() as waiting:

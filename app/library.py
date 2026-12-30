@@ -42,7 +42,8 @@ def _ranges(numbers):
 def parse_numbers(text, limit=2000):
     """« 1-5, 7, 9-10 » -> {1,2,3,4,5,7,9,10}."""
     numbers = set()
-    for part in re.split(r"[,;\s]+", str(text or "").strip()):
+    text = re.sub(r"(?<=\d)\s*([-–à])\s*(?=\d)", r"\1", str(text or "").strip())  # « 1 - 3 » = « 1-3 »
+    for part in re.split(r"[,;\s]+", text):
         if not part:
             continue
         found = re.fullmatch(r"(\d+)\s*[-–à]\s*(\d+)", part) or re.fullmatch(r"(\d+)", part)

@@ -4,6 +4,12 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## À venir
+
+- **Paramètres** : une page à part, ouverte par la roue, à toutes les tailles d'écran. Le menu de gauche ne montre plus ses rubriques.
+- **Mana** : les achats du mode magasin et les commandes reçues disent aussi ce qu'ils apportent.
+- **Contact** : une adresse e-mail dans Paramètres › Aide et diagnostic › À propos.
+
 ## 0.17.1 — la maison revient dans le logo (bêta)
 
 - **Logo complet**, avec sa maison, dans l'en-tête et le menu.

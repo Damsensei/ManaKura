@@ -328,6 +328,7 @@ class StandaloneTests(Base):
         self.assertEqual(sorted(v["state"] for v in volumes), ["date_inconnue", "manquant"])
 
     def test_manual_series_volumes_are_not_releases_of_the_month(self):
+        expected = sum(f["count"] for f in self.client.get("/api/budget/overview").json()["forecast"])  # la fixture, datée autour du jour
         created = self.client.post("/api/local/series/create", headers=H, json={"title": "Saisie", "released": 6, "owned": "1-2"}).json()
         volumes = [v for v in self.data()["volumes"] if v["edition_id"] == created["edition_id"]]
         self.assertTrue(all(v["release_date"] is None and not v["release_known"] for v in volumes))
@@ -337,7 +338,7 @@ class StandaloneTests(Base):
         self.assertEqual(len(mine), 4)
         self.assertFalse(any("Sortie du mois" in i["why"] for i in mine))
         forecast = self.client.get("/api/budget/overview").json()["forecast"]
-        self.assertEqual(sum(f["count"] for f in forecast), 1)  # seul v-o3 (fixture, J+7)
+        self.assertEqual(sum(f["count"] for f in forecast), expected)
         volume_id = volumes[2]["id"]
         self.client.put(f"/api/catalog/volume/{volume_id}", headers=H, json={"field": "release_date", "value": "2020-03-01"})
         self.assertEqual({v["id"]: v for v in self.data()["volumes"]}[volume_id]["release_date"], "2020-03-01")
@@ -449,6 +450,40 @@ class BulkReadTests(Base):
         self.client.post("/api/volumes/v-o2/read-until", headers=H, json={})
         volumes = {v["id"]: v for v in self.client.get("/api/data").json()["volumes"]}
         self.assertTrue(volumes["v-o2"]["read"] and volumes["v-o2"]["state"] != "possede")
+
+    def read_at(self, volume):
+        with db.session() as connection:
+            return connection.execute("SELECT read_at FROM reads WHERE volume_id=?", (volume,)).fetchone()[0]
+
+    def test_marking_read_again_keeps_the_date(self):
+        def read(**values):
+            self.assertEqual(self.client.post("/api/volumes/v-n1/read", headers=H, json={"read": True, **values}).status_code, 200)
+        read(read_at="2024-05-06")
+        read()  # répété ou rejoué hors ligne, sans date
+        read(read_at=None)
+        self.assertEqual(self.read_at("v-n1"), "2024-05-06")
+        read(read_at="2024-07-08")  # une date explicite la corrige
+        self.assertEqual(self.read_at("v-n1"), "2024-07-08")
+        with db.session() as connection:
+            connection.execute("UPDATE reads SET read_at=NULL WHERE volume_id='v-n1'")
+        read()  # date inconnue : elle le reste
+        self.assertIsNone(self.read_at("v-n1"))
+        self.client.post("/api/volumes/v-n2/read", headers=H, json={"read": True})
+        self.assertEqual(self.read_at("v-n2"), timeutil.today())
+
+    def test_read_until_dates(self):
+        with db.session() as connection:
+            connection.execute("UPDATE volumes SET release_date='2015-01-02', date_precision=NULL WHERE id='v-n1'")
+            connection.execute("UPDATE volumes SET release_date='2015-03-04', date_precision='paru' WHERE id='v-n2'")
+        self.client.post("/api/volumes/v-n2/read-until", headers=H, json={"dates": "sortie"})
+        self.assertEqual((self.read_at("v-n1"), self.read_at("v-n2")), ("2015-01-02", None))  # sortie réelle inconnue : pas de date inventée
+        self.client.post("/api/volumes/v-n3/read-until", headers=H, json={"dates": "inconnue"})
+        self.assertEqual((self.read_at("v-n1"), self.read_at("v-n3")), ("2015-01-02", None))
+        self.assertEqual(self.client.post("/api/volumes/v-n3/read-until", headers=H, json={"dates": "hier"}).status_code, 422)
+
+    def test_reading_queue_travels_with_the_offline_copy(self):
+        self.client.post("/api/reading/queue/e-naruto", headers=H, json={})
+        self.assertEqual(self.client.get("/api/data").json()["reading_queue"], ["e-naruto"])
 
 
 class DiscoverTests(Base):

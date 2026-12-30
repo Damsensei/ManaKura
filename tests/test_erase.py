@@ -9,7 +9,7 @@ from unittest import mock
 
 from app import auth, config, covers, db, erase, jobs, library, link, main, registry, vault
 from fastapi.testclient import TestClient
-from tests.test_access import AccessBase, H, on
+from tests.test_access import PASSWORD, AccessBase, H, on
 from tests.test_link import LinkBase
 from tests.test_vault import COVER, PNG
 
@@ -287,6 +287,89 @@ class RestoreTests(EraseBase):
         self.assertEqual(vault.returns(), [])
 
 
+class AccountTests(EraseBase):
+    def setUp(self):
+        super().setUp()
+        self.lea, self.lea_id = self.account("lea")
+        self.first = self.ids(self.lea)[0]
+        self.second = self.new_collection(self.lea, "Secrète")
+        self.fill(self.first, "À Léa")
+        self.tom, self.tom_id = self.account("tom")
+        self.lea.put(f"/api/collections/{self.second}/membres/{self.tom_id}", json={"role": "lecteur"})
+        self.admin.put(f"/api/collections/{self.old}/membres/{self.lea_id}", json={"role": "lecteur"})
+        with registry.session() as connection:
+            connection.execute("INSERT INTO creator_follows(user_id, creator_key, name, sources, created_at) VALUES(?,'a:1','X','{}','2026')", (self.lea_id,))
+            connection.execute("INSERT INTO creator_alerts(user_id, work_key, title, creators, created_at) VALUES(?,'w','T','[]','2026')", (self.lea_id,))
+
+    def drop(self, client=None, user=None, name="lea"):
+        return (client or self.admin).request("DELETE", f"/api/comptes/{user or self.lea_id}", json={"name": name})
+
+    def disable(self):
+        self.assertEqual(self.admin.patch(f"/api/comptes/{self.lea_id}", json={"disabled": True}).status_code, 200)
+
+    def test_only_an_admin_a_disabled_account_and_the_exact_name(self):
+        path = f"/api/comptes/{self.lea_id}/suppression"
+        self.assertEqual((self.drop().status_code, self.admin.get(path).status_code), (409, 409))  # pas désactivé
+        self.disable()
+        self.assertEqual((self.drop(self.tom).status_code, self.tom.get(path).status_code), (403, 403))
+        self.assertEqual(self.drop(self.connect()).status_code, 401)
+        for name in ("Lea", "le", "damien"):
+            self.assertEqual(self.drop(name=name).status_code, 409, name)
+        self.assertEqual(self.drop(user="0" * 16).status_code, 404)
+        self.assertEqual(self.drop(user=registry.OWNER, name="damien").status_code, 409)
+        boss, boss_id = self.account("chef", "admin")
+        self.assertEqual(self.drop(boss, boss_id, "chef").status_code, 409)  # soi-même
+        self.assertTrue(registry.user(self.lea_id))
+        self.assertEqual(self.folders(), sorted([self.old, self.first, self.second, self.ids(self.tom)[0], self.ids(boss)[0]]))
+
+    def test_preview_gives_quantities_never_names(self):
+        self.disable()
+        answer = self.admin.get(f"/api/comptes/{self.lea_id}/suppression")
+        loss = answer.json()
+        self.assertEqual((loss["name"], loss["collections"], loss["counts"]["volumes"], loss["members"], loss["unreadable"]), ("lea", 2, 3, 1, 0))
+        self.assertNotIn("Secrète", answer.text)
+
+    def test_everything_of_the_account_goes_and_nothing_else(self):
+        kept = self.ids(self.tom)[0]
+        self.disable()
+        self.assertEqual(self.drop().status_code, 200)
+        self.assertIsNone(registry.user(self.lea_id))
+        self.assertEqual(self.folders(), sorted([self.old, kept]))
+        self.assertEqual(self.ids(self.tom), [kept])
+        self.assertEqual(self.lea.get("/api/collections").status_code, 401)
+        self.assertEqual(self.connect().post("/api/login", json={"username": "lea", "password": PASSWORD}).status_code, 401)
+        self.assertEqual(self.admin.get(f"/api/collections/{self.old}/membres").json(), [])
+        with registry.session() as connection:
+            for table in ("creator_follows", "creator_alerts"):
+                self.assertEqual(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
+        self.restart()
+        self.assertEqual(self.folders(), sorted([self.old, kept]))
+
+    def test_a_refusal_puts_every_folder_back(self):
+        self.disable()
+        before, real = self.folders(), erase._set_aside
+
+        def second_is_busy(folder):
+            if folder.name == self.second:
+                raise erase.Refused("occupé")
+            return real(folder)
+        with mock.patch.object(erase, "_set_aside", side_effect=second_is_busy):
+            self.assertEqual(self.drop().status_code, 409)
+        self.assertEqual(self.folders(), before)
+        self.assertTrue(registry.user(self.lea_id))
+        self.admin.patch(f"/api/comptes/{self.lea_id}", json={"disabled": False})
+        with db.use(self.first), db.session() as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM volumes").fetchone()[0], 3)
+
+    def test_stop_before_the_registry_restores_everything(self):
+        self.disable()
+        before = self.folders()
+        db.close(self.first)
+        erase._set_aside(erase._folder(self.first))
+        self.restart()
+        self.assertEqual(self.folders(), before)
+
+
 class ProfileTests(EraseBase):
     phone = True
 
@@ -296,6 +379,18 @@ class ProfileTests(EraseBase):
         self.assertEqual(self.erase().status_code, 200)
         self.assertEqual(self.folders(), [])
         self.assertEqual(self.admin.get("/api/data").status_code, 200)
+
+    def test_a_closed_profile_goes_with_its_collections(self):
+        tom = self.admin.post("/api/comptes", json={"username": "Tom"}).json()["id"]
+        self.admin.post(f"/api/profils/{tom}/ouvrir")
+        self.assertEqual(self.admin.request("DELETE", f"/api/comptes/{tom}", json={"name": "Tom"}).status_code, 409)  # ouvert
+        self.assertEqual(self.admin.request("DELETE", f"/api/comptes/{registry.OWNER}", json={"name": "Moi"}).status_code, 409)
+        self.admin.post(f"/api/profils/{registry.OWNER}/ouvrir")
+        self.assertEqual(self.admin.request("DELETE", f"/api/comptes/{tom}", json={"name": "Tim"}).status_code, 409)
+        self.assertEqual(self.admin.request("DELETE", f"/api/comptes/{tom}", json={"name": " Tom "}).status_code, 200)
+        self.assertEqual([a["id"] for a in self.admin.get("/api/comptes").json()], [registry.OWNER])
+        self.assertEqual(self.folders(), [self.old])
+        self.assertEqual(self.admin.post("/api/comptes", json={"username": "Tom"}).status_code, 201)  # nom de nouveau libre
 
     def test_linked_phone_tells_the_server_after_the_fact(self):
         with db.use(self.old), db.session() as connection:

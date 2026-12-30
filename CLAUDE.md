@@ -1,7 +1,8 @@
-# Instructions permanentes — ManaKura
+@AGENTS.md
 
-Réponds en français. **Lis `AGENTS.md` en premier : il contient les règles communes à tous les agents.** Lis ensuite `docs/SUIVI.md`, puis `docs/BACKLOG.md`
-à la reprise. En cas de contradiction, `AGENTS.md` et les demandes récentes l'emportent.
+# Spécifique à Claude Code
+
+À la reprise, lis `docs/SUIVI.md`, puis `docs/BACKLOG.md`. En cas de contradiction, `AGENTS.md` et les demandes récentes l'emportent.
 
 - **Autonomie.** Tu es responsable du résultat de bout en bout : choisis les décisions techniques réversibles, développe, teste, corrige
   et enchaîne les lots sans attendre de validation intermédiaire. Ne t'arrête pas à un plan. Un blocage sur un lot n'arrête pas les autres.
@@ -11,4 +12,3 @@ Réponds en français. **Lis `AGENTS.md` en premier : il contient les règles co
   lancer (modèle : `docs/CONTRATS.md`). Le coordinateur intègre, relit et tient les documents de suivi ; un changement sensible est relu
   par un autre des quatre.
 - **Honnêteté.** Ne présente jamais comme fait un test non lancé, ni un document comme une preuve. Sépare simulation, émulateur et appareil réel.
-- Après chaque lot : `docs/SUIVI.md` et `docs/BACKLOG.md`, selon `AGENTS.md`.

@@ -9,8 +9,9 @@ import * as store from "./core/store.js";
 import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
 import { currentCollection, isArchive, isReadOnly, loadCollections, onCollections } from "./core/collections.js";
-import { globalSearch, unknownFieldsMessage } from "./core/search.js";
+import { globalSearch, parse, unknownFieldsMessage } from "./core/search.js";
 import { pageScope, setSuggesting } from "./core/page-search.js";
+import { logOut } from "./core/session.js";
 import { CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
@@ -40,6 +41,18 @@ onRoute((route) => {
 // Un seul des deux est visible : barre latérale sur grand écran, en-tête sinon (css/base.css).
 document.querySelector(".app-header .header-actions")?.prepend(CollectionSwitch());
 document.querySelector(".nav-add-wrap")?.before(CollectionSwitch());
+
+// Profil : qui je suis et sortie, à portée de main. Sur téléphone, la roue mène au même écran (css/base.css).
+const profileButton = h("button", { class: "btn btn--ghost btn--icon profile-button", id: "profile-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", title: isApp ? "Profils" : "Mon profil",
+  on: { click: () => {
+    if (profileButton.getAttribute("aria-expanded") === "true") return;
+    Menu(profileButton, [
+      { label: isApp ? "Profils" : "Mon profil", hint: store.status()?.me?.username, icon: "user", href: "#/parametres/profil" },
+      { label: "Gérer les collections", hint: currentCollection()?.name, icon: "books", href: "#/parametres/collections" },
+      ...(isApp ? [] : ["sep", { label: "Se déconnecter", icon: "logout", onClick: () => logOut() }]),
+    ]);
+  } } }, icon("user"), h("span", { class: "sr-only", text: isApp ? "Profils" : "Mon profil" }));
+document.getElementById("settings-link").before(profileButton);
 
 // Lecture seule : les actions d'écriture disparaissent partout (css/base.css) et un bandeau dit pourquoi, une seule fois.
 const readonlyBanner = h("p", { class: "readonly-banner", role: "status", hidden: true });
@@ -140,19 +153,21 @@ function renderResults() {
   // « Boruto tome 4 » : numéro de tome décodé ; seules les recherches locales l'utilisent,
   // les recherches en ligne et la création reçoivent le titre seul.
   const decoded = res.parsed.volume != null;
-  const title = decoded ? res.parsed.title : query;
+  const title = res.parsed.free;
   // Collection = possession : une série suivie sans tome possédé n'est pas « dans ma collection ».
   const mine = group("Dans ma collection", "collection");
   const known = group("Suivies ou connues, non possédées", "connues");
   const online = group("Trouvées en ligne", "en-ligne");
   const people = group("Créateurs", "createurs");
+  const unowned = group("Pas dans votre collection", "isbn");
   const footer = h("a", { class: "search-footer", href: href("/ajout", { q: title }), on: { click: closeResults } }, "Voir tous les résultats et créer une série");
   const empty = h("p", { class: "search-footer muted search-empty", text: "Aucun résultat dans votre collection." });
   const unknownMsg = unknownFieldsMessage(res.parsed);
   const decodedMsg = decoded ? `Tome ${res.parsed.volume} de « ${title} »` : null;
   panel.replaceChildren(unknownMsg ? h("p", { class: "search-note", role: "note", text: unknownMsg }) : "",
-    decodedMsg ? h("p", { class: "search-note", role: "note", text: decodedMsg }) : "", mine.el, known.el, people.el, online.el, empty, footer);
-  const refreshEmpty = () => { empty.hidden = !mine.el.hidden || !known.el.hidden || !people.el.hidden || !online.el.hidden; };
+    decodedMsg ? h("p", { class: "search-note", role: "note", text: decodedMsg }) : "", mine.el, known.el, people.el, online.el, unowned.el, empty, footer);
+  if (!title) footer.remove(); // des filtres seuls : rien à chercher ailleurs ni à créer
+  const refreshEmpty = () => { empty.hidden = !mine.el.hidden || !known.el.hidden || !people.el.hidden || !online.el.hidden || !unowned.el.hidden; };
 
   if (res.isbn) {
     footer.remove();
@@ -161,7 +176,7 @@ function renderResults() {
       const st = store.volumeState(res.volume);
       (st.owned ? mine : known).add(option(href("/serie", s?.id || "", "tome", res.volume.id), { cover: res.volume.image, title: `${res.volume.series} — tome ${res.volume.number}`, sub: `ISBN · ${store.STATE_LABELS[st.state]} · ${res.volume.edition}` }));
     } else {
-      mine.add(option(href("/magasin", { isbn: res.isbn }), { isbnIcon: "store", title: `Chercher ${res.isbn}`, sub: "ISBN absent de votre collection · mode magasin" }));
+      unowned.add(option(href("/magasin", { isbn: res.isbn }), { isbnIcon: "store", title: `Chercher ${res.isbn}`, sub: "Mode magasin" }));
       searchIsbn(res.isbn, query, controller, { known, online, refreshEmpty });
     }
     refreshEmpty();
@@ -237,7 +252,7 @@ function searchIsbn(isbn, query, controller, { known, online, refreshEmpty }) {
     if (!stillShown(query, controller)) return;
     if (found.found) {
       const v = found.volume;
-      known.add(option(href("/serie", found.series_id), { cover: v.image, title: `${v.series} — tome ${v.number}`, sub: "Connu du catalogue · non possédé" }));
+      known.add(option(href("/serie", found.series_id, "tome", v.id), { cover: v.image, title: `${v.series} — tome ${v.number}`, sub: "Connu du catalogue · non possédé" }));
       refreshEmpty();
       return;
     }
@@ -300,7 +315,10 @@ input.addEventListener("keydown", (e) => {
     const target = list[activeIndex] || list[0];
     if (target && target.dataset.external !== undefined) target.click();
     else if (target) { navigate(target.getAttribute("href")); input.value = ""; closeResults(); input.blur(); }
-    else if (input.value.trim()) { navigate(href("/ajout", { q: input.value.trim().slice(0, 200) })); closeResults(); }
+    else {
+      const title = parse(input.value.trim().slice(0, 200)).free;
+      if (title) { navigate(href("/ajout", { q: title })); closeResults(); }
+    }
   }
 });
 document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".global-search")) closeResults(); });

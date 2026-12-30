@@ -8,7 +8,7 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 GROUPS = [
-    ("Général", [("Apparence", "apparence"), ("Notifications", "notifications"), ("Collections et comptes", "collections"), ("Mises à jour", "mises-a-jour")]),
+    ("Général", [("Profil et comptes", "profil"), ("Collections", "collections"), ("Apparence", "apparence"), ("Notifications", "notifications"), ("Mises à jour", "mises-a-jour")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
     ("Sources et prix", [("Services connectés", "connecteurs"), ("Prix et boutiques", "prix")]),
     ("Aide", [("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
@@ -28,15 +28,9 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
         page.goto(f"/#/{route}")
         self.settle(page)
 
-    def menu(self, page, width):
-        """Le menu en place : liste de la page au téléphone, barre latérale sur ordinateur. Un seul à la fois."""
-        phone, desktop = page.locator(".settings-nav"), page.locator("#nav-sub-parametres")
-        self.assertEqual((phone.is_visible(), desktop.is_visible()), (width < 1024, width >= 1280))
-        return phone if width < 1024 else desktop
-
-    def read(self, page, width):
+    def read(self, page):
         """Ce qu'annonce un lecteur d'écran : [(titre, liste nommée par ce titre, [(rubrique, adresse)])]."""
-        menu, found = self.menu(page, width), []
+        menu, found = page.locator(".settings-nav"), []
         for title in menu.get_by_role("heading", level=2).all_inner_texts():
             links = menu.get_by_role("list", name=title, exact=True).get_by_role("link")
             found.append((title, [(link.inner_text().split("\n")[0].replace("\u00a0", " "), link.get_attribute("href").rsplit("/", 1)[1]) for link in links.all()]))
@@ -44,39 +38,46 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
         return found
 
     def test_same_groups_on_phone_and_desktop(self):
-        for width, height in ((390, 844), (1440, 900)):
+        for width, height in ((390, 844), (768, 1024), (1440, 900), (1920, 1080)):
             context, page, external, errors = self.open(width, height)
             try:
                 for scheme in ("light", "dark"):
                     with self.subTest(width=width, scheme=scheme):
                         page.emulate_media(color_scheme=scheme)
                         self.visit(page)
-                        self.assertEqual(self.read(page, width), GROUPS)
-                        if width >= 1280:  # la première rubrique s'ouvre à côté du menu
-                            page.locator(".settings-content").get_by_text("Automatique", exact=True).wait_for()
+                        self.assertEqual(self.read(page), GROUPS)
+                        self.assertEqual(page.locator(".settings-content").count(), 0)
                         self.assert_no_overflow(page, f"parametres {width} {scheme}")
                         page.screenshot(path=str(base.SHOTS / f"parametres-groupes-{width}-{scheme}.png"), full_page=True)
                 self.assertEqual((external, errors), ([], []))
             finally:
                 context.close()
 
-    def test_gear_is_the_only_way_in_on_desktop(self):
-        """Ordinateur : la roue ouvre Paramètres, dont le menu n'apparaît à gauche que là."""
+    def test_gear_opens_a_page_of_its_own_on_desktop(self):
+        """Ordinateur : la roue ouvre une page à part ; la barre latérale ne montre jamais les rubriques."""
         context, page, _, errors = self.open(1440, 900)
         try:
             self.visit(page, "")
-            self.assertEqual(page.locator(".app-nav").get_by_text("Paramètres", exact=True).locator("visible=true").count(), 0)
+            side = page.locator(".app-nav")
+            before = side.inner_text()
             page.locator("#settings-link").click()
-            page.locator("#nav-sub-parametres").wait_for()
-            self.assertEqual(page.evaluate("document.querySelector('.app-nav').scrollTop"), 0)
-            page.locator(".nav-tree-link", has_text="Achats").click()
-            page.locator("#nav-sub-parametres").wait_for(state="hidden")
+            page.locator(".settings-nav").wait_for()
+            self.assertEqual(page.locator("#settings-link").get_attribute("aria-current"), "page")
+            page.locator(".settings-nav").get_by_role("link", name="Apparence").click()
+            page.get_by_role("heading", level=1, name="Apparence").wait_for()
+            for label in ("Paramètres", "Apparence", "Notifications", "Sauvegardes"):
+                self.assertEqual(side.get_by_text(label, exact=True).count(), 0, label)
+            page.locator(".back-link", has_text="Paramètres").click()
+            page.locator(".settings-nav").wait_for()
+            page.locator(".nav-tree-link", has_text="Accueil").click()
+            page.wait_for_url("**/#/")
+            self.assertEqual(side.inner_text(), before)
             self.assertEqual(errors, [])
         finally:
             context.close()
 
     def test_every_address_still_opens_its_section(self):
-        former = [("Aide et diagnostic", "rapport"), ("Mises à jour", "application"), ("Sauvegardes", "donnees"), ("Collections et comptes", "compte")]
+        former = [("Aide et diagnostic", "rapport"), ("Mises à jour", "application"), ("Sauvegardes", "donnees"), ("Profil et comptes", "compte")]
         for width, height in ((390, 844), (1440, 900)):
             context, page, _, errors = self.open(width, height)
             try:
@@ -84,8 +85,8 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     with self.subTest(width=width, route=route):
                         self.visit(page, f"parametres/{route}")
                         page.locator(".settings-content > h2.sr-only").get_by_text(label, exact=True).wait_for(state="attached")
-                        if width >= 1280:
-                            self.assertEqual(page.locator("#nav-sub-parametres [aria-current=page]").all_inner_texts(), [label])
+                        self.assertEqual(page.locator("h1").inner_text(), label)
+                        self.assertEqual(page.locator(".app-nav [aria-current=page]").count(), 0)
                 self.assertEqual(errors, [])
             finally:
                 context.close()
@@ -98,9 +99,17 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
             page.goto("about:blank")
             self.visit(page)
             page.locator(".settings-nav").get_by_role("link", name="Écarts entre sources").wait_for()
-            found = self.read(page, 390)
+            found = self.read(page)
             self.assertEqual([title for title, _ in found], [title for title, _ in GROUPS])
             self.assertEqual(found[2][1], [("Écarts entre sources", "ecarts"), *GROUPS[2][1]])
+        finally:
+            context.close()
+
+    def test_contact_address(self):
+        context, page, _, _ = self.open(390, 844)
+        try:
+            self.visit(page, "parametres/aide")
+            self.assertEqual(page.get_by_role("link", name="contact@manakura.fr").get_attribute("href"), "mailto:contact@manakura.fr")
         finally:
             context.close()
 
@@ -118,7 +127,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.goto("about:blank")
                     self.visit(page)
                     self.assertTrue(page.locator(".readonly-banner").is_visible())
-                    found = self.read(page, width)
+                    found = self.read(page)
                     self.assertEqual(found, GROUPS)
                     self.assertTrue(all(links for _, links in found))
                     self.visit(page, "parametres/connecteurs")  # droits inchangés : rubrique lisible, réglages refusés

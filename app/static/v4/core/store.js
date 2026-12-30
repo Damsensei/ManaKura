@@ -117,7 +117,14 @@ export const data = () => state.data;
 export const todos = () => state.todos;
 export const status = () => state.status;
 export const isOffline = () => state.offline;
-export const snapshotAt = () => state.snapshotAt;
+export const snapshotAt = () => (state.offline ? state.snapshotAt : null);
+export const loadedAt = () => state.loadedAt;
+/** Pile à lire connue du serveur : gardée avec la copie hors ligne. */
+export function keepReadingQueue(ids) {
+  if (!state.data || String(state.data.reading_queue || []) === String(ids)) return;
+  state.data.reading_queue = ids;
+  offline.saveSnapshot({ data: state.data, todos: state.todos });
+}
 export const edition = (id) => state.idx.editions.get(id) || null;
 export const volume = (id) => state.idx.volumes.get(id) || null;
 export const volumesOf = (editionId) => state.idx.byEdition.get(editionId) || [];
