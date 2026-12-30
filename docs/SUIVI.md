@@ -14,11 +14,11 @@
 - Base, CSV, JSON, zip et sauvegarde chiffrée d'une version antérieure relus à l'identique (532 tomes fictifs).
 - Émulateur Android 15 (version x86_64, clé d'essai) : ancienne et nouvelle application côte à côte, sauvegarde chiffrée de la 0.16.0 restaurée à l'identique dans la
   0.17.0. Le choix du fichier dans le sélecteur d'Android n'a pas été rejoué. APK publié : paquet, version et signataire contrôlés.
-- Migration des volumes Docker : syntaxe et ordre des étapes relus ; premier essai réel au déploiement.
+- Déploiement réel par Ansible, de la 0.15.0 à la 0.17.0 : volumes, secrets et sauvegardes copiés, nombre de lignes de chaque table identique avant et après.
 
 ## Prochaine action
 
-Vérifier le déploiement, puis retirer les anciens volumes quand l'utilisateur le décide.
+Essai de la 0.17.0 sur un vrai téléphone, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 
