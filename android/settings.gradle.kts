@@ -5,5 +5,5 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "MangaTrack"
+rootProject.name = "ManaKura"
 include(":app")

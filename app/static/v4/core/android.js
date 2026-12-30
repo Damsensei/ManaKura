@@ -1,12 +1,12 @@
-/* Pont avec l'application Android (android/, classe Bridge). `window.MangaTrackApp` est injecté par
+/* Pont avec l'application Android (android/, classe Bridge). `window.ManaKuraApp` est injecté par
    l'application, seulement pour son moteur embarqué ; absent dans un navigateur.
    Protocole : un message JSON { t, id, … }, suivi d'un ArrayBuffer si `bytes` vaut true ;
    réponse JSON { id, value } ou { id, error }.
    Événement `mt4:retour` : la fenêtre reprend la main après un écran d'Android (réglage, confirmation).
-   Événement `mt4:lien` : un lien mangatrack://synchro attend (pendingLink) ; l'annuler dit à l'application que la page s'en charge.
+   Événement `mt4:lien` : un lien manakura://synchro attend (pendingLink) ; l'annuler dit à l'application que la page s'en charge.
    Événement `mt4:maj` : notification de mise à jour touchée ; même règle. */
 
-const bridge = window.MangaTrackApp;
+const bridge = window.ManaKuraApp;
 export const isApp = Boolean(bridge);
 const pending = new Map();
 let lastId = 0;
@@ -31,13 +31,13 @@ function call(t, values = {}, buffer = null) {
 
 /** { version, code } de l'application installée. */
 export const appInfo = () => call("info");
-/** { url, code } d'un lien mangatrack://synchro, remis une seule fois ; null sinon. */
+/** { url, code } d'un lien manakura://synchro, remis une seule fois ; null sinon. */
 export const pendingLink = () => call("link");
 /** Mise à jour déjà téléchargée et vérifiée par le moteur (/api/versions/application) : Updates.kt, Jobs.kt. */
 export const updates = {
   /** { code, allowed, silent, metered, notify, installed, result } ; `notify` : Android affiche-t-il nos notifications ? */
   state: () => call("update"),
-  /** Ouvre le réglage Android qui autorise MangaTrack à installer. */
+  /** Ouvre le réglage Android qui autorise ManaKura à installer. */
   allow: () => call("update-allow"),
   /** Demande le droit d'afficher des notifications ; déjà refusé, ouvre le réglage d'Android. */
   notify: () => call("update-notify"),

@@ -83,7 +83,7 @@ class AccessBase(unittest.TestCase):
 
 
 def on(collection):
-    return {"X-MangaTrack-Collection": collection}
+    return {"X-ManaKura-Collection": collection}
 
 
 class ClassificationTests(AccessBase):
@@ -368,9 +368,9 @@ class AccountTests(AccessBase):
         """Onglet ou file hors ligne d'un compte, cookie d'un autre : rien n'est lu ni écrit sous le mauvais nom."""
         client, user_id = self.account("lea")
         for method, path in (("GET", "/api/data"), ("POST", "/api/todos"), ("POST", "/api/collections"), ("GET", "/api/comptes")):
-            answer = client.request(method, path, headers={"X-MangaTrack-Account": registry.OWNER}, json={"name": "x", "label": "x"})
+            answer = client.request(method, path, headers={"X-ManaKura-Account": registry.OWNER}, json={"name": "x", "label": "x"})
             self.assertEqual((answer.status_code, answer.json()["detail"]), (412, access.OTHER_ACCOUNT), path)
-        self.assertEqual(client.get("/api/data", headers={"X-MangaTrack-Account": user_id}).status_code, 200)
+        self.assertEqual(client.get("/api/data", headers={"X-ManaKura-Account": user_id}).status_code, 200)
 
     def test_logout_closes_only_that_account(self):
         client, _ = self.account("lea")
@@ -442,7 +442,7 @@ class AccountTests(AccessBase):
         for content in (b"abime" * 2000, b"", None):  # abîmée, vidée, disparue
             with self.subTest(content=content and content[:5]):
                 registry.damaged.clear()
-                with self.assertLogs("mangatrack.registry", "ERROR") as logs:
+                with self.assertLogs("manakura.registry", "ERROR") as logs:
                     path = self.damage(second, content)
                     self.assertEqual(codes(), [200] * 4)
                     self.assertEqual(self.connect().get("/calendar/inconnu.ics").status_code, 404)
@@ -538,7 +538,7 @@ class SharedProcessTests(AccessBase):
             seen.append(db.COLLECTION.get())
             if len(seen) == 1:
                 raise RuntimeError("panne")  # une collection en erreur n'arrête pas les suivantes
-        with mock.patch.object(scheduler, "_tick", tick), mock.patch.object(scheduler, "_nightly_backup"), self.assertLogs("mangatrack.scheduler", "ERROR"):
+        with mock.patch.object(scheduler, "_tick", tick), mock.patch.object(scheduler, "_nightly_backup"), self.assertLogs("manakura.scheduler", "ERROR"):
             scheduler.tick()
         self.assertEqual(set(seen), {db.DEFAULT, self.second})
 

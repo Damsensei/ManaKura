@@ -1,4 +1,4 @@
-"""Contrastes calculés du thème Sakura, indépendamment du navigateur."""
+"""Contrastes calculés des thèmes clair et sombre, indépendamment du navigateur."""
 import re
 import unittest
 from pathlib import Path
@@ -21,7 +21,7 @@ def contrast(a, b):
 
 
 class BrandContrastTests(unittest.TestCase):
-    def test_sakura_contrast(self):
+    def test_theme_contrast(self):
         css = CSS.read_text(encoding="utf-8")
         for selector, mix in ((":root {", .12), (':root[data-theme="dark"] {', .16)):
             block = css.split(selector, 1)[1].split("}", 1)[0]

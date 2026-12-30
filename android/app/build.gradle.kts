@@ -6,7 +6,7 @@ plugins {
 }
 
 // Clé de signature hors du dépôt (voir android/README.md). Sans elle, seul le build debug est possible.
-val signingFile = file(System.getenv("MANGATRACK_SIGNING") ?: "${System.getProperty("user.home")}/.mangatrack/signing.properties")
+val signingFile = file(System.getenv("MANAKURA_SIGNING") ?: "${System.getProperty("user.home")}/.manakura/signing.properties")
 val signing = Properties().apply { if (signingFile.isFile) signingFile.inputStream().use(::load) }
 
 // Version des données de ../app, inscrite dans l'APK : un serveur ou un téléphone la compare avant d'installer.
@@ -14,16 +14,16 @@ val schema = rootDir.resolve("../app/migrations.py").readText().substringAfter("
     .let { list -> Regex("""\((\d+), _v""").findAll(list).maxOf { it.groupValues[1].toInt() } }
 
 android {
-    namespace = "fr.mangatrack.app"
+    namespace = "fr.manakura.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "fr.mangatrack.app"
+        applicationId = "fr.manakura.app"
         minSdk = 29
         targetSdk = 36
         // À augmenter ensemble à chaque APK publié : Android refuse un code égal ou inférieur.
-        versionCode = 1600
-        versionName = "0.16.0"
+        versionCode = 1700
+        versionName = "0.17.0"
         // Téléphones actuels. -Pabi=x86_64 pour un émulateur de PC (développement seulement).
         manifestPlaceholders["schema"] = schema
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a").split(",") }
@@ -64,8 +64,8 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources"
 chaquopy {
     defaultConfig {
         version = "3.13"
-        // Python 3.13 de la machine de compilation : MANGATRACK_PYTHON, sinon « py -3.13 » ou « python3.13 ».
-        System.getenv("MANGATRACK_PYTHON")?.let { buildPython(it) }
+        // Python 3.13 de la machine de compilation : MANAKURA_PYTHON, sinon « py -3.13 » ou « python3.13 ».
+        System.getenv("MANAKURA_PYTHON")?.let { buildPython(it) }
         pip {
             install("-r", rootDir.resolve("requirements.txt").path)
         }

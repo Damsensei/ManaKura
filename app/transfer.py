@@ -151,7 +151,7 @@ def open_file(content, name):
                "warnings": warnings, "mapping": None, "options": dict(transfer_apply.OPTIONS), "choices": {}, "digest": None}
     if fmt.is_ours(headers):
         parsed, errors, unknown, complete = fmt.parse(headers, rows)
-        pending.update(format="mangatrack", parsed=parsed, errors=errors, unknown=unknown, complete=complete, rows=rows[:5])
+        pending.update(format="manakura", parsed=parsed, errors=errors, unknown=unknown, complete=complete, rows=rows[:5])
     else:
         with db.session() as connection:
             saved = next(((n, p) for n, p in profiles(connection).items() if p["headers"] == headers), None)
@@ -192,7 +192,7 @@ def cancel(token):
 
 def _run(connection, pending):
     """Applique le fichier dans la transaction ouverte et rend le rapport."""
-    if pending["format"] == "mangatrack":
+    if pending["format"] == "manakura":
         rows, own = pending["parsed"], True
     else:
         boxes = {catalog_module.isbn_key(r["isbn"]) for r in connection.execute("SELECT isbn FROM boxes WHERE isbn IS NOT NULL")} - {""}
@@ -397,6 +397,6 @@ def overview():
             "fields": [{"id": k, "label": label} for k, (label, _) in FIELDS.items()], "max_mb": fmt.MAX_MB}
 
 
-def export(kind="mangatrack", series=None):
+def export(kind="manakura", series=None):
     with db.session() as connection:
         return (fmt.export_isbn if kind == "isbn" else fmt.export)(connection, series)

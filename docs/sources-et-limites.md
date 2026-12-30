@@ -140,10 +140,10 @@ n'est jamais réessayé autrement.
 ### Identité envoyée aux boutiques
 
 - **Relevé que vous lancez** : le User-Agent et la langue de votre navigateur (celui du téléphone si
-  vous êtes sur téléphone), suivis de `MangaTrack/<version>`. Jamais vos cookies.
-- **Tâche automatique** : `MangaTrack/<version>`, ou un User-Agent de navigateur, lui aussi suivi de
-  `MangaTrack/<version>`, si l'option de la boutique est cochée (mode expert).
-- robots.txt est toujours lu et appliqué au nom de `MangaTrack`. Un site qui refuse reste un lien.
+  vous êtes sur téléphone), suivis de `ManaKura/<version>`. Jamais vos cookies.
+- **Tâche automatique** : `ManaKura/<version>`, ou un User-Agent de navigateur, lui aussi suivi de
+  `ManaKura/<version>`, si l'option de la boutique est cochée (mode expert).
+- robots.txt est toujours lu et appliqué au nom de `ManaKura`. Un site qui refuse reste un lien.
 
 ### Relevé de prix
 

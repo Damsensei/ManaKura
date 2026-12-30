@@ -164,7 +164,7 @@ class DocumentationTests(TransferCase):
             self.assertIn(f"`{level}`", text)
 
     def test_example_is_importable(self):
-        content = (self.DOCS / "exemples" / "mangatrack-v1.csv").read_bytes()
+        content = (self.DOCS / "exemples" / "manakura-v1.csv").read_bytes()
         self.assertEqual({row["level"] for row in fmt.parse(*fmt.read(content)[:2])[0]}, set(fmt.LEVELS))
         shown, _ = self.load(content)
         self.assertEqual((shown["incomplete"], shown["errors"], shown["conflicts"], shown["unmatched"]), (False, [], [], []))
@@ -223,7 +223,7 @@ class SafetyTests(TransferCase):
         with unittest.mock.patch.object(fmt, "MAX_ROWS", 3), self.assertRaisesRegex(ValueError, "trop long"):
             table("Série;Tome\n" + "A;1\n" * 5)
         with self.assertRaisesRegex(ValueError, "mettez ManaKura à jour"):
-            table("Ligne MangaTrack v9;Série\ntome;A\n")
+            table("Ligne ManaKura v9;Série\ntome;A\n")
 
     def test_undo_restores_exactly(self):
         self.seed()
@@ -251,7 +251,7 @@ class SafetyTests(TransferCase):
         self.assertTrue(list((config.DATA_DIR / "backups").glob("pre-import-*.db")))
 
     def lines(self, *rows):
-        """Fichier MangaTrack d'une série déjà là : lignes sur son tome 1."""
+        """Fichier ManaKura d'une série déjà là : lignes sur son tome 1."""
         common = {"series": "Prêts", "edition": "Édition simple", "number": "1", "volume_id": self.volume}
         rows = [{**common, **row} for row in rows] + [{"level": "fin", "id": str(len(rows))}]
         return fmt._write([label for _, label in fmt.COLUMNS], ([row.get(key, "") for key, _ in fmt.COLUMNS] for row in rows))

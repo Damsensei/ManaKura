@@ -84,7 +84,7 @@ export async function renderCollections(redraw) {
         const made = await vault.copy();
         if (made) toast(made.missing?.includes(c.name) ? "Copie partielle : cette collection n'y figure pas." : `« ${made.name} » enregistrée et vérifiée.`, { tone: made.missing?.includes(c.name) ? "error" : "success" });
       } else {
-        await download("/api/coffre/archive", "mangatrack.zip", { method: "POST", body: { whole: false }, noQueue: true, headers: { [COLLECTION_HEADER]: c.id } });
+        await download("/api/coffre/archive", "manakura.zip", { method: "POST", body: { whole: false }, noQueue: true, headers: { [COLLECTION_HEADER]: c.id } });
         toast("Sauvegarde vérifiée et téléchargée.", { tone: "success" });
       }
     });

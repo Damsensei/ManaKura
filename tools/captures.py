@@ -53,7 +53,7 @@ def shoot(browser, base, out, theme, kind):
         if name == "fiche" and not mobile:
             page.evaluate(UNDER_HEADER)
             page.wait_for_timeout(400)
-        assert page.evaluate("document.fonts.check('16px \"DM Sans\"') && document.documentElement.scrollWidth <= innerWidth"), (name, kind)
+        assert page.evaluate("document.fonts.check('16px \"Inter\"') && document.documentElement.scrollWidth <= innerWidth"), (name, kind)
         assert not page.locator("#view .skeleton, #view .error-state").count(), (name, kind)
         page.screenshot(path=out / f"{name}-{kind}-{'clair' if theme == 'light' else 'sombre'}.png")
     context.close()

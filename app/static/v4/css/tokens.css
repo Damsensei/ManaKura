@@ -1,42 +1,44 @@
-/* MangaTrack 4.0 — jetons du design system (docs/DESIGN-SYSTEM.md).
+/* ManaKura — jetons du design system (docs/DESIGN-SYSTEM.md).
    Toute valeur de couleur, d'espace, de rayon ou d'ombre utilisée ailleurs passe par ces jetons.
    Thème : <html data-theme="light|dark"> (theme.js) ; sans attribut = préférence du système. */
 
 :root {
   color-scheme: light;
 
-  /* Papier sakura & encre prune */
-  --bg: #fcf8f9;
+  /* Rose pâle & encre prune (docs/CHARTE-GRAPHIQUE.md) */
+  --bg: #faf5f8;
   --surface: #ffffff;
-  --surface-2: #f5edf6;
-  --surface-3: #eaddf0;
-  --border: #e8ddea;
-  --border-strong: #88748e;
-  --text: #2d193b;
-  --muted: #6d5a76;
-  --overlay: rgb(45 25 59 / .45);
+  --surface-2: #f6ebf4;
+  --surface-3: #ecdcea;
+  --border: #ead9e6;
+  --border-strong: #8a6d85;
+  --text: #450039;
+  --muted: #6f5269;
+  --overlay: rgb(69 0 57 / .45);
 
-  /* Identité Sakura : décor de marque, jamais une couleur d'état. */
-  --brand-coral: #b64b31;
-  --brand-petal: #f5bbcf;
-  --brand-peach: #ffe4d5;
-  --brand-hero: #f3e8fb;
-  --brand-hero-end: #ffebe2;
-  --brand-art-surface: #fff8f4;
+  /* Identité : décor de marque, jamais une couleur d'état. */
+  --brand-coral: #b84a00;
+  --brand-petal: #ffc1df;
+  --brand-peach: #ffe3cc;
+  --brand-hero: #fbeef6;
+  --brand-hero-end: #fff0e0;
+  --brand-art-surface: #ffffff;
+  --logo-plate: transparent;     /* cartouche du logo : blanc en sombre, le dessin ne change jamais de couleur */
+  --hero-art: url("/assets/hero-day.webp"); --hero-art-w: 62%;
   /* Couleurs du nom ManaKura (docs/CHARTE-GRAPHIQUE.md) : elles racontent, jamais du texte ni un état. Mêmes valeurs en sombre. */
   --brand-mana: #450039;
   --brand-manga: #a832a8;
   --brand-sakura: #ff82bf;
   --brand-kura: #ff6500;
   --brand-agura: #ffa521;
-  --sh-cover: 0 5px 13px rgb(45 25 59 / .13);
+  --sh-cover: 0 5px 13px rgb(69 0 57 / .13);
 
   /* Action — rien d'autre que l'action, la sélection et le focus */
-  --brand: #7134a4;
-  --brand-hover: #5b268a;
+  --brand: #8f2a90;
+  --brand-hover: #701d72;
   --brand-ink: #ffffff;
-  --brand-soft: #f0e2fa;
-  --focus: rgb(113 52 164 / .33);
+  --brand-soft: #f9e6f7;
+  --focus: rgb(143 42 144 / .33);
 
   /* États de tome (et sémantique : erreur = missing, avertissement = loan) */
   --st-read: #1e7a4c;
@@ -72,8 +74,8 @@
   --on-cover-gold: #f1cf6b;
 
   /* Typographie */
-  --font: "DM Sans", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-title: "Plus Jakarta Sans", system-ui, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Inter", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-title: "Nunito", system-ui, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --fs-xs: .75rem;
   --fs-s: .875rem;
   --fs-m: 1rem;
@@ -103,8 +105,8 @@
   --r-pill: 999px;
 
   /* Ombres : 2 valeurs */
-  --sh-1: 0 2px 6px rgb(45 25 59 / .045);
-  --sh-2: 0 10px 24px -8px rgb(45 25 59 / .21);
+  --sh-1: 0 2px 6px rgb(69 0 57 / .045);
+  --sh-2: 0 10px 24px -8px rgb(69 0 57 / .21);
 
   /* Gabarits */
   --tap: 44px;                   /* cible tactile minimale */
@@ -133,27 +135,29 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1b1426;
-  --surface: #291e36;
-  --surface-2: #342740;
-  --surface-3: #41304d;
-  --border: #473650;
-  --border-strong: #917f9d;
-  --text: #f7effa;
-  --muted: #c6b9ce;
+  --bg: #1f0f1c;
+  --surface: #2e1a2a;
+  --surface-2: #3a2435;
+  --surface-3: #482f43;
+  --border: #4d3447;
+  --border-strong: #9b7f94;
+  --text: #fbf0f8;
+  --muted: #cfb8c8;
   --overlay: rgb(0 0 0 / .6);
-  --brand: #ddb6fc;
-  --brand-hover: #ebceff;
-  --brand-ink: #1b1426;
-  --brand-soft: #473056;
-  --brand-coral: #ffb193;
-  --brand-petal: #ed9bc1;
-  --brand-peach: #553344;
-  --brand-hero: #3b294d;
-  --brand-hero-end: #4b3042;
-  --brand-art-surface: #f8e9f2;
+  --brand: #f0a6ee;
+  --brand-hover: #f8c6f6;
+  --brand-ink: #1f0f1c;
+  --brand-soft: #552a52;
+  --brand-coral: #ffb27a;
+  --brand-petal: #ff9ccb;
+  --brand-peach: #5a3526;
+  --brand-hero: #3b1f36;
+  --brand-hero-end: #4a2a28;
+  --brand-art-surface: #ffffff;
+  --logo-plate: #ffffff;
+  --hero-art: url("/assets/hero-night.webp"); --hero-art-w: 34%;
   --sh-cover: 0 5px 13px rgb(0 0 0 / .28);
-  --focus: rgb(221 182 252 / .45);
+  --focus: rgb(240 166 238 / .45);
   --st-read: #5ccf95;
   --st-owned: #b4bfd0;
   --st-missing: #ff8b78;
@@ -161,7 +165,7 @@
   --st-unreleased: #aaa5b6;
   --st-loan: #f0b155;
   --st-gold: #e9c158;
-  --on-state: #1b1426;
+  --on-state: #1f0f1c;
   --soft-mix: 16%;
   --viz-1: #468ce8;
   --viz-2: #e8702e;
@@ -180,27 +184,29 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #1b1426;
-    --surface: #291e36;
-    --surface-2: #342740;
-    --surface-3: #41304d;
-    --border: #473650;
-    --border-strong: #917f9d;
-    --text: #f7effa;
-    --muted: #c6b9ce;
+    --bg: #1f0f1c;
+    --surface: #2e1a2a;
+    --surface-2: #3a2435;
+    --surface-3: #482f43;
+    --border: #4d3447;
+    --border-strong: #9b7f94;
+    --text: #fbf0f8;
+    --muted: #cfb8c8;
     --overlay: rgb(0 0 0 / .6);
-    --brand: #ddb6fc;
-    --brand-hover: #ebceff;
-    --brand-ink: #1b1426;
-    --brand-soft: #473056;
-    --brand-coral: #ffb193;
-    --brand-petal: #ed9bc1;
-    --brand-peach: #553344;
-    --brand-hero: #3b294d;
-    --brand-hero-end: #4b3042;
-    --brand-art-surface: #f8e9f2;
+    --brand: #f0a6ee;
+    --brand-hover: #f8c6f6;
+    --brand-ink: #1f0f1c;
+    --brand-soft: #552a52;
+    --brand-coral: #ffb27a;
+    --brand-petal: #ff9ccb;
+    --brand-peach: #5a3526;
+    --brand-hero: #3b1f36;
+    --brand-hero-end: #4a2a28;
+    --brand-art-surface: #ffffff;
+    --logo-plate: #ffffff;
+    --hero-art: url("/assets/hero-night.webp"); --hero-art-w: 34%;
     --sh-cover: 0 5px 13px rgb(0 0 0 / .28);
-    --focus: rgb(221 182 252 / .45);
+    --focus: rgb(240 166 238 / .45);
     --st-read: #5ccf95;
     --st-owned: #b4bfd0;
     --st-missing: #ff8b78;
@@ -208,7 +214,7 @@
     --st-unreleased: #aaa5b6;
     --st-loan: #f0b155;
     --st-gold: #e9c158;
-    --on-state: #1b1426;
+    --on-state: #1f0f1c;
     --soft-mix: 16%;
     --viz-1: #468ce8;
     --viz-2: #e8702e;

@@ -88,7 +88,7 @@ def _write(name, data):
 
 
 def receive(name, data):
-    """Fichier venu d'un autre MangaTrack (app/link.py), sous son nom d'origine ; mêmes contrôles qu'un envoi."""
+    """Fichier venu d'un autre ManaKura (app/link.py), sous son nom d'origine ; mêmes contrôles qu'un envoi."""
     if not NAME.match(name) or len(data) > MAX_BYTES or sniff(data) != name.rsplit(".", 1)[1]:
         raise UnsupportedImage("Image refusée.")
     _write(name, data)

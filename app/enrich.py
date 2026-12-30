@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 
 from . import catalog as catalog_module, config, connectors, db, net, timeutil
 
-log = logging.getLogger("mangatrack.enrich")
+log = logging.getLogger("manakura.enrich")
 ANILIST_URL = "https://graphql.anilist.co"
 WIKI_API = "https://fr.wikipedia.org/w/api.php"
 WIKI_SUMMARY = "https://fr.wikipedia.org/api/rest_v1/page/summary/"

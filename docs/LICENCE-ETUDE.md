@@ -1,11 +1,11 @@
-# Licence de MangaTrack : comparaison et recommandation
+# Licence de ManaKura : comparaison et recommandation
 
 Étude du 26 décembre 2026. **Aucune licence n'est appliquée** : le choix revient au propriétaire du dépôt. Ce document n'est pas un avis
 juridique ; pour une exploitation commerciale ou un litige, consulter un professionnel du droit.
 
 ## Besoin
 
-Consulter le code, l'utiliser gratuitement, le modifier et l'auto-héberger : oui pour les particuliers. Vendre MangaTrack ou en faire un
+Consulter le code, l'utiliser gratuitement, le modifier et l'auto-héberger : oui pour les particuliers. Vendre ManaKura ou en faire un
 service payant : seulement avec autorisation. Revendre ses propres mangas avec la gestion des doubles : oui.
 
 ## Situation actuelle
@@ -19,7 +19,7 @@ utilisateurs n'ont pas l'autorisation que vous souhaitez leur donner.**
 | | AGPL-3.0 (open source à copyleft) | PolyForm Noncommercial 1.0.0 (code accessible, usage non commercial) |
 | --- | --- | --- |
 | Utiliser, modifier, auto-héberger chez soi | Oui | Oui |
-| **Vendre MangaTrack ou un service payant** | **Autorisé à tous**, à condition de fournir le code | **Interdit** sans accord séparé |
+| **Vendre ManaKura ou un service payant** | **Autorisé à tous**, à condition de fournir le code | **Interdit** sans accord séparé |
 | Fork et redistribution | Oui, sous AGPL, avec les sources | Oui, usage non commercial, avec les conditions jointes |
 | Service en ligne modifié | Doit proposer son code à ses utilisateurs (article 13) | Non commercial seulement ; pas d'obligation de publier le code |
 | Usage interne dans une entreprise | Oui | Non, sauf accord ; associations, écoles et organismes publics autorisés |
@@ -40,7 +40,7 @@ empêcher la vente et le service payant. Le texte est court, public, rédigé pa
 Deux précisions à publier à côté, sans modifier le texte de la licence :
 
 1. **Revente de ses mangas.** La licence vise l'usage personnel « sans application commerciale envisagée ». Vendre ses doubles pourrait
-   prêter à discussion, d'où une permission explicite : « Gérer et revendre des mangas de sa propre collection avec MangaTrack est un usage
+   prêter à discussion, d'où une permission explicite : « Gérer et revendre des mangas de sa propre collection avec ManaKura est un usage
    autorisé. »
 2. **Libraires et revendeurs professionnels** : usage commercial, donc accord séparé. À confirmer par vous.
 
@@ -56,9 +56,9 @@ retire pas non plus les droits accordés sur une version déjà publiée.
 | --- | --- | --- |
 | Code | Un seul auteur dans l'historique Git (Damsensei) ; commits co-signés par des outils d'IA (Claude) | Vous pouvez choisir la licence. La protection du code surtout généré par une IA est incertaine selon les pays. |
 | Travail pour un employeur | À vérifier par vous | Si du code a été écrit dans le cadre de votre emploi, l'employeur peut en être titulaire. |
-| Logo, symbole, visuels Sakura | Origine et conditions à confirmer | Conserver la preuve de leur création et les conditions de l'outil ou du graphiste. |
-| Nom « MangaTrack » | Aucun dépôt de marque trouvé dans le dépôt ; disponibilité non vérifiée | Une licence de code n'accorde pas la marque. Faire une recherche d'antériorité (INPI, EUIPO) avant tout service payant. |
-| DM Sans, Plus Jakarta Sans | Leurs auteurs, SIL OFL 1.1 | Textes joints dans `app/static/v4/fonts/`. Ne pas vendre les polices seules. Non couvertes par la licence de MangaTrack. |
+| Logo, bannières, icônes | Origine et conditions à confirmer | Conserver la preuve de leur création et les conditions de l'outil ou du graphiste. |
+| Nom « ManaKura » | Aucun dépôt de marque trouvé dans le dépôt ; disponibilité non vérifiée | Une licence de code n'accorde pas la marque. Faire une recherche d'antériorité (INPI, EUIPO) avant tout service payant. |
+| Inter, Nunito | Leurs auteurs, SIL OFL 1.1 | Textes joints dans `app/static/v4/fonts/`. Ne pas vendre les polices seules. Non couvertes par la licence de ManaKura. |
 | Dépendances Python | Licences MIT, BSD-3-Clause, Apache-2.0, PSF-2.0 (certifi : MPL-2.0) | Compatibles avec les deux voies. L'APK et l'image les redistribuent : joindre leurs notices. |
 | Chaquopy, ZXing, AndroidX | Licences propres (voir leurs projets) | À joindre aux notices de l'APK ; à relever sur les versions réellement embarquées. |
 | Fiches, dates, résumés, couvertures | MangaCollec, AniList, Wikipédia, BnF, éditeurs… | **Aucun droit à redistribuer.** Les conditions de chaque source s'appliquent, y compris pour un hébergement officiel. |
@@ -73,20 +73,20 @@ pourriez plus accorder seul un accord commercial sur l'ensemble.
 
 **README**
 
-> MangaTrack est un logiciel à code source accessible, gratuit pour un usage non commercial : vous pouvez l'utiliser, le modifier et
-> l'héberger pour vous. Vendre MangaTrack ou un service fondé dessus demande un accord écrit. Gérer et revendre les mangas de votre propre
-> collection est autorisé. Licence : PolyForm Noncommercial 1.0.0 (`LICENSE`). Le nom et le logo MangaTrack ne sont pas couverts.
+> ManaKura est un logiciel à code source accessible, gratuit pour un usage non commercial : vous pouvez l'utiliser, le modifier et
+> l'héberger pour vous. Vendre ManaKura ou un service fondé dessus demande un accord écrit. Gérer et revendre les mangas de votre propre
+> collection est autorisé. Licence : PolyForm Noncommercial 1.0.0 (`LICENSE`). Le nom et le logo ManaKura ne sont pas couverts.
 
 **Écran « À propos »**
 
-> Code source accessible, usage non commercial (PolyForm Noncommercial 1.0.0). Polices : DM Sans et Plus Jakarta Sans, SIL OFL 1.1.
+> Code source accessible, usage non commercial (PolyForm Noncommercial 1.0.0). Polices : Inter et Nunito, SIL OFL 1.1.
 > Les informations et couvertures appartiennent à leurs sources.
 
-**Fichier `LICENSE`** : texte officiel sans modification, précédé de « Required Notice: Copyright Damsensei (https://github.com/Damsensei/MangaTrack) ».
+**Fichier `LICENSE`** : texte officiel sans modification, précédé de « Required Notice: Copyright Damsensei (https://github.com/Damsensei/ManaKura) ».
 
 **Marque**
 
-> Un fork peut dire « fondé sur MangaTrack ». Il ne reprend ni le nom ni le logo pour se présenter comme MangaTrack ou comme une version
+> Un fork peut dire « fondé sur ManaKura ». Il ne reprend ni le nom ni le logo pour se présenter comme ManaKura ou comme une version
 > officielle.
 
 ## À décider

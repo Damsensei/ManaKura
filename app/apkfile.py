@@ -188,7 +188,7 @@ def _manifest(data):
                 values[key] = (strings[raw] if raw != 0xFFFFFFFF else None, value)
             if tag == "manifest":
                 found.update(package=values["package"][0], code=values[_VERSION_CODE][1], version=values.get(_VERSION_NAME, (None,))[0])
-            elif tag == "meta-data" and values.get(_NAME, (None,))[0] == "fr.mangatrack.schema":
+            elif tag == "meta-data" and values.get(_NAME, (None,))[0] == "fr.manakura.schema":
                 found["schema"] = values[_VALUE][1]
         at += size
     if not found["package"]:

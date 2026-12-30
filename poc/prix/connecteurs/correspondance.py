@@ -4,7 +4,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # racine MangaTrack (lecture seule)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # racine ManaKura (lecture seule)
 from app import shops  # noqa: E402  (isbn10_of)
 
 # Mots d'édition qui doivent apparaître pour une annonce sans ISBN (éditions particulières).

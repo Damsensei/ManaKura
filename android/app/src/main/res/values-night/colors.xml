@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="page">#1b1426</color>
-    <color name="brand">#ddb6fc</color>
-    <color name="on_brand">#1b1426</color>
+    <color name="page">#1f0f1c</color>
+    <color name="brand">#f0a6ee</color>
+    <color name="on_brand">#1f0f1c</color>
 </resources>

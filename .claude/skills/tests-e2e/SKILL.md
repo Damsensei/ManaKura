@@ -1,6 +1,6 @@
 ---
 name: tests-e2e
-description: Lancer ou écrire les tests navigateur (Playwright Python) du gestionnaire manga, avec captures à 390, 768, 1440 et 1920 px, clair et sombre.
+description: Lancer ou écrire les tests navigateur (Playwright Python) de ManaKura, avec captures à 390, 768, 1440 et 1920 px, clair et sombre.
 ---
 - Prérequis : `.venv/Scripts/python -m pip install -r requirements-dev.txt` puis `.venv/Scripts/python -m playwright install chromium`.
 - Lancer : `.venv/Scripts/python -m unittest tests.e2e.test_e2e -v` (ignoré proprement si Playwright absent).

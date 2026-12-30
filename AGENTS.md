@@ -1,6 +1,7 @@
 # ManaKura — règles communes
 
-Nom affiché : **ManaKura** (M et K majuscules). Les identifiants techniques gardent « MangaTrack » : liste et raisons dans `docs/DECISIONS.md` (30/12/2026).
+Un seul nom partout : **ManaKura** à l'écran et dans les textes, `manakura` dans le code et les identifiants. Les anciens noms ne se trouvent que dans
+`app/legacy.py`, qui relit les anciennes bases et sauvegardes ; un test l'impose.
 
 Bibliothèque de mangas : FastAPI, SQLite, modules ES sans build, Python 3.13. Le même code tourne sur un serveur Docker, dans un navigateur (PWA)
 et dans l'application Android (Chaquopy et WebView). Répondre et documenter en français.
@@ -16,18 +17,19 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
   n'apparaît que pour distinguer les services (`docs/CONNECTORS.md`, tableau de compatibilité) ou désigner un réglage qui le porte. Pages publiques et
   API officielles seulement, sans contourner de protection.
 
-## Interface : identité Sakura (validée, à reproduire et non à réinventer)
+## Interface : identité ManaKura (validée, à reproduire et non à réinventer)
 
 - Référence : `docs/DESIGN-SYSTEM.md`, charte de la marque : `docs/CHARTE-GRAPHIQUE.md` ; valeurs : `app/static/v4/css/tokens.css`. Une bibliothèque, pas un tableau de bord d'administration.
-- Couleurs, rayons, espaces : jetons seulement. Violet = action ou sélection ; vert = lu. Un état se lit aussi sans la couleur.
+- Couleurs, rayons, espaces : jetons seulement. Orchidée = action ou sélection ; vert = lu. Un état se lit aussi sans la couleur.
 - Réutiliser les composants de `core/ui.js`. Une seule interface pour le site, la PWA et Android : pas de deuxième front, pas d'écran Kotlin.
 - Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.
-- Polices et images locales, CSP stricte, aucun CDN. Logo : utiliser les PNG fournis, sans les redessiner ni les étirer.
+- Polices et images locales, CSP stricte, aucun CDN. Logo : fichiers de `docs/charte-graphique/` seulement (référence, à ne pas modifier), ni redessinés, ni recolorés, ni étirés ;
+  la fleur sous 200 px, le nom dessiné au-delà, sur cartouche blanc en sombre.
 
 ## Données et droits
 
 - Une collection = un fichier SQLite. `db.session()` ouvre celle du contexte ; un fil d'arrière-plan se lance avec `db.spawn`. Chemins :
-  `db.path()` et `db.directory()`. Comptes, droits et suivis de créateurs : `app/registry.py`. Contrats : `docs/CONTRATS-SAKURA.md`.
+  `db.path()` et `db.directory()`. Comptes, droits et suivis de créateurs : `app/registry.py`. Contrats : `docs/CONTRATS.md`.
 - Chaque lecture et chaque écriture est contrôlée côté serveur : exports, fichiers, liens de partage, recherche et synchronisation compris. État
   en mémoire et caches : par collection. Les secrets du déploiement ne servent que la collection par défaut.
 - Migration : nouvelle entrée numérotée, jamais de modification d'une entrée publiée, sans perte, testée depuis une base ancienne. Une table
@@ -40,7 +42,7 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 
 - Branche `main`, unique. Examiner `git status --short --branch` et le diff avant de commencer ; ne jamais écraser, annuler ou remiser le travail
   d'un autre. **Commit, push, version GitHub, APK et déploiement : seulement sur demande de l'utilisateur.** Semaphore est une opération distincte.
-- Ne jamais toucher à `data/`, aux secrets ni à la clé de signature (`~/.mangatrack`). `DATA_DIR` temporaire, données fictives
+- Ne jamais toucher à `data/`, aux secrets ni à la clé de signature (hors du dépôt, voir `android/README.md`). `DATA_DIR` temporaire, données fictives
   (`tools/devserver.py`), port local, connecteurs coupés.
 - Un APK se publie avec `APP_VERSION`, `versionName` et `versionCode` alignés (`android/README.md`). Ne pas présenter un ancien APK comme portant les
   nouveautés du code.
@@ -56,7 +58,7 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 ## Documenter
 
 - Mettre à jour la page concernée avec le code. Distinguer livré, expérimental et prévu. Captures réelles, données fictives, texte alternatif ;
-  préciser navigateur mobile ou APK. Ne pas réécrire l'historique (`CHANGELOG`, audits, `PROGRESS`).
-- Fin de lot : demandes et critères dans `BACKLOG`, fichiers, contrats et limites dans `HANDOVER-CODEX`, validation réellement exécutée et prochaine
-  action dans `PROGRESS`.
+  préciser navigateur mobile ou APK. Ne pas réécrire l'historique (`CHANGELOG`).
+- Fin de lot : demandes et critères dans `docs/BACKLOG.md` ; état, preuves réellement exécutées, limites et prochaine action dans `docs/SUIVI.md`,
+  en remplaçant ce qui est périmé. Pas de rapport d'audit ni de brief versionné.
 - Licence non choisie : voir `docs/LICENCE-ETUDE.md`, ne rien annoncer comme « open source ».

@@ -33,7 +33,7 @@ function emit(topic) {
   }
 }
 
-// ------------------------------------------------------------------ états de tome (convention unique, REFONTE-PLAN §2)
+// ------------------------------------------------------------------ états de tome (convention unique)
 /**
  * État d'affichage d'un tome : "lu" | "possede" | "manquant" | "commande" | "precommande" | "non-paru"
  * | "autre-edition" (déjà possédé dans une autre édition de même découpage : jamais proposé à l'achat),

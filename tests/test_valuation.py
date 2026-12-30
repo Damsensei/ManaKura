@@ -217,7 +217,7 @@ class ShopScanTests(ValuationBase):
         self.assertNotIn(f"https://a.example/s?q={isbn}", [u for u, _, _ in web.calls])  # page interdite non lue
         self.assertEqual(web.hosts(), {"a.example", "b.example"})  # aucune requête mangacollec ni google
         for url, headers, timeout in web.calls:
-            self.assertTrue(headers["User-agent"].startswith("MangaTrack"))
+            self.assertTrue(headers["User-agent"].startswith("ManaKura"))
             self.assertLessEqual(timeout, pricing.TIMEOUT)
             self.assertFalse({"Referer", "Cookie", "Sec-ch-ua"} & set(headers))
 
@@ -311,7 +311,7 @@ class GoogleBooksTests(ValuationBase):
         self.assertEqual(card["description"], "Naruto est un jeune ninja.")
         self.assertIn("q=isbn%3A" + isbn, calls[0].full_url)
         self.assertIn("googleapis.com/books/v1/volumes", calls[0].full_url)
-        self.assertTrue(calls[0].get_header("User-agent").startswith("MangaTrack"))
+        self.assertTrue(calls[0].get_header("User-agent").startswith("ManaKura"))
         pricing.googlebooks(isbn, refresh=False, opener=opener)
         self.assertEqual(len(calls), 1)  # cache 30 jours
         detail = self.client.get("/api/volumes/v-n2/prices").json()
@@ -377,11 +377,11 @@ Disallow: /prive
 Allow: /prive/public$
 Disallow: /*.pdf$
 
-User-agent: MangaTrack
+User-agent: ManaKura
 User-agent: autre
 Disallow: /mt-interdit
 """)
-        ua, other = "MangaTrack/4.0 (+https://example)", "Mozilla/5.0"
+        ua, other = "ManaKura/4.0 (+https://example)", "Mozilla/5.0"
         self.assertFalse(robots.can_fetch(other, "https://s.example/catalog?q=naruto"))   # joker « * »
         self.assertTrue(robots.can_fetch(other, "https://s.example/catalog"))
         self.assertFalse(robots.can_fetch(other, "https://s.example/prive/x"))

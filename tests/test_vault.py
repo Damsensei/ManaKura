@@ -81,7 +81,7 @@ class ContentTests(VaultBase):
         with zipfile.ZipFile(io.BytesIO(self.archive())) as archive:
             manifest = json.loads(archive.read("manifeste.json"))
             blobs = {n: archive.read(n) for n in archive.namelist()}
-        self.assertEqual((manifest["format"], manifest["version"], manifest["schema"]), ("mangatrack/coffre", 1, migrations.LATEST))
+        self.assertEqual((manifest["format"], manifest["version"], manifest["schema"]), ("manakura/coffre", 1, migrations.LATEST))
         self.assertEqual({c["name"] for c in manifest["collections"]}, {"Ma collection", "Bureau"})
         office = next(c for c in manifest["collections"] if c["name"] == "Bureau")
         self.assertEqual((office["volumes"], office["covers"]), (1, 1))
@@ -99,7 +99,7 @@ class ContentTests(VaultBase):
             saved = config.DATA_DIR, config.DB_PATH, config.PHONE
             db.reset_for_tests()
             config.DATA_DIR, config.PHONE = Path(folder), True  # téléphone neuf, sans serveur ; base d'un autre nom
-            config.DB_PATH = config.DATA_DIR / "mangatrack.db"
+            config.DB_PATH = config.DATA_DIR / "manakura.db"
             try:
                 token, target = vault.new_deposit("moi")
                 target.write_bytes(content)
@@ -174,7 +174,7 @@ class ContentTests(VaultBase):
         with registry.session() as connection:
             connection.execute("INSERT INTO collections(id, name, owner_id, created_at) VALUES(?,?,?,?)", ("c" * 16, "Grenier", registry.OWNER, "2099"))  # après la principale : pas la collection par défaut
         token = self.deposit(self.archive()).json()["id"]
-        other = {**H, "X-MangaTrack-Collection": "c" * 16}
+        other = {**H, "X-ManaKura-Collection": "c" * 16}
         for whole in (False, True):
             response = self.client.post(f"/api/coffre/depot/{token}/restaurer", json={"whole": whole, "source": "b" * 16}, headers=other)
             self.assertEqual(response.status_code, 404, response.text)
@@ -202,7 +202,7 @@ class ContentTests(VaultBase):
         self.assertEqual((Path(first["path"]).exists(), Path(second["path"]).exists()), (False, True))
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(vault.nightly(folder, 3), [])
-            self.assertEqual(len(list(Path(folder).glob("mangatrack-complet-*.zip"))), 1)
+            self.assertEqual(len(list(Path(folder).glob("manakura-complet-*.zip"))), 1)
         self.assertTrue(Path(second["path"]).exists())
         old = Path(second["path"]).parent  # téléchargement jamais fini
         os.utime(old, (1, 1))
@@ -213,7 +213,7 @@ class ContentTests(VaultBase):
 
     def test_nightly_backup_holds_every_collection(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, BACKUP_DIR=folder), mock.patch.object(backup, "KEEP", 1):
-            (Path(folder) / "mangatrack-complet-20200101-000000.zip").write_bytes(b"ancienne")
+            (Path(folder) / "manakura-complet-20200101-000000.zip").write_bytes(b"ancienne")
             self.assertIsNotNone(backup.run_scheduled())
             names = sorted(p.name for p in Path(folder).iterdir())
             self.assertEqual([n.rsplit(".", 1)[1] for n in names if "complet" not in n], ["db", "json"])
@@ -324,7 +324,7 @@ class RefusalTests(VaultBase):
                     self.assertEqual(response.status_code, 422)
                     self.assertIn("Mémoire insuffisante", response.json()["detail"])
 
-    def test_numbers_and_compressions_never_written_by_mangatrack(self):
+    def test_numbers_and_compressions_never_written_by_manakura(self):
         for change in (lambda m: next(iter(m["files"].values())).update(size=float("inf")), lambda m: m["collections"][0].update(covers=float("inf"))):
             out = io.BytesIO()
             with zipfile.ZipFile(io.BytesIO(self.archive())) as source, zipfile.ZipFile(out, "w") as target:
@@ -767,7 +767,7 @@ class RightsTests(AccessBase):
                 status, client = self.login("lea", fresh)
                 self.assertEqual(status, 200)
                 own_one = registry.visible(lea)[0]["id"]
-                self.assertIn("Série de Léa", client.get("/api/data", headers={"X-MangaTrack-Collection": own_one}).text)
+                self.assertIn("Série de Léa", client.get("/api/data", headers={"X-ManaKura-Collection": own_one}).text)
                 self.assertEqual(registry.role_of(lea, db.DEFAULT), "lecteur")
                 self.assertIsNotNone(registry.user(eve)["disabled_at"])
             finally:
@@ -818,7 +818,7 @@ class RightsTests(AccessBase):
         made = self.admin.post("/api/coffre/archive", json={"whole": True})
         self.assertEqual(made.status_code, 200, made.text)
         self.assertEqual(json.loads(unquote(made.headers["X-Backup-Missing"])), ["Deux"])
-        self.assertIn("mangatrack-partiel-", made.headers["Content-Disposition"])
+        self.assertIn("manakura-partiel-", made.headers["Content-Disposition"])
         with zipfile.ZipFile(io.BytesIO(made.content)) as archive:
             sheet = json.loads(archive.read("manifeste.json"))
         self.assertEqual((sheet["scope"], sheet["missing"], [c["name"] for c in sheet["collections"]]),
@@ -898,7 +898,7 @@ class RightsTests(AccessBase):
 
     def test_partial_nights_never_purge_the_last_complete_archive(self):
         def names(kind):
-            return sorted(p.name for p in Path(folder).glob(f"mangatrack-{kind}-*.zip"))
+            return sorted(p.name for p in Path(folder).glob(f"manakura-{kind}-*.zip"))
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, BACKUP_DIR=folder), mock.patch.object(backup, "KEEP", 1), \
                 mock.patch.object(config, "SYNC_HOUR", 0):
             self.assertIsNotNone(backup.run_scheduled())
@@ -915,7 +915,7 @@ class RightsTests(AccessBase):
             kept = sorted(p.name for p in Path(folder).glob("*.db"))
             self.damage(db.DEFAULT)
             registry.set_meta("scheduled_backup_day", "")
-            for old in Path(folder).glob("mangatrack-partiel-*"):
+            for old in Path(folder).glob("manakura-partiel-*"):
                 old.unlink()
             scheduler._nightly_backup()
             with zipfile.ZipFile(Path(folder) / names("partiel")[0]) as archive:
@@ -933,7 +933,7 @@ class RightsTests(AccessBase):
         second = self.new_collection(self.admin, "Deux")
         self.fill(second)
         content = self.archive()
-        there = {"X-MangaTrack-Collection": second}
+        there = {"X-ManaKura-Collection": second}
         for damage in (b"abime" * 2000, None):
             for whole in (False, True):
                 with self.subTest(damage=bool(damage), whole=whole):

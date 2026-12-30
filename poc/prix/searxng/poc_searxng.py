@@ -1,4 +1,4 @@
-"""POC MangaTrack — prix trouvés dans les résultats indexés d'un SearXNG local.
+"""POC ManaKura — prix trouvés dans les résultats indexés d'un SearXNG local.
 
 Deux sous-commandes :
   collect  : interroge l'API JSON SearXNG (127.0.0.1:8890 par défaut), 3 requêtes max par ISBN,

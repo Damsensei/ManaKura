@@ -111,7 +111,7 @@ function ReportList(data, redraw) {
   const open = items.filter((r) => r.status === "ouvert");
   const all = items.map((r) => r.id).join(",");
   const tools = h("div", { class: "btn-row" },
-    Button({ label: "Tout télécharger", icon: "download", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${all}`, "mangatrack-rapports.md")) }),
+    Button({ label: "Tout télécharger", icon: "download", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${all}`, "manakura-rapports.md")) }),
     data.mail ? Button({ write: true, label: "Tout envoyer par e-mail", icon: "mail", onClick: (e) => mailReports(e.currentTarget, data, items.map((r) => r.id)) }) : null);
   const row = (r) => h("li", { class: "list-row report-row" },
     h("div", { class: "list-row-main" },
@@ -120,7 +120,7 @@ function ReportList(data, redraw) {
       h("small", { text: `N° ${r.id} · ${dateTime(r.created_at)}${r.context ? " · infos techniques jointes" : ""}` })),
     h("div", { class: "btn-row" },
       issueButton(data, r, redraw),
-      Button({ label: "Télécharger", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${r.id}`, `mangatrack-rapport-${r.id}.md`)) }),
+      Button({ label: "Télécharger", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download(`/api/reports/export.md?ids=${r.id}`, `manakura-rapport-${r.id}.md`)) }),
       data.mail
         ? Button({ write: true, label: "E-mail", icon: "mail", size: "small", onClick: (e) => mailReports(e.currentTarget, data, [r.id]) })
         : Button({ label: "E-mail", icon: "mail", size: "small", href: mailtoUrl(data.mail_default_to, r) }),
@@ -152,13 +152,13 @@ function DiagnosticCard() {
   }) });
   box.append(h("div", { class: "btn-row" },
     Button({ label: "Télécharger le diagnostic (.zip)", icon: "download", variant: "primary",
-      onClick: (e) => guard(e.currentTarget, () => download("/api/diagnostics.zip", "mangatrack-diagnostic.zip", { method: "POST", body: { client: clientContext() } }), { success: "Diagnostic téléchargé." }) }),
+      onClick: (e) => guard(e.currentTarget, () => download("/api/diagnostics.zip", "manakura-diagnostic.zip", { method: "POST", body: { client: clientContext() } }), { success: "Diagnostic téléchargé." }) }),
     showPreview), files);
   return card("Diagnostic technique", "Un fichier .zip à partager pour analyser un problème : version, schéma, nombre de lignes par table, santé des connecteurs, dernières tâches, navigateur et derniers messages de l'application. Ni données de collection, ni pseudo, ni e-mail, ni clé : tout texte libre est expurgé. « Voir le contenu » montre exactement ce qui est dans le fichier.", box);
 }
 
 // ------------------------------------------------------------------ guides et à propos
-const REPO = "https://github.com/Damsensei/MangaTrack";
+const REPO = "https://github.com/Damsensei/ManaKura";
 const DOCS = `${REPO}/blob/main/docs/`;
 const GUIDES = [["Utiliser chaque écran", "utilisation.md"], ["Sur téléphone", "MOBILE.md"], ["Importer et exporter", "ECHANGES.md"], ["Sauvegarder", "SAUVEGARDES.md"],
   ["Collections et partage", "COLLECTIONS.md"], ["Dépannage du serveur", "installation.md#dépannage"]];
@@ -185,7 +185,7 @@ function versionDoor() {
 // Aucune licence n'est encore choisie (docs/LICENCE-ETUDE.md) : ne rien annoncer ici tant que ce n'est pas décidé.
 const aboutCard = () => card("À propos", "Projet personnel non affilié aux sites et services qu'il peut lire.", versionDoor(),
   h("p", { class: "small", text: "Les informations et couvertures appartiennent à leurs sources." }),
-  h("p", { class: "small muted", text: "Polices : DM Sans et Plus Jakarta Sans, sous licence SIL OFL 1.1." }));
+  h("p", { class: "small muted", text: "Polices : Inter et Nunito, sous licence SIL OFL 1.1." }));
 
 // ------------------------------------------------------------------ informations techniques (repliées)
 async function technicalCard() {

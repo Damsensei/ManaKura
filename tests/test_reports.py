@@ -33,7 +33,7 @@ class ReportsTests(Base):
         self.assertIn("## [Bug] La recherche ne trouve rien", text)
         self.assertIn("### Étapes pour reproduire", text)
         single = self.client.get(f"/api/reports/export.md?ids={report['id']}")
-        self.assertIn(f"mangatrack-rapport-{report['id']}-", single.headers["content-disposition"])
+        self.assertIn(f"manakura-rapport-{report['id']}-", single.headers["content-disposition"])
         self.assertNotIn("Mode sombre", single.text)
 
     def test_status_delete_and_validation(self):

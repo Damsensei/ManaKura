@@ -238,7 +238,7 @@ class ApiTests(unittest.TestCase):
         self.assertIn("text/calendar", feed.headers["content-type"])
         body = feed.text
         self.assertIn("BEGIN:VCALENDAR", body)
-        self.assertIn("UID:v-o3@mangatrack", body)
+        self.assertIn("UID:v-o3@manakura", body)
         self.assertIn("DTSTART;VALUE=DATE:" + fx.day(7).replace("-", ""), body)
         self.assertNotIn("v-o2@", body)  # déjà paru : pas dans le planning
         self.assertTrue(all(len(line.encode()) <= 75 for line in body.split("\r\n")))

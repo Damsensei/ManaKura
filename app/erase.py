@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import auth, config, db, devices, link, registry, timeutil, vault
 
-log = logging.getLogger("mangatrack.erase")
+log = logging.getLogger("manakura.erase")
 ASIDE = re.compile(r"efface-([0-9a-f]{16})-[0-9a-f]{16}")
 _OWNED = """SELECT COUNT(*) FROM (SELECT volume_id FROM possessions UNION SELECT volume_id FROM local_possessions WHERE owned=1)
             WHERE volume_id NOT IN (SELECT volume_id FROM local_possessions WHERE owned=0)"""

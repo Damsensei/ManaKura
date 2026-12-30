@@ -1,4 +1,4 @@
-/* MangaTrack 4.0 — base : remise à zéro, typographie, coquille (en-tête, navigation, contenu).
+/* ManaKura 4.0 — base : remise à zéro, typographie, coquille (en-tête, navigation, contenu).
    Aucune couleur littérale : uniquement les jetons de tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -27,7 +27,7 @@ code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; fon
 /* Lecture seule : règle unique, posée par main.js ; les éléments sont marqués par core/ui.js (option « write »). */
 .is-readonly [data-write=""], .is-archived [data-write="prefs"], .is-readonly .menu-sep { display: none !important; }
 
-h1, h2, h3, h4 { font-family: var(--font-title); line-height: var(--lh-title); margin: 0; letter-spacing: -.01em; word-spacing: .08em; } /* espace étroite dans Plus Jakarta Sans : « Àlire » */
+h1, h2, h3, h4 { font-family: var(--font-title); line-height: var(--lh-title); margin: 0; letter-spacing: -.01em; }
 h1 { font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -.02em; }
 h2 { font-size: var(--fs-xl); font-weight: var(--fw-bold); }
 h3 { font-size: var(--fs-l); font-weight: var(--fw-semi); }
@@ -83,15 +83,12 @@ small { font-size: max(.83em, var(--fs-xs)); }
   min-height: var(--tap);
 }
 .brand:hover { color: var(--text); }
-.brand img { width: 48px; height: 48px; object-fit: contain; flex: none; }
-.brand-name { display: none; }
-.brand-name b { color: var(--brand-coral); font-weight: inherit; }
-.nav-brand, .brand .brand-lockup { display: none; }
+/* Charte : la fleur sous 200 px, le nom dessiné au-delà ; jamais retapé en texte. */
+.brand-flower { width: 40px; height: 40px; flex: none; }
+.brand-lockup { box-sizing: border-box; width: 200px; height: auto; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-m); background: var(--logo-plate); }
+.nav-brand, .app-header .brand-lockup { display: none; }
 @media (min-width: 375px) and (max-width: 767px) {
   .app-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
-  .app-header .brand { gap: 0; font-size: var(--fs-s); }
-  .app-header .brand img { width: 40px; height: 40px; }
-  .app-header .brand-name { display: inline; }
   .global-search input { font-size: var(--fs-s); }
 }
 .header-actions { display: flex; align-items: center; gap: var(--sp-1); flex: none; margin-left: auto; }
@@ -143,7 +140,8 @@ small { font-size: max(.83em, var(--fs-xs)); }
     background: linear-gradient(90deg, var(--surface) 0 var(--rail-w), var(--border) var(--rail-w) calc(var(--rail-w) + 1px), transparent 0);
   }
   .app-header { grid-column: 2; padding: 0 var(--sp-5); }
-  .brand-name { display: inline; }
+  .app-header .brand-flower { display: none; }
+  .app-header .brand-lockup { display: block; padding-block: 0; }
   .app-nav {
     grid-column: 1; grid-row: 1 / -1;
     position: sticky; inset: auto; top: 0; height: 100dvh; /* inset avant top : sinon top est annulé */
@@ -169,14 +167,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
     display: flex; order: -2; justify-content: flex-start; padding: 0 var(--sp-2) var(--sp-3);
     margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); min-height: 64px;
   }
-  .nav-brand img { width: 54px; height: 54px; }
-  .nav-brand .brand-name { display: inline; font-size: var(--fs-l); }
-  /* Le logo approuvé conserve son lettrage original en clair ; en sombre,
-     symbole identique et texte contrasté en couleurs de marque. */
-  .nav-brand .brand-lockup { display: block; width: 100%; max-width: 216px; height: auto; }
-  .nav-brand .brand-symbol, .nav-brand .brand-name { display: none; }
-  :root[data-theme="dark"] .nav-brand .brand-lockup { display: none; }
-  :root[data-theme="dark"] .nav-brand .brand-symbol, :root[data-theme="dark"] .nav-brand .brand-name { display: block; }
+  .nav-brand .brand-lockup { width: 100%; max-width: 216px; }
   .nav-link { flex-direction: row; justify-content: flex-start; gap: var(--sp-3); min-height: var(--tap); padding: 0 var(--sp-3); font-size: var(--fs-m); }
   .nav-link .nav-ico-wrap { width: auto; height: auto; background: none !important; }
   .nav-link[aria-current="page"] { background: var(--brand-soft); }
@@ -195,7 +186,6 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .collection-target > .ico { color: var(--muted); }
 @media (max-width: 767px) {
   .has-collections .app-header .brand { min-width: var(--tap); justify-content: center; }
-  .has-collections .app-header .brand-name { display: none; }
   .app-header .collection-switch { max-width: 124px; gap: var(--sp-1); }
   .app-header .collection-switch > .ico:first-child { display: none; }
 }
@@ -218,8 +208,6 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .global-search.is-page .search-ico { color: var(--brand); }
 .search-everywhere .btn { max-width: 100%; }
 .search-everywhere .truncate { min-width: 0; }
-/* Téléphone : le nom de l'application laisse sa place pendant la saisie. */
-@media (max-width: 767px) { .app-header:has(#global-search:focus) .brand-name { display: none; } }
 .search-results {
   position: absolute; left: 0; right: 0; top: calc(100% + var(--sp-1));
   max-height: min(70dvh, 520px); overflow: auto; z-index: 40;
@@ -373,9 +361,3 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .header-badge { position: absolute; top: -4px; right: -6px; min-width: 18px; line-height: 18px; padding: 0 4px; }
 .header-badge[hidden] { display: none; }
 .nav-tree-link[hidden] { display: none; }
-
-@media (min-width: 1280px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .nav-brand .brand-lockup { display: none; }
-  :root:not([data-theme="light"]) .nav-brand .brand-symbol,
-  :root:not([data-theme="light"]) .nav-brand .brand-name { display: block; }
-}

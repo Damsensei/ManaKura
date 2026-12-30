@@ -46,15 +46,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Construction de l'image
-        run: docker build -t mangatrack:ci .
+        run: docker build -t manakura:ci .
       - name: Démarrage (lecture seule, comme en production) et /health
         run: |
           docker run -d --name manga-ci --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-            --mount type=volume,dst=/data -e SCHEDULER_ENABLED=false -p 8000:8000 mangatrack:ci
+            --mount type=volume,dst=/data -e SCHEDULER_ENABLED=false -p 8000:8000 manakura:ci
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8000/health; then
-              echo; curl -fsS -o servi.apk http://127.0.0.1:8000/telecharger/MangaTrack.apk
-              cmp servi.apk app/apk/MangaTrack.apk; exit $?
+              echo; curl -fsS -o servi.apk http://127.0.0.1:8000/telecharger/ManaKura.apk
+              cmp servi.apk app/apk/ManaKura.apk; exit $?
             fi
             sleep 1
           done
@@ -79,7 +79,7 @@ jobs:
       - name: Signature de l'APK livré
         run: |
           tool=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$tool" verify --print-certs app/apk/MangaTrack.apk | tee certificat.txt
+          "$tool" verify --print-certs app/apk/ManaKura.apk | tee certificat.txt
           grep -q f069548305909d06976272fdd5f8e7faa7a292d01d143a32215e1c40d28efdfe certificat.txt
 
   publication:
@@ -106,17 +106,18 @@ jobs:
           python - <<'PY'
           import json
           from app import apkfile, config, migrations, releases
-          found = apkfile.identify("app/apk/MangaTrack.apk")
+          found = apkfile.identify("app/apk/ManaKura.apk")
           wanted = {"package": releases.PACKAGE, "signer": releases.SIGNER, "version": config.APP_VERSION, "schema": migrations.LATEST}
           wrong = {k: found[k] for k, v in wanted.items() if found[k] != v}
           if wrong:
-              raise SystemExit(f"app/apk/MangaTrack.apk à refaire (android/publier.ps1) : {wrong}, attendu {wanted}")
-          with open("MangaTrack.json", "w", encoding="utf-8") as file:
+              raise SystemExit(f"app/apk/ManaKura.apk à refaire (android/publier.ps1) : {wrong}, attendu {wanted}")
+          with open("ManaKura.json", "w", encoding="utf-8") as file:
               json.dump({k: found[k] for k in ("version", "code", "schema")}, file)
           PY
-          (cd app/apk && sha256sum MangaTrack.apk) > MangaTrack.apk.sha256
-          printf '%s\n' "Application Android : téléchargez **MangaTrack.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un, mettez-le à la même version, puis associez-le dans Paramètres › Synchronisation." \
+          (cd app/apk && sha256sum ManaKura.apk) > ManaKura.apk.sha256
+          printf '%s\n' "Application Android : téléchargez **ManaKura.apk** et ouvrez-le sur le téléphone. Aucun serveur n'est nécessaire ; si vous en avez un, mettez-le à la même version, puis associez-le dans Paramètres › Synchronisation." \
+            "" "**Votre application date d'avant la 0.17.0 ?** Elle ne se met pas à jour toute seule : sauvegardez-la, installez ManaKura, restaurez. Ne supprimez l'ancienne qu'ensuite." \
             "" "Guide : https://github.com/$GITHUB_REPOSITORY/blob/main/docs/MOBILE.md" \
             "Changements : https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md" > notes.md
           gh release create "v$version" --target "$GITHUB_SHA" --title "ManaKura $version (bêta)" --notes-file notes.md \
-            app/apk/MangaTrack.apk MangaTrack.apk.sha256 MangaTrack.json
+            app/apk/ManaKura.apk ManaKura.apk.sha256 ManaKura.json

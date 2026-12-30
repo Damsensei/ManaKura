@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import catalog as catalog_module, config, connectors, db, enrich, library, mangacollec, notify, registry, timeutil
 
-log = logging.getLogger("mangatrack.creators")
+log = logging.getLogger("manakura.creators")
 CHECK_HOURS = 24         # une lecture par créateur et par jour, au plus
 CHECKS_PER_TICK = 2      # le planificateur passe chaque minute : pas de rafale vers les sources
 SEND_RETRY_SECONDS = 3600

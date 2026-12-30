@@ -296,7 +296,7 @@ class BrowserTests(unittest.TestCase):
             page.goto("/#/parametres/transfert")
             with page.expect_download() as download:
                 page.get_by_role("button", name="Toute la collection (CSV)").click()
-            self.assertRegex(download.value.suggested_filename, r"^mangatrack-collection-\d{4}-\d{2}-\d{2}\.csv$")
+            self.assertRegex(download.value.suggested_filename, r"^manakura-collection-\d{4}-\d{2}-\d{2}\.csv$")
         finally:
             context.close()
         self.assertEqual(external, [])
@@ -691,7 +691,7 @@ class BrowserTests(unittest.TestCase):
             page.click("button[type=submit]")
             page.locator("#view [data-widget]").first.wait_for(timeout=15000)
             background = page.evaluate("getComputedStyle(document.body).backgroundColor")
-            self.assertEqual(background, "rgb(27, 20, 38)")  # --bg sombre (#1b1426)
+            self.assertEqual(background, "rgb(31, 15, 28)")  # --bg sombre (#1f0f1c)
             page.screenshot(path=str(SHOTS / "mobile-sombre-accueil.png"), full_page=True)
             page.goto("/#/achats/budget")
             self.settle(page)
@@ -759,7 +759,7 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "light")
             theme.get_by_role("button", name="Sombre").click()
             page.wait_for_timeout(300)
-            self.assertEqual(page.evaluate("getComputedStyle(document.body).backgroundColor"), "rgb(27, 20, 38)")
+            self.assertEqual(page.evaluate("getComputedStyle(document.body).backgroundColor"), "rgb(31, 15, 28)")
             page.reload()
             self.settle(page)
             self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")  # mémorisé
@@ -796,7 +796,7 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(external, [])
         self.assertEqual(errors, [])
 
-    # ------------------------------------------------------------------ parité hors fiche (rapport audit-4.0)
+    # ------------------------------------------------------------------ parité hors fiche
     def test_v4_loans_copies_outbox_and_honest_texts(self):
         """Prêts et doublons saisis depuis la collection, report ⇄ consultable et soldé, budget sans
         « null », Idées sans fausse « analyse lancée » quand AniList est coupé."""

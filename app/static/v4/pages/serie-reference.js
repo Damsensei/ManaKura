@@ -203,7 +203,7 @@ export function Concordance(seriesId) {
 }
 
 // ------------------------------------------------------------------ sur d'autres sites
-/** « Sur d'autres sites » : fiches ou recherches (aucune page tierce n'est lue par MangaTrack). */
+/** « Sur d'autres sites » : fiches ou recherches (aucune page tierce n'est lue par ManaKura). */
 export function OtherSites(seriesId) {
   const list = h("ul", { class: "site-list" }, h("li", {}, Skeleton({ kind: "lines", count: 2 })));
   const box = h("section", { class: "card stack-s other-sites" }, h("h2", { class: "h3", text: "Sur d'autres sites" }), list);

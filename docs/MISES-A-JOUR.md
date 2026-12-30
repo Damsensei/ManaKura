@@ -3,6 +3,8 @@
 **Vous avez un serveur ? Mettez-le à jour en même temps que l'application** : ils n'échangent qu'avec la même
 [version de données](#version-de-données). Le serveur se met à jour autrement ([installation](installation.md#mise-à-jour)), jamais tout seul.
 
+**De la 0.16.0 ou d'une version antérieure à la 0.17.0**, le bouton de mise à jour ne suffit pas : suivez [ce passage](MOBILE.md#passer-à-la-0170), une seule fois.
+
 ## Sur le téléphone
 
 L'accueil annonce une nouvelle version : touchez **Mettre à jour**. Une seule fenêtre cherche, télécharge, vérifie, puis laisse Android demander
@@ -44,7 +46,7 @@ préversions sont ignorés, comme toute étiquette autre que `vX.Y.Z` (`v0.12.0-
 ### Ce qui est vérifié avant toute installation
 
 1. Taille et empreinte SHA-256 annoncées.
-2. Nom du paquet, `fr.mangatrack.app`.
+2. Nom du paquet, `fr.manakura.app`.
 3. `versionCode` supérieur à celui installé.
 4. Signature : la même que l'application installée. Un serveur la compare au certificat de publication inscrit dans son code.
 
@@ -74,7 +76,7 @@ APK qui ne les annonce pas.
 
 ## Publier une version
 
-Étapes : [android/README.md](../android/README.md#publier-une-version). La fiche `MangaTrack.json` accompagne l'APK et porte `code` et `schema`.
+Étapes : [android/README.md](../android/README.md#publier-une-version). La fiche `ManaKura.json` accompagne l'APK et porte `code` et `schema`.
 La CI relit l'APK et refuse de publier si le nom, la version, la signature ou l'empreinte ne correspondent pas.
 
 Changer le schéma de la base impose un nouvel APK : sinon le serveur propose une application qui ne peut pas échanger avec lui.

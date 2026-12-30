@@ -7,7 +7,7 @@ import unittest
 from tests.e2e import test_e2e as base
 from tests.e2e.test_v4_mana import H, MISSING, TODAY, ManaPage, edition, tome
 
-HEADER = "X-MangaTrack-Collection"
+HEADER = "X-ManaKura-Collection"
 JOURNEY = """async ([list, today, shared]) => {
   const main = new URL(document.querySelector('script[type=module][src*="v4/main.js"]').src);
   const { journey, way, began } = await import(new URL("core/journey.js", main));

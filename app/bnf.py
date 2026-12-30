@@ -24,7 +24,7 @@ from datetime import timedelta
 
 from . import catalog as catalog_module, connectors, db, jobs, pricing, timeutil
 
-log = logging.getLogger("mangatrack.bnf")
+log = logging.getLogger("manakura.bnf")
 
 CONNECTOR = "bnf"
 SRU = "https://catalogue.bnf.fr/api/SRU"

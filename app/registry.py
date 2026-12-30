@@ -1,6 +1,6 @@
 """Comptes, collections, droits et suivis de créateurs : `DATA_DIR/comptes.db`, à côté des collections.
 
-Une collection = un fichier SQLite (app/db.py). La base historique `mangatrack.db` reste à sa place : c'est
+Une collection = un fichier SQLite (app/db.py). La base historique `manakura.db` reste à sa place : c'est
 la collection par défaut, rattachée au propriétaire existant. Ici, seulement ce qui appartient à une
 personne ou relie personnes et collections ; aucune donnée de collection."""
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import config, db, migrations, timeutil
 
-log = logging.getLogger("mangatrack.registry")
+log = logging.getLogger("manakura.registry")
 
 OWNER = "proprietaire"  # compte historique : ses identifiants restent gérés par app/auth.py
 FILE = "comptes.db"

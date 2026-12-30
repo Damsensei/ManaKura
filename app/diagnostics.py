@@ -191,4 +191,4 @@ def zip_bytes(files):
 
 
 def filename():
-    return f"mangatrack-diagnostic-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"
+    return f"manakura-diagnostic-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"

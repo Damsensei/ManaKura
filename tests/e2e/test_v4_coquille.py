@@ -30,7 +30,7 @@ class ShellBrowserTests(unittest.TestCase):
         state = {"active": items[0]["id"], "opened": []}
 
         def status(route):
-            body = route.fetch(headers={k: v for k, v in route.request.headers.items() if k != "x-mangatrack-collection"}).json()
+            body = route.fetch(headers={k: v for k, v in route.request.headers.items() if k != "x-manakura-collection"}).json()
             chosen = next(c for c in items if c["id"] == state["active"])
             route.fulfill(json={**body, "collection": {"id": chosen["id"], "name": chosen["name"], "role": chosen["role"], "archived": False}})
 
@@ -40,7 +40,7 @@ class ShellBrowserTests(unittest.TestCase):
             route.fulfill(json={})
 
         # Collections inventées : le vrai serveur ne les connaît pas, leur nom est retiré des requêtes.
-        page.route("**/api/**", lambda r: r.continue_(headers={k: v for k, v in r.request.headers.items() if k != "x-mangatrack-collection"}))
+        page.route("**/api/**", lambda r: r.continue_(headers={k: v for k, v in r.request.headers.items() if k != "x-manakura-collection"}))
         page.route("**/api/collections", lambda r: r.fulfill(json=[{**c, "active": c["id"] == state["active"]} for c in items]))
         page.route("**/api/collections/*/activer", activate)
         page.route("**/api/status", status)
@@ -153,7 +153,7 @@ class ShellBrowserTests(unittest.TestCase):
         context.close()
 
     def test_login_follows_the_system_theme_with_brand_colors(self):
-        for scheme, color in (("light", "rgb(113, 52, 164)"), ("dark", "rgb(221, 182, 252)")):
+        for scheme, color in (("light", "rgb(143, 42, 144)"), ("dark", "rgb(240, 166, 238)")):
             with self.subTest(scheme=scheme):
                 context = self.browser.new_context(base_url=self.base, color_scheme=scheme)
                 page = context.new_page()

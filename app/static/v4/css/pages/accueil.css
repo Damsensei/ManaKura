@@ -86,12 +86,11 @@ a.widget-link:hover .list-row-main > span:first-child { text-decoration: underli
   padding: var(--sp-5) 180px var(--sp-5) var(--sp-6);
   border: 1px solid var(--border);
   border-radius: var(--r-l);
-  background: linear-gradient(110deg, var(--brand-hero), var(--brand-hero-end));
+  overflow: hidden;
+  background: var(--brand-hero);
 }
-.home > .stack-s > .page-head::after {
-  content: ""; z-index: -1; position: absolute; inset: var(--sp-2) var(--sp-5) var(--sp-2) auto;
-  width: 144px; background: url("/assets/brand-symbol.png") center / contain no-repeat; pointer-events: none;
-}
+.home > .stack-s > .page-head::after { content: ""; z-index: -1; position: absolute; inset: 0 0 0 auto; width: var(--hero-art-w); pointer-events: none;
+  background: linear-gradient(90deg, var(--brand-hero), transparent 60%), var(--hero-art) right center / cover no-repeat; }
 .home > .stack-s > .page-head h1 { font-size: var(--fs-3xl); }
 .home > .stack-s > .page-head p { color: var(--text); max-width: 54ch; }
 .home > .stack-s > .page-head .page-actions { flex: none; }
@@ -109,13 +108,13 @@ a.widget-link:hover .list-row-main > span:first-child { text-decoration: underli
 .home-kpis .stat-value { font-size: var(--fs-2xl); }
 .widget-ico { background: var(--brand-soft); color: var(--brand); }
 .home .widget { box-shadow: var(--sh-1); }
-.first-run-logo { width: 144px; height: auto; }
+.first-run-logo { box-sizing: border-box; width: min(100%, 440px); height: auto; padding: var(--sp-3); border-radius: var(--r-l); background: var(--logo-plate); }
 @media (max-width: 767px) {
   .home > .stack-s > .page-head {
     min-height: 132px; padding: var(--sp-4) 92px var(--sp-4) var(--sp-4);
     align-items: flex-start; gap: var(--sp-2);
   }
-  .home > .stack-s > .page-head::after { width: 88px; inset: var(--sp-2) var(--sp-2) auto auto; height: 88px; }
+  .home > .stack-s > .page-head::after { width: 45%; }
   .home > .stack-s > .page-head h1 { font-size: var(--fs-2xl); }
   .home > .stack-s > .page-head p { font-size: var(--fs-s); }
   .home-kpis .stat-tile { min-height: 122px; }

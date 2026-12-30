@@ -11,7 +11,7 @@ NEW = {"version": "9.9.9", "code": 9999, "size": 26_000_000, "sha256": "a" * 64,
 BRIDGE = """{ const phone = { code: 1, allowed: false, notify: window.name !== 'muet', silent: true, metered: true, installed: false, result: null };
   window.calls = [];
   const back = () => setTimeout(() => window.dispatchEvent(new Event('mt4:retour')), 50);
-  window.MangaTrackApp = { postMessage(m) { if (typeof m !== 'string') return;
+  window.ManaKuraApp = { postMessage(m) { if (typeof m !== 'string') return;
     const { t, id } = JSON.parse(m); let value = null; window.calls.push(t);
     if (t === 'update') value = { ...phone };
     if (t === 'update-allow') { phone.allowed = true; value = true; back(); }
@@ -196,7 +196,7 @@ class UpdateTests(unittest.TestCase):
     def test_server_message_can_be_switched_off(self):
         context, page, _external, _errors = self.open(390, 844)
         try:
-            page.route("**/api/system/update", lambda r: r.fulfill(json={"enabled": True, "current": "0.15.0", "repo": "Damsensei/MangaTrack", "update_available": True, "error": None, "checked_at": None,
+            page.route("**/api/system/update", lambda r: r.fulfill(json={"enabled": True, "current": "0.15.0", "repo": "Damsensei/ManaKura", "update_available": True, "error": None, "checked_at": None,
                                                                         "releases_url": "https://example.org", "latest": {"version": "9.9.9", "name": None, "notes": "", "url": None, "published_at": None}}))
             page.goto("/#/parametres/mises-a-jour")
             page.reload()
@@ -215,7 +215,7 @@ class UpdateTests(unittest.TestCase):
     def test_server_command_can_be_copied(self):
         context, page, _external, _errors = self.open(390, 844)
         try:
-            page.route("**/api/system/update", lambda r: r.fulfill(json={"enabled": True, "current": "0.13.2", "repo": "Damsensei/MangaTrack", "update_available": True, "error": None, "checked_at": None,
+            page.route("**/api/system/update", lambda r: r.fulfill(json={"enabled": True, "current": "0.13.2", "repo": "Damsensei/ManaKura", "update_available": True, "error": None, "checked_at": None,
                                                                         "releases_url": "https://example.org", "latest": {"version": "9.9.9", "name": None, "notes": "", "url": None, "published_at": None}}))
             page.goto("/#/parametres/mises-a-jour")
             page.reload()

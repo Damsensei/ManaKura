@@ -166,7 +166,7 @@ class MangaUpdatesTests(SourcesBase):
         self.assertIn("Shounen", result["genres"])
         self.assertEqual([c[1] for c in api.calls], ["POST", "GET"])
         self.assertEqual(api.calls[0][2]["search"], "Naruto")
-        self.assertTrue(api.calls[0][3]["User-agent"].startswith("MangaTrack"))
+        self.assertTrue(api.calls[0][3]["User-agent"].startswith("ManaKura"))
         with mock.patch("urllib.request.urlopen", no_network):  # cache
             again = self.client.get("/api/series/s-naruto/reference").json()
         self.assertEqual(again["rating"], 7.92)
@@ -292,7 +292,7 @@ class ConcordanceTests(SourcesBase):
 
 
 class CaptureRemovedTests(SourcesBase):
-    """Favori et partage « Envoyer à MangaTrack » retirés (audit 2026-12, D2) : l'ancienne adresse
+    """Favori et partage « Envoyer à ManaKura » retirés (audit 2026-12, D2) : l'ancienne adresse
     renvoie à l'accueil sans rien écrire ; les routes d'enregistrement et de favori n'existent plus."""
 
     def test_old_bookmark_redirects_home_without_writing(self):

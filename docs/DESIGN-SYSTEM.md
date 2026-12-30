@@ -1,14 +1,13 @@
-# Design system ManaKura 4.0
+# Design system ManaKura
 
-Source : annexe de `docs/audit-4.0/graphiste.md`, arbitrages de `docs/REFONTE-PLAN.md`.
+Marque, logo et ton : [CHARTE-GRAPHIQUE.md](CHARTE-GRAPHIQUE.md).
 Implémentation : `app/static/v4/css/tokens.css` (jetons), `base.css`, `components.css`,
 composants JS `app/static/v4/core/ui.js` (signatures : `app/static/v4/README.md`).
 
 ## 1. Identité
 
-**Une bibliothèque, pas un tableau de bord.** Identité Sakura : papier rose pâle, encre prune,
-violet réservé aux actions. Logo : bibliothèque de mangas, lanterne, pétales de sakura ; corail
-en accent de marque, jamais comme code de statut. Le motif de la tranche de livre reste
+**Une bibliothèque, pas un tableau de bord.** Papier rose pâle, encre prune, orchidée
+réservée aux actions ; orange en accent de marque, jamais comme code de statut. Le motif de la tranche de livre reste
 présent dans les couvertures, les en-têtes et les jauges. Un dégradé doux est réservé
 à l'accueil éditorial et à la connexion, sans effet de verre supplémentaire ni ombre lourde.
 
@@ -24,15 +23,15 @@ Règles :
 
 | Jeton | Clair | Sombre | Usage |
 | --- | --- | --- | --- |
-| `--bg` | #fcf8f9 | #1b1426 | fond « papier » |
-| `--surface` | #ffffff | #291e36 | cartes, panneaux |
-| `--surface-2` / `-3` | #f5edf6 / #eaddf0 | #342740 / #41304d | zones secondaires, pistes |
-| `--border` | #e8ddea | #473650 | séparateurs décoratifs |
-| `--border-strong` | #88748e | #917f9d | champs, contours d'état (≥ 3:1, WCAG 1.4.11) |
-| `--text` | #2d193b | #f7effa | texte |
-| `--muted` | #6d5a76 | #c6b9ce | texte secondaire |
-| `--brand` / `--brand-ink` | #7134a4 / #fff | #ddb6fc / #1b1426 | action |
-| `--brand-soft` | #f0e2fa | #473056 | sélection |
+| `--bg` | #faf5f8 | #1f0f1c | fond « papier » |
+| `--surface` | #ffffff | #2e1a2a | cartes, panneaux |
+| `--surface-2` / `-3` | #f6ebf4 / #ecdcea | #3a2435 / #482f43 | zones secondaires, pistes |
+| `--border` | #ead9e6 | #4d3447 | séparateurs décoratifs |
+| `--border-strong` | #8a6d85 | #9b7f94 | champs, contours d'état (≥ 3:1, WCAG 1.4.11) |
+| `--text` | #450039 | #fbf0f8 | texte |
+| `--muted` | #6f5269 | #cfb8c8 | texte secondaire |
+| `--brand` / `--brand-ink` | #8f2a90 / #ffffff | #f0a6ee / #1f0f1c | action |
+| `--brand-soft` | #f9e6f7 | #552a52 | sélection |
 | `--st-read` | #1e7a4c | #5ccf95 | lu |
 | `--st-owned` | #3e4a5c | #b4bfd0 | possédé non lu |
 | `--st-missing` | #b9321f | #ff8b78 | manquant, erreur |
@@ -41,7 +40,7 @@ Règles :
 | `--st-loan` | #9a5800 | #f0b155 | prêté, avertissement |
 | `--st-gold` | #8a6500 | #e9c158 | série complète |
 | `--st-*-soft` | 12 % sur `--surface` | 16 % | fonds teintés (Tag, cases) |
-| `--on-state` | #fff | #1b1426 | texte sur aplat d'état (sombre : encre foncée, ≥ 7:1) |
+| `--on-state` | #ffffff | #1f0f1c | texte sur aplat d'état (sombre : encre foncée, ≥ 7:1) |
 
 Thème : `<html data-theme="light|dark">` posé par `theme.js` ; sans attribut, le thème suit
 `prefers-color-scheme`. Choix dans Paramètres › Apparence (le bouton d'en-tête est supprimé).
@@ -101,8 +100,8 @@ Règles d'usage (implémentées par `app/static/v4/charts.js`, styles `css/pages
 
 ## 3. Typographie
 
-**DM Sans** pour les textes et contrôles ; **Plus Jakarta Sans** pour les titres et les chiffres.
-Deux polices variables sous licence SIL OFL, intégrées dans `app/static/v4/fonts/` (WOFF,
+**Inter** pour les textes et contrôles ; **Nunito** pour les titres et les chiffres.
+Deux polices variables sous licence SIL OFL, intégrées dans `app/static/v4/fonts/` (WOFF2,
 licences fournies), pré-cachées avec le service worker ; repli sur la pile système.
 Aucune police ni image de marque n'est chargée depuis un CDN.
 
@@ -116,7 +115,7 @@ Aucune police ni image de marque n'est chargée depuis un CDN.
 | `--fs-2xl` | 1.73rem | h1 mobile, grands chiffres |
 | `--fs-3xl` | 2.07rem | h1 ≥ 1024 px |
 
-Aucun texte sous 12 px. Titres : `word-spacing: .08em`, l'espace de Plus Jakarta Sans étant trop étroit (« Àlire »).
+Aucun texte sous 12 px.
 Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Titres :
 `letter-spacing -.01em` à `-.02em`. Montants, compteurs, numéros de tome :
 `font-variant-numeric: tabular-nums` (classe `.num`).
@@ -216,12 +215,11 @@ mêmes filtres, même position de défilement.
 
 Texte/fond ≥ 4,5:1 pour `--text`, `--muted`, `--brand` et chaque `--st-*` sur `--surface`
 et sur leur `-soft` (min. clair 5,3:1, sombre 6,2:1) ; aplats d'état : clair `#fff` ≥ 5,3:1,
-sombre `#1b1426` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Les ratios de la palette historique figurent dans `docs/audit-4.0/graphiste.md` (annexe A.1).
-Pour Sakura, voir les tests de contraste dédiés ; les palettes d’état et de graphiques restent sémantiquement inchangées.
+sombre `#1f0f1c` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Contrôle automatique : `tests/test_brand_contrast.py`.
 
-## 10. Déclinaison Sakura web, PWA et Android
-- Logo horizontal approuvé en clair ; symbole et lettrage adapté au fond en sombre.
-- Nouvelle icône PWA (192, 512 et maskable), `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
+## 10. Déclinaison web, PWA et Android
+- Nom dessiné à partir de 768 px, fleur au téléphone ; cartouche blanc en sombre, le dessin ne change jamais de couleur.
+- Icône PWA (192, 512 et maskable), `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
 - Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
   `--brand-hero-end` sont réservés à l’identité, non aux états métier.
 - Connexion, première installation et liste cadeaux publique : `style.css` et `auth.css`, fondés sur les mêmes jetons.

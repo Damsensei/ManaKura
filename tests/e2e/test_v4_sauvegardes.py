@@ -132,7 +132,7 @@ class BackupScreenTests(unittest.TestCase):
         state = {"folder": None, "provider": None, "local": True, "allowed": True, "hours": 0, "keep": 5, "encrypted": False, "running": False, "copies": 0,
                  "partial": [], "lastOk": None, "lastName": None, "lastSize": 0, "lastTry": None, "error": None, "single": None, "singleFull": None, **own}
         page.add_init_script("""{ const state = %s, copy = %s;
-            window.MangaTrackApp = { postMessage(m) { if (typeof m !== 'string') return;
+            window.ManaKuraApp = { postMessage(m) { if (typeof m !== 'string') return;
                 const { t, id } = JSON.parse(m); let value = null;
                 if (t === 'vault') value = state;
                 if (t === 'vault-copy' && copy) { state.single = copy; if (!copy.missing.length) state.singleFull = copy; value = copy; }

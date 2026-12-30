@@ -1,7 +1,7 @@
 # POC prix — sources directes (méthodes 4, 5, 6) : rapport de faisabilité
 
 Date des tests : 26/12/2026 (03:03 → 03:25, heure de Paris). Exécution manuelle, poste local, IP résidentielle.
-User-Agent honnête du README (`MangaTrack-POC/0.1 …`), robots.txt lu avant chaque hôte, ≥ 3,2 s entre deux
+User-Agent honnête du README (`ManaKura-POC/0.1 …`), robots.txt lu avant chaque hôte, ≥ 3,2 s entre deux
 requêtes vers un même hôte, aucune redirection suivie sans revérifier robots.txt, aucun changement d'en-tête,
 aucun navigateur automatisé, aucun proxy. Jeu de test : les 20 ISBN de `../isbns.json`.
 

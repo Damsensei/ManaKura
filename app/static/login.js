@@ -24,7 +24,7 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
 });
 
 // Navigateur Android (hors application) : proposer l'APK fourni par ce serveur.
-if (/android/i.test(navigator.userAgent) && !window.MangaTrackApp) {
+if (/android/i.test(navigator.userAgent) && !window.ManaKuraApp) {
   fetch("/api/mobile").then((r) => r.json()).then(({ apk }) => {
     document.getElementById("android-app").hidden = !apk;
   }).catch(() => {});

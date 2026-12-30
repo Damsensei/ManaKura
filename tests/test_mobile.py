@@ -22,25 +22,25 @@ class MobileApiTests(Base):
         response = TestClient(main.app).get("/api/mobile")
         self.assertEqual(response.status_code, 200)
         body = response.json()
-        self.assertEqual((body["app"], body["version"]), ("MangaTrack", config.APP_VERSION))
+        self.assertEqual((body["app"], body["version"]), ("ManaKura", config.APP_VERSION))
         self.assertIs(body["sync"], True)
 
     def test_every_offline_file_of_the_service_worker_is_served(self):
         for url in main.shell_urls():
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
-    def test_sakura_brand_assets_are_public_and_precached(self):
+    def test_brand_assets_are_public_and_precached(self):
         anonymous = TestClient(main.app)
-        for url in ("/assets/brand-symbol.png", "/assets/brand-wordmark.png",
-                    "/assets/v4/fonts/dm-sans.woff", "/assets/v4/fonts/plus-jakarta-sans.woff"):
+        for url in ("/assets/brand-full.webp", "/assets/brand-name.webp",
+                    "/assets/v4/fonts/inter-latin.woff2", "/assets/v4/fonts/nunito-latin.woff2"):
             response = anonymous.get(url)
             self.assertEqual(response.status_code, 200, url)
             self.assertIn(url, main.shell_urls())
-            if url.endswith(".woff"):
-                self.assertEqual(response.headers["content-type"], "font/woff")
-                self.assertTrue(response.content.startswith(b"wOFF"))
+            if url.endswith(".woff2"):
+                self.assertEqual(response.headers["content-type"], "font/woff2")
+                self.assertTrue(response.content.startswith(b"wOF2"))
             else:
-                self.assertTrue(response.content.startswith(b"\x89PNG"))
+                self.assertEqual((response.headers["content-type"], response.content[:4]), ("image/webp", b"RIFF"))
         self.assertEqual(anonymous.get("/assets/v4/fonts/unknown.woff").status_code, 404)
         self.assertEqual(anonymous.get("/assets/v4/main.js").status_code, 401)
 
@@ -60,10 +60,10 @@ class MobileApiTests(Base):
             anonymous = TestClient(main.app)
             self.assertIsNone(anonymous.get("/api/mobile").json()["apk"])
             self.assertEqual(anonymous.get(mobile.APK_URL).status_code, 404)
-            (Path(folder) / "MangaTrack.apk").write_bytes(b"apk")
-            (Path(folder) / "MangaTrack.json").write_text('{"version": "0.10.0", "code": 1000, "sha256": "ab"}')
+            (Path(folder) / "ManaKura.apk").write_bytes(b"apk")
+            (Path(folder) / "ManaKura.json").write_text('{"version": "0.10.0", "code": 1000, "sha256": "ab"}')
             self.assertEqual(anonymous.get("/api/mobile").json()["apk"],
-                             {"version": "0.10.0", "code": 1000, "sha256": "ab", "size": 3, "schema": None, "url": "/telecharger/MangaTrack.apk"})
+                             {"version": "0.10.0", "code": 1000, "sha256": "ab", "size": 3, "schema": None, "url": "/telecharger/ManaKura.apk"})
             response = anonymous.get(mobile.APK_URL)
             self.assertEqual(response.content, b"apk")
             self.assertEqual(response.headers["content-type"], "application/vnd.android.package-archive")
@@ -72,8 +72,8 @@ class MobileApiTests(Base):
 class DeliveredApkTests(unittest.TestCase):
     def test_apk_matches_its_sheet_and_the_sources(self):
         path = mobile.apk_path()
-        self.assertIsNotNone(path, "app/apk/MangaTrack.apk manquant : lancer android/publier.ps1")
-        sheet = json.loads((mobile.DIRECTORY / "MangaTrack.json").read_text(encoding="utf-8"))
+        self.assertIsNotNone(path, "app/apk/ManaKura.apk manquant : lancer android/publier.ps1")
+        sheet = json.loads((mobile.DIRECTORY / "ManaKura.json").read_text(encoding="utf-8"))
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), sheet["sha256"])
         gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn(f"versionCode = {sheet['code']}\n", gradle.replace("\r\n", "\n"))

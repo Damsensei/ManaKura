@@ -12,26 +12,26 @@ port HTTPS **10020**. Toute autre machine Docker convient.
 
 | Élément | Chemin |
 | --- | --- |
-| Fichiers de déploiement | `/opt/apps/mangatrack` |
-| Variables non secrètes | `/opt/apps/mangatrack/.env` |
-| Secrets | `/etc/mangatrack` (hors Git, mode 700) |
-| Données (SQLite) | volume Docker `mangatrack_manga_data` |
-| CA locale Caddy | volume `mangatrack_caddy_data` |
+| Fichiers de déploiement | `/opt/apps/manakura` |
+| Variables non secrètes | `/opt/apps/manakura/.env` |
+| Secrets | `/etc/manakura` (hors Git, mode 700) |
+| Données (SQLite) | volume Docker `manakura_manga_data` |
+| CA locale Caddy | volume `manakura_caddy_data` |
 
 ## Option A — Ansible / Semaphore (homelab DMS-PROD)
 
 **Aucune intervention sur le serveur.** Le projet est déclaré dans le catalogue sous
-l'identifiant `mangatrack` (type *project*, cible `docker_media`). La tâche
+l'identifiant `manakura` (type *project*, cible `docker_media`). La tâche
 Semaphore des projets :
 
-1. crée `/etc/mangatrack` (fichiers de secrets facultatifs, vides par défaut :
+1. crée `/etc/manakura` (fichiers de secrets facultatifs, vides par défaut :
    aucun mot de passe n'est généré, c'est l'assistant qui crée le compte) ;
-2. écrit `/opt/apps/mangatrack/settings.env` (réglages non secrets, réécrit à
+2. écrit `/opt/apps/manakura/settings.env` (réglages non secrets, réécrit à
    chaque déploiement depuis l'inventaire) — il remplace le `.env` du mode manuel ;
-3. clone ce dépôt dans `/opt/apps/mangatrack/src` (branche `main` par défaut,
-   variables `mangatrack_git_repo` / `mangatrack_git_version`), construit l'image et
+3. clone ce dépôt dans `/opt/apps/manakura/src` (branche `main` par défaut,
+   variables `manakura_git_repo` / `manakura_git_version`), construit l'image et
    lance `docker compose up` (le `compose.yml` de déploiement est maintenu dans DMS-PROD,
-   `ANSIBLE/playbooks/docker/projects/mangatrack`) ;
+   `ANSIBLE/playbooks/docker/projects/manakura`) ;
 4. reconstruit l'image après un nouveau commit, redémarre l'application si un secret a changé, vérifie `https://<hôte>:10020/health`
    et affiche l'adresse d'accès dans le log (jamais de secret).
 
@@ -53,7 +53,7 @@ qu'un compte (le second essai reçoit 409) ; les suivants s'ajoutent dans
 le déploiement. Ensuite, le mot de passe se change dans
 **Paramètres › Collections et comptes**, la source dans **Paramètres › Services connectés**, le webhook dans **Paramètres › Notifications**.
 
-Pour réinstaller de zéro (rare) : supprimer le volume `mangatrack_manga_data`, ce
+Pour réinstaller de zéro (rare) : supprimer le volume `manakura_manga_data`, ce
 qui efface aussi la liste d'achats et les réglages.
 
 ### Secrets dans l'environnement Semaphore (facultatif)
@@ -63,10 +63,10 @@ l'assistant et les Paramètres, et y apparaissent comme « défini par le déplo
 
 | Variable (secret) | Effet |
 | --- | --- |
-| `MANGATRACK_ADMIN_PASSWORD` | mot de passe imposé (l'assistant ne s'affiche pas ; utilisateur `mangatrack_admin_user`) |
-| `MANGATRACK_DISCORD_WEBHOOK` | webhook Discord imposé |
-| `MANGATRACK_SMTP_PASSWORD` | mot de passe SMTP, avec `mangatrack_smtp_host` (sinon : à saisir dans l'interface) |
-| `MANGATRACK_GOOGLE_BOOKS_API_KEY` | clé Google Books (gratuite, console Google Cloud) : quota propre au lieu du quota anonyme souvent épuisé |
+| `MANAKURA_ADMIN_PASSWORD` | mot de passe imposé (l'assistant ne s'affiche pas ; utilisateur `manakura_admin_user`) |
+| `MANAKURA_DISCORD_WEBHOOK` | webhook Discord imposé |
+| `MANAKURA_SMTP_PASSWORD` | mot de passe SMTP, avec `manakura_smtp_host` (sinon : à saisir dans l'interface) |
+| `MANAKURA_GOOGLE_BOOKS_API_KEY` | clé Google Books (gratuite, console Google Cloud) : quota propre au lieu du quota anonyme souvent épuisé |
 
 Une valeur définie est réécrite à chaque déploiement et l'application redémarre. Retirer
 une variable de Semaphore ne vide pas le fichier déjà écrit sur l'hôte.
@@ -75,12 +75,12 @@ une variable de Semaphore ne vide pas le fichier déjà écrit sur l'hôte.
 
 | Variable | Défaut |
 | --- | --- |
-| `mangatrack_mangacollec_user` | vide : aucune source. Valeur de départ facultative, modifiable dans l'interface |
-| `mangatrack_https_port` | `10020` |
-| `mangatrack_admin_user` | `admin` |
-| `mangatrack_sync_hour` / `mangatrack_notify_hour` | `4` / `9` |
-| `mangatrack_smtp_host`, `mangatrack_smtp_port`, `mangatrack_smtp_user`, `mangatrack_smtp_from` | vide, `587`, vide, vide |
-| `mangatrack_mail_default_to` | vide |
+| `manakura_mangacollec_user` | vide : aucune source. Valeur de départ facultative, modifiable dans l'interface |
+| `manakura_https_port` | `10020` |
+| `manakura_admin_user` | `admin` |
+| `manakura_sync_hour` / `manakura_notify_hour` | `4` / `9` |
+| `manakura_smtp_host`, `manakura_smtp_port`, `manakura_smtp_user`, `manakura_smtp_from` | vide, `587`, vide, vide |
+| `manakura_mail_default_to` | vide |
 
 `SITE_ADDRESS` (adresse du certificat) prend automatiquement l'`ansible_host` de la VM.
 Le déploiement s'arrête si le port HTTPS est déjà pris par un autre service.
@@ -88,14 +88,14 @@ Le déploiement s'arrête si le port HTTPS est déjà pris par un autre service.
 En ligne de commande depuis `ANSIBLE/` :
 
 ```sh
-ansible-playbook playbooks/docker/projects/mangatrack/install.yml
+ansible-playbook playbooks/docker/projects/manakura/install.yml
 ```
 
 ## Option B — Docker Compose manuel (hors homelab, ou publication GitHub)
 
 ```sh
 sudo -i
-cd /opt/apps/mangatrack          # copie de ce dossier (sans .venv, data, secrets)
+cd /opt/apps/manakura          # copie de ce dossier (sans .venv, data, secrets)
 
 # 1. Variables non secrètes
 cp .env.example .env
@@ -114,8 +114,8 @@ Facultatif, pour imposer un mot de passe sans assistant : `init_secrets.py` cré
 (`discord_webhook`, `smtp_password`), sans rien afficher :
 
 ```sh
-install -d -m 700 /etc/mangatrack
-docker run --rm --user root -v /etc/mangatrack:/bootstrap mangatrack:local \
+install -d -m 700 /etc/manakura
+docker run --rm --user root -v /etc/manakura:/bootstrap manakura:local \
   python init_secrets.py --directory /bootstrap --owner 10001
 ```
 
@@ -131,7 +131,7 @@ Caddy utilise une CA locale. Pour supprimer l'avertissement du navigateur, impor
 racine sur les postes et téléphones :
 
 ```sh
-docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./mangatrack-root.crt
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./manakura-root.crt
 ```
 
 Le certificat public est aussi servi sur `https://<adresse>:10020/ca.crt` ; l'application Android le lit et fait confirmer
@@ -140,10 +140,10 @@ son empreinte (voir [MOBILE.md](MOBILE.md)). Ne jamais exporter la clé privée 
 ### Changer le mot de passe
 
 Compte créé par l'assistant : **Paramètres › Collections et comptes**. Mot de passe imposé
-par Semaphore : modifier `MANGATRACK_ADMIN_PASSWORD` et redéployer. Mode manuel :
+par Semaphore : modifier `MANAKURA_ADMIN_PASSWORD` et redéployer. Mode manuel :
 
 ```sh
-docker run --rm --user root -v /etc/mangatrack:/bootstrap mangatrack:local \
+docker run --rm --user root -v /etc/manakura:/bootstrap manakura:local \
   python init_secrets.py --directory /bootstrap --owner 10001 --reset-password
 docker compose restart app
 ```
@@ -155,7 +155,7 @@ remplacer aussi `session_secret` par une nouvelle valeur aléatoire.
 
 1. Discord → salon → *Modifier le salon* → *Intégrations* → *Webhooks* → *Nouveau webhook* → copier l'URL.
 2. La coller dans l'assistant, ou plus tard dans **Paramètres › Notifications › Discord**
-   (ou la définir dans Semaphore : `MANGATRACK_DISCORD_WEBHOOK`).
+   (ou la définir dans Semaphore : `MANAKURA_DISCORD_WEBHOOK`).
 3. Choisir les alertes à envoyer dans **Paramètres › Notifications**.
 
 Envois automatiques, chaque jour à partir de `NOTIFY_HOUR` (9 h par défaut) :
@@ -174,7 +174,7 @@ déploiement (prioritaire, la saisie est alors verrouillée) :
 
 Renseigner dans `.env` : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`,
 `MAIL_DEFAULT_TO` (destinataire proposé par défaut) ; mettre le mot de passe SMTP dans
-`/etc/mangatrack/smtp_password`, puis `docker compose up -d`.
+`/etc/manakura/smtp_password`, puis `docker compose up -d`.
 
 Pour Gmail : mot de passe d'application, `smtp.gmail.com`, port 587, STARTTLS.
 Sans serveur d'envoi, téléchargez le fichier (Excel, PDF ou CSV) et joignez-le vous-même.
@@ -196,6 +196,28 @@ Pour être prévenu d'une nouvelle version : **Paramètres › Mises à jour**, 
 de GitHub). ManaKura affiche alors un message au démarrage (« Me prévenir sur cet appareil » le coupe) et les notes de version ; il
 n'installe rien lui-même.
 
+### Passer à la 0.17.0
+
+Le projet Docker, ses volumes et ses dossiers s'appellent maintenant `manakura`. Sans copie, le nouveau projet démarrerait **vide** ; vos anciens volumes, eux, restent intacts.
+
+**Avec Ansible ou Semaphore** : relancez le déploiement. L'ancienne pile est arrêtée, ses volumes, secrets et sauvegardes sont **copiés**, et rien n'est supprimé.
+
+**À la main**, avec `ANCIEN` = le nom affiché par `docker compose ls` :
+
+```sh
+ANCIEN=…                                          # nom de l'ancien projet
+docker compose -p "$ANCIEN" down                  # sans -v : les volumes restent
+for v in manga_data caddy_data caddy_config; do
+  docker volume create --label com.docker.compose.project=manakura --label com.docker.compose.volume=$v manakura_$v
+  docker run --rm -v "${ANCIEN}_$v":/from:ro -v manakura_$v:/to caddy:2-alpine sh -c "cp -a /from/. /to/"
+done
+git pull && docker compose up -d --build
+```
+
+Dans `.env`, la variable du dossier des secrets devient `MANAKURA_SECRETS_DIR`. Au premier démarrage, l'application renomme sa base. L'adresse et le port ne changent pas ; reconnectez-vous
+et vérifiez votre collection avant de supprimer les anciens volumes. **Retour arrière** : `docker compose down`, puis relancez l'ancienne version ; elle retrouve ses volumes tels
+qu'ils étaient à l'arrêt.
+
 ## Sauvegarde et restauration
 
 **Depuis l'interface** : Paramètres › Sauvegardes › « Tout le serveur » télécharge une archive vérifiée de toutes les collections, que vous pouvez
@@ -206,14 +228,14 @@ chiffrer. Une phrase secrète perdue rend la copie illisible. Restauration, comp
 chiffrée qu'une fois une phrase secrète définie** dans Paramètres › Sauvegardes › [Sauvegarde de nuit](SAUVEGARDES.md#chiffrer-la-sauvegarde-de-nuit) : faites-le dès
 l'installation, et recopiez ce dossier sur une autre machine. Elle ne contient ni mots de passe ni clés.
 
-**Tout le volume, secrets compris**, pour remettre en place exactement la même installation. À sauvegarder ensemble : le volume `mangatrack_manga_data` (compte, clé de
+**Tout le volume, secrets compris**, pour remettre en place exactement la même installation. À sauvegarder ensemble : le volume `manakura_manga_data` (compte, clé de
 session, webhook, liste d'achats, prix relevés, réglages, historique des alertes) et
-`/etc/mangatrack`. Ne comptez pas sur une source connectée pour reconstruire votre collection : si le site change,
+`/etc/manakura`. Ne comptez pas sur une source connectée pour reconstruire votre collection : si le site change,
 ses données ne peuvent plus être relues.
 
 ```sh
-docker run --rm -v mangatrack_manga_data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/mangatrack-data.tgz -C /data .
+docker run --rm -v manakura_manga_data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/manakura-data.tgz -C /data .
 ```
 
 Les scripts `DOCKER/backup_docker_volumes.sh` / `restore_docker_volumes.sh` du dépôt

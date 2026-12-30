@@ -188,7 +188,7 @@ class VisitorHeadersTests(Base):
         finally:
             shops.VISITOR.reset(token)
         shops._fetch("https://a.example/s", opener=opener)  # hors requête : identité de l'application
-        self.assertEqual(seen[0]["User-agent"], f"{self.UA} MangaTrack/{config.APP_VERSION}")
+        self.assertEqual(seen[0]["User-agent"], f"{self.UA} ManaKura/{config.APP_VERSION}")
         self.assertEqual(seen[0]["Accept-language"], "fr-FR,fr;q=0.8")
         self.assertNotIn("Cookie", seen[0])
         self.assertEqual(seen[1]["User-agent"], config.USER_AGENT)

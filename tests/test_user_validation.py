@@ -1,4 +1,4 @@
-"""Correctifs de la validation utilisateurs 4.0 (docs/audit-4.0/validation-utilisateurs.md) :
+"""Correctifs de la validation utilisateurs 4.0 :
 budget non défini tant qu'il n'est pas saisi, colonnes personnelles de l'import CSV."""
 from app import db, ledger, library
 from tests.test_features import Base, H

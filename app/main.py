@@ -1,4 +1,4 @@
-"""MangaTrack : API et interface web."""
+"""ManaKura : API et interface web."""
 import hashlib
 import ipaddress
 import json
@@ -22,14 +22,14 @@ from .schemas import BaseModel, Field
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 diagnostics.install()  # derniers messages en mémoire, pour le diagnostic téléchargeable (expurgé)
 STATIC = Path(__file__).parent / "static"
-PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "icon.svg", "manifest.webmanifest",
+PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "manifest.webmanifest",
                  "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
-                 "brand-symbol.png", "brand-wordmark.png"}
+                 "brand-sakura.png", "brand-name.webp", "brand-full.webp", "brand-house.webp", "hero-day.webp", "hero-night.webp"}
 # Front 4.0 (modules ES natifs, sans build) : liste blanche par motif, jamais de chemin libre.
 # Feuilles de style publiques (utilisables avant connexion) ; scripts réservés à une session.
 V4_STATIC = STATIC / "v4"
 V4_PUBLIC = re.compile(r"css/(pages/)?[a-z0-9-]{1,40}\.css")
-V4_FONTS = {"fonts/dm-sans.woff", "fonts/plus-jakarta-sans.woff"}
+V4_FONTS = {f"fonts/{name}-{part}.woff2" for name in ("inter", "nunito") for part in ("latin", "latin-ext")}
 V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js")
 
 
@@ -125,7 +125,7 @@ async def security(request: Request, call_next):
     if (request.scope["path"].startswith("/api/") and request.method not in ("GET", "HEAD")
             and request.headers.get("x-requested-with") != "fetch"):
         return JSONResponse({"detail": "En-tête X-Requested-With manquant."}, status_code=403)
-    # Relevés de prix lancés par l'utilisateur : MangaTrack agit comme son navigateur (User-Agent et
+    # Relevés de prix lancés par l'utilisateur : ManaKura agit comme son navigateur (User-Agent et
     # langue seulement, jamais les cookies) — voir app/shops.py.
     token = shops.VISITOR.set(shops.visitor_headers(request.headers.get("user-agent"), request.headers.get("accept-language"))
                               if request.scope["path"].startswith("/api/") else None)
@@ -259,7 +259,7 @@ def index(request: Request):
 
 def shell_urls():
     """Page, ressources et modules v4 : tout ce qu'il faut garder pour ouvrir l'interface hors ligne."""
-    urls = ["/", "/assets/brand-symbol.png", "/assets/brand-wordmark.png"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
+    urls = ["/", "/assets/brand-full.webp", "/assets/brand-house.webp", "/assets/hero-day.webp", "/assets/hero-night.webp"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
     for path in sorted(V4_STATIC.rglob("*")) if V4_STATIC.is_dir() else []:
         relative = path.relative_to(V4_STATIC).as_posix()
         if path.is_file() and (V4_PUBLIC.fullmatch(relative) or relative in V4_FONTS or V4_PRIVATE.fullmatch(relative)):
@@ -270,9 +270,9 @@ def shell_urls():
 # ---- application Android ------------------------------------------------------------
 @app.get("/api/mobile")
 def mobile_info():
-    """Public (l'application le lit avant l'association) : reconnaît un serveur MangaTrack capable de
+    """Public (l'application le lit avant l'association) : reconnaît un serveur ManaKura capable de
     synchroniser et annonce l'APK fourni. Aucune donnée personnelle."""
-    return {"app": "MangaTrack", "version": APP_VERSION, "sync": True, "schema": migrations.LATEST, "apk": mobile.apk_info()}
+    return {"app": "ManaKura", "version": APP_VERSION, "sync": True, "schema": migrations.LATEST, "apk": mobile.apk_info()}
 
 
 @app.get(mobile.APK_URL)
@@ -319,7 +319,7 @@ def asset_v4(path: str, request: Request):
     if not target.is_file():
         raise HTTPException(status_code=404)
     # Type MIME imposé : un module ES servi en text/plain est refusé par le navigateur.
-    media_type = "font/woff" if is_font else "text/css" if public else "text/javascript"
+    media_type = "font/woff2" if is_font else "text/css" if public else "text/javascript"
     return FileResponse(target, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
 

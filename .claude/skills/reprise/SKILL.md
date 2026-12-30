@@ -1,8 +1,8 @@
 ---
 name: reprise
-description: Reprendre la mission autonome du gestionnaire manga après interruption.
+description: Reprendre le travail sur ManaKura après une interruption.
 ---
-1. Lire `AGENTS.md`, `CLAUDE.md`, `docs/CONTRATS-SAKURA.md`, `docs/PROGRESS.md`, `docs/BACKLOG.md` et `docs/HANDOVER-CODEX.md`.
-2. Examiner `git status --short --branch` et le diff sur `main` pour reprendre en préservant les changements locaux.
-3. Lancer `.venv/Scripts/python -m unittest discover -s tests -t .` ; comparer au dernier résultat consigné.
-4. Reprendre le premier lot « en cours » ou « à faire » de PROGRESS.md ; mettre à jour les documents partagés à la fin du lot selon `AGENTS.md`.
+1. Lire `AGENTS.md`, `CLAUDE.md`, `docs/SUIVI.md` et `docs/BACKLOG.md` ; `docs/CONTRATS.md` avant de toucher aux données ou aux droits.
+2. Examiner `git fetch`, `git status --short --branch`, `git log` et le diff sur `main` ; préserver les changements locaux.
+3. Lancer `python -m unittest discover -s tests -t .` ; comparer au dernier résultat de `docs/SUIVI.md`.
+4. Reprendre la « Prochaine action » de `docs/SUIVI.md`, puis le mettre à jour selon `AGENTS.md`.

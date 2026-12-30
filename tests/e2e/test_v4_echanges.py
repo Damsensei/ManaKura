@@ -110,7 +110,7 @@ class ExchangeBrowserTests(unittest.TestCase):
         self.go(page, "parametres/transfert")
         with page.expect_download() as waiting:
             page.get_by_role("button", name="Toute la collection (CSV)").click()
-        self.assertTrue(Path(waiting.value.path()).read_bytes().startswith("\ufeffLigne MangaTrack v1;".encode()))
+        self.assertTrue(Path(waiting.value.path()).read_bytes().startswith("\ufeffLigne ManaKura v1;".encode()))
         self.assertEqual(errors, [])
         context.close()
 

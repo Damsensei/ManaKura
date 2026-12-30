@@ -1,6 +1,6 @@
 /* Acheter en ligne : passer une liste de tomes au panier d'une boutique (Achats › Ma liste).
    Le mode magasin, lui, sert en boutique physique : payé en caisse, le tome entre aussitôt en collection.
-   POST /api/shops/basket {volume_ids} → adresses seulement, MangaTrack ne contacte pas la boutique.
+   POST /api/shops/basket {volume_ids} → adresses seulement, ManaKura ne contacte pas la boutique.
    - boutique avec panier groupé (Amazon) : un lien ouvre tous les tomes, à confirmer sur le site ;
    - autres boutiques (FNAC, BDfugue, Cultura…) : aucun lien public de panier, donc les pages des tomes
      s'ouvrent une par une et on touche « Ajouter au panier » sur le site.

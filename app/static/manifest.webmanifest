@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FCF8F9",
-  "theme_color": "#7134A4",
+  "background_color": "#FAF5F8",
+  "theme_color": "#450039",
   "lang": "fr",
   "categories": [
     "books",

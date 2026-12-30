@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import dbcopy, timeutil
 
-log = logging.getLogger("mangatrack.migrations")
+log = logging.getLogger("manakura.migrations")
 
 
 def _columns(connection, table):
@@ -259,8 +259,8 @@ def _v12(connection):
 
 
 def _v13(connection):
-    """Arbitrage des écarts entre MangaTrack et les sources synchronisées (app/sources_diff.py).
-    choice : push (à reporter sur la source) | ignore ; expected : valeur MangaTrack au moment du choix (JSON)."""
+    """Arbitrage des écarts entre ManaKura et les sources synchronisées (app/sources_diff.py).
+    choice : push (à reporter sur la source) | ignore ; expected : valeur ManaKura au moment du choix (JSON)."""
     _script(connection, """
     CREATE TABLE IF NOT EXISTS source_decisions (
         source TEXT NOT NULL, kind TEXT NOT NULL, ref_id TEXT NOT NULL, choice TEXT NOT NULL,

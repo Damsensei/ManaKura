@@ -109,7 +109,7 @@ Device = Depends(require_device)
 
 
 def presentation():
-    return {"app": "MangaTrack", "version": config.APP_VERSION, "schema": migrations.LATEST, "apk": mobile.apk_info(),
+    return {"app": "ManaKura", "version": config.APP_VERSION, "schema": migrations.LATEST, "apk": mobile.apk_info(),
             "mangacollec_user": runtime.mangacollec_user(), "collection": registry.collection(db.COLLECTION.get())["name"]}
 
 

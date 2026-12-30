@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 from . import backup, config, connectors, db, mangacollec, new_editions, rejoin, runtime, sources_diff, timeutil
 
-log = logging.getLogger("mangatrack.sync")
+log = logging.getLogger("manakura.sync")
 
 state = db.PerCollection(running=False, mode=None, step="", done=0, total=0,
                          started_at=None, finished_at=None, error=None, new_volumes=0)

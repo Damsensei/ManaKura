@@ -6,8 +6,8 @@ SQLite, **un fichier par collection**. Version courante : `meta.schema_version`
 ## Fichiers
 | Fichier | Contenu |
 | --- | --- |
-| `DATA_DIR/mangatrack.db` | collection par défaut (identifiant `principale`), celle du compte historique ; jamais déplacée |
-| `DATA_DIR/collections/<16 hex>/` | une autre collection : `mangatrack.db`, `covers/`, `backups/` |
+| `DATA_DIR/manakura.db` | collection par défaut (identifiant `principale`), celle du compte historique ; jamais déplacée |
+| `DATA_DIR/collections/<16 hex>/` | une autre collection : `manakura.db`, `covers/`, `backups/` |
 | `DATA_DIR/comptes.db` | comptes, collections, partages, suivis de créateurs ; aucune donnée de collection (`app/registry.py`) |
 
 Tout ce qui suit, sauf « Comptes et collections », décrit une collection. Chacune est migrée séparément, à sa première ouverture.
@@ -147,12 +147,12 @@ côté de la base : le démarrage suivant l'efface, sauf si un autre processus s
 (`migrations.refuse_newer`, message dans les journaux du conteneur).
 
 **Rollback** (étapes 2 et 3 pour **chaque** collection : la version précédente refuse une base plus récente ; la base est
-`DATA_DIR/mangatrack.db` pour `principale`, `DATA_DIR/collections/<id>/mangatrack.db` pour les autres) :
+`DATA_DIR/manakura.db` pour `principale`, `DATA_DIR/collections/<id>/manakura.db` pour les autres) :
 1. si l'application répond encore, télécharger la sauvegarde personnelle (.json), qui contient les
    saisies faites depuis la migration ;
-2. arrêter l'application ; mettre de côté `mangatrack.db` avec ses fichiers `-wal` et `-shm` (ne
+2. arrêter l'application ; mettre de côté `manakura.db` avec ses fichiers `-wal` et `-shm` (ne
    pas laisser ces deux derniers à côté de la base restaurée) ;
-3. copier la `pre-migration-…` de cette collection (identifiant en fin de nom) à la place de `mangatrack.db` (lisible et inscriptible par l'UID 10001) ;
+3. copier la `pre-migration-…` de cette collection (identifiant en fin de nom) à la place de `manakura.db` (lisible et inscriptible par l'UID 10001) ;
 4. redéployer la version précédente, puis suivre « Après une restauration » ci-dessous ;
 5. restaurer la sauvegarde personnelle de l'étape 1 (colonnes inconnues ignorées).
 

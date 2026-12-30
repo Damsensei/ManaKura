@@ -22,7 +22,7 @@ class CloudTests(unittest.TestCase):
         self.assertIn("disabled: !cloud.available", (STATIC / "pages" / users[0]).read_text(encoding="utf-8"))
 
     def test_server_has_no_route_for_it(self):
-        self.assertEqual([route for route in access.ROUTES if "cloud" in route or "mangatrack/" in route.lower()], [])
+        self.assertEqual([route for route in access.ROUTES if "cloud" in route or "manakura/" in route.lower()], [])
 
 
 if __name__ == "__main__":

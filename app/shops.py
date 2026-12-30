@@ -10,11 +10,11 @@ direct reste proposé. Formats lus :
 
 En-têtes envoyés (décision D10, 26/12/2026) : quand l'utilisateur lance lui-même un relevé ou un
 aperçu, le User-Agent et la langue de son navigateur (ordinateur ou téléphone ; `VISITOR`, posé par
-le middleware de main.py), **suivis de « MangaTrack/version »** : le site sait toujours qui lit la
-page (exception : la FNAC, lue sous le seul nom de MangaTrack, `pricing.OWN_NAME`). Jamais ses cookies ni aucune donnée de session. Sans visiteur (tâches planifiées),
+le middleware de main.py), **suivis de « ManaKura/version »** : le site sait toujours qui lit la
+page (exception : la FNAC, lue sous le seul nom de ManaKura, `pricing.OWN_NAME`). Jamais ses cookies ni aucune donnée de session. Sans visiteur (tâches planifiées),
 l'application s'annonce avec son propre User-Agent, ou un User-Agent de navigateur générique, lui
 aussi signé, si l'option « browser_ua » de la boutique est cochée. robots.txt est toujours lu et
-appliqué avec l'identité « MangaTrack », et un refus (403, défi anti-robot) n'est jamais réessayé
+appliqué avec l'identité « ManaKura », et un refus (403, défi anti-robot) n'est jamais réessayé
 autrement.
 """
 import contextvars
@@ -28,7 +28,7 @@ import urllib.request
 
 from . import config
 
-VISITOR = contextvars.ContextVar("mangatrack_visitor_headers", default=None)
+VISITOR = contextvars.ContextVar("manakura_visitor_headers", default=None)
 _HEADER_OK = re.compile(r"^[\x20-\x7e]{1,400}$")
 
 
@@ -56,8 +56,8 @@ def request_headers(browser_ua=False):
                "Accept": "text/html,application/xhtml+xml", "Accept-Language": "fr-FR,fr;q=0.9"}
     if visitor:
         headers.update(visitor)
-    if "mangatrack" not in headers["User-Agent"].lower():
-        headers["User-Agent"] += f" MangaTrack/{config.APP_VERSION}"
+    if "manakura" not in headers["User-Agent"].lower():
+        headers["User-Agent"] += f" ManaKura/{config.APP_VERSION}"
     return headers
 
 
@@ -132,7 +132,7 @@ def cart_urls(shop, asins):
 
     Seul Amazon a une adresse publique pour cela (formulaire « Add to Cart » de son programme partenaires :
     la page demande confirmation avant d'ajouter). Aucun lien public trouvé pour la FNAC, BDfugue ou Cultura
-    (12/2026) : leurs tomes s'ouvrent un par un. MangaTrack n'appelle jamais ces adresses, il les affiche."""
+    (12/2026) : leurs tomes s'ouvrent un par un. ManaKura n'appelle jamais ces adresses, il les affiche."""
     host = urllib.parse.urlparse(shop["url"]).netloc
     if not re.fullmatch(r"www\.amazon\.(fr|com|de|es|it|co\.uk|com\.be)", host):
         return []

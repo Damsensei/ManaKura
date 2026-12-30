@@ -80,7 +80,7 @@ class RulesTests(EraseBase):
         else:
             folder.symlink_to(elsewhere, target_is_directory=True)
         self.assertEqual(self.erase().status_code, 409)
-        self.assertTrue((elsewhere / "mangatrack.db").exists())
+        self.assertTrue((elsewhere / "manakura.db").exists())
         self.assertIn(self.old, self.ids())
 
     def test_preview_says_what_is_lost_and_who_loses_access(self):
@@ -211,7 +211,7 @@ class InterruptionTests(EraseBase):
         folder.rename(aside)
         folder.mkdir()  # recréé vide entre-temps
         erase.recover()
-        self.assertTrue((aside / "mangatrack.db").exists())
+        self.assertTrue((aside / "manakura.db").exists())
 
     def test_stop_after_the_registry_finishes_at_the_next_start(self):
         self.stop(db, "erased")

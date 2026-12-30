@@ -1,6 +1,6 @@
-"""Écarts entre MangaTrack et les sources synchronisées (MangaCollec aujourd'hui, d'autres sites ensuite).
+"""Écarts entre ManaKura et les sources synchronisées (MangaCollec aujourd'hui, d'autres sites ensuite).
 
-MangaTrack affiche une collection « effective » : la dernière copie lue de MangaCollec, puis les
+ManaKura affiche une collection « effective » : la dernière copie lue de MangaCollec, puis les
 saisies locales par-dessus (ajouts, retraits, séries retirées). Chaque source est comparée à cette
 vue effective, telle que l'utilisateur la voit (catalog.Catalog), pour trois types d'éléments :
 - volume  : tome possédé (True) ou non (False) ;
@@ -8,13 +8,13 @@ vue effective, telle que l'utilisateur la voit (catalog.Catalog), pour trois typ
 - box     : coffret possédé (True) ou non (False).
 
 Arbitrage, écart par écart (table `source_decisions`) :
-- push   : MangaTrack fait foi, l'écart est « à reporter » sur la source. Après la synchronisation
+- push   : ManaKura fait foi, l'écart est « à reporter » sur la source. Après la synchronisation
            suivante, `reconcile` le ferme si la source est à jour ;
-- source : reprendre la valeur de la source dans MangaTrack (saisie locale réécrite, aucune décision gardée) ;
-- ignore : écart assumé, plus proposé tant que la valeur MangaTrack ne change pas ;
+- source : reprendre la valeur de la source dans ManaKura (saisie locale réécrite, aucune décision gardée) ;
+- ignore : écart assumé, plus proposé tant que la valeur ManaKura ne change pas ;
 - reset  : annuler la décision.
-Une décision porte la valeur MangaTrack au moment du choix (`expected`) : si l'utilisateur change
-ensuite l'élément dans MangaTrack, la décision devient caduque et l'écart est à nouveau proposé.
+Une décision porte la valeur ManaKura au moment du choix (`expected`) : si l'utilisateur change
+ensuite l'élément dans ManaKura, la décision devient caduque et l'écart est à nouveau proposé.
 
 Rien n'est écrit sur une source : MangaCollec n'offre aucune écriture autorisée (pas d'API officielle,
 API de l'application protégée contre les clients tiers ; docs/sources-et-limites.md). Le report se fait
@@ -67,7 +67,7 @@ SOURCES = {
 }
 
 
-# ---- état MangaTrack -------------------------------------------------------------------------
+# ---- état ManaKura -------------------------------------------------------------------------
 def _series_of(cat, kind, ref):
     if kind == "volume":
         volume = cat.volumes.get(ref)
@@ -79,7 +79,7 @@ def _series_of(cat, kind, ref):
     return (cat.editions.get(edition_id) or {}).get("series_id"), edition_id
 
 
-def mangatrack_state(cat):
+def manakura_state(cat):
     """Collection effective, sans les séries retirées de la collection (elles n'y apparaissent plus)."""
     removed = cat.removed_series
 
@@ -94,7 +94,7 @@ def mangatrack_state(cat):
 
 
 def _compare(mine, theirs):
-    """(kind, ref, valeur MangaTrack, valeur source) pour chaque élément qui diffère."""
+    """(kind, ref, valeur ManaKura, valeur source) pour chaque élément qui diffère."""
     for kind in KINDS:
         a, b = mine.get(kind, {}), theirs.get(kind, {})
         for ref in set(a) | set(b):
@@ -117,13 +117,13 @@ def _side(kind, mine, theirs):
         if mine is None:
             return "source_only"
         if theirs is None:
-            return "mangatrack_only"
+            return "manakura_only"
         return "different"
-    return "mangatrack_only" if mine else "source_only"
+    return "manakura_only" if mine else "source_only"
 
 
 def _pushable(cat, kind, ref):
-    """Un élément créé dans MangaTrack (identifiant local-…) n'existe pas sur la source."""
+    """Un élément créé dans ManaKura (identifiant local-…) n'existe pas sur la source."""
     series_id, edition_id = _series_of(cat, kind, ref)
     return not any(str(x or "").startswith(overrides.LOCAL) for x in (ref, edition_id, series_id))
 
@@ -136,8 +136,8 @@ def _item(cat, kind, ref, mine, theirs):
         "kind": kind, "ref_id": ref, "series_id": series_id,
         "series_title": series.get("title") or "Série inconnue du catalogue local",
         "edition_id": edition_id, "edition_title": edition.get("title") or ("Édition simple" if edition else None),
-        "mangatrack": mine, "source": theirs,
-        "mangatrack_label": _state_label(kind, mine), "source_label": _state_label(kind, theirs),
+        "manakura": mine, "source": theirs,
+        "manakura_label": _state_label(kind, mine), "source_label": _state_label(kind, theirs),
         "side": _side(kind, mine, theirs), "pushable": _pushable(cat, kind, ref),
         "series_removed": series_id in cat.removed_series,
     }
@@ -169,13 +169,13 @@ def _outgoing(spec, items):
         group["count"] += 1
         edition = item["edition_title"] or "Édition inconnue"
         if item["kind"] == "volume":
-            target = group["add"] if item["mangatrack"] else group["remove"]
+            target = group["add"] if item["manakura"] else group["remove"]
             target.setdefault(edition, []).append(item.get("number"))
         elif item["kind"] == "edition":
-            verb = {True: "Suivre", False: "Marquer abandonnée", None: "Retirer de la collection"}[item["mangatrack"]]
+            verb = {True: "Suivre", False: "Marquer abandonnée", None: "Retirer de la collection"}[item["manakura"]]
             group["actions"].append(f"{verb} : {edition}")
         else:
-            verb = "Cocher" if item["mangatrack"] else "Décocher"
+            verb = "Cocher" if item["manakura"] else "Décocher"
             group["actions"].append(f"{verb} le coffret « {item['box_title']} » ({edition})")
     result = []
     for group in groups.values():
@@ -202,7 +202,7 @@ def _current(connection, cat, spec):
     snapshot, reason = spec["snapshot"](connection)
     if snapshot is None:
         return None, reason
-    return {(kind, ref): (mine, theirs) for kind, ref, mine, theirs in _compare(mangatrack_state(cat), snapshot)}, None
+    return {(kind, ref): (mine, theirs) for kind, ref, mine, theirs in _compare(manakura_state(cat), snapshot)}, None
 
 
 def report():
@@ -233,7 +233,7 @@ def report():
 
 
 def _write_local(connection, cat, kind, ref, value, base):
-    """Applique dans MangaTrack la valeur d'une source. La saisie locale est supprimée quand elle
+    """Applique dans ManaKura la valeur d'une source. La saisie locale est supprimée quand elle
     redevient identique à la copie MangaCollec (couche de base), sinon réécrite."""
     now = timeutil.now_iso()
     series_id = _series_of(cat, kind, ref)[0]

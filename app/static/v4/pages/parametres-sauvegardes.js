@@ -138,7 +138,7 @@ function serverCard(state) {
     if (encrypted && !phrase) return;
     let missing = [];
     const onResponse = (response) => { missing = JSON.parse(decodeURIComponent(response.headers.get("X-Backup-Missing") || "[]")); };
-    if (!await guard(button, () => download("/api/coffre/archive", "mangatrack.zip", { method: "POST", body: { whole, phrase }, noQueue: true, onResponse }))) return;
+    if (!await guard(button, () => download("/api/coffre/archive", "manakura.zip", { method: "POST", body: { whole, phrase }, noQueue: true, onResponse }))) return;
     toast(missing.length ? partial(missing) : "Sauvegarde vérifiée et téléchargée.", { tone: missing.length ? "error" : "success" });
   };
   return card("Sauvegarder", "Une archive vérifiée, avec les couvertures, à ranger hors de ce serveur.",
@@ -236,8 +236,8 @@ const otherFormats = () => h("details", { class: "disclosure" }, h("summary", { 
   h("div", { class: "stack-s" },
     h("p", { class: "small muted", text: "Collection affichée seulement, sans couvertures ni mots de passe ni clés. Pour un usage technique ou une ancienne version ; la sauvegarde ci-dessus contient davantage." }),
     h("div", { class: "btn-row" },
-      Button({ label: "Données personnelles (.json)", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/personal.json", "mangatrack-perso.json")) }),
-      Button({ label: "Base complète (.db)", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/full.sqlite", "mangatrack.db")) }))));
+      Button({ label: "Données personnelles (.json)", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/personal.json", "manakura-perso.json")) }),
+      Button({ label: "Base complète (.db)", icon: "download", size: "small", onClick: (e) => guard(e.currentTarget, () => download("/api/backup/full.sqlite", "manakura.db")) }))));
 
 /** Demande la phrase jusqu'à la bonne, ou l'abandon. → aperçu, ou null. */
 async function unlock(id) {

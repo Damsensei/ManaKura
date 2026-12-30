@@ -17,9 +17,9 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 import sys as _sys
-_sys.path.insert(0, str(ICI.parents[2]))   # racine MangaTrack : import en lecture seule de app/
+_sys.path.insert(0, str(ICI.parents[2]))   # racine ManaKura : import en lecture seule de app/
 POC = ICI.parent
-UA = "MangaTrack-POC/0.1 (comparaison de prix personnelle, à la demande)"
+UA = "ManaKura-POC/0.1 (comparaison de prix personnelle, à la demande)"
 DELAI = 3.2
 TIMEOUT = 15
 OFFERS = ICI / "offers.jsonl"

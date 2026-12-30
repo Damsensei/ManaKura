@@ -1,4 +1,4 @@
-"""Écarts entre MangaTrack et les sources synchronisées (app/sources_diff.py).
+"""Écarts entre ManaKura et les sources synchronisées (app/sources_diff.py).
 
 Base fictive (tests/fixtures.py) : sur MangaCollec, Naruto t.1-3 et Saint Seiya t.1 possédés,
 éditions e-naruto et e-ongoing suivies, coffret box-1. Aucun appel réseau (FakeClient)."""
@@ -34,18 +34,18 @@ class SourcesDiffTests(Base):
         self.assertIsNotNone(source["last_sync"])
 
     def test_differences_in_both_directions(self):
-        _local("INSERT INTO local_possessions VALUES('v-o2', 1, ?)", timeutil.now_iso())   # ajouté dans MangaTrack
-        _local("INSERT INTO local_possessions VALUES('v-n2', 0, ?)", timeutil.now_iso())   # retiré dans MangaTrack
+        _local("INSERT INTO local_possessions VALUES('v-o2', 1, ?)", timeutil.now_iso())   # ajouté dans ManaKura
+        _local("INSERT INTO local_possessions VALUES('v-n2', 0, ?)", timeutil.now_iso())   # retiré dans ManaKura
         _local("INSERT INTO local_follows VALUES('e-ongoing', -1, ?)", timeutil.now_iso())  # édition retirée
         items = self.items()
         self.assertEqual(set(items), {("volume", "v-o2"), ("volume", "v-n2"), ("edition", "e-ongoing")})
         added = items[("volume", "v-o2")]
-        self.assertEqual((added["side"], added["mangatrack_label"], added["source_label"]), ("mangatrack_only", "Possédé", "Absent"))
+        self.assertEqual((added["side"], added["manakura_label"], added["source_label"]), ("manakura_only", "Possédé", "Absent"))
         self.assertEqual((added["series_id"], added["number"], added["edition_title"]), ("s-ongoing", 2, "Édition simple"))
         self.assertTrue(added["pushable"])
         self.assertIsNone(added["decision"])
         self.assertEqual(items[("volume", "v-n2")]["side"], "source_only")
-        self.assertEqual((items[("edition", "e-ongoing")]["mangatrack"], items[("edition", "e-ongoing")]["source"]), (None, True))
+        self.assertEqual((items[("edition", "e-ongoing")]["manakura"], items[("edition", "e-ongoing")]["source"]), (None, True))
 
     def test_push_lists_change_then_next_sync_closes_it(self):
         _local("INSERT INTO local_possessions VALUES('v-o2', 1, ?)", timeutil.now_iso())
@@ -81,7 +81,7 @@ class SourcesDiffTests(Base):
         self.assertIn("v-n2", owned)
         self.assertNotIn("v-o2", owned)
 
-    def test_decision_becomes_stale_when_mangatrack_changes(self):
+    def test_decision_becomes_stale_when_manakura_changes(self):
         _local("INSERT INTO local_possessions VALUES('v-n2', 0, ?)", timeutil.now_iso())
         self.decide("push", ("volume", "v-n2"))
         self.assertEqual(self.diff()["counts"]["push"], 1)

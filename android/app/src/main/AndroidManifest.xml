@@ -34,12 +34,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- mangatrack://synchro?url=https://…&code=… : préremplit la synchronisation, ne connecte jamais seul. -->
+            <!-- manakura://synchro?url=https://…&code=… : préremplit la synchronisation, ne connecte jamais seul. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mangatrack" android:host="synchro" />
+                <data android:scheme="manakura" android:host="synchro" />
             </intent-filter>
         </activity>
 
@@ -47,6 +47,6 @@
         <receiver android:name=".InstallResult" android:exported="false" />
 
         <!-- Version des données, lue dans le fichier avant de proposer une mise à jour (app/releases.py). -->
-        <meta-data android:name="fr.mangatrack.schema" android:value="${schema}" />
+        <meta-data android:name="fr.manakura.schema" android:value="${schema}" />
     </application>
 </manifest>

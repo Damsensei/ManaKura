@@ -9,7 +9,7 @@
 }
 .story-hero > * { position: relative; margin: 0; }
 .story-hero .back-link { align-self: flex-start; }
-.story-logo { width: min(38vw, 160px); height: auto; }
+.story-logo { box-sizing: border-box; width: min(100%, 440px); height: auto; padding: var(--sp-3); border-radius: var(--r-l); background: var(--logo-plate); }
 .story-hero h1 { font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1.1; letter-spacing: -.02em; }
 .story-kicker, .story-num { color: var(--brand); font-size: var(--fs-s); font-weight: var(--fw-bold); }
 .story-lead { font-size: var(--fs-l); color: var(--text); }

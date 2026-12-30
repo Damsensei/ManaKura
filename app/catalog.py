@@ -308,7 +308,7 @@ class Catalog:
         return reference()[key], self._bareme_label(key)
 
     def price_info(self, volume):
-        """Prix neuf d'un tome — **la seule cascade de MangaTrack** (catalogue, valeur estimée, plan
+        """Prix neuf d'un tome — **la seule cascade de ManaKura** (catalogue, valeur estimée, plan
         d'achat, envies, exports, statistiques) :
 
         1. relevé neuf le plus récent d'une boutique configurée (`boutique`) ;

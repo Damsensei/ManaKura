@@ -1,4 +1,4 @@
-"""Démarrage du moteur dans l'application Android (MangaTrack sans serveur).
+"""Démarrage du moteur dans l'application Android (ManaKura sans serveur).
 
 L'APK embarque ce même code Python : il tourne dans le processus de l'application et n'écoute que
 sur 127.0.0.1. Les autres applications du téléphone peuvent joindre cette adresse ; toute requête
@@ -39,8 +39,8 @@ def _listen(directory):
 def configure(directory, timezone="Europe/Paris", code=0):
     """Réglages lus par app/config.py : avant tout autre appel de ce module. `code` : versionCode installé."""
     Path(directory).mkdir(parents=True, exist_ok=True)
-    os.environ.update(MANGATRACK_PHONE="1", DATA_DIR=str(directory), TZ=timezone, COOKIE_SECURE="false",
-                      SESSION_HOURS=str(24 * 365), MANGATRACK_CODE=str(code))
+    os.environ.update(MANAKURA_PHONE="1", DATA_DIR=str(directory), TZ=timezone, COOKIE_SECURE="false",
+                      SESSION_HOURS=str(24 * 365), MANAKURA_CODE=str(code))
 
 
 def start(directory, timezone="Europe/Paris", code=0):

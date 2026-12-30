@@ -12,7 +12,7 @@ import { Button, EmptyState, Field, Modal, Notice, Tag, confirmDialog, guard, h,
 import { dateTime, num, plural } from "../core/format.js";
 import { card, form, submit } from "./parametres-common.js";
 
-const MOBILE_DOC = "https://github.com/Damsensei/MangaTrack/blob/main/docs/MOBILE.md";
+const MOBILE_DOC = "https://github.com/Damsensei/ManaKura/blob/main/docs/MOBILE.md";
 const docLink = (text) => h("a", { href: MOBILE_DOC, target: "_blank", rel: "noopener noreferrer", text });
 
 export const renderSync = (redraw) => (isApp ? renderPhone(redraw) : renderServer(redraw));
@@ -150,7 +150,7 @@ function installCard(apk) {
   const prompt = offline.getInstallPrompt();
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   return card("Installer sur un téléphone", "ManaKura complet sur le téléphone, avec ou sans serveur. Votre collection y reste, même hors ligne.",
-    apk ? h("div", { class: "btn-row" }, Button({ label: `Télécharger (${num(Math.round(apk.size / 1e6))} Mo)`, icon: "download", variant: "primary", href: apk.url, attrs: { download: "MangaTrack.apk" } }),
+    apk ? h("div", { class: "btn-row" }, Button({ label: `Télécharger (${num(Math.round(apk.size / 1e6))} Mo)`, icon: "download", variant: "primary", href: apk.url, attrs: { download: "ManaKura.apk" } }),
       h("span", { class: "small muted", text: `Version ${apk.version}, Android 10 ou plus récent` }))
       : Notice({ text: "Ce serveur ne contient pas l'application : téléchargez-la sur GitHub." }),
     h("p", { class: "small" }, h("strong", { text: ios ? "Votre iPhone ou iPad : " : "iPhone, iPad : " }), "ouvrez cette page dans Safari, puis Partager › « Sur l'écran d'accueil ». Le serveur reste nécessaire."),
@@ -163,7 +163,7 @@ function devicesCard(devices, redraw) {
   const android = /android/i.test(navigator.userAgent);
   const pair = (e) => guard(e.currentTarget, async () => {
     const { code, minutes } = await send("/api/appareils/code", "POST", {});
-    const target = `mangatrack://synchro?url=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`;
+    const target = `manakura://synchro?url=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`;
     pairing.replaceChildren(Notice({ text: `Dans l'application : Paramètres › Synchronisation. Code valable ${minutes} minutes, pour un seul téléphone.` },
       h("dl", { class: "kv" }, h("dt", { text: "Adresse" }), h("dd", {}, h("code", { text: location.origin })),
         h("dt", { text: "Code" }), h("dd", {}, h("strong", { class: "pair-code", text: code }))),

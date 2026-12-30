@@ -7,7 +7,7 @@ Le serveur ManaKura tourne dans l'application : Python 3.13 ([Chaquopy](https://
 | Fichier | Rôle |
 | --- | --- |
 | `Engine.kt` | démarre `app/phone.py`, une fois par processus |
-| `MainActivity.kt` | WebView, caméra, choix de fichier, liens externes, lien d'association `mangatrack://synchro` |
+| `MainActivity.kt` | WebView, caméra, choix de fichier, liens externes, lien d'association `manakura://synchro` |
 | `Bridge.kt` | pont avec `app/static/v4/core/android.js` : scan (ZXing), enregistrement de fichiers, sauvegardes, mise à jour |
 | `Vault.kt` | copie des sauvegardes vers le dossier choisi (Storage Access Framework), relecture, phrase gardée par le Keystore |
 | `Updates.kt` | contrôle du paquet, de la version et du signataire d'un APK, installation par `PackageInstaller` |
@@ -24,7 +24,7 @@ anciennes que celles du serveur.
 Les tâches programmées utilisent `JobScheduler`, fourni par Android : persistance après redémarrage, batterie et Wi-Fi sans la dépendance
 WorkManager.
 
-`build.gradle.kts` lit la version de données dans `../app/migrations.py` et l'inscrit dans le manifeste (`fr.mangatrack.schema`). Le serveur
+`build.gradle.kts` lit la version de données dans `../app/migrations.py` et l'inscrit dans le manifeste (`fr.manakura.schema`). Le serveur
 et le téléphone savent ainsi, avant d'installer, si un APK pourra échanger.
 
 Sécurité : une autre application du téléphone peut atteindre `127.0.0.1`, mais sans le cookie remis à la WebView elle reçoit un 403.
@@ -36,12 +36,12 @@ ne peut plus échanger avec le serveur.
 
 1. Même numéro dans `APP_VERSION` (`app/config.py`) et `versionName` (`app/build.gradle.kts`) ; augmenter `versionCode`.
 2. Compléter `CHANGELOG.md`, puis lancer les tests ([plan](../docs/TEST-PLAN.md)), y compris avec les dépendances de l'application (ci-dessous).
-3. `pwsh android/publier.ps1` : compile, signe et dépose `app/apk/MangaTrack.apk` avec sa fiche.
+3. `pwsh android/publier.ps1` : compile, signe et dépose `app/apk/ManaKura.apk` avec sa fiche.
 4. Installer cet APK par-dessus la version précédente et vérifier que la collection est toujours là.
 5. Commit, push sur `main` : c'est ce push qui publie, il se fait en dernier. L'image Docker embarque l'APK ; si les tests passent, GitHub crée la version `v<APP_VERSION>` avec le
    même fichier.
 
-Outils : JDK 17, SDK Android 36 et Python 3.13 (`JAVA_HOME`, `ANDROID_HOME`, `MANGATRACK_PYTHON` ; le script trouve seul un Python
+Outils : JDK 17, SDK Android 36 et Python 3.13 (`JAVA_HOME`, `ANDROID_HOME`, `MANAKURA_PYTHON` ; le script trouve seul un Python
 installé par `uv`).
 
 ## Développer
@@ -61,11 +61,11 @@ L'APK est dans `app/build/outputs/apk/debug/` ; `adb install -r app-debug.apk` l
 
 Une mise à jour ne s'installe que si les deux APK ont la même signature : pour l'essayer, compiler deux versions avec la même clé (celle de
 débogage suffit) et un `versionCode` différent. Une version `release` d'essai se signe avec une clé jetable, désignée par
-`MANGATRACK_SIGNING` ; jamais avec la clé de publication.
+`MANAKURA_SIGNING` ; jamais avec la clé de publication.
 
 ## Clé de signature
 
-Hors du dépôt, dans `~/.mangatrack/` : `mangatrack-release.jks` et `signing.properties` (`storeFile`, `alias`, `password`).
+Hors du dépôt, dans `~/.manakura/` : `manakura-release.jks` et `signing.properties` (`storeFile`, `alias`, `password`).
 **À sauvegarder** : sans elle, aucune mise à jour n'est possible sur les téléphones déjà équipés, il faut désinstaller (donc perdre
-la collection d'un téléphone sans serveur) puis réinstaller. Autre emplacement : variable `MANGATRACK_SIGNING` (chemin du fichier
+la collection d'un téléphone sans serveur) puis réinstaller. Autre emplacement : variable `MANAKURA_SIGNING` (chemin du fichier
 `.properties`).

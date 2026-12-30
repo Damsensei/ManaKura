@@ -3,7 +3,7 @@
 Rapports détaillés : `phase1/rapport.md` (open source), `connecteurs/rapport.md` (accès directs),
 `searxng/rapport.md` (métamoteur), `archives/rapport.md` (Common Crawl, Wayback), `extension/README.md`.
 Données brutes : `*/offers.jsonl` (238 offres), `*/requests.jsonl`. Jeu de test : `isbns.json` (20 ISBN réels,
-notices BnF ; pas la base personnelle MangaTrack). Tests depuis un poste personnel (IP résidentielle) :
+notices BnF ; pas la base personnelle ManaKura). Tests depuis un poste personnel (IP résidentielle) :
 **non testé depuis l'IP du serveur Docker**.
 
 ## 1. Conclusion
@@ -67,7 +67,7 @@ surveiller) ; BnF très bonne.
   interdictions ne sont pas vues. Le POC a son propre analyseur (`connecteurs/commun.py`).
 - Une redirection doit être revérifiée contre robots.txt (bug rencontré puis corrigé dans le POC).
 - **Rakuten** (marketplace fermée) est encore dans les boutiques par défaut.
-- Brave Search : les conditions interdisent de stocker les résultats ; MangaTrack les met en cache.
+- Brave Search : les conditions interdisent de stocker les résultats ; ManaKura les met en cache.
 
 ## 6. Proposition d'intégration (après votre validation)
 

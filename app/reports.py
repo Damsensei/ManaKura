@@ -131,7 +131,7 @@ def export_markdown(items):
 
 def _filename(items):
     stamp = timeutil.today()
-    return f"mangatrack-rapport-{items[0]['id']}-{stamp}.md" if len(items) == 1 else f"mangatrack-rapports-{stamp}.md"
+    return f"manakura-rapport-{items[0]['id']}-{stamp}.md" if len(items) == 1 else f"manakura-rapports-{stamp}.md"
 
 
 # ---- routes -----------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-/* Recherche unifiée : UNE implémentation pour toutes les vues (REFONTE-PLAN §7).
+/* Recherche unifiée : UNE implémentation pour toutes les vues.
    Syntaxe :
      mots libres (tous requis, sans accents ni casse)   one piece
      "expression exacte"                                 "l'attaque des titans"

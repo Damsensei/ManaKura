@@ -2,7 +2,7 @@
 
 Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un critère vérifiable.
 
-> **Demandes 4.1 (30/11/2026)** : voir `docs/BESOINS-4.1.md` (prix et valeur, envies par priorité, démographie, fiche façon BetaSeries, couvertures par tome, sources externes) et l'étude `docs/RECHERCHE-SOURCES-4.1.md`.
+> **Demandes 4.1 (30/11/2026)**  : (prix et valeur, envies par priorité, démographie, fiche façon BetaSeries, couvertures par tome, sources externes) et l'étude `docs/RECHERCHE-SOURCES-4.1.md`.
 
 | Id | Prio | Élément | Critère d'acceptation | Motif du report |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un crit
 | B-15 | P2 | Modifications hors ligne supplémentaires (exemplaires, commandes) | mises en file et rejouées | file limitée aux actions simples pour l'instant |
 | B-16 | P2 | Recommandations locales sans AniList (auteurs, genres, éditeurs de la collection) | idées affichées connecteurs coupés | algorithme existant dépend d'AniList pour « fans aiment aussi » |
 
-Réalisé dans ce lot : voir `CHANGELOG.md` 3.0.0 et `docs/PROGRESS.md`.
+Réalisé dans ce lot : voir `CHANGELOG.md` 3.0.0.
 
 ## Demandes utilisateur après la reprise v4
 
@@ -47,7 +47,7 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 
 ## Régressions 4.1 confirmées le 30 novembre 2026
 
-À reprendre au début du lot 4.2. Les preuves et périmètres figurent dans [HANDOVER-CODEX.md](HANDOVER-CODEX.md).
+À reprendre au début du lot 4.2.
 
 | Priorité | Sujet | Critère de correction |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | P2 | Bouton « Signaler » sur les écrans d'erreur | ouvre Paramètres › Signaler un problème avec l'erreur préremplie | — |
 | P2 | Vérifier le favori sur les vraies pages Amazon, FNAC, BDfugue, Cultura | prix et ISBN reconnus sur une fiche produit de chaque site | à faire par l'utilisateur dans son navigateur |
 
-## Identité Sakura — 26 décembre 2026 (Codex)
+## Identité visuelle — 26 décembre 2026
 
 | Prio | Élément | Critère d'acceptation | État |
 | --- | --- | --- | --- |
@@ -114,9 +114,7 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | P1 | Valider l'APK 0.12.0 sur téléphone | augmenter versionCode/versionName et APP_VERSION ensemble à la publication, signer avec la clé existante, tester mise à jour et mode autonome | APK 0.12.0 (1200) signé et publié le 27/12/2026 ; essai sur un vrai téléphone à faire |
 | ✅ | Valider le rendu puis publier la refonte | validation utilisateur, commit/push et éventuel Semaphore explicitement autorisés | publiée en 0.12.0 ; déploiement Semaphore séparé, sur accord |
 
-## Suite de la mission Sakura — 27 décembre 2026 (Claude)
-
-Détail des propositions : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tableau n'est commencé.
+## Suite — 27 décembre 2026
 
 | Prio | Élément | Critère d'acceptation | État |
 | --- | --- | --- | --- |
@@ -126,7 +124,6 @@ Détail des propositions : [AUDIT-UX-SAKURA](AUDIT-UX-SAKURA.md). Rien de ce tab
 | P2 | Essai réel des échanges avec Bubble | export anonymisé relu sans perte par l'assistant | fichier à fournir |
 | P2 | Prévenir sur Android quand une copie échoue | notification reçue, sans donnée personnelle | à décider |
 | P2 | Suivi des créateurs entre téléphone et serveur | même liste des deux côtés après échange | à décider |
-| P3 | Autres propositions UX (P4 à P11) | voir l'audit | à valider |
 
 ## Retour utilisateur du 29 décembre 2026 (Claude)
 

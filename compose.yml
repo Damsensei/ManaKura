@@ -1,7 +1,7 @@
-name: mangatrack
+name: manakura
 services:
   app:
-    image: mangatrack:local
+    image: manakura:local
     build: .
     restart: unless-stopped
     environment:
@@ -31,7 +31,7 @@ services:
     volumes:
       - manga_data:/data
       # Secrets facultatifs (vides ou absents = assistant de première installation).
-      - ${MANGATRACK_SECRETS_DIR:-./secrets}:/run/secrets:ro
+      - ${MANAKURA_SECRETS_DIR:-./secrets}:/run/secrets:ro
       # Doit être inscriptible par l'UID 10001 (créé ainsi par Ansible).
       - ${BACKUP_HOST_DIR:-./backups}:/backups
     read_only: true

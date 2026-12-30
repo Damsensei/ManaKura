@@ -1,4 +1,4 @@
-/* MangaTrack 4.0 — démarrage : hors ligne, coquille (navigation, recherche globale, menu ＋),
+/* ManaKura 4.0 — démarrage : hors ligne, coquille (navigation, recherche globale, menu ＋),
    chargement des données puis routeur. Les pages vivent dans ./pages/<nom>.js. */
 
 import { followTheme, isApp } from "./core/android.js";
@@ -310,7 +310,7 @@ document.addEventListener("keydown", (e) => {
 
 // ------------------------------------------------------------------ report ⇄ (options avancées seulement)
 // Compteur discret en en-tête des changements à reporter vers d'autres outils (GET /api/outbox) ;
-// la liste et « Fait » vivent dans Paramètres › Avancé. Masqué hors mode avancé (REFONTE-PLAN §1).
+// la liste et « Fait » vivent dans Paramètres › Avancé. Masqué hors mode avancé.
 const expertMode = () => { try { return localStorage.getItem("mt4:expert") === "1"; } catch { return false; } };
 const outboxLink = h("a", { class: "btn btn--ghost btn--small", id: "outbox-link", href: "#/parametres/avance", hidden: true });
 document.querySelector(".header-actions")?.prepend(outboxLink);

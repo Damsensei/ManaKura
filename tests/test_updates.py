@@ -31,7 +31,7 @@ def opener_for(routes, calls=None):
 class VersionTests(Base):
     def test_parse_and_compare(self):
         self.assertEqual(updates.parse_version("v4.2.0"), (4, 2))
-        self.assertEqual(updates.parse_version("MangaTrack 4.10-beta"), (4, 10))
+        self.assertEqual(updates.parse_version("ManaKura 4.10-beta"), (4, 10))
         self.assertIsNone(updates.parse_version("latest"))
         self.assertTrue(updates.is_newer("v4.10", "4.9"))
         self.assertFalse(updates.is_newer("v4.1", "4.1"))
@@ -50,7 +50,7 @@ class UpdateCheckTests(Base):
 
     def test_release_newer_than_current(self):
         connectors.set_enabled("github", True)
-        release = {"tag_name": "v99.0", "name": "MangaTrack 99", "html_url": "https://github.com/x/y/releases/tag/v99.0",
+        release = {"tag_name": "v99.0", "name": "ManaKura 99", "html_url": "https://github.com/x/y/releases/tag/v99.0",
                    "body": "Nouveautés", "published_at": "2026-12-01T10:00:00Z"}
         state = updates.check(force=True, opener=opener_for({"releases/latest": release}))
         self.assertTrue(state["update_available"])

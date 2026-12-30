@@ -12,7 +12,7 @@ class CollectionCoreTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.saved = config.DATA_DIR, config.DB_PATH
         config.DATA_DIR = Path(self.directory.name)
-        config.DB_PATH = config.DATA_DIR / "mangatrack.db"
+        config.DB_PATH = config.DATA_DIR / "manakura.db"
         db.reset_for_tests()
 
     def tearDown(self):
@@ -29,7 +29,7 @@ class CollectionCoreTests(unittest.TestCase):
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM local_possessions").fetchone()[0], 0)
             self.assertNotEqual(db.data_version(connection), first)
         self.assertEqual(db.COLLECTION.get(), db.DEFAULT)
-        self.assertTrue((config.DATA_DIR / "collections" / other / "mangatrack.db").is_file())
+        self.assertTrue((config.DATA_DIR / "collections" / other / "manakura.db").is_file())
 
     def test_background_thread_keeps_the_collection(self):
         seen, done = [], threading.Event()

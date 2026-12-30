@@ -14,7 +14,7 @@ os.environ.setdefault("SCHEDULER_ENABLED", "false")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth, backup, config, connectors, db, main, migrations, sync, timeutil  # noqa: E402
+from app import auth, backup, config, connectors, db, legacy, main, migrations, sync, timeutil  # noqa: E402
 from tests import fixtures as fx  # noqa: E402
 from tests.test_features import Base, H  # noqa: E402
 
@@ -38,29 +38,41 @@ class MigrationTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_database_under_former_project_name_is_adopted(self):
-        """Base mangacollec-addon.db (avant le renommage en MangaTrack) reprise telle quelle."""
-        config.DB_PATH = config.DATA_DIR / "mangatrack.db"
-        legacy = config.DATA_DIR / config.LEGACY_DB_NAME
-        with closing(sqlite3.connect(legacy)) as connection, connection:
-            connection.execute("CREATE TABLE marker (value TEXT)")
-            connection.execute("INSERT INTO marker VALUES ('conservé')")
-        with db.session() as connection:
-            self.assertEqual(connection.execute("SELECT value FROM marker").fetchone()[0], "conservé")
-        self.assertFalse(legacy.exists())
-        self.assertTrue(config.DB_PATH.exists())
+        """Bases des anciens noms du projet reprises telles quelles, collection par défaut ou non."""
+        for name in legacy.NAMES:
+            with self.subTest(name):
+                db.reset_for_tests()
+                place = config.DATA_DIR / name
+                place.mkdir()
+                config.DB_PATH, old = place / "manakura.db", place / f"{name}.db"
+                with closing(sqlite3.connect(old)) as connection, connection:
+                    connection.execute("CREATE TABLE marker (value TEXT)")
+                    connection.execute("INSERT INTO marker VALUES ('conservé')")
+                with db.session() as connection:
+                    self.assertEqual(connection.execute("SELECT value FROM marker").fetchone()[0], "conservé")
+                self.assertEqual((old.exists(), config.DB_PATH.exists()), (False, True))
+
+    def test_other_collections_are_adopted_too(self):
+        collection = "a" * 16
+        folder = Path(config.DATA_DIR) / "collections" / collection
+        folder.mkdir(parents=True)
+        (folder / f"{legacy.NAMES[0]}.db").write_bytes(b"base")
+        (folder / f"{legacy.NAMES[0]}.db-wal").write_bytes(b"journal")
+        self.assertEqual(db.path(collection).read_bytes(), b"base")
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["manakura.db", "manakura.db-wal"])
 
     def test_former_database_is_ignored_when_new_one_exists(self):
-        config.DB_PATH = config.DATA_DIR / "mangatrack.db"
+        config.DB_PATH = config.DATA_DIR / "manakura.db"
         config.DB_PATH.write_bytes(b"")
-        legacy = config.DATA_DIR / config.LEGACY_DB_NAME
-        legacy.write_bytes(b"ancien")
-        self.assertFalse(db.adopt_legacy_db(config.DB_PATH))
-        self.assertEqual(legacy.read_bytes(), b"ancien")
+        old = config.DATA_DIR / f"{legacy.NAMES[0]}.db"
+        old.write_bytes(b"ancien")
+        self.assertEqual(legacy.adopt_db(config.DB_PATH).read_bytes(), b"")
+        self.assertEqual(old.read_bytes(), b"ancien")
 
     def test_legacy_database_migrates_without_loss_and_with_backup(self):
-        legacy = sqlite3.connect(config.DB_PATH)
-        legacy.executescript(LEGACY_SCHEMA)
-        legacy.executescript("""
+        old = sqlite3.connect(config.DB_PATH)
+        old.executescript(LEGACY_SCHEMA)
+        old.executescript("""
             INSERT INTO series VALUES('s1','Naruto','t',0,NULL,1,NULL);
             INSERT INTO editions VALUES('e1','s1',NULL,'p',NULL,2,2,0,0,10);
             INSERT INTO volumes(id, edition_id, number, release_date) VALUES('v1','e1',1,'2001-01-01'),('v2','e1',2,'2001-02-01');
@@ -70,9 +82,9 @@ class MigrationTests(unittest.TestCase):
             INSERT INTO todos(kind, ref_id, label, status, priority, created_at, updated_at) VALUES('volume','v2','Naruto t.2','a_acheter',2,'x','x');
             INSERT INTO meta VALUES('last_collection_sync','2026-01-01');
         """)
-        legacy.commit()
-        before = migrations.inventory(legacy)
-        legacy.close()
+        old.commit()
+        before = migrations.inventory(old)
+        old.close()
         with db.session() as connection:
             self.assertEqual(migrations.current_version(connection), migrations.LATEST)
             after = migrations.inventory(connection)

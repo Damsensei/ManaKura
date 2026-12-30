@@ -61,7 +61,7 @@ function FirstRun() {
     ...(isApp ? [{ n: 5, title: "Vous avez un serveur ManaKura ?", text: "Associez ce téléphone pour retrouver votre collection et garder les deux à jour. Sinon, tout fonctionne ici.", action: Button({ label: "Synchroniser", icon: "sync", href: "#/parametres/synchro" }) }] : []),
   ];
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },
-    h("div", { class: "first-run-intro" }, h("img", { class: "first-run-logo", src: "/assets/brand-symbol.png", alt: "", width: 144, height: 144 }),
+    h("div", { class: "first-run-intro" }, h("img", { class: "first-run-logo", src: "/assets/brand-full.webp", alt: "", width: 800, height: 217 }),
       h("h2", { id: "first-run-title", text: "Bienvenue ! Commençons votre collection" }),
       h("p", { class: "muted", text: "Votre accueil se remplira ensuite tout seul : derniers ajouts, dernières lectures et dernières sorties." })),
     h("ol", { class: "first-run-steps" }, steps.map((s) => h("li", { class: "card first-run-step" },

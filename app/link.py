@@ -1,4 +1,4 @@
-"""Synchronisation facultative de l'application Android avec un serveur MangaTrack (côté téléphone).
+"""Synchronisation facultative de l'application Android avec un serveur ManaKura (côté téléphone).
 
 Le téléphone garde le **dernier état commun** de chaque fiche (`sync_base`) et compare trois états :
 le sien, celui du serveur, l'état commun. Modifiée d'un seul côté : la modification passe à l'autre.
@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from . import auth, backup, config, covers, db, migrations, net, records, registry, rejoin, runtime, sales, timeutil, updates
 from .schemas import BaseModel, Field
 
-log = logging.getLogger("mangatrack.link")
+log = logging.getLogger("manakura.link")
 KEY = "server_link"
 BATCH = 2000
 CHECK_SECONDS = 300
@@ -93,7 +93,7 @@ def _context(ca):
 def _open(origin, path, ca=None, token=None, method="GET", body=None, headers=None, context=None, timeout=30):
     """Réponse ouverte. Aucune redirection : le jeton ne part jamais vers un autre hôte."""
     request = urllib.request.Request(origin + path, data=body, method=method, headers={
-        "X-Requested-With": "fetch", "User-Agent": f"MangaTrack-Android/{config.APP_VERSION}", "Accept-Encoding": "gzip",
+        "X-Requested-With": "fetch", "User-Agent": f"ManaKura-Android/{config.APP_VERSION}", "Accept-Encoding": "gzip",
         **({"Authorization": f"Bearer {token}"} if token else {}), **(headers or {})})
     opener = urllib.request.build_opener(net.NoRedirect, urllib.request.HTTPSHandler(context=context or _context(ca)))
     try:
@@ -133,13 +133,13 @@ def _call(link, method, path, values=None):
 
 
 def _presented(origin, ca=None):
-    """Présentation publique du serveur, ou LinkError si ce n'est pas un MangaTrack qui sait synchroniser."""
+    """Présentation publique du serveur, ou LinkError si ce n'est pas un ManaKura qui sait synchroniser."""
     try:
         with _open(origin, "/api/mobile", ca, timeout=10) as response:
             info = json.loads(_body(response))
     except (urllib.error.HTTPError, ValueError) as error:
         raise LinkError("Cette adresse répond, mais ce n'est pas un ManaKura récent.") from error
-    if not isinstance(info, dict) or info.get("app") != "MangaTrack":
+    if not isinstance(info, dict) or info.get("app") != "ManaKura":
         raise LinkError("Cette adresse répond, mais ce n'est pas un ManaKura récent.")
     if not info.get("sync"):
         raise LinkError(f"Ce serveur est en version {info.get('version')} : mettez-le à jour pour synchroniser.")
@@ -147,7 +147,7 @@ def _presented(origin, ca=None):
 
 
 def _authority(origin):
-    """Autorité publiée par le Caddy de MangaTrack (PEM). Rien n'est vérifiable à ce stade : la connexion ne
+    """Autorité publiée par le Caddy de ManaKura (PEM). Rien n'est vérifiable à ce stade : la connexion ne
     transporte aucune donnée, et le résultat ne sert qu'après confirmation de l'empreinte par l'utilisateur."""
     blind = ssl.create_default_context()
     blind.check_hostname, blind.verify_mode = False, ssl.CERT_NONE

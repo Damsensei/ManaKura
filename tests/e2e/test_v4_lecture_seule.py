@@ -5,7 +5,7 @@ Lancement : E2E=1 python -m unittest tests.e2e.test_v4_lecture_seule -v
 from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
-HEADER = "X-MangaTrack-Collection"
+HEADER = "X-ManaKura-Collection"
 READER = "Lecture seule : collection partagée avec vous."
 ARCHIVED = "Collection archivée : lecture seule. Restaurez-la pour la modifier."
 BUTTONS = "#view button:not([disabled]), #view [role=switch]"

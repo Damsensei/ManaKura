@@ -25,10 +25,11 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
-from . import config, covers, db, dbcopy, migrations, registry, runtime, sealed, timeutil
+from . import config, covers, db, dbcopy, legacy, migrations, registry, runtime, sealed, timeutil
 
-log = logging.getLogger("mangatrack.vault")
-FORMAT, VERSION = "mangatrack/coffre", 1
+log = logging.getLogger("manakura.vault")
+FORMAT, VERSION = "manakura/coffre", 1
+FORMATS = (FORMAT, legacy.VAULT_FORMAT)
 MANIFEST = "manifeste.json"
 MEMBER = re.compile(r"(?:comptes\.db|collections/(principale|[0-9a-f]{16})/(?:base\.db|covers/([0-9a-f]{32}\.(?:png|jpg|webp))))")
 TOKEN = re.compile(r"[0-9a-f]{32}")
@@ -223,7 +224,7 @@ def _create(out, work, phrase, collection, lock):
     manifest = {"format": FORMAT, "version": VERSION, "created_at": timeutil.now_iso(), "app_version": config.APP_VERSION,
                 "schema": migrations.LATEST, "scope": scope, "origin": "telephone" if config.PHONE else "serveur",
                 "collections": chosen, **({"missing": missing} if missing else {}), "files": {n: {"size": p.stat().st_size, "sha256": _digest(p)} for n, p in files.items()}}
-    name = f"mangatrack-{scope}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"
+    name = f"manakura-{scope}-{timeutil.now().strftime('%Y%m%d-%H%M%S')}.zip"
     target = out / name
     _write(target, files, manifest)
     if phrase or lock:
@@ -244,7 +245,7 @@ def nightly(directory, keep, lock=None):
     """Archive de tout le serveur dans le dossier de sauvegarde monté, à côté des formats historiques (app/backup.py).
     → noms des collections illisibles, donc absentes. Chaque sorte d'archive ne remplace que les siennes : une suite de
     nuits partielles n'efface pas la dernière complète. `lock` (`night_lock`) : archive chiffrée, ou échec."""
-    for old in Path(directory).glob(".mangatrack-*.part"):  # copie coupée par un arrêt brutal, peut-être en clair
+    for old in legacy.glob(directory, ".manakura-*.part"):  # copie coupée par un arrêt brutal, peut-être en clair
         if time.time() - old.stat().st_mtime > DEPOSIT_HOURS * 3600:
             old.unlink(missing_ok=True)
     made = create(lock=lock)
@@ -260,14 +261,14 @@ def nightly(directory, keep, lock=None):
     finally:
         clear(made["path"])
     def same(pattern):
-        return sorted(Path(directory).glob(pattern))
+        return sorted(legacy.glob(directory, pattern), key=lambda p: p.name.split("-", 1)[1])  # par date, quel que soit le nom
     scope = made["manifest"]["scope"]
-    for old in sorted([*same(f"mangatrack-{scope}-*.zip"), *same(f"mangatrack-{scope}-*.zip.chiffre")])[:-keep]:
+    for old in sorted([*same(f"manakura-{scope}-*.zip"), *same(f"manakura-{scope}-*.zip.chiffre")], key=lambda p: p.name.split("-", 1)[1])[:-keep]:
         old.unlink(missing_ok=True)
     if lock and scope == "complet" and keep > 0:
         # Plus aucun .db ni .json n'est écrit : chaque nuit chiffrée prend la place d'une ancienne, sinon ils resteraient toujours.
-        room = max(0, keep - len(same("mangatrack-complet-*.zip.chiffre")))
-        for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
+        room = max(0, keep - len(same("manakura-complet-*.zip.chiffre")))
+        for pattern in ("manakura-*.db", "manakura-*.json"):
             found = same(pattern)
             for old in found[:max(0, len(found) - room)]:
                 old.unlink(missing_ok=True)
@@ -275,8 +276,8 @@ def nightly(directory, keep, lock=None):
 
 
 # ---- chiffrer la sauvegarde de nuit --------------------------------------------------------------------
-# Écrits par MangaTrack dans le dossier de sauvegarde, et lisibles par qui y accède.
-_READABLE = re.compile(r"\.?mangatrack-[\w-]+\.(?:db|json|zip)(?:\.part)?|pre-migration-[\w-]+\.(?:db|part)")
+# Écrits par ManaKura dans le dossier de sauvegarde, et lisibles par qui y accède.
+_READABLE = re.compile(r"\.?(?:manakura|" + legacy.NAMES[0] + r")-[\w-]+\.(?:db|json|zip)(?:\.part)?|pre-migration-[\w-]+\.(?:db|part)")
 
 
 def night_lock():
@@ -312,12 +313,12 @@ def night_failed(message):
 
 def _in_backups(pattern):
     directory = os.getenv("BACKUP_DIR")
-    return list(Path(directory).glob(pattern)) if directory and Path(directory).is_dir() else []
+    return legacy.glob(directory, pattern) if directory and Path(directory).is_dir() else []
 
 
 def _last_night():
     """Archive chiffrée la plus récente, complète ou partielle."""
-    return max(_in_backups("mangatrack-*.zip.chiffre"), key=lambda p: p.name.split("-", 2)[2], default=None)
+    return max(_in_backups("manakura-*.zip.chiffre"), key=lambda p: p.name.split("-", 2)[2], default=None)
 
 
 def check_night_phrase(phrase):
@@ -490,7 +491,7 @@ def _unpack(source, zone):
 
 def _manifest(data):
     """Forme attendue, sinon refus : tout vient d'un fichier non fiable."""
-    if not isinstance(data, dict) or data.get("format") != FORMAT:
+    if not isinstance(data, dict) or data.get("format") not in FORMATS:
         raise VaultError("Ce fichier n'est pas une sauvegarde complète de ManaKura.")
     if not isinstance(data.get("version"), int) or data["version"] > VERSION or not isinstance(data.get("schema"), int) or data["schema"] > migrations.LATEST:
         raise VaultError("Cette sauvegarde vient d'une version plus récente : mettez ManaKura à jour, puis réessayez.")

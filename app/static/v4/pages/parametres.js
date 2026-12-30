@@ -155,7 +155,7 @@ async function renderPrices(redraw) {
       Button({ label: "Ajouter une boutique", icon: "plus", onClick: () => { shops.push({ id: `boutique${shops.length + 1}`, name: "Nouvelle boutique", condition: "neuf", url: "https://", auto: false, preview: "", browser_ua: false }); editShop(shops, shops.length - 1, drawShops, expert, true); } }),
       Button({ label: "Enregistrer les boutiques", variant: "primary", onClick: (e) => saveShops(shops, e.currentTarget, redraw) })),
     h("details", { class: "disclosure" }, h("summary", { text: "Comment les prix sont lus" }),
-      h("p", { class: "muted small", text: "{isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, ManaKura se présente aux boutiques avec l'identité de votre navigateur suivie de « MangaTrack » (jamais vos cookies) ; un site qui refuse reste un lien." })));
+      h("p", { class: "muted small", text: "{isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, ManaKura se présente aux boutiques avec l'identité de votre navigateur suivie de « ManaKura » (jamais vos cookies) ; un site qui refuse reste un lien." })));
   const budgetLink = h("p", { class: "muted small" }, "Budget mensuel, frais de port et budgets par série : ",
     h("a", { href: "#/achats/budget", text: "Achats › Budget" }), ".");
   const services = await servicesCard("Où chercher les prix", "Sans ces services, ManaKura garde vos prix saisis et les tarifs éditeur.", ["shops", "ebay"], redraw);
@@ -213,7 +213,7 @@ function editShop(shops, index, redrawList, expert, isNew = false) {
       Field({ label: "Recherche directe (mode magasin)", control: f.search, help: "{query} = titre ou ISBN saisi en magasin. Laisser vide = pas de recherche directe (lien seulement). Un site qui refuse la lecture automatique reste un simple lien." }),
       h("div", { class: "form-grid" }, Field({ label: "État", control: f.condition }), Field({ label: "Lecture de la page", control: f.preview })),
       h("label", { class: "check" }, auto, h("span", { text: "Comparer les prix dans cette boutique (à votre demande et par la surveillance ; conditions d’utilisation du site à vérifier)" })),
-      expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques : se présenter comme un navigateur, suivi de « MangaTrack ». Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
+      expert ? h("label", { class: "check" }, ua, h("span", { text: "Relevés automatiques : se présenter comme un navigateur, suivi de « ManaKura ». Les relevés que vous lancez utilisent déjà votre navigateur." })) : null,
       expert ? Field({ label: "Identifiant technique", control: f.id }) : null),
     actions: [
       isNew ? null : { label: "Supprimer", variant: "danger", icon: "trash", onClick: (_e, m) => { shops.splice(index, 1); m.close(); redrawList(); toast("Boutique retirée : pensez à enregistrer."); } },
@@ -270,7 +270,7 @@ async function renderNotifications(redraw) {
 
 // ------------------------------------------------------------------ Écarts entre sources
 // GET /api/sources/diff, POST /api/sources/diff/decisions (app/sources_diff.py). Rien n'est écrit
-// sur les sites : « Garder MangaTrack » met l'écart dans la liste à reporter, que la synchronisation
+// sur les sites : « Garder ManaKura » met l'écart dans la liste à reporter, que la synchronisation
 // suivante vérifie et ferme d'elle-même.
 function diffLabel(item) {
   const where = [item.series_title, item.edition_title].filter(Boolean).join(" — ");
@@ -294,7 +294,7 @@ async function decideDiffs(button, source, choice, items, redraw) {
 }
 
 /** Report guidé : une série à la fois (ouvrir la page du site, valider, suivante), puis synchronisation
-    de vérification. Rien n'est écrit sur le site par MangaTrack : c'est vous, connecté, qui validez. */
+    de vérification. Rien n'est écrit sur le site par ManaKura : c'est vous, connecté, qui validez. */
 function ReportGuide(source, verify, redraw) {
   const groups = source.outgoing;
   let i = 0;
@@ -378,7 +378,7 @@ async function renderDiffs(redraw) {
         const items = selected();
         if (!items.length) { toast("Cochez au moins un écart."); return; }
         if (choice === "source") {
-          const lost = items.filter((i) => i.mangatrack && !i.source).length;
+          const lost = items.filter((i) => i.manakura && !i.source).length;
           if (lost && !await confirmDialog({ title: `Reprendre ${source.name} ?`, text: `${plural(lost, "élément sera retiré", "éléments seront retirés")} de ManaKura pour correspondre à ${source.name}.`, confirmLabel: "Reprendre", danger: true })) return;
         }
         decideDiffs(e.currentTarget, source, choice, items, redraw);
@@ -389,7 +389,7 @@ async function renderDiffs(redraw) {
         h("ul", { class: "list" }, checks.map(({ item, box }) => h("li", { class: "list-row" },
           h("label", { class: "check" }, box, h("span", { class: "list-row-main" },
             h("strong", { text: diffLabel(item) }),
-            h("small", { text: `ManaKura : ${item.mangatrack_label} · ${source.name} : ${item.source_label}` }))),
+            h("small", { text: `ManaKura : ${item.manakura_label} · ${source.name} : ${item.source_label}` }))),
           item.series_removed ? Tag("Série retirée", { tone: "unreleased", title: "Série retirée de votre collection ManaKura" }) : null,
           item.pushable ? null : Tag(`Absent de ${source.name}`, { tone: "missing", title: "Créé dans ManaKura : ne peut pas être reporté" })))),
         h("div", { class: "btn-row" },
@@ -403,7 +403,7 @@ async function renderDiffs(redraw) {
       parts.push(card(`Écarts ignorés (${ignored.length})`, null,
         h("ul", { class: "list" }, ignored.map((item) => h("li", { class: "list-row" },
           h("span", { class: "list-row-main" }, h("span", { text: diffLabel(item) }),
-            h("small", { text: `ManaKura : ${item.mangatrack_label} · ${source.name} : ${item.source_label}` })),
+            h("small", { text: `ManaKura : ${item.manakura_label} · ${source.name} : ${item.source_label}` })),
           Button({ label: "Ne plus ignorer", variant: "ghost", size: "small", onClick: (e) => decideDiffs(e.currentTarget, source, "reset", [item], redraw) }))))));
     }
   }

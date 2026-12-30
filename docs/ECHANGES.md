@@ -50,4 +50,4 @@ noté dans [Interopérabilité](INTEROPERABILITE.md). Avant un import chez un se
 
 Une source connectée se lit sans fichier, quand son site le permet ([limites](sources-et-limites.md)). L'import de fichier n'en dépend pas.
 
-Détail du format, colonne par colonne : [Format CSV ManaKura](FORMAT-CSV.md), avec un [exemple fictif](exemples/mangatrack-v1.csv).
+Détail du format, colonne par colonne : [Format CSV ManaKura](FORMAT-CSV.md), avec un [exemple fictif](exemples/manakura-v1.csv).

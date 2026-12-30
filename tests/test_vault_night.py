@@ -54,7 +54,7 @@ class NightTests(NightBase):
         self.define()
         self.assertIsNotNone(self.night())
         self.assertEqual(self.names(), [self.names()[0]])
-        self.assertRegex(self.names()[0], r"^mangatrack-complet-20300101-\d{6}\.zip\.chiffre$")
+        self.assertRegex(self.names()[0], r"^manakura-complet-20300101-\d{6}\.zip\.chiffre$")
         content = (self.nas / self.names()[0]).read_bytes()
         self.assertEqual((content[:8], b"PK\x03\x04" in content[:HEAD + 64], b"Bureau" in content), (b"MTCOFFR2", False, False))
         lock = json.loads(registry.get_meta("nightly_lock"))
@@ -85,11 +85,11 @@ class NightTests(NightBase):
         for target, error in (("app.sealed.seal_for", ValueError("Mémoire insuffisante")), ("app.sealed.SealedBox", sealed.CryptoError("non")),
                               ("app.sealed.unseal", sealed.Damaged("Fichier tronqué.")), ("app.vault.shutil.copyfile", OSError("disque plein"))):
             registry.set_meta("nightly_error", "")
-            with self.subTest(target), mock.patch(target, side_effect=error), self.assertLogs("mangatrack.backup", "ERROR"):
+            with self.subTest(target), mock.patch(target, side_effect=error), self.assertLogs("manakura.backup", "ERROR"):
                 self.assertIsNone(self.night())
                 self.assertEqual(self.names(), [])
                 self.assertTrue(self.state()["error"]["message"])
-        with mock.patch("app.vault.create", side_effect=RuntimeError("imprévu")), self.assertLogs("mangatrack.backup", "ERROR"):
+        with mock.patch("app.vault.create", side_effect=RuntimeError("imprévu")), self.assertLogs("manakura.backup", "ERROR"):
             self.assertRaises(RuntimeError, self.night)
         self.assertEqual((self.names(), "inattendue" in self.state()["error"]["message"]), ([], True))
         self.assertIsNotNone(self.night())
@@ -100,7 +100,7 @@ class NightTests(NightBase):
         lock = json.loads(registry.get_meta("nightly_lock"))
         for damaged in ("{", "[]", "{}", json.dumps({**lock, "public": "00" * 32}), json.dumps({**lock, "salt": "ab" * 16})):
             registry.set_meta("nightly_lock", damaged)
-            with self.subTest(damaged), self.assertLogs("mangatrack.backup", "ERROR"):
+            with self.subTest(damaged), self.assertLogs("manakura.backup", "ERROR"):
                 self.assertIsNone(self.night())
                 self.assertEqual((self.names(), self.state()["broken"]), ([], True))
         self.define()
@@ -113,7 +113,7 @@ class NightTests(NightBase):
             self.assertIn("introuvable", self.state()["error"]["message"])
 
     def test_former_archives_leave_one_night_at_a_time(self):
-        kinds = ("mangatrack-*.db", "mangatrack-*.json", "mangatrack-complet-*.zip")
+        kinds = ("manakura-*.db", "manakura-*.json", "manakura-complet-*.zip")
         with mock.patch.object(backup, "KEEP", 3):
             for day in (1, 2, 3):
                 self.night(day)
@@ -139,7 +139,7 @@ class NightTests(NightBase):
             for day in (2, 3):
                 self.night(day)
         self.assertEqual([n for n in self.names() if "partiel" not in n], before)
-        self.assertEqual(len(self.names("mangatrack-partiel-*.chiffre")), 1)
+        self.assertEqual(len(self.names("manakura-partiel-*.chiffre")), 1)
         self.assertEqual(self.check().status_code, 200)
 
     def test_changed_phrase(self):
@@ -182,14 +182,14 @@ class NightTests(NightBase):
                 self.assertEqual(owned(), before)
 
     def test_leftover_of_a_killed_copy_is_removed(self):
-        for name, age in ((".mangatrack-complet-20290101-000000.zip.part", 1), (".mangatrack-complet-20300101-000000.zip.part", None)):
+        for name, age in ((".manakura-complet-20290101-000000.zip.part", 1), (".manakura-complet-20300101-000000.zip.part", None)):
             (self.nas / name).write_bytes(b"PK")
             if age:
                 os.utime(self.nas / name, (age, age))
         self.define()
         self.assertEqual(self.state()["readable"], 2)
         self.night()
-        self.assertEqual(self.names(".*.part"), [".mangatrack-complet-20300101-000000.zip.part"])  # peut-être en cours ailleurs
+        self.assertEqual(self.names(".*.part"), [".manakura-complet-20300101-000000.zip.part"])  # peut-être en cours ailleurs
 
     def test_copies_before_an_update_stay_next_to_the_database(self):
         local = Path(config.DB_PATH).parent / "backups"

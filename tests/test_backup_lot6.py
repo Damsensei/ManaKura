@@ -67,8 +67,8 @@ class AutomaticBackups(Base):
     def test_nightly_backup_has_no_secret_and_live_database_keeps_them(self):
         self.fill()
         stamp = backup.run_scheduled()
-        self.assert_clean(self.nas / f"mangatrack-{stamp}.db")
-        self.assertNotIn(SECRET, (self.nas / f"mangatrack-{stamp}.json").read_text(encoding="utf-8"))
+        self.assert_clean(self.nas / f"manakura-{stamp}.db")
+        self.assertNotIn(SECRET, (self.nas / f"manakura-{stamp}.json").read_text(encoding="utf-8"))
         self.assertEqual(runtime.github_token(), f"{SECRET}-github_token")
         self.assertFalse(auth.setup_needed())
 
@@ -86,7 +86,7 @@ class AutomaticBackups(Base):
     def test_restored_copy_gets_new_secret_and_setup_assistant(self):
         self.fill()
         stamp = backup.run_scheduled()
-        self.install(self.nas / f"mangatrack-{stamp}.db")
+        self.install(self.nas / f"manakura-{stamp}.db")
         config.SESSION_SECRET = ""
         auth.ensure_session_secret()
         self.assertGreaterEqual(len(config.SESSION_SECRET), 48)
@@ -102,7 +102,7 @@ class AutomaticBackups(Base):
         auth.revoke_sessions()
         self.assertIsNone(auth.read(cookie))
         stamp = backup.run_scheduled()
-        self.install(self.nas / f"mangatrack-{stamp}.db")
+        self.install(self.nas / f"manakura-{stamp}.db")
         auth.ensure_session_secret()
         self.assertIsNone(auth.read(cookie))
         fresh = auth.issue("admin")
@@ -122,7 +122,7 @@ class AutomaticBackups(Base):
 class PreMigrationPurge(Base):
     def test_keeps_latest_by_date_and_ignores_other_files(self):
         names = [f"pre-migration-v{v}-202612{d:02d}-120000.db" for v, d in ((9, 1), (10, 2), (8, 3), (11, 4), (12, 5), (9, 6), (13, 7))]
-        others = ["pre-migration-a-garder.db", "mangatrack-20261201-0400.db", "pre-restore-20261201-120000-000000.db"]
+        others = ["pre-migration-a-garder.db", "manakura-20261201-0400.db", "pre-restore-20261201-120000-000000.db"]
         for name in names + others:
             (self.nas / name).write_bytes(b"x")
         dbcopy.purge_pre_migration(self.nas)
@@ -162,7 +162,7 @@ class FailingMigration(Base):
             if not broken:
                 with db.session() as connection:
                     return migrations.current_version(connection)
-            with self.assertLogs("mangatrack.migrations", "ERROR"), self.assertRaises(RuntimeError):
+            with self.assertLogs("manakura.migrations", "ERROR"), self.assertRaises(RuntimeError):
                 action()
 
     def test_unchanged_base_is_copied_once(self):
@@ -258,7 +258,7 @@ class NewerDatabase(Base):
             connection.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(migrations.LATEST + 1),))
             connection.execute("DROP TABLE bug_reports")  # serait recréée par SCHEMA si l'ouverture écrivait
         db.reset_for_tests()
-        with self.assertLogs("mangatrack.migrations", "CRITICAL"), self.assertRaises(migrations.DatabaseTooRecent):
+        with self.assertLogs("manakura.migrations", "CRITICAL"), self.assertRaises(migrations.DatabaseTooRecent):
             with TestClient(app_main.app):
                 pass
         with closing(sqlite3.connect(config.DB_PATH)) as raw:

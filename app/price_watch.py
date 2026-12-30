@@ -3,7 +3,7 @@
 Seulement les tomes « à acheter » et ceux des envies qui ont un seuil d'alerte ; jamais toute la collection.
 Rythme réglable (Paramètres › Prix et boutiques) : toutes les `price_watch_hours` heures, `price_watch_count` tomes
 au plus, dont le dernier relevé a plus de `price_cache_days` jours. Mêmes règles que « Comparer les prix »
-(robots.txt, 3 à 5 s par site, nom de MangaTrack) ; une boutique qui refuse n'est plus sollicitée jusqu'au
+(robots.txt, 3 à 5 s par site, nom de ManaKura) ; une boutique qui refuse n'est plus sollicitée jusqu'au
 passage suivant."""
 import json
 import logging
@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 from . import catalog as catalog_module, connectors, db, jobs, notify, pricing, timeutil
 
-log = logging.getLogger("mangatrack.price_watch")
+log = logging.getLogger("manakura.price_watch")
 _job = jobs.Job("price-watch", "La surveillance des prix est déjà en cours.", total=0, done=0)
 
 

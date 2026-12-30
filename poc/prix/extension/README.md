@@ -1,11 +1,11 @@
-# Extension « Envoyer le prix à MangaTrack » — POC Manifest V3 (facultative)
+# Extension « Envoyer le prix à ManaKura » — POC Manifest V3 (facultative)
 
-Même rôle que le favori existant, en un clic sur l'icône. Aucune modification de MangaTrack : elle ouvre
+Même rôle que le favori existant, en un clic sur l'icône. Aucune modification de ManaKura : elle ouvre
 la route existante `/capture?…` (app/capture.py), qui prépare un formulaire ; rien n'est enregistré sans
-confirmation dans MangaTrack.
+confirmation dans ManaKura.
 
 - Permissions minimales : `activeTab` (seulement l'onglet affiché, seulement après un clic), `scripting`,
-  `storage` (adresse de MangaTrack). Aucune permission d'hôte, aucune lecture en arrière-plan, aucune requête
+  `storage` (adresse de ManaKura). Aucune permission d'hôte, aucune lecture en arrière-plan, aucune requête
   vers les boutiques, aucune ouverture automatique de pages.
 - Lecture : JSON-LD schema.org (Product/Book/Offer/AggregateOffer, `@graph`), microdonnées `itemprop=price`,
   OpenGraph `product:price:amount`, puis prix affiché (Amazon, FNAC…), ISBN-13 dans le texte.

@@ -4,7 +4,7 @@ import threading
 
 from . import db, timeutil
 
-log = logging.getLogger("mangatrack.jobs")
+log = logging.getLogger("manakura.jobs")
 
 
 def _spawn(target, name):

@@ -3,13 +3,13 @@
 Date de l'étude : 26/12/2026. Méthode : métadonnées GitHub/GitLab/PyPI via API publiques, clonage en lecture seule
 (scratchpad, rien n'a été exécuté), lecture du code. Aucune requête vers les boutiques n'a été faite dans cette phase.
 
-**Licence de MangaTrack** : aucun fichier `LICENSE` ; le README indique « À définir avant publication ». Conséquence :
+**Licence de ManaKura** : aucun fichier `LICENSE` ; le README indique « À définir avant publication ». Conséquence :
 tant que la licence n'est pas fixée, n'**importer** que des bibliothèques MIT/BSD/Apache (ou LGPL utilisées comme
 bibliothèque) et ne **copier** aucun code GPL/AGPL. Un service AGPL (SearXNG) lancé dans **son propre conteneur** et
-interrogé en HTTP reste un programme séparé : pas de contamination de MangaTrack (obligation AGPL seulement de
+interrogé en HTTP reste un programme séparé : pas de contamination de ManaKura (obligation AGPL seulement de
 fournir les sources de SearXNG si on le modifie et l'expose à des tiers).
 
-**Existant MangaTrack (lecture seule)** : `app/shops.py` extrait déjà JSON-LD `Offer`/`Product` et `itemprop=price`
+**Existant ManaKura (lecture seule)** : `app/shops.py` extrait déjà JSON-LD `Offer`/`Product` et `itemprop=price`
 par regex (stdlib) + cartes Vinted ; `app/pricing.py` fait déjà robots.txt (cache 24 h), délai par domaine, UA honnête,
 statut `refuse` sans contournement, Google Books API ; `app/capture.py` = bookmarklet de capture de la page consultée ;
 `app/connectors.py` = registre activation/santé. `requirements.txt` ne contient **aucune** dépendance de scraping
@@ -34,7 +34,7 @@ statut `refuse` sans contournement, Google Books API ; `app/capture.py` = bookma
 | Cybrarist/Discount-Bandit | **Pas de licence** détectée par GitHub | Active (26/10/2026) | PHP | Amazon, eBay, AliExpress… | Scraping planifié | Non | Non |
 | vindarel/abelujo | AGPL-3.0 | Moyenne (28/03/2025 sur GitHub) | Django | Utilise bookshops | Logiciel de gestion de librairie | — | Non (AGPL, appli complète) |
 | pgrimaud/decitre-scrapper | MIT | Abandonné (2019, PHP) | PHP | Decitre (sélecteur `.final-price`) | Scraping HTML | À vérifier (robots.txt Decitre) | Non (obsolète) |
-| xlcnd/isbnlib | LGPL-3 (déclarée hors fichier standard) | Faible (2024 ; release 04/2023) | Oui | — (métadonnées : Google Books, Open Library, Wikipedia) | API publiques | Oui | Validation ISBN : la stdlib suffit (déjà dans MangaTrack) |
+| xlcnd/isbnlib | LGPL-3 (déclarée hors fichier standard) | Faible (2024 ; release 04/2023) | Oui | — (métadonnées : Google Books, Open Library, Wikipedia) | API publiques | Oui | Validation ISBN : la stdlib suffit (déjà dans ManaKura) |
 | Métamoteurs alternatifs : YaCy (GPL-2, actif), Mwmbl (AGPL, actif), Marginalia (licence mixte, actif), LibreY (AGPL, PHP), Whoogle (MIT, **archivé**), Stract (AGPL, **archivé**) | voir colonne | | | Index généralistes, quasi aucune page produit FR indexée avec prix | API propres (YaCy local, Mwmbl, Marginalia) ou scraping Google (Whoogle, LibreY) | YaCy/Mwmbl/Marginalia oui ; Whoogle/LibreY non | Pas de gain par rapport à SearXNG |
 
 \* Qwant : SearXNG le déclare « API officielle » mais c'est l'API interne du site, fréquemment protégée par CAPTCHA.
@@ -59,11 +59,11 @@ Marginalia (clé gratuite) — mais leur couverture des fiches produit FR est tr
 un prix ; à tester en Phase 2 sans les moteurs Google/Bing ou en signalant clairement le risque.
 
 **FabianFig/BookPriceFinder** (https://github.com/FabianFig/BookPriceFinder, MIT, 20 commits, dernier 01/05/2026).
-Application FastAPI/CLI proche de MangaTrack dans l'esprit (SQLite, historique, « deal score »), mais orientée
+Application FastAPI/CLI proche de ManaKura dans l'esprit (SQLite, historique, « deal score »), mais orientée
 marché US/UK : AbeBooks.com, ThriftBooks, World of Books, HPB, PangoBooks, Open Library, Gutenberg. Aucune source FR.
 Méthode non conforme : `adapters/base.py` choisit un User-Agent au hasard, `_browser.py` utilise Playwright avec
 `playwright-stealth` (masquage de l'automatisation). Seul élément intéressant : `adapters/generic.py`, un adaptateur
-« tout site schema.org » configuré par gabarit d'URL dans `config.toml` — MangaTrack a déjà l'équivalent
+« tout site schema.org » configuré par gabarit d'URL dans `config.toml` — ManaKura a déjà l'équivalent
 (`shops.parse_products` + boutiques configurables).
 
 **vindarel/bookshops** (miroir GitHub https://github.com/vindarel/bookshops figé ; dépôt réel
@@ -80,7 +80,7 @@ Recyclivre, Vinted, Leboncoin ou Bazar du Manga. Méthode : `requests` + Beautif
 défaut (`utils/baseScraper.py`), mais aucun respect de robots.txt ni délai ; certains modules (lelivre, discogs)
 envoient un UA Firefox. Installation non viable en Python 3.12 (dépendances épinglées de 2019, `clize==3`, traces
 Python 2) et version PyPI obsolète (0.2.1 de 2016). Réutilisation : reprendre l'**idée** et les sélecteurs du moteur
-`listeliv.php` (si on copie du code, le fichier reste LGPL et doit le mentionner) dans un connecteur MangaTrack qui
+`listeliv.php` (si on copie du code, le fichier reste LGPL et doit le mentionner) dans un connecteur ManaKura qui
 passe par `pricing.polite_get`.
 
 **ImJustHenry/Bookmark** (https://github.com/ImJustHenry/Bookmark). Projet étudiant Flask/Socket.IO (manuels
@@ -93,10 +93,10 @@ supermarchés mexicains, proxy « pour éviter le blocage d'IP », dernier commi
 **scrapy/scrapy** (https://github.com/scrapy/scrapy, BSD-3, 2.20.0). Référence du crawl Python, respecte robots.txt
 (`ROBOTSTXT_OBEY`) et sait ralentir (AutoThrottle). Mais il impose Twisted et un modèle de crawl de masse ; pour
 quelques requêtes à la demande, `pricing.py` (stdlib) fait déjà robots.txt, délai par domaine et refus propre. Non
-recommandé pour MangaTrack.
+recommandé pour ManaKura.
 
 **microsoft/playwright** (https://github.com/microsoft/playwright, Apache-2.0 ; binding
-https://github.com/microsoft/playwright-python). Déjà utilisé pour les tests e2e de MangaTrack. Pour la collecte de
+https://github.com/microsoft/playwright-python). Déjà utilisé pour les tests e2e de ManaKura. Pour la collecte de
 prix, la règle commune du POC exclut le navigateur automatisé (et il est l'outil typique de contournement, cf.
 BookPriceFinder + stealth). À garder pour les tests uniquement.
 
@@ -130,7 +130,7 @@ pas de licence détectée. Écarté.
 à revérifier (robots.txt, JSON-LD) en Phase 3.
 
 **isbnlib** (https://github.com/xlcnd/isbnlib, LGPL-3). Validation/conversion ISBN et métadonnées (Google Books,
-Open Library, Wikipedia), pas de prix. MangaTrack fait déjà la validation ISBN : inutile.
+Open Library, Wikipedia), pas de prix. ManaKura fait déjà la validation ISBN : inutile.
 
 **Métamoteurs alternatifs.** YaCy (https://github.com/yacy/yacy_search_server, GPL-2, Java, actif) : index à
 construire soi-même par crawl, donc hors sujet pour une recherche à la demande. Mwmbl (AGPL, https://github.com/mwmbl/mwmbl)
@@ -140,7 +140,7 @@ SearXNG/Google. Stract : archivé.
 
 **Extensions navigateur open source.** Aucune extension open source de comparaison de prix de **livres FR** trouvée.
 Kobo Price (https://github.com/fotonmoton/koboprice) : Kobo uniquement, sans licence. BiblioScan, Book Hunter,
-FindBook : non open source. L'extension PriceBuddy Companion n'a pas de licence déclarée. MangaTrack a déjà le
+FindBook : non open source. L'extension PriceBuddy Companion n'a pas de licence déclarée. ManaKura a déjà le
 mécanisme le plus simple et conforme : le bookmarklet de `app/capture.py` (l'utilisateur consulte lui-même la page).
 
 **Flux publics et API officielles (pistes à vérifier en Phase 2/3, non testées ici).**

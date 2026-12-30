@@ -1,12 +1,20 @@
 # Journal des versions
 
-> **Numérotation** (décision du 26/12/2026) : MangaTrack est en **bêta, version 0.9.0**, et reste en 0.x.y
+> **Numérotation** (décision du 26/12/2026) : ManaKura est en **bêta, version 0.9.0**, et reste en 0.x.y
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
-## 0.16.0 — MangaTrack devient ManaKura (bêta)
+## 0.17.0 — un seul nom, de nouvelles couleurs (bêta)
 
-- **Nouveau nom : ManaKura.** L'application installée, le serveur, les fichiers et les sauvegardes continuent de fonctionner sans rien faire. Le logo ne change
+- **Nouvelle identité** : logo, icônes, couleurs prune et orchidée, polices Nunito et Inter, paysage de jour ou de nuit sur l'accueil. Le vert veut toujours dire « lu ».
+- **ManaKura partout** : application Android, dossier, projet Docker, fichiers et variables. Vos anciennes sauvegardes, exports et bases sont toujours lus.
+- **⚠ Téléphone** : pour Android, c'est une autre application ; elle ne remplace pas la précédente. **Sauvegardez depuis l'ancienne, installez ManaKura, restaurez**, puis supprimez
+  l'ancienne ([marche à suivre](docs/MOBILE.md#passer-à-la-0170)).
+- **⚠ Serveur** : les volumes Docker changent de nom ; à copier une fois ([marche à suivre](docs/installation.md#passer-à-la-0170)). Avec Ansible, c'est automatique.
+
+## 0.16.0 — nouveau nom : ManaKura (bêta)
+
+- **L'application s'appelle maintenant ManaKura.** L'application installée, le serveur, les fichiers et les sauvegardes continuent de fonctionner sans rien faire. Le logo ne change
   pas pour l'instant.
 - **Mana** : un tome possédé et lu compte pour un mana. Le total s'ajoute à l'accueil avec le widget « Mana », et un message dit ce que chaque lecture ou
   achat apporte.
@@ -26,7 +34,7 @@
 ## 0.15.0 — mises à jour à part, écrans allégés sur téléphone (bêta)
 
 - **Mises à jour** a sa propre rubrique dans Paramètres. « Aide et diagnostic » garde les guides, les signalements et le diagnostic.
-- **Notification « MangaTrack x.y.z est disponible »** sur Android, même application fermée : silencieuse, une fois par version. « Me prévenir quand une version
+- **Notification « ManaKura x.y.z est disponible »** sur Android, même application fermée : silencieuse, une fois par version. « Me prévenir quand une version
   est disponible » la coupe, avec l'annonce sur l'accueil. Dans un navigateur, « Me prévenir sur cet appareil » coupe le message à l'ouverture.
 - **Onglets plus visibles** : l'onglet ouvert est en couleur pleine, les autres en texte foncé ; un bord estompé montre qu'il en reste.
 - **Filtres sur une seule rangée au téléphone** dans Collection, Achats, Envies et Statistiques. Dans Ma liste, « Article libre », « Sélectionner » et l'export
@@ -152,7 +160,7 @@
 - **Liste cadeaux en PDF ou CSV**, à télécharger ou à envoyer par e-mail ; la page web privée devient facultative.
 - **Acheter en ligne** (Achats › Ma liste) : toute la liste dans le panier Amazon en un lien, page par page pour les
   autres boutiques, puis « J'ai commandé ».
-- Corrigé : la FNAC refusait les relevés de prix ; MangaTrack s'y annonce désormais sous son seul nom.
+- Corrigé : la FNAC refusait les relevés de prix ; ManaKura s'y annonce désormais sous son seul nom.
 - Corrigé : le mode magasin affichait « null » dans le panier vide tant que le budget n'était pas chargé.
 - **« Confirmer la réception »** pour une commande entière ou un colis partiel : les tomes entrent dans la collection.
 
@@ -214,7 +222,7 @@
 
 - **Dette technique** (audit 2026-12, lot 7) :
   - Relevés de prix : les boutiques voient votre navigateur (ordinateur ou téléphone) **suivi de
-    « MangaTrack/version »** ; 3 à 5 s au hasard entre deux requêtes vers un même site (2 s avant).
+    « ManaKura/version »** ; 3 à 5 s au hasard entre deux requêtes vers un même site (2 s avant).
     La recherche en boutique peut donc prendre jusqu'à 15 s.
   - Ancienne interface v3 retirée (12 scripts, plus chargés depuis la 4.0).
   - `main.py` découpé par domaine ; réseau commun (`net.py`), tâches de fond communes (`jobs.py`),
@@ -261,7 +269,7 @@
 - **Diagnostic technique (.zip)** à télécharger (aperçu identique) : version, schéma, nombre de
   lignes, santé des connecteurs, tâches, navigateur, derniers messages — sans donnée de collection,
   pseudo, e-mail, IP ni clé. Le pseudo MangaCollec n'apparaît plus dans les erreurs de synchronisation.
-- **Favori « Envoyer à MangaTrack » et partage depuis le téléphone retirés** : `GET /capture` ramène à
+- **Favori « Envoyer à ManaKura » et partage depuis le téléphone retirés** : `GET /capture` ramène à
   l'accueil ; `POST /api/prices/capture` et `GET /api/capture/bookmarklet` supprimés. Les prix déjà
   capturés restent en base et comptent toujours.
 
@@ -285,7 +293,7 @@
   (`POST /api/prices/check`) et le comparateur « Comparer les prix en boutique » (désormais
   `GET /api/shops/search`, avec `refresh=1` pour « Relancer ») suivent ces règles ; le comparateur
   liste en plus les autres boutiques en lien seulement.
-- **Brave Search retiré** : connecteur, clé (interface, `MANGATRACK_BRAVE_API_KEY`, `compose.yml`) et
+- **Brave Search retiré** : connecteur, clé (interface, `MANAKURA_BRAVE_API_KEY`, `compose.yml`) et
   repli « via moteur de recherche ». Le lien « Chercher via Google » reste proposé. Une clé déjà
   enregistrée reste en base, inutilisée, et toujours retirée des exports.
 - **API retirée** : `POST /api/search` (remplacé par `GET /api/shops/search`). Une ancienne interface
@@ -311,7 +319,7 @@
   Sur téléphone, le détail reste un volet qui monte du bas. Les fiches s'ouvrent en pleine page (plus de
   volet latéral).
 - **Paramètres › Signaler un problème** : rapport de bug ou idée (titre, description, étapes, résultat
-  attendu, informations techniques facultatives et visibles avant l'envoi), gardé dans MangaTrack
+  attendu, informations techniques facultatives et visibles avant l'envoi), gardé dans ManaKura
   (migration v14, table `bug_reports`, incluse dans les sauvegardes). Chaque rapport, ou tous, se
   télécharge en Markdown, part par e-mail (SMTP configuré, sinon votre messagerie) ou s'ouvre en ticket
   GitHub prérempli ; « Marquer traité » quand c'est corrigé.
@@ -324,7 +332,7 @@
   prend le **tarif éditeur de sa catégorie**, lu au catalogue de la **BnF** (notice de dépôt légal, zone
   UNIMARC 010 $d ; nouveau connecteur `bnf`, **source de base toujours active**, non désactivable). Le prix
   n'est pas relevé tome par tome : les tomes sont rangés par catégorie (celles du barème) et par éditeur,
-  et pour chacune MangaTrack lit **une seule fois** 3 tomes témoins récents ; leur médiane sert à tous les
+  et pour chacune ManaKura lit **une seule fois** 3 tomes témoins récents ; leur médiane sert à tous les
   tomes de la catégorie. Le planificateur relève chaque jour les catégories qui n'ont pas encore de tarif.
   Seulement en dernier recours : un **barème fixe et daté**. Les prix par type, par éditeur, par défaut, « édition
   spéciale » et le barème ne se règlent plus (anciennes valeurs ignorées) ; restent le coefficient
@@ -334,18 +342,18 @@
   retirée. Le relevé des prix lancé par l'utilisateur n'interroge pas la BnF (relevée seule, chaque jour). Nouvelle source de valeur : `editeur`
   (tarif BnF de la catégorie).
 - **Relevés de prix avec votre navigateur** : un relevé ou un aperçu lancé par l'utilisateur envoie aux
-  boutiques le User-Agent et la langue de son navigateur (MangaTrack agit pour lui), jamais ses cookies
-  ni sa session. robots.txt reste lu avec l'identité de MangaTrack et un refus (403, défi anti-robot)
+  boutiques le User-Agent et la langue de son navigateur (ManaKura agit pour lui), jamais ses cookies
+  ni sa session. robots.txt reste lu avec l'identité de ManaKura et un refus (403, défi anti-robot)
   n'est pas réessayé. Les relevés planifiés gardent l'identité de l'application.
 - Boutique **Decitre retirée** (fermée), y compris des listes de boutiques déjà enregistrées.
-- Favori « Envoyer à MangaTrack » : lit aussi le prix affiché des pages sans données produit (Amazon,
+- Favori « Envoyer à ManaKura » : lit aussi le prix affiché des pages sans données produit (Amazon,
   FNAC…), l'ISBN dans le texte de la page et l'ASIN dans l'adresse Amazon.
 - **Accueil restructuré** : bande de chiffres clés (séries, tomes possédés, à lire, manquants, à paraître),
   puis quatre rubriques titrées : À lire, Budget et achats, Compléter ma collection, Suivi. La
   personnalisation (masquer, réordonner) se fait à l'intérieur de chaque rubrique.
 - **Écarts entre sources › « Mettre à jour MangaCollec »** : après confirmation, chaque page MangaCollec à
   modifier s'ouvre à tour de rôle (« C'est fait, suivante »), puis « Synchroniser pour vérifier ».
-  MangaTrack n'écrit toujours rien lui-même sur le site.
+  ManaKura n'écrit toujours rien lui-même sur le site.
 - **Paramètres › Application et mises à jour** : version installée, vérification des versions publiées
   sur GitHub (nouveau connecteur `github`, désactivé par défaut, au plus une fois par jour, « Vérifier
   maintenant »), message au démarrage quand une nouvelle version existe ; installation sur téléphone ;
@@ -370,28 +378,28 @@
 
 ## Non publié — écarts entre sources
 
-- **Paramètres › Écarts entre sources** : MangaTrack compare votre collection (tomes possédés, éditions suivies,
+- **Paramètres › Écarts entre sources** : ManaKura compare votre collection (tomes possédés, éditions suivies,
   coffrets) à la dernière lecture de chaque site synchronisé (MangaCollec pour l'instant) et liste chaque différence
   avec les deux valeurs.
-- Arbitrage écart par écart ou en lot : **Garder MangaTrack** (le changement passe dans « À reporter sur MangaCollec »,
-  avec un lien vers la page de la série), **Reprendre MangaCollec** (MangaTrack prend la valeur du site, après
+- Arbitrage écart par écart ou en lot : **Garder ManaKura** (le changement passe dans « À reporter sur MangaCollec »,
+  avec un lien vers la page de la série), **Reprendre MangaCollec** (ManaKura prend la valeur du site, après
   confirmation si des tomes sortent de la collection), **Ignorer**. Rien n'est écrit sur MangaCollec.
 - La synchronisation suivante vérifie les reports : un changement fait sur MangaCollec sort de la liste tout seul
-  (« N report(s) vérifié(s) » dans le journal de synchro). Une décision devient caduque si l'élément change dans MangaTrack.
+  (« N report(s) vérifié(s) » dans le journal de synchro). Une décision devient caduque si l'élément change dans ManaKura.
 - Migration v13 : table `source_decisions` (sauvegardée dans l'export personnel). API : `GET /api/sources/diff`,
   `POST /api/sources/diff/decisions`.
 
-## Non publié — renommage complet en MangaTrack
+## Non publié — renommage complet en ManaKura
 
-- Dépôt autonome `MangaTrack` (sorti de DMS-PROD, historique conservé).
-- Identifiants techniques renommés : projet compose et image `mangatrack`, secrets `MANGATRACK_SECRETS_DIR`
-  (`/etc/mangatrack`), variables Semaphore `MANGATRACK_*`, base `mangatrack.db`, sauvegardes `mangatrack-*`.
-- Compatibilité : `mangacollec-addon.db` est renommée au démarrage si `mangatrack.db` n'existe pas ; les exports
+- Dépôt autonome `ManaKura` (sorti de DMS-PROD, historique conservé).
+- Identifiants techniques renommés : projet compose et image `manakura`, secrets `MANAKURA_SECRETS_DIR`
+  (`/etc/manakura`), variables Semaphore `MANAKURA_*`, base `manakura.db`, sauvegardes `manakura-*`.
+- Compatibilité : `mangacollec-addon.db` est renommée au démarrage si `manakura.db` n'existe pas ; les exports
   `mangacollec-addon/personal-v1` à `v3` restent importables. Les anciennes sauvegardes `mangacollec-addon-*` ne sont
   plus concernées par la rotation (à supprimer à la main).
 - Déploiement Semaphore : migration automatique des volumes, secrets et sauvegardes (DMS-PROD,
-  `ANSIBLE/playbooks/docker/projects/mangatrack`). Mode manuel : le projet compose s'appelle désormais
-  `mangatrack` ; copier les volumes `mangacollec-addon_*` vers `mangatrack_*` avant `docker compose up`.
+  `ANSIBLE/playbooks/docker/projects/manakura`). Mode manuel : le projet compose s'appelle désormais
+  `manakura` ; copier les volumes `mangacollec-addon_*` vers `manakura_*` avant `docker compose up`.
 
 ## 4.1.0 — 2026-11-30 (branche main) — prix, valeur, envies, fiche façon BetaSeries
 
@@ -404,7 +412,7 @@ Demandes recueillies dans `docs/BESOINS-4.1.md` ; étude des sources dans `docs/
 - **Mode magasin** : la section « En boutique » interroge directement les boutiques qui le permettent (BDfugue,
   Vinted, Cultura, Decitre) et affiche leurs résultats. L'application se présente sous son propre nom, respecte
   robots.txt et espace ses requêtes. Un refus donne un lien direct, sans contournement.
-- **Prix des sites protégés** (Amazon, FNAC, Cultura, Vinted, Leboncoin) : favori « Envoyer à MangaTrack » et
+- **Prix des sites protégés** (Amazon, FNAC, Cultura, Vinted, Leboncoin) : favori « Envoyer à ManaKura » et
   partage depuis le mobile. Le prix de la page que vous consultez arrive dans un formulaire à confirmer (`#/capture`).
 - **Achats › Envies** : séries non possédées et tomes à acheter, classés par priorité (1 à 3), date de sortie ou
   coût, avec totaux par priorité. Une envie n'entre jamais dans la collection.
@@ -500,9 +508,9 @@ Trakt, MyAnimeList, StoryGraph, Letterboxd, BDGest…).
 
 ## 3.1.0 — 2026-11-28 (branche feature/standalone-v3, non déployée)
 
-**MangaTrack** : nouveau nom affiché, nouvelle identité visuelle, lecture suivie.
+**ManaKura** : nouveau nom affiché, nouvelle identité visuelle, lecture suivie.
 
-- **Nom** : MangaTrack (titres, logo, manifeste, notifications, calendrier, signature HTTP).
+- **Nom** : ManaKura (titres, logo, manifeste, notifications, calendrier, signature HTTP).
   Identifiants techniques inchangés (projet compose, volume Docker, chemin Ansible, base)
   pour ne pas couper le déploiement ni les données.
 - **Palette** sobre neutres « zinc » + accent indigo-violet, clair et sombre ; pictogrammes

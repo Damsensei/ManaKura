@@ -1,9 +1,9 @@
-/* Connexion et première installation : carte Sakura par-dessus app/static/style.css. */
+/* Connexion et première installation : carte par-dessus app/static/style.css. */
 .login-body { background: linear-gradient(145deg, var(--brand-hero), var(--bg) 62%, var(--brand-hero-end)); padding: var(--sp-5); }
 .login-card { width: min(440px, 100%); padding: var(--sp-6); border-radius: 24px; }
 .login-card h1 { margin-bottom: var(--sp-4); letter-spacing: -.04em; font-size: 1.8rem; }
-.login-card h1 .accent { color: var(--brand-coral); }
-.login-logo { display: block; margin: 0 auto var(--sp-2); width: 112px; height: auto; }
+/* Logo complet : 320 px au moins (charte), donc il déborde un peu sur la marge de la carte au téléphone. */
+.login-logo { display: block; box-sizing: border-box; width: calc(100% + var(--sp-5)); max-width: none; height: auto; margin: 0 calc(var(--sp-5) / -2) var(--sp-4); padding: var(--sp-2); border-radius: var(--r-l); background: var(--logo-plate); }
 .login-card label { font-weight: var(--fw-semi); }
 .login-card input { border: 1px solid var(--border-strong); min-height: 46px; border-radius: var(--r-m); }
 .login-card input::placeholder { color: var(--muted); opacity: 1; font-weight: var(--fw-regular); }

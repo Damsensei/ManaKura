@@ -23,7 +23,7 @@ def _fold(line):
 
 def ics(volumes):
     stamp = timeutil.now().strftime("%Y%m%dT%H%M%S")
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MangaTrack//Sorties//FR",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ManaKura//Sorties//FR",
              "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Sorties mangas", "X-WR-TIMEZONE:Europe/Paris"]
     for volume in sorted(volumes, key=lambda v: v["release_date"] or ""):
         if not volume.get("release_date"):
@@ -35,7 +35,7 @@ def ics(volumes):
         details = [f'Éditeur : {volume["publisher"]}', f'Prix estimé : {volume["price_new"]:.2f} €']
         if volume.get("isbn"):
             details.append(f'ISBN : {volume["isbn"]}')
-        lines += ["BEGIN:VEVENT", f'UID:{volume["id"]}@mangatrack', f"DTSTAMP:{stamp}",
+        lines += ["BEGIN:VEVENT", f'UID:{volume["id"]}@manakura', f"DTSTAMP:{stamp}",
                   f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}",
                   f"SUMMARY:{_escape('📚 ' + title)}", f"DESCRIPTION:{_escape(chr(10).join(details))}",
                   "TRANSP:TRANSPARENT", "END:VEVENT"]

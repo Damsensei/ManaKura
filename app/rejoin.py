@@ -12,7 +12,7 @@ import re
 
 from . import backup, catalog as catalog_module, db, ledger, overrides, timeutil
 
-log = logging.getLogger("mangatrack.rejoin")
+log = logging.getLogger("manakura.rejoin")
 SOURCE = "fusion"
 # Ce qui désigne un tome. (table, colonne, condition)
 REFERENCES = (("volumes", "id", ""), ("local_possessions", "volume_id", ""), ("volume_notes", "volume_id", ""), ("reads", "volume_id", ""),

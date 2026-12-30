@@ -1,7 +1,7 @@
 # Front 4.0 — conventions
 
 Modules ES natifs, **sans build**, sous CSP stricte (`script-src 'self'; style-src 'self'`).
-Design system : `docs/DESIGN-SYSTEM.md`. Plan : `docs/REFONTE-PLAN.md`.
+Design system : `docs/DESIGN-SYSTEM.md`.
 
 ## Structure
 

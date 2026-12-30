@@ -1,4 +1,4 @@
-"""Fiches échangées entre un téléphone et un serveur MangaTrack (app/link.py, app/devices.py).
+"""Fiches échangées entre un téléphone et un serveur ManaKura (app/link.py, app/devices.py).
 
 Chaque ligne synchronisée devient une fiche : une clé identique sur les deux appareils et un contenu.
 Les numéros automatiques (`id`) sont propres à chaque base et ne circulent jamais : une ligne sans

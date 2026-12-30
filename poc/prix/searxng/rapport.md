@@ -12,7 +12,7 @@ Fichiers : `poc_searxng.py` (collecte + extraction), `raw/` (60 réponses JSON b
 | venv Python 3.12.16 (3.14 non retenu, Python ≤ 3.13 annoncé dans `setup.py`) + `requirements.txt` | OK (flask, lxml, curl_cffi, msgspec… roues Windows disponibles). `price-parser` installé dans ce même venv uniquement. |
 | Lancement `python -m flask --app searx.webapp run --host 127.0.0.1 --port 8890` | **Échec** : `ModuleNotFoundError: No module named 'pwd'` (`searx/valkeydb.py`, ligne 22 — module Unix). |
 | Contournement local | Module `pwd.py` de 7 lignes dans `scratchpad/searx-shim` ajouté au `PYTHONPATH` (le code SearXNG n'est pas modifié). `pwd` n'y sert qu'à journaliser un échec Valkey, non configuré ici. Démarrage OK. |
-| Config (`settings.example.yml`) | `use_default_settings` + `formats: [html, json]`, écoute 127.0.0.1:8890, limiter désactivé (instance privée), `useragent_suffix` MangaTrack-POC, **`impersonate: none`** sur chaque moteur (voir §2). |
+| Config (`settings.example.yml`) | `use_default_settings` + `formats: [html, json]`, écoute 127.0.0.1:8890, limiter désactivé (instance privée), `useragent_suffix` ManaKura-POC, **`impersonate: none`** sur chaque moteur (voir §2). |
 
 Granian (serveur de prod officiel) n'a pas été testé : le serveur de dev Flask suffit au POC. En production l'image Docker officielle `searxng/searxng` éviterait le problème `pwd` (Linux).
 Serveur arrêté à la fin (port 8890 vérifié libre).
@@ -98,7 +98,7 @@ Aucun prix trouvé : Boruto t.18, Frieren t.15, collector Tokyopop.
 ## 6. Coût, licence, maintenabilité
 
 - **Coût** : 0 € (aucun abonnement, aucune clé). Coût caché : maintenance des moteurs et risque de blocage par les moteurs.
-- **Licence** : SearXNG est sous **AGPL‑3.0**. En **service séparé** (conteneur interrogé en HTTP/JSON), MangaTrack n'est pas une œuvre dérivée : seule obligation, publier les sources de SearXNG s'il est modifié et exposé sur le réseau. **L'embarquer** (importer `searx.*` dans MangaTrack) imposerait l'AGPL à MangaTrack → à éviter. price-parser : BSD‑3, sans contrainte.
+- **Licence** : SearXNG est sous **AGPL‑3.0**. En **service séparé** (conteneur interrogé en HTTP/JSON), ManaKura n'est pas une œuvre dérivée : seule obligation, publier les sources de SearXNG s'il est modifié et exposé sur le réseau. **L'embarquer** (importer `searx.*` dans ManaKura) imposerait l'AGPL à ManaKura → à éviter. price-parser : BSD‑3, sans contrainte.
 - **Maintenabilité** : faible. Les moteurs sont des extracteurs HTML corrigés en continu (commit de la veille du test) ; 4 moteurs sur 7 inutilisables dès la 1re requête ; Bing renvoie du bruit sans imitation de navigateur. Sous Windows natif, il faut le contournement `pwd` ; en Docker ça fonctionne directement.
 
 ## 7. Verdict

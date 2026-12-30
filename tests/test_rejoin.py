@@ -200,14 +200,14 @@ class ReturnTests(RejoinCase):
         old = self.add(number=4, owned=True, isbn="9782000000019")
         with db.session() as connection:
             connection.execute("INSERT INTO volumes(id, edition_id, number, isbn, first_seen) VALUES('v-o4', ?, 4, '9782000000026', '2026')", (EDITION,))
-        with full_disk(), self.assertLogs("mangatrack.backup", "ERROR"):
+        with full_disk(), self.assertLogs("manakura.backup", "ERROR"):
             reply = self.web.post(f"/api/volumes/{old}/doublon", json={"into": "v-o4"})
         self.assertEqual(reply.status_code, 507)
         self.assertIn("Libérez de l'espace", reply.json()["detail"])
         self.assertEqual(self.numbered(), sorted([old, "v-o4"]))
         self.add(number=5)
         for broken in (full_disk(), mock.patch.object(rejoin, "_todos", side_effect=RuntimeError("panne"))):
-            with broken, mock.patch.object(backup, "snapshot", wraps=backup.snapshot) as copies, self.assertLogs("mangatrack.rejoin", "ERROR"):
+            with broken, mock.patch.object(backup, "snapshot", wraps=backup.snapshot) as copies, self.assertLogs("manakura.rejoin", "ERROR"):
                 self.assertIsNone(self.read(site(tome(isbn="9782000000026"), tome("v-o5", 5)), "force"))
             self.assertEqual((copies.call_count, len(self.numbered(5))), (1, 2))
 
@@ -225,7 +225,7 @@ class ReturnTests(RejoinCase):
 
     def test_a_failure_changes_nothing(self):
         old = self.add(number=4, owned=True, paid_price=7)
-        with mock.patch.object(rejoin, "_todos", side_effect=RuntimeError("panne")), self.assertLogs("mangatrack.rejoin", "ERROR"):
+        with mock.patch.object(rejoin, "_todos", side_effect=RuntimeError("panne")), self.assertLogs("manakura.rejoin", "ERROR"):
             self.assertIsNone(self.read(site(tome())))
         self.assertEqual((self.numbered(), self.paid()), (sorted([old, "v-o4"]), 7))
         self.assertIsNone(self.read(site(tome())))
@@ -301,7 +301,7 @@ class CopyTests(RejoinCase):
             later()
             backup.snapshot("essai", keep=2)
         good = {f.name for f in folder.iterdir()}
-        with full_disk(), self.assertLogs("mangatrack.backup", "ERROR"):
+        with full_disk(), self.assertLogs("manakura.backup", "ERROR"):
             for _ in range(3):
                 later()
                 with self.assertRaises(backup.CopyFailed):
@@ -314,7 +314,7 @@ class CopyTests(RejoinCase):
     def test_callers_stop_before_writing(self):
         saved = backup.personal_json()
         self.add(number=4)
-        with full_disk(), self.assertLogs("mangatrack.backup", "ERROR"):
+        with full_disk(), self.assertLogs("manakura.backup", "ERROR"):
             self.assertEqual(self.web.post("/api/backup/restore", json=saved).status_code, 507)
             token = transfer.open_file("Série;Tome;Possédé\nSaint Seiya - Les Chevaliers;5;oui\n".encode(), "a.csv")["token"]
             transfer.preview(token)

@@ -19,7 +19,7 @@ Aucun essai n'a encore été noté sur un téléphone réel.
 
 ### 1. Application Android seule
 
-1. Téléchargez [MangaTrack.apk](https://github.com/Damsensei/MangaTrack/releases/latest) et ouvrez-le (Android 10 ou plus récent, 64 bits).
+1. Téléchargez [ManaKura.apk](https://github.com/Damsensei/ManaKura/releases/latest) et ouvrez-le (Android 10 ou plus récent, 64 bits).
 2. Touchez ＋ : ajoutez une série, scannez un tome ou importez un fichier.
 3. Gardez une copie ailleurs que sur le téléphone ([sauvegarder](SAUVEGARDES.md#sur-le-téléphone)).
 
@@ -37,7 +37,7 @@ l'application ouverte.
 ### 3. Navigateur, avec Docker
 
 ```sh
-git clone https://github.com/Damsensei/MangaTrack.git && cd MangaTrack
+git clone https://github.com/Damsensei/ManaKura.git && cd ManaKura
 cp .env.example .env          # facultatif : adresse du site, port…
 docker compose up -d --build
 ```
@@ -60,7 +60,7 @@ du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le nav
 | Synchronisation téléphone et serveur | sans objet | application ouverte | sans objet | Livré |
 | Liste cadeaux et agenda publiés en ligne | non | depuis le serveur | oui | Livré |
 | Jeton d'API en lecture seule | non | depuis le serveur | oui | Livré |
-| Identité visuelle Sakura | oui | oui | oui | Livré |
+| Identité visuelle ManaKura | oui | oui | oui | Livré |
 | Import avec colonnes à associer, annulation | oui | oui | oui | Livré |
 | Ventes des doubles | oui | oui, écarts tranchés sur le téléphone | oui | Livré |
 | Créateurs suivis | application ouverte | par le serveur | oui | Livré |

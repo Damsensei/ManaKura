@@ -5,7 +5,7 @@ Lancement : E2E=1 python -m unittest tests.e2e.test_v4_ventes -v
 from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
-HEADER = "X-MangaTrack-Collection"
+HEADER = "X-ManaKura-Collection"
 
 
 class SalesBrowserTests(base.BrowserTests):
@@ -150,7 +150,7 @@ class SalesBrowserTests(base.BrowserTests):
                     page.screenshot(path=str(base.SHOTS / f"collection-supprimer-{width}-{scheme}.png"))
                     with page.expect_download() as saved:
                         dialog.get_by_role("button", name="Télécharger d'abord une sauvegarde").click()
-                    self.assertIn("mangatrack-collection-", saved.value.suggested_filename)
+                    self.assertIn("manakura-collection-", saved.value.suggested_filename)
                     field = dialog.get_by_label("Nom de la collection, pour confirmer")
                     field.fill("autre")
                     dialog.get_by_role("button", name="Supprimer définitivement").click()

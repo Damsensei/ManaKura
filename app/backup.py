@@ -12,15 +12,12 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from . import db, dbcopy, ledger, migrations, registry, sales, timeutil, vault
+from . import db, dbcopy, ledger, legacy, migrations, registry, sales, timeutil, vault
 
-log = logging.getLogger("mangatrack.backup")
-FORMAT = "mangatrack/personal-v3"
+log = logging.getLogger("manakura.backup")
+FORMAT = "manakura/personal-v3"
 # v1 omettait les séries créées dans l'application ; v2 le registre des dépenses et les
-# listes (reconstruit à la restauration) : relus pour compatibilité, y compris sous
-# l'ancien nom du projet (mangacollec-addon, avant le renommage en MangaTrack).
-LEGACY = ("mangacollec-addon/personal-v1", "mangacollec-addon/personal-v2", "mangacollec-addon/personal-v3")
-ACCEPTED = LEGACY + ("mangatrack/personal-v1", "mangatrack/personal-v2", FORMAT)
+ACCEPTED = (*legacy.PERSONAL_FORMATS, "manakura/personal-v1", "manakura/personal-v2", FORMAT)
 PERSONAL_TABLES = ["todos", "series_personal", "volume_notes", "loans", "local_follows", "local_possessions",
                    "edition_prices", "reading", "dismissed", "settings", "prices", "price_history", "series_info",
                    "outbox", "imports", "overrides", "external_ids", "local_box_possessions", "copies",
@@ -219,11 +216,11 @@ def _night_failed(message):
 def _readable_copies(target, stamp):
     """Formats historiques de la collection principale, en clair."""
     try:
-        (target / f"mangatrack-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
-        (target / f"mangatrack-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
+        (target / f"manakura-{stamp}.db").write_bytes(sqlite_bytes(include_secrets=False))
+        (target / f"manakura-{stamp}.json").write_text(json.dumps(personal_json(), ensure_ascii=False), encoding="utf-8")
     except registry.DAMAGED:  # collection par défaut abîmée : les autres sont tout de même sauvegardées
         log.exception("Collection principale illisible : ses fichiers .db et .json ne sont pas faits")
     else:
-        for pattern in ("mangatrack-*.db", "mangatrack-*.json"):
-            for old in sorted(target.glob(pattern))[:-KEEP]:
+        for pattern in ("manakura-*.db", "manakura-*.json"):
+            for old in sorted(legacy.glob(target, pattern), key=lambda p: p.name.split("-", 1)[1])[:-KEEP]:
                 old.unlink(missing_ok=True)

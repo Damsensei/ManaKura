@@ -6,14 +6,14 @@ import json
 from pathlib import Path
 
 DIRECTORY = Path(__file__).parent / "apk"
-APK_NAME = "MangaTrack.apk"
+APK_NAME = "ManaKura.apk"
 APK_URL = f"/telecharger/{APK_NAME}"
 
 
 def _bundled():
     path = DIRECTORY / APK_NAME
     try:
-        info = json.loads((DIRECTORY / "MangaTrack.json").read_text(encoding="utf-8"))
+        info = json.loads((DIRECTORY / "ManaKura.json").read_text(encoding="utf-8"))
         return {"version": str(info["version"]), "code": int(info["code"]), "sha256": str(info["sha256"]), "schema": info.get("schema"),
                 "size": path.stat().st_size, "path": path}
     except (OSError, ValueError, KeyError, TypeError):

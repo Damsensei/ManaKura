@@ -1,4 +1,4 @@
-"""Besoins 4.1 (docs/BESOINS-4.1.md) : envies B5, démographie C3, couverture par tome D5,
+"""Besoins 4.1 : envies B5, démographie C3, couverture par tome D5,
 date de sortie et ISBN par tome D1, migration v11. Hors ligne, base isolée (fixtures)."""
 import json
 import sqlite3

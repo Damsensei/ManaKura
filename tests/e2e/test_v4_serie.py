@@ -317,7 +317,7 @@ class SerieBrowserTests(base.BrowserTests):
 
     def _source_edition(self, width):
         sid, eid = f"s-source-{width}", f"e-source-{width}"
-        base_file = Path(self.tmp.name) / "mangatrack.db"
+        base_file = Path(self.tmp.name) / "manakura.db"
         with contextlib.closing(sqlite3.connect(base_file, timeout=30)) as db, db:
             db.execute("INSERT INTO series(id, title) VALUES(?, ?)", (sid, f"Série d'une source {width}"))
             db.execute("INSERT INTO editions(id, series_id) VALUES(?, ?)", (eid, sid))

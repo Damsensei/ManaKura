@@ -17,10 +17,10 @@ import sqlite3
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import auth, db, registry
+from . import auth, db, legacy, registry
 
-HEADER = "x-mangatrack-collection"
-ACCOUNT_HEADER = "x-mangatrack-account"  # facultatif : compte pour lequel la page a été ouverte
+HEADER = "x-manakura-collection"
+ACCOUNT_HEADER = "x-manakura-account"  # facultatif : compte pour lequel la page a été ouverte
 
 # Sans session. Celles qui portent un secret dans leur adresse (`/calendar`, `/gift`) le vérifient elles-mêmes.
 PUBLIC = "public"
@@ -49,7 +49,7 @@ _TABLE = {
         GET /
         GET /capture
         GET /api/mobile
-        GET /telecharger/MangaTrack.apk
+        GET /telecharger/ManaKura.apk
         GET /sw.js
         GET /assets/{filename}
         GET /assets/v4/{path:path}
@@ -356,13 +356,13 @@ def _resolve(request, level):
         if _bearer(request):
             return _by_token(request)
         raise HTTPException(status_code=401, detail="Connexion requise.")
-    if request.headers.get(ACCOUNT_HEADER, user["id"]) != user["id"]:  # autre session ouverte depuis dans ce navigateur
+    if (legacy.header(request, ACCOUNT_HEADER) or user["id"]) != user["id"]:  # autre session ouverte depuis dans ce navigateur
         raise HTTPException(status_code=412, detail=OTHER_ACCOUNT)
     if level == ADMIN and user["role"] != "admin":
         raise HTTPException(status_code=403, detail="Réservé à l'administrateur du serveur.")
     if level in (SESSION, ADMIN):
         return None
-    wanted = request.headers.get(HEADER) or request.query_params.get("collection")
+    wanted = legacy.header(request, HEADER) or request.query_params.get("collection")
     if wanted:
         found = next((c for c in registry.visible(user["id"]) if c["id"] == wanted), None)
     else:

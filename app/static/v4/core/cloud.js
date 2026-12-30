@@ -1,4 +1,4 @@
-/* « Synchroniser avec MangaTrack » : service en ligne prévu, qui n'existe pas encore.
+/* « Synchroniser avec ManaKura » : service en ligne prévu, qui n'existe pas encore.
    Ce module est la seule place où il se branchera ; d'ici là il ne contient ni adresse ni appel réseau, et rien ne
    permet de l'activer (tests/test_cloud.py). Sans lien avec l'association à un serveur personnel (app/link.py). */
 

@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from . import catalog as catalog_module, config, connectors, db, new_editions, runtime, shops, timeutil
 
-log = logging.getLogger("mangatrack.notify")
+log = logging.getLogger("manakura.notify")
 COLOR = 0xE4572E
 EDITION_ALERT_DAYS = 14   # Discord activé tardivement : pas de rafale d'anciennes annonces
 

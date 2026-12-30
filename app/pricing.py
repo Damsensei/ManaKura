@@ -6,7 +6,7 @@ Sources lues (jamais MangaCollec, jamais la page de résultats Google) :
 - API publique officielle Google Books (`volumes?q=isbn:`) : résumé et prix catalogue en euros.
 
 Règles réseau (docs/DECISIONS.md) :
-- User-Agent : navigateur de l'utilisateur + « MangaTrack/version » pour un relevé qu'il lance,
+- User-Agent : navigateur de l'utilisateur + « ManaKura/version » pour un relevé qu'il lance,
   sinon celui de l'application (app/shops.py) ;
 - robots.txt lu (cache 24 h, RFC 9309 : jokers `*`/`$`, règle la plus longue) et respecté avant
   toute page ; illisible = pas de requête ; chaque redirection est revérifiée (hôte, robots.txt) ;
@@ -35,7 +35,7 @@ from datetime import datetime, timedelta
 from . import catalog as catalog_module, config, connectors, db, ebay, jobs, net, notify, registry, runtime, shops, timeutil
 from .net import public_url, shop_url_problem  # noqa: F401 - shop_url_problem : saisie des boutiques
 
-log = logging.getLogger("mangatrack.pricing")
+log = logging.getLogger("manakura.pricing")
 
 TIMEOUT = 8               # secondes par requête (relevés en tâche de fond)
 SEARCH_TIMEOUT = 4        # secondes par requête en mode magasin
@@ -342,7 +342,7 @@ def _item(link, **values):
             **dict.fromkeys(OFFER_FIELDS), **values}
 
 
-# Boutiques lues sous le seul nom de MangaTrack : la FNAC refuse un robot qui se dit aussi navigateur et
+# Boutiques lues sous le seul nom de ManaKura : la FNAC refuse un robot qui se dit aussi navigateur et
 # accepte celui qui s'annonce (essais du 26/12/2026). Un refus reste un refus : jamais de second essai.
 OWN_NAME = {"fnac"}
 

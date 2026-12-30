@@ -5,7 +5,7 @@
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
 | `MANGACOLLEC_USER` | vide | **à laisser vide** sauf si vous utilisez ce connecteur : pseudo de départ, que la saisie dans Paramètres › Services connectés remplace toujours. Vide, la source n'est jamais lue et le reste fonctionne ([limites actuelles](sources-et-limites.md)) |
-| `MANGATRACK_SECRETS_DIR` | `./secrets` | répertoire des secrets facultatifs, monté en lecture seule |
+| `MANAKURA_SECRETS_DIR` | `./secrets` | répertoire des secrets facultatifs, monté en lecture seule |
 | `SITE_ADDRESS` | `192.168.1.162` | adresse servie par Caddy (certificat interne) |
 | `HTTPS_PORT` | `10020` | port publié |
 | `BIND_ADDRESS` | `0.0.0.0` | interface d'écoute |
@@ -16,17 +16,17 @@
 | `SYNC_DELAY_SECONDS` | `2` | pause entre deux pages d'une source synchronisée |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_FROM`, `SMTP_STARTTLS` | vide, `587`, vide, vide, `true` | envoi d'e-mails ; facultatif, se règle aussi dans l'interface. `SMTP_HOST` défini : le déploiement l'emporte en bloc et verrouille la saisie. Port 465 : SSL direct |
 | `MAIL_DEFAULT_TO` | vide | destinataire(s) proposé(s) par défaut |
-| `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001). **En clair tant qu'aucune phrase secrète n'est définie** ([comment faire](SAUVEGARDES.md#chiffrer-la-sauvegarde-de-nuit)) ; Ansible : `mangatrack_backup_dir` |
-| `BACKUP_KEEP` | `14` | nombre de sauvegardes conservées, pour chaque format ; Ansible : `mangatrack_backup_keep` |
+| `BACKUP_HOST_DIR` | `./backups` | dossier de l'hôte recevant la sauvegarde nocturne (monté sur `/backups`, inscriptible par l'UID 10001). **En clair tant qu'aucune phrase secrète n'est définie** ([comment faire](SAUVEGARDES.md#chiffrer-la-sauvegarde-de-nuit)) ; Ansible : `manakura_backup_dir` |
+| `BACKUP_KEEP` | `14` | nombre de sauvegardes conservées, pour chaque format ; Ansible : `manakura_backup_keep` |
 
 Variables avancées (lues par l'application, non exposées dans `compose.yml`) :
 `SERIES_REFRESH_HOURS` (20 : séries suivies en cours), `FINISHED_REFRESH_DAYS` (7),
 `AUTHOR_REFRESH_DAYS` (14), `SESSION_HOURS` (336), `COOKIE_SECURE` (`true`),
 `SCHEDULER_ENABLED` (`true`), `HTTP_USER_AGENT`.
 
-Mises à jour : `UPDATE_REPO` (défaut `Damsensei/MangaTrack`) = dépôt GitHub dont les versions publiées sont annoncées dans Paramètres › Mises à jour (connecteur `github`).
+Mises à jour : `UPDATE_REPO` (défaut `Damsensei/ManaKura`) = dépôt GitHub dont les versions publiées sont annoncées dans Paramètres › Mises à jour (connecteur `github`).
 
-## Secrets (`MANGATRACK_SECRETS_DIR`) — tous facultatifs
+## Secrets (`MANAKURA_SECRETS_DIR`) — tous facultatifs
 
 Sans aucun secret, l'assistant de première installation crée le compte ; la clé de
 session est alors générée et conservée dans la base (volume de données). Un secret
@@ -41,7 +41,7 @@ Paramètres › Services connectés, ou par `MANGACOLLEC_USER`, simple valeur de
 | `discord_webhook` | URL du webhook Discord (sinon celle saisie dans l'application) |
 | `google_books_api_key` | clé facultative de l'API Google Books (résumé et prix catalogue) ; sans clé, le quota anonyme peut être épuisé (429). Monté par `compose.yml` (`GOOGLE_BOOKS_API_KEY_FILE`) ; une clé fournie active le connecteur `googlebooks` |
 | `ebay_client_id`, `ebay_client_secret` | facultatif : clés de production de l'API eBay (occasions). À saisir de préférence dans Paramètres › Prix et boutiques ; `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` (ou `…_FILE`) les imposent et les verrouillent dans l'interface |
-| `github_token` | jeton GitHub « fine-grained » (dépôt MangaTrack, permission Issues : écriture) pour créer directement les tickets depuis Aide et diagnostic ; variable `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE`. Facultatif : il peut aussi être saisi dans l'interface |
+| `github_token` | jeton GitHub « fine-grained » (dépôt ManaKura, permission Issues : écriture) pour créer directement les tickets depuis Aide et diagnostic ; variable `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE`. Facultatif : il peut aussi être saisi dans l'interface |
 | `smtp_password` | mot de passe SMTP, utilisé seulement avec `SMTP_HOST` |
 
 Propriétaire UID `10001` (utilisateur du conteneur), mode `600`. Chaque `*_FILE` a un

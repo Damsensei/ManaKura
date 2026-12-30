@@ -4,12 +4,12 @@ Format d'échange de ManaKura : une collection entière ou quelques séries, dan
 sans créer de doublon. Écran : **Paramètres › Importer / Exporter**. Code : `app/transfer_csv.py` (écriture, lecture),
 `app/transfer_apply.py` (règles d'import), `app/transfer.py` (aperçu, confirmation, annulation).
 
-Exemple complet, entièrement fictif : [exemples/mangatrack-v1.csv](exemples/mangatrack-v1.csv).
+Exemple complet, entièrement fictif : [exemples/manakura-v1.csv](exemples/manakura-v1.csv).
 
 ## Fichier
 
 - UTF-8 avec BOM, séparateur `;`, guillemets doubles, fins de ligne CRLF : Excel en français l'ouvre directement.
-- Première ligne : en-têtes. La première colonne s'appelle `Ligne MangaTrack v1` : c'est ce qui identifie le format et sa version.
+- Première ligne : en-têtes. La première colonne s'appelle `Ligne ManaKura v1` : c'est ce qui identifie le format et sa version.
 - Dernière ligne : `fin`, avec le nombre de lignes de données dans `Identifiant`. Absente ou fausse, le fichier est signalé incomplet et son
   import demande une confirmation de plus.
 - Dates `AAAA-MM-JJ` (`JJ/MM/AAAA` est accepté à l'import). `paru` dans `Date de sortie` = tome paru, date inconnue.
@@ -21,7 +21,7 @@ Exemple complet, entièrement fictif : [exemples/mangatrack-v1.csv](exemples/man
 
 ## Une ligne = une chose
 
-| `Ligne MangaTrack v1` | Décrit | `Identifiant` |
+| `Ligne ManaKura v1` | Décrit | `Identifiant` |
 | --- | --- | --- |
 | `edition` | édition : série, éditeur, créateurs, statut, suivi | identifiant de l'édition |
 | `tome` | tome : numéro, titre, ISBN, date ; possédé, lu | identifiant du tome |

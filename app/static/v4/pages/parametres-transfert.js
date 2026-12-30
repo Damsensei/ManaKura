@@ -63,7 +63,7 @@ function importCard(info, name, collection, redraw) {
 /** Correspondance des colonnes, aperçu, choix des cas ambigus, confirmation. */
 async function Assistant(opened, info, name, { collection, close, redraw }) {
   const base = `/api/transfert/import/${encodeURIComponent(opened.token)}`;
-  const own = opened.format === "mangatrack";
+  const own = opened.format === "manakura";
   const state = { mapping: { ...opened.mapping }, options: { ...opened.options }, choices: {} };
   const host = h("div", { class: "stack", dataset: { testid: "transfert-apercu" } });
   const refresh = async (button) => guard(button, async () => {
@@ -176,7 +176,7 @@ const undoButton = (id, redraw) => Button({ label: "Annuler cet import", icon: "
 // ------------------------------------------------------------------ exporter
 function exportCard(info, status, collection) {
   const chosen = new Set();
-  const csv = (label, params, ico = "download", variant) => Button({ label, icon: ico, variant, onClick: (e) => guard(e.currentTarget, () => download(`/api/transfert/export.csv?${new URLSearchParams(params())}`, "mangatrack.csv")) });
+  const csv = (label, params, ico = "download", variant) => Button({ label, icon: ico, variant, onClick: (e) => guard(e.currentTarget, () => download(`/api/transfert/export.csv?${new URLSearchParams(params())}`, "manakura.csv")) });
   const picked = csv("Exporter la sélection", () => ({ series: [...chosen].join(",") }));
   picked.disabled = true;
   const rows = info.series.map((s) => h("li", { dataset: { title: s.title.toLowerCase() } }, Check({ label: `${s.title} (${plural(s.owned, "tome")})`, onChange: (on) => {

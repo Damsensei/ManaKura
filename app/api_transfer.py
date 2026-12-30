@@ -1,4 +1,4 @@
-"""Importer et exporter une collection : CSV MangaTrack, correspondance de colonnes, formats tiers."""
+"""Importer et exporter une collection : CSV ManaKura, correspondance de colonnes, formats tiers."""
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -48,9 +48,9 @@ def overview():
 
 
 @router.get("/api/transfert/export.csv", dependencies=Auth)
-def export(series: str = "", format: Literal["mangatrack", "isbn"] = "mangatrack"):
+def export(series: str = "", format: Literal["manakura", "isbn"] = "manakura"):
     chosen = [s for s in series.split(",") if s]
-    name = f"mangatrack-{'isbn' if format == 'isbn' else 'collection'}{'-selection' if chosen else ''}-{timeutil.today()}.csv"
+    name = f"manakura-{'isbn' if format == 'isbn' else 'collection'}{'-selection' if chosen else ''}-{timeutil.today()}.csv"
     return Response(transfer.export(format, chosen), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 

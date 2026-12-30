@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Repris de app/static/v4/css/tokens.css (couleurs bg et brand). -->
 <resources>
-    <color name="page">#fcf8f9</color>
-    <color name="brand">#7134a4</color>
-    <color name="page_light">#fcf8f9</color>
-    <color name="page_dark">#1b1426</color>
-    <color name="icon_background">#fff8f4</color>
+    <color name="page">#faf5f8</color>
+    <color name="brand">#8f2a90</color>
+    <color name="page_light">#faf5f8</color>
+    <color name="page_dark">#1f0f1c</color>
+    <color name="icon_background">#ffffff</color>
     <color name="on_brand">#ffffff</color>
 </resources>

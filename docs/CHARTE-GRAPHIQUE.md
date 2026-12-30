@@ -1,29 +1,32 @@
 # Charte graphique de ManaKura
 
-Version 1.0, direction artistique fournie le 30 décembre 2026. **Les logos définitifs et leur charte sont attendus** ; d'ici là, le logo et les images
-actuels restent. Les valeurs réellement utilisées sont dans `app/static/v4/css/tokens.css`, les composants dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
-Règles de travail : [AGENTS.md](../AGENTS.md).
+Version 1.1, 30 décembre 2026 : le kit fourni est appliqué. **Référence : [`charte-graphique/`](charte-graphique/LIRE-MOI.md)** (logos, bannières,
+fonds, icônes et [charte PDF](charte-graphique/ManaKura-Charte-graphique.pdf)). Ne pas modifier ces fichiers ; l'application en utilise des réductions. Les valeurs réellement
+utilisées sont dans `app/static/v4/css/tokens.css`, les composants dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Règles de travail : [AGENTS.md](../AGENTS.md).
 
-## Où en est l'application
+## Fichiers en place
 
-| Élément | Aujourd'hui | Cible | Suite |
-| --- | --- | --- | --- |
-| Nom affiché | ManaKura | ManaKura | fait |
-| Couleurs du nom | jetons `--brand-mana`, `-manga`, `-sakura`, `-kura`, `-agura` | les mêmes | fait ; page Histoire seulement |
-| Page Histoire | traits fins, sans animation | sections 12 à 15 | fait ; logo interactif en attente |
-| Couleurs d'état, vert « lu », ambre de l'argent | en place | inchangées | conforme |
-| Rayons, espaces de 4 px, cibles de 44 px, `prefers-reduced-motion` | en place | sections 9, 14, 15, 17 | conforme |
-| Polices | DM Sans et Plus Jakarta Sans, locales | lisibles, sans empattement | conforme, à garder |
-| Couleur d'action | violet `#7134a4`, clair `#ddb6fc` en sombre | violet Mana `#450039`, clair `#e4b3ea` | **à décider** avec le nouveau logo |
-| Fonds et bordures | papier sakura `#fcf8f9`, `#1b1426` en sombre | ivoire `#fff9f5`, `#19121e` | **à décider** ; écart à peine visible |
-| Accents corail | `#b64b31`, `#ffb193` en sombre | orange `#b94700`, `#ff984d` | **à décider** |
-| Logo, icônes, favicon, captures | identité MangaTrack | déclinaisons de la section 7 | **en attente** des fichiers |
+| Usage | Fichier | Règle |
+| --- | --- | --- |
+| Logo complet, première installation et connexion | `app/static/brand-full.webp` | 320 px de large au moins |
+| Nom dessiné, en-tête et barre latérale | `app/static/brand-name.webp` | 200 px au moins |
+| Maison, page Histoire | `app/static/brand-house.webp` | 96 px au moins |
+| Fleur, téléphone et favicon | `app/static/brand-sakura.png`, `favicon.ico` | en dessous |
+| Paysage de l'accueil, jour et nuit | `app/static/hero-day.webp`, `hero-night.webp` | décor : aucun texte dans l'image |
+| Icônes PWA et Android | `app/static/icon-*.png`, `android/app/src/main/res/drawable-nodpi/` | fond blanc, zone de sécurité respectée |
+| Documentation, aperçu de partage | `docs/charte-graphique/Bannieres/` | bannières jour et nuit |
 
-## En attente
+En thème sombre, le logo garde ses couleurs sur un **cartouche blanc** (`--logo-plate`). Un logo lié à l'accueil a pour texte alternatif « ManaKura – Accueil ».
 
-- Logo horizontal, lettrage seul, symbole, versions pour fond sombre, favicon ; icône Android (avant-plan et fond séparés).
-- Pour le logo interactif : un calque par mot (Mana, Manga, Sakura, Kura, Agura) et un par élément de l'illustration, aux mêmes dimensions que le logo.
-  Sans eux, aucune zone n'est inventée : la page Histoire explique les mots en texte.
+| Élément | Valeur |
+| --- | --- |
+| Encre | prune `#450039` |
+| Action et sélection | orchidée foncée `#8f2a90`, `#f0a6ee` en sombre |
+| Fonds | `#ffffff` et `#faf5f8` ; `#1f0f1c` en sombre |
+| Polices | Nunito (titres), Inter (textes), locales, licence OFL |
+| Vert, ambre, rouge, bleu | états et montants seulement, inchangés |
+
+En attente : un calque par mot et par élément du logo, aux mêmes dimensions, pour un logo interactif sur la page Histoire. Sans eux, aucune zone n'est inventée.
 
 ---
 
@@ -44,7 +47,7 @@ Ne pas utiliser :
 - MangaKura
 - ManaGura
 
-Les identifiants techniques historiques de MangaTrack doivent rester inchangés conformément aux consignes du projet.
+Dans le code et les identifiants : `manakura`, en minuscules.
 
 ### Signature principale
 
@@ -166,45 +169,13 @@ Répartition indicative pour l'interface :
 
 Cette répartition constitue une orientation graphique et non une règle mathématique à appliquer à chaque écran.
 
-### 5.3 Couleurs complémentaires proposées
+### 5.3 Thèmes
 
-Ces couleurs sont des propositions à comparer aux jetons déjà présents dans le projet.
-
-Ne pas remplacer automatiquement les couleurs existantes.
-
-#### Thème clair
-
-| Usage | Couleur proposée |
-|---|---|
-| Fond général, ivoire chaud | `#FFF9F5` |
-| Surface principale | `#FFFFFF` |
-| Surface secondaire | `#F8F0F5` |
-| Texte principal | `#2D2030` |
-| Texte secondaire | `#786470` |
-| Bordure légère | `#E9DCE5` |
-| Violet principal | `#450039` |
-| Orange accessible sur fond clair | `#B94700` |
-| Rose décoratif doux | `#FCE0EE` |
-| Ambre décoratif doux | `#FFF1D8` |
-
-#### Thème sombre
-
-| Usage | Couleur proposée |
-|---|---|
-| Fond général | `#19121E` |
-| Surface principale | `#2A2030` |
-| Surface secondaire | `#34283A` |
-| Texte principal | `#F5EAF6` |
-| Texte secondaire | `#BDAEBD` |
-| Bordure légère | `#443549` |
-| Violet éclairci | `#E4B3EA` |
-| Orange éclairci | `#FF984D` |
-| Rose Sakura | `#FF82BF` |
-| Ambre Agura | `#FFA521` |
+Les valeurs des thèmes clair et sombre sont dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md#2-couleurs).
 
 Le thème sombre doit évoquer une bibliothèque éclairée par une lumière chaude, et non un univers noir et néon.
 
-Les thèmes existants, notamment Sakura, doivent être conservés.
+Les thèmes clair, sombre et système sont conservés.
 
 ## 6. Couleurs fonctionnelles
 
@@ -353,22 +324,9 @@ La typographie du logo et celle de l'interface sont deux éléments distincts.
 
 Ne pas chercher à reproduire le lettrage du logo dans les textes de l'application.
 
-### 8.1 Police principale
+### 8.1 Polices
 
-Conserver la police actuelle si elle respecte les objectifs de lisibilité.
-
-Si une évolution est nécessaire, étudier en priorité des polices sans empattements, modernes et légèrement arrondies, telles que :
-
-- Nunito Sans.
-- Manrope.
-- Inter.
-- Plus Jakarta Sans.
-
-Ces polices constituent des pistes et non une sélection définitive.
-
-Ne télécharger ni ajouter aucune police sans validation.
-
-Respecter les contraintes de fonctionnement hors ligne et l'interdiction d'ajouter des dépendances.
+**Nunito** pour les titres et les chiffres, **Inter** pour les textes et les contrôles. Fichiers locaux, aucune police téléchargée à l'affichage.
 
 ### 8.2 Hiérarchie typographique indicative
 

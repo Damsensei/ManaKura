@@ -118,7 +118,7 @@ def account_password(values: PasswordInput, request: Request):
         return auth.with_session(JSONResponse(_changed(user["id"], values)), cookie)
     found = auth.credentials()
     if found[2] != "assistant":
-        raise HTTPException(status_code=400, detail="Mot de passe géré par un secret de déploiement (MANGATRACK_ADMIN_PASSWORD).")
+        raise HTTPException(status_code=400, detail="Mot de passe géré par un secret de déploiement (MANAKURA_ADMIN_PASSWORD).")
     if not auth.verify_password(found[0], values.current):
         _wrong_password(attempts)
     auth.clear_failures(attempts)

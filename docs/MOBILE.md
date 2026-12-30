@@ -11,8 +11,8 @@
 
 Android 10 ou plus récent, processeur 64 bits (arm64), environ 25 Mo.
 
-1. Téléchargez `MangaTrack.apk`, au choix :
-   - depuis GitHub : [dernière version](https://github.com/Damsensei/MangaTrack/releases/latest) ;
+1. Téléchargez `ManaKura.apk`, au choix :
+   - depuis GitHub : [dernière version](https://github.com/Damsensei/ManaKura/releases/latest) ;
    - depuis votre serveur : page de connexion ouverte sur le téléphone, ou **Paramètres › Synchronisation**.
 2. Ouvrez le fichier et autorisez l'installation si Android le demande.
 
@@ -23,6 +23,19 @@ C'est le même fichier signé aux deux endroits.
 **Paramètres › Sauvegardes** enregistre une copie complète dans le dossier de votre choix, seule si vous le voulez. Gardez-en une ailleurs que
 sur le téléphone. Un échec se voit sur cet écran, sans notification. Google Drive, OneDrive, Dropbox, carte SD et clé USB n'ont pas été
 essayés. Guide : [Sauvegarder](SAUVEGARDES.md#sur-le-téléphone).
+
+## Passer à la 0.17.0
+
+Jusqu'à la 0.16.0, l'application portait un autre nom technique. Pour Android, ManaKura 0.17.0 est donc **une autre application** : elle s'installe à côté de l'ancienne, vide, et la
+mise à jour intégrée de l'ancienne ne peut pas l'installer. **Ne supprimez pas l'ancienne avant la fin.**
+
+1. Dans l'ancienne application : **Paramètres › Sauvegardes**, enregistrez une copie complète dans vos Téléchargements.
+2. Installez `ManaKura.apk` ([ci-dessus](#installer-lapplication-android)).
+3. Dans ManaKura : **Paramètres › Sauvegardes › Restaurer**, choisissez cette copie.
+4. Vérifiez vos tomes, vos lectures et vos achats, puis désinstallez l'ancienne.
+
+À refaire dans ManaKura : le dossier des sauvegardes programmées, les autorisations d'Android et, si vous avez un serveur, l'association par code (mettez le serveur à jour d'abord ;
+révoquez ensuite l'ancien téléphone). Les versions suivantes se mettront à jour normalement.
 
 ## Synchroniser avec votre serveur (facultatif)
 
@@ -54,8 +67,8 @@ L'installation Docker crée sa propre autorité de certification, inconnue d'And
 empreinte ; acceptez depuis votre réseau. Pour la comparer, sur le serveur :
 
 ```sh
-docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./mangatrack-root.crt
-openssl x509 -in mangatrack-root.crt -noout -fingerprint -sha256
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./manakura-root.crt
+openssl x509 -in manakura-root.crt -noout -fingerprint -sha256
 ```
 
 Ensuite, seul un certificat signé par cette autorité est accepté. S'il change (volume `caddy_data` recréé), dissociez puis

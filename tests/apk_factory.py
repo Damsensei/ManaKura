@@ -56,7 +56,7 @@ def join(unsigned, blocks):
 
 def _axml(package, code, version, schema):
     names = ["versionCode", "versionName", "name", "value"]
-    texts = names + ["package", "manifest", "meta-data", package, version, "fr.mangatrack.schema"]
+    texts = names + ["package", "manifest", "meta-data", package, version, "fr.manakura.schema"]
     at = {t: i for i, t in enumerate(texts)}
     blob, offsets = b"", []
     for text in texts:
@@ -73,11 +73,11 @@ def _axml(package, code, version, schema):
         return struct.pack("<HHIII", 0x0102, 16, 36 + len(body), 1, 0xFFFFFFFF) + struct.pack("<IIHHHHHH", 0xFFFFFFFF, at[tag], 20, 20, len(attributes), 0, 0, 0) + body
     content = pool + resources + element("manifest", [("versionCode", code), ("versionName", version), ("package", package)])
     if schema is not None:
-        content += element("meta-data", [("name", "fr.mangatrack.schema"), ("value", schema)])
+        content += element("meta-data", [("name", "fr.manakura.schema"), ("value", schema)])
     return struct.pack("<HHI", 3, 8, 8 + len(content)) + content
 
 
-def unsigned(code=2000, version="0.20.0", schema=None, package="fr.mangatrack.app", filler=300_000):
+def unsigned(code=2000, version="0.20.0", schema=None, package="fr.manakura.app", filler=300_000):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:
         archive.writestr("AndroidManifest.xml", _axml(package, code, version, schema))

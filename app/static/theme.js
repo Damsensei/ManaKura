@@ -15,7 +15,7 @@
     else delete document.documentElement.dataset.theme;
     const dark = mode === "dark" || (mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = dark ? "#1b1426" : "#fcf8f9";
+    if (themeColor) themeColor.content = dark ? "#1f0f1c" : "#faf5f8";
     const button = document.getElementById("theme-btn");
     if (button) { button.innerHTML = ICON[mode]; button.title = LABEL[mode]; button.setAttribute("aria-label", LABEL[mode]); }
   };

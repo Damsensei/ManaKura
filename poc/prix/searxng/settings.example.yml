@@ -3,7 +3,7 @@ use_default_settings:
     keep_only: [duckduckgo, bing, brave, qwant, google, mojeek, yahoo]
 general:
   debug: false
-  instance_name: "MangaTrack POC"
+  instance_name: "ManaKura POC"
 search:
   formats: [html, json]
   safe_search: 0
@@ -18,7 +18,7 @@ server:
 outgoing:
   request_timeout: 6.0
   max_request_timeout: 10.0
-  useragent_suffix: "MangaTrack-POC/0.1 (comparaison de prix personnelle, a la demande)"
+  useragent_suffix: "ManaKura-POC/0.1 (comparaison de prix personnelle, a la demande)"
 engines:
   - {name: duckduckgo, disabled: false, impersonate: none}
   - {name: bing, disabled: false, impersonate: none}

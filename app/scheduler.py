@@ -4,7 +4,7 @@ import threading
 
 from . import auth, backup, bnf, config, creators, db, enrich, link, notify, price_watch, registry, releases, runtime, sync, timeutil
 
-log = logging.getLogger("mangatrack.scheduler")
+log = logging.getLogger("manakura.scheduler")
 _stop = threading.Event()
 
 

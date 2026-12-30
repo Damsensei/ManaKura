@@ -66,7 +66,7 @@ def seed(profile, data_dir, seed_value=42):
     os.environ.setdefault("SCHEDULER_ENABLED", "false")
     from app import config, db, ledger, library, purchases, reading, timeutil
     config.DATA_DIR = Path(data_dir)
-    config.DB_PATH = config.DATA_DIR / "mangatrack.db"
+    config.DB_PATH = config.DATA_DIR / "manakura.db"
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     db.reset_for_tests()
     with db.session():
@@ -199,7 +199,7 @@ def measure(data_dir, runs=5):
     from fastapi.testclient import TestClient
     from app import auth, config, db, main
     config.DATA_DIR = Path(data_dir)
-    config.DB_PATH = config.DATA_DIR / "mangatrack.db"
+    config.DB_PATH = config.DATA_DIR / "manakura.db"
     config.ADMIN_USER, config.ADMIN_HASH = "mesure", auth.hash_password("mesure-locale")
     config.SESSION_SECRET, config.COOKIE_SECURE = "m" * 40, False
     db.reset_for_tests()
@@ -232,7 +232,7 @@ if __name__ == "__main__":
     parser.add_argument("--data-dir", required=True)
     parser.add_argument("--measure", action="store_true", help="mesurer /api/data, /api/plan, /api/stats après création")
     args = parser.parse_args()
-    if not (Path(args.data_dir) / "mangatrack.db").exists():
+    if not (Path(args.data_dir) / "manakura.db").exists():
         ids = random.Random(42)  # identifiants fixes aussi : même ordre à l'écran, captures reproductibles le même jour
         with mock.patch("uuid.uuid4", lambda: uuid.UUID(int=ids.getrandbits(128), version=4)):
             print(seed(args.profile, args.data_dir))

@@ -1,11 +1,11 @@
-// Lit la page active (après le clic sur l'icône), puis ouvre /capture de MangaTrack : la route
+// Lit la page active (après le clic sur l'icône), puis ouvre /capture de ManaKura : la route
 // existante prépare un formulaire que l'utilisateur confirme (app/capture.py, aucune écriture avant).
 const api = globalThis.browser || globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 
 async function main() {
   const { serveur } = await api.storage.sync.get("serveur");
-  if (!serveur) { $("etat").textContent = "Indiquez d'abord l'adresse de votre MangaTrack (lien ci-dessous)."; return; }
+  if (!serveur) { $("etat").textContent = "Indiquez d'abord l'adresse de votre ManaKura (lien ci-dessous)."; return; }
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   const [{ result }] = await api.scripting.executeScript({ target: { tabId: tab.id }, files: ["lire-page.js"] });
   if (!result || !result.price) { $("etat").textContent = "Aucun prix lisible sur cette page."; return; }

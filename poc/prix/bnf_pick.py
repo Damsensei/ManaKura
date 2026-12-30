@@ -1,8 +1,8 @@
 """Sélection d'ISBN réels via l'API SRU de la BnF (notices de dépôt légal)."""
 import json, re, sys, time, urllib.parse, urllib.request
-sys.path.insert(0, r"C:\Users\Dams\Github\MangaTrack")
+sys.path.insert(0, r"C:\Users\Dams\Github\ManaKura")
 from app import bnf
-UA = "MangaTrack-POC/0.1 (recherche personnelle, ISBN)"
+UA = "ManaKura-POC/0.1 (recherche personnelle, ISBN)"
 QUERIES = [
     ('bib.title all "One Piece" and bib.publisher all "Glenat"', "ancien/long"),
     ('bib.title all "Boruto" and bib.publisher all "Kana"', "récent"),

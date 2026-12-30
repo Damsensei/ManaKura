@@ -63,7 +63,7 @@ class GitHub:
         if url.startswith("https://api.github.com/"):
             return Reply(json.dumps([self.entry(*p) for p in self.published]).encode())
         for tag, content, _ in self.published:
-            if url == f"{DOWNLOADS}{tag}/MangaTrack.apk":
+            if url == f"{DOWNLOADS}{tag}/ManaKura.apk":
                 content = self.options.get("served", content)
                 asked = request.get_header("Range")
                 self.ranges.append(asked)
@@ -71,16 +71,16 @@ class GitHub:
                 reply.status = 206 if asked else 200
                 reply.cut = self.options.pop("cut", None)
                 return reply
-            if url == f"{DOWNLOADS}{tag}/MangaTrack.json":
+            if url == f"{DOWNLOADS}{tag}/ManaKura.json":
                 return Reply(json.dumps(self.options["sheet"]).encode())
         raise urllib.error.HTTPError(url, 404, "", {}, None)
 
     def entry(self, tag, content, options):
-        assets = [{"name": "MangaTrack.apk", "size": len(content), "digest": "sha256:" + hashlib.sha256(content).hexdigest(),
-                   "browser_download_url": options.get("url", f"{DOWNLOADS}{tag}/MangaTrack.apk")}]
+        assets = [{"name": "ManaKura.apk", "size": len(content), "digest": "sha256:" + hashlib.sha256(content).hexdigest(),
+                   "browser_download_url": options.get("url", f"{DOWNLOADS}{tag}/ManaKura.apk")}]
         if "sheet" in self.options:
-            assets.append({"name": "MangaTrack.json", "size": 9, "browser_download_url": f"{DOWNLOADS}{tag}/MangaTrack.json"})
-        return {"tag_name": tag, "name": f"MangaTrack {tag}", "body": "Nouveautés", "published_at": "2026-12-30T10:00:00Z",
+            assets.append({"name": "ManaKura.json", "size": 9, "browser_download_url": f"{DOWNLOADS}{tag}/ManaKura.json"})
+        return {"tag_name": tag, "name": f"ManaKura {tag}", "body": "Nouveautés", "published_at": "2026-12-30T10:00:00Z",
                 "draft": options.get("draft", False), "prerelease": options.get("prerelease", False), "assets": [] if options.get("bare") else assets}
 
 
@@ -100,7 +100,7 @@ class ApkFileTests(unittest.TestCase):
 
     def test_identity(self):
         self.assertEqual(self.identify(apk(EDITOR, 1234, "0.12.3", 22)),
-                         {"package": "fr.mangatrack.app", "code": 1234, "version": "0.12.3", "schema": 22, "signer": EDITOR.fingerprint})
+                         {"package": "fr.manakura.app", "code": 1234, "version": "0.12.3", "schema": 22, "signer": EDITOR.fingerprint})
 
     def test_any_change_breaks_the_signature(self):
         good = apk(EDITOR)
@@ -186,13 +186,13 @@ class ServerTests(Base):
         self.get(GitHub(("v0.20.0", self.good, {})))
         anonymous = TestClient(main.app)
         sheet = anonymous.get("/api/mobile").json()["apk"]
-        self.assertEqual((sheet["code"], sheet["version"], sheet["schema"], sheet["url"]), (2000, "0.20.0", migrations.LATEST, "/telecharger/MangaTrack.apk"))
+        self.assertEqual((sheet["code"], sheet["version"], sheet["schema"], sheet["url"]), (2000, "0.20.0", migrations.LATEST, "/telecharger/ManaKura.apk"))
         served = anonymous.get(mobile.APK_URL).content
         self.assertEqual((served, hashlib.sha256(served).hexdigest()), (self.good, sheet["sha256"]))
 
     def test_drafts_previews_and_foreign_addresses_are_ignored(self):
         github = GitHub(("v0.23.0", self.good, {"draft": True}), ("v0.22.0", self.good, {"prerelease": True}), ("v0.21.0", self.good, {"bare": True}),
-                        ("v0.24.0", self.good, {"url": "https://exemple.invalid/MangaTrack.apk"}), ("v0.9.0", self.good, {}), ("v0.20.0", self.good, {}))
+                        ("v0.24.0", self.good, {"url": "https://exemple.invalid/ManaKura.apk"}), ("v0.9.0", self.good, {}), ("v0.20.0", self.good, {}))
         self.assertEqual(releases.check(github)["latest"]["version"], "0.20.0")
         self.assertIsNone(releases.check(GitHub())["latest"])
 
@@ -212,7 +212,7 @@ class ServerTests(Base):
                 self.assertIsNone(state["latest"])
 
     def test_redirections_stay_on_github(self):
-        request = urllib.request.Request(f"{DOWNLOADS}v0.20.0/MangaTrack.apk")
+        request = urllib.request.Request(f"{DOWNLOADS}v0.20.0/ManaKura.apk")
         follow = releases._Redirects().redirect_request
         self.assertEqual(follow(request, None, 302, "", {}, "https://release-assets.githubusercontent.com/x?y").host, "release-assets.githubusercontent.com")
         for target in ("http://github.com/x", "https://exemple.invalid/x", "http://127.0.0.1:8000/x", "https://githubusercontent.com.exemple.invalid/x", "https://github.com@exemple.invalid/x"):
@@ -365,10 +365,10 @@ class ServerTests(Base):
     def test_newest_between_image_and_cache(self):
         self.get(GitHub(("v0.20.0", self.good, {})))
         mobile.DIRECTORY.mkdir()
-        (mobile.DIRECTORY / "MangaTrack.apk").write_bytes(b"image")
-        (mobile.DIRECTORY / "MangaTrack.json").write_text(json.dumps({"version": "0.30.0", "code": 3000, "sha256": "x"}))
+        (mobile.DIRECTORY / "ManaKura.apk").write_bytes(b"image")
+        (mobile.DIRECTORY / "ManaKura.json").write_text(json.dumps({"version": "0.30.0", "code": 3000, "sha256": "x"}))
         self.assertEqual(mobile.apk_info()["code"], 3000)
-        (mobile.DIRECTORY / "MangaTrack.json").write_text(json.dumps({"version": "0.10.0", "code": 1000, "sha256": "x"}))
+        (mobile.DIRECTORY / "ManaKura.json").write_text(json.dumps({"version": "0.10.0", "code": 1000, "sha256": "x"}))
         self.assertEqual(mobile.apk_info()["code"], 2000)
 
     def test_routes(self):
@@ -405,7 +405,7 @@ class PhoneTests(Base):
         super().setUp()
         self.content = b"apk" * 50_000
         self.identity = {"package": releases.PACKAGE, "code": 2000, "version": "0.20.0", "schema": 22, "trusted": True}
-        for patch in (mock.patch.object(config, "PHONE", True), mock.patch.dict("os.environ", MANGATRACK_CODE="1100"),
+        for patch in (mock.patch.object(config, "PHONE", True), mock.patch.dict("os.environ", MANAKURA_CODE="1100"),
                       mock.patch.object(releases, "identify", lambda _path: dict(self.identity))):
             patch.start()
             self.addCleanup(patch.stop)
@@ -422,7 +422,7 @@ class PhoneTests(Base):
             self.identity = saved
         self.assertEqual(releases.fetch(opener=self.github)["code"], 2000)
         self.assertEqual(releases.status()["ready"]["code"], 2000)
-        with mock.patch.dict("os.environ", MANGATRACK_CODE="2000"):
+        with mock.patch.dict("os.environ", MANAKURA_CODE="2000"):
             self.assertIsNone(releases.status()["ready"])  # installée depuis
 
     def test_old_error_goes_away_once_installed(self):
@@ -489,7 +489,7 @@ class PhoneTests(Base):
         self.assertEqual(phone.apk(), "null")
         with mock.patch.object(releases, "tick"):
             releases.directory().mkdir(parents=True)
-            path = releases.directory() / "MangaTrack-9999.apk"
+            path = releases.directory() / "ManaKura-9999.apk"
             path.write_bytes(b"verifie")
             releases._write("fiche.json", {"code": 9999, "version": "9.9.9", "size": 7, "sha256": hashlib.sha256(b"verifie").hexdigest()})
             told = {"version": "9.9.9", "ready": True}
@@ -503,7 +503,7 @@ class PhoneTests(Base):
         self.assertEqual(json.loads(phone.apk()), {"path": str(path), "code": 9999, "size": 7, "silent": True})
         releases.forget_installed()
         self.assertTrue(path.exists())
-        with mock.patch.dict("os.environ", MANGATRACK_CODE="9999"):
+        with mock.patch.dict("os.environ", MANAKURA_CODE="9999"):
             releases.forget_installed()
         self.assertFalse(path.exists())
         path.write_bytes(b"altere!")  # même taille

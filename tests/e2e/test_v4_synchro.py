@@ -32,7 +32,7 @@ class ServerSyncScreenTests(unittest.TestCase):
                     page.goto("/#/parametres/synchro")
                     self.settle(page)
                     self.assertIn("Aucun téléphone associé", page.inner_text("#view"))
-                    self.assertEqual(page.get_by_role("link", name="Télécharger").get_attribute("href"), "/telecharger/MangaTrack.apk")
+                    self.assertEqual(page.get_by_role("link", name="Télécharger").get_attribute("href"), "/telecharger/ManaKura.apk")
                     page.get_by_role("button", name="Associer un téléphone").click()
                     code = page.locator(".pair-code").inner_text()
                     self.assertIn(self.base, page.inner_text("#view"))
@@ -68,7 +68,7 @@ class ServerSyncScreenTests(unittest.TestCase):
                 chosen = []
                 try:
                     page.emulate_media(color_scheme=scheme)
-                    page.add_init_script("""window.MangaTrackApp = { postMessage(m) { if (typeof m !== 'string') return;
+                    page.add_init_script("""window.ManaKuraApp = { postMessage(m) { if (typeof m !== 'string') return;
                         const { id } = JSON.parse(m); setTimeout(() => this.onmessage({ data: JSON.stringify({ id, value: null }) })); } };""")
 
                     def answer(route):

@@ -1,4 +1,4 @@
-"""CSV MangaTrack v1 : colonnes, écriture, lecture des tableaux (docs/FORMAT-CSV.md).
+"""CSV ManaKura v1 : colonnes, écriture, lecture des tableaux (docs/FORMAT-CSV.md).
 
 Une ligne = une chose, dite par la première colonne : édition, tome, exemplaire, coffret, prêt, commande,
 vente, dépense. Chaque information n'est portée que par un seul niveau : additionner une colonne de
@@ -9,10 +9,11 @@ import json
 import re
 from datetime import date
 
-from . import catalog as catalog_module, library
+from . import catalog as catalog_module, legacy, library
 
 VERSION = 1
-MARK = f"Ligne MangaTrack v{VERSION}"
+MARK = f"Ligne ManaKura v{VERSION}"
+PREFIXES = ("Ligne ManaKura", legacy.CSV_MARK.rsplit(" ", 1)[0])
 MAX_ROWS = 100_000
 MAX_CELL = 10_000
 MAX_MB = 30
@@ -276,7 +277,7 @@ def read(content):
         header = text.lstrip().splitlines()[0]
         delimiter = max(";,\t", key=header.count)
         # Guillemets contrôlés pour notre format seulement : un autre logiciel peut les écrire autrement.
-        reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=header.lstrip('"').startswith("Ligne MangaTrack"))
+        reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=header.lstrip('"').startswith(PREFIXES))
         rows, start = [], 1
         try:
             for cells in reader:
@@ -294,7 +295,7 @@ def read(content):
             raise ValueError(f"Ligne {line} : texte trop long ({MAX_CELL} caractères au maximum par cellule).")
     first = rows[0][1]
     kept = [i for i, cell in enumerate(first) if cell.strip()]
-    if not str(first[0]).startswith("Ligne MangaTrack"):
+    if not str(first[0]).startswith(PREFIXES):
         # Sans en-tête mais avec des valeurs : à montrer. Sans l'un ni l'autre : simple mise en forme du tableur.
         kept = sorted({*kept, *(i for _, cells in rows[1:] for i, cell in enumerate(cells) if cell.strip())})
     headers, seen = [], {}
@@ -302,11 +303,13 @@ def read(content):
         label = (first[index].strip()[:200] if index < len(first) else "") or f"Colonne {index + 1}"  # rang dans le fichier
         seen[label] = seen.get(label, 0) + 1
         headers.append(label if seen[label] == 1 else f"{label} ({seen[label]})")
+    if headers[0] == legacy.CSV_MARK:
+        headers[0] = MARK
     return headers, [(line, [cells[i] for i in kept if i < len(cells)]) for line, cells in rows[1:]], warnings
 
 
 def is_ours(headers):
-    if not headers[0].startswith("Ligne MangaTrack"):
+    if not headers[0].startswith(PREFIXES):
         return False
     if headers[0] != MARK:
         raise ValueError(f"Format « {headers[0]} » inconnu de cette version : mettez ManaKura à jour.")

@@ -65,20 +65,11 @@ Retour à la [page d'accueil du projet](../README.md).
 | [API](API-V4.md) | Routes HTTP utilisées par l'interface |
 | [Format CSV ManaKura](FORMAT-CSV.md) | Colonnes, règles de rapprochement, limites |
 | [Modèle de données](DATA-MODEL.md) | Tables SQLite et migrations |
-| [Charte graphique](CHARTE-GRAPHIQUE.md) | Identité ManaKura : couleurs du nom, logo, ton ; ce qui est en place et ce qui attend |
+| [Charte graphique](CHARTE-GRAPHIQUE.md) | Identité ManaKura : logo, couleurs, polices, ton |
+| [Kit graphique](charte-graphique/LIRE-MOI.md) | Fichiers de référence : logos, bannières, fonds, icônes, charte PDF |
 | [Design system](DESIGN-SYSTEM.md) | Couleurs, composants, navigation ordinateur / téléphone |
-| [Flux de développement](DEVELOPMENT-WORKFLOW.md) | Branches, tests, déploiement |
+| [Suivi](SUIVI.md) | État, preuves, prochaine action, méthode de travail |
+| [Contrats du code](CONTRATS.md) | Données, droits et routes à respecter |
 | [Plan de test](TEST-PLAN.md) | Ce qui est testé et comment |
 | [Décisions](DECISIONS.md) | Choix d'architecture et leurs raisons |
-| [Audit UX Sakura](AUDIT-UX-SAKURA.md) | Doublons, raccourcis à garder, propositions à valider |
 | [Étude de licence](LICENCE-ETUDE.md) | Options comparées ; aucune licence accordée à ce jour |
-| [Audit de décembre 2026](audit-2026-12/README.md) | Cartographie, doublons, navigation, dette, prix, feuille de route (en attente de validation) |
-
-## Archives de conception
-
-Documents de travail conservés pour l'historique (missions, audits, briefs d'agents) :
-[MISSION-AUTONOME](MISSION-AUTONOME.md), [MISSION-REFONTE](MISSION-REFONTE.md),
-[REFONTE-PLAN](REFONTE-PLAN.md), [AUDIT-V3](AUDIT-V3.md), [audit-4.0/](audit-4.0/),
-[BRAINSTORM-3.2](BRAINSTORM-3.2.md), [BESOINS-4.1](BESOINS-4.1.md), [LOT-4.2](LOT-4.2.md),
-[RECHERCHE-SOURCES-4.1](RECHERCHE-SOURCES-4.1.md), [PROMPT-PRODUIT](PROMPT-PRODUIT.md),
-[PROGRESS](PROGRESS.md), [HANDOVER-CODEX](HANDOVER-CODEX.md).

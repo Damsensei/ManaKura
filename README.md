@@ -1,9 +1,7 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/logo-readme-dark.png">
-    <img alt="ManaKura, bibliothèque de mangas" src="docs/branding/logo-readme-light.png" width="440">
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/charte-graphique/Bannieres/Nuit/Web-1920x600-Signature.jpeg">
+  <img alt="ManaKura, bibliothèque de mangas" src="docs/charte-graphique/Bannieres/Jour/Web-1920x600-Signature.jpeg">
+</picture>
 
 **Votre collection de mangas, chez vous.** Ce que vous possédez, ce qu'il vous reste à lire,
 ce qui vous manque, ce qui sort et ce que vous pouvez encore dépenser ce mois-ci, sur une seule
@@ -99,7 +97,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.16.0, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.17.0, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.
@@ -110,7 +108,7 @@ Tableau complet, avec ce qui est vérifié, simulé ou non vérifié : [Fonction
 Il faut une machine avec **Docker** (NAS, mini-PC, serveur domestique).
 
 ```sh
-git clone https://github.com/Damsensei/MangaTrack.git && cd MangaTrack
+git clone https://github.com/Damsensei/ManaKura.git && cd ManaKura
 cp .env.example .env          # facultatif : adresse du site, port…
 docker compose up -d --build
 ```
@@ -128,6 +126,8 @@ Détails (certificat HTTPS, notifications Discord ou e-mail, sauvegardes, Ansibl
 git pull && docker compose up -d --build && docker compose restart proxy
 ```
 
+**Vous venez d'une version d'avant la 0.17.0 ?** Suivez d'abord [ce passage](docs/installation.md#passer-à-la-0170) : le projet Docker a changé de nom.
+
 Les données sont conservées et le schéma est migré automatiquement (sauvegarde faite juste avant).
 Pour être prévenu des nouvelles versions, activez la vérification dans
 **Paramètres › Mises à jour** (une requête par jour au plus vers GitHub, rien n'est
@@ -138,7 +138,7 @@ de données ([détails](docs/MISES-A-JOUR.md#version-de-données)).
 
 ## Sur téléphone
 
-**Android** : téléchargez [MangaTrack.apk](https://github.com/Damsensei/MangaTrack/releases/latest) ou prenez-le sur votre serveur
+**Android** : téléchargez [ManaKura.apk](https://github.com/Damsensei/ManaKura/releases/latest) ou prenez-le sur votre serveur
 (page de connexion, ou Paramètres › Synchronisation). L'application est complète **sans serveur** ; si vous en avez un, associez-la
 avec un code pour garder la même collection des deux côtés, même après des modifications hors ligne.
 **iPhone** : ouvrez votre serveur dans Safari, puis « Sur l'écran d'accueil ».
@@ -173,7 +173,7 @@ python tools/devserver.py --profile complexe --port 8801   # données fictives
 ```
 
 Stack : Python 3.13, FastAPI, SQLite ; interface en JavaScript sans build ni dépendance externe,
-CSP stricte. Méthode de travail : [docs/DEVELOPMENT-WORKFLOW.md](docs/DEVELOPMENT-WORKFLOW.md).
+CSP stricte. Méthode de travail : [docs/SUIVI.md](docs/SUIVI.md).
 
 ## Licence
 

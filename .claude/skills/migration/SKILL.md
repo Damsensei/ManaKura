@@ -1,6 +1,6 @@
 ---
 name: migration
-description: Ajouter une migration de schéma SQLite versionnée et la tester sur copie (projet manga). À utiliser pour toute modification de app/db.py ou du modèle de données.
+description: Ajouter une migration de schéma SQLite versionnée et la tester sur copie (ManaKura). À utiliser pour toute modification de app/db.py ou du modèle de données.
 ---
 1. Ajouter une fonction `_vN(connection)` dans `app/migrations.py` et l'enregistrer dans `MIGRATIONS` (numéro suivant ; ne jamais renuméroter ni modifier une entrée publiée). Comptes et droits : `MIGRATIONS` de `app/registry.py`, même règle.
 2. La migration doit être idempotente (vérifier PRAGMA table_info avant ALTER) et ne jamais supprimer de données utilisateur.

@@ -1,7 +1,7 @@
 """Vérification des mises à jour de l'application sur GitHub (connecteur « github »).
 
 Lecture seule de l'API publique du dépôt `config.UPDATE_REPO` : dernière version publiée
-(release), à défaut dernière étiquette. Rien n'est téléchargé ni installé : MangaTrack signale
+(release), à défaut dernière étiquette. Rien n'est téléchargé ni installé : ManaKura signale
 la nouvelle version et renvoie vers ses notes ; la mise à jour reste celle du déploiement
 (docker compose pull, Semaphore…).
 
@@ -27,7 +27,7 @@ class UpdateError(Exception):
 
 
 def parse_version(text):
-    """« v4.2.1 », « 4.2 », « MangaTrack 4.10-beta » → (4, 2, 1) ; None si aucun numéro."""
+    """« v4.2.1 », « 4.2 », « ManaKura 4.10-beta » → (4, 2, 1) ; None si aucun numéro."""
     match = re.search(r"(\d+(?:\.\d+)*)", str(text or ""))
     if not match:
         return None

@@ -26,21 +26,19 @@ def _float(name, default):
 
 
 # Moteur embarqué dans l'application Android (app/phone.py) : un seul utilisateur, sans compte.
-PHONE = os.getenv("MANGATRACK_PHONE") == "1"
+PHONE = os.getenv("MANAKURA_PHONE") == "1"
 DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
-DB_PATH = DATA_DIR / "mangatrack.db"
-# Nom du fichier avant le renommage en MangaTrack : repris par db.connect().
-LEGACY_DB_NAME = "mangacollec-addon.db"
+DB_PATH = DATA_DIR / "manakura.db"
 
 # Valeur de départ facultative : la saisie dans Paramètres › Services connectés l'emporte.
 MANGACOLLEC_USER = os.getenv("MANGACOLLEC_USER", "")
 MANGACOLLEC_BASE = os.getenv("MANGACOLLEC_BASE", "https://www.mangacollec.com").rstrip("/")
 # Version affichée et comparée aux versions publiées sur GitHub (app/updates.py).
 # Bêta : 0.x.y tant que l'application mobile n'est pas validée (décision du 26/12/2026) ; ensuite 1.0.0.
-APP_VERSION = "0.16.0"
+APP_VERSION = "0.17.0"
 # Dépôt dont les versions publiées (releases, sinon étiquettes) annoncent les mises à jour.
-UPDATE_REPO = os.getenv("UPDATE_REPO", "Damsensei/MangaTrack").strip().strip("/")
-USER_AGENT = os.getenv("HTTP_USER_AGENT", f"MangaTrack/{APP_VERSION} (usage personnel, synchronisation lente)")
+UPDATE_REPO = os.getenv("UPDATE_REPO", "Damsensei/ManaKura").strip().strip("/")
+USER_AGENT = os.getenv("HTTP_USER_AGENT", f"ManaKura/{APP_VERSION} (usage personnel, synchronisation lente)")
 SYNC_DELAY_SECONDS = _float("SYNC_DELAY_SECONDS", 2.0)
 SYNC_HOUR = _int("SYNC_HOUR", 4)
 SERIES_REFRESH_HOURS = _int("SERIES_REFRESH_HOURS", 20)

@@ -5,7 +5,7 @@ sur son serveur. Rien n'est proposé avant quatre contrôles : taille, SHA-256 a
 lus dans le fichier, et surtout signature de l'éditeur, comparée à une référence indépendante du téléchargement
 (`SIGNER` sur un serveur, le certificat de l'application installée sur un téléphone).
 
-`DATA_DIR/apk/` : `MangaTrack-<code>.apk`, sa fiche `fiche.json` et `etat.json`. La fiche n'est remplacée qu'après
+`DATA_DIR/apk/` : `ManaKura-<code>.apk`, sa fiche `fiche.json` et `etat.json`. La fiche n'est remplacée qu'après
 vérification : une panne laisse servir le dernier fichier vérifié. Docs : docs/MISES-A-JOUR.md."""
 import contextlib
 import errno
@@ -26,12 +26,12 @@ from pathlib import Path
 
 from . import config, connectors, db, migrations, registry, timeutil, updates
 
-log = logging.getLogger("mangatrack.releases")
-PACKAGE = "fr.mangatrack.app"
+log = logging.getLogger("manakura.releases")
+PACKAGE = "fr.manakura.app"
 # Certificat de la clé de publication (SHA-256), aussi contrôlé par la CI. Public ; la clé, elle, n'est nulle part ici.
 SIGNER = "f069548305909d06976272fdd5f8e7faa7a292d01d143a32215e1c40d28efdfe"
-APK_NAME = "MangaTrack.apk"
-SHEET_NAME = "MangaTrack.json"   # publié avec l'APK : code et version de données connus avant de télécharger
+APK_NAME = "ManaKura.apk"
+SHEET_NAME = "ManaKura.json"   # publié avec l'APK : code et version de données connus avant de télécharger
 MAX_SIZE = 200 * 1024 * 1024
 MARGIN = 50 * 1024 * 1024
 STABLE = re.compile(r"v?[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}")   # « v0.12.0-rc1 » ou « nightly-… » ne sont pas proposées
@@ -92,7 +92,7 @@ def ready():
     """Dernier APK vérifié : {code, version, schema, size, sha256, path}, ou None. Un fichier changé depuis n'est plus servi."""
     sheet = _read("fiche.json")
     try:
-        path = directory() / f"MangaTrack-{int(sheet['code'])}.apk"
+        path = directory() / f"ManaKura-{int(sheet['code'])}.apk"
         return {**sheet, "path": path} if path.stat().st_size == sheet["size"] and _digest(path) == sheet["sha256"] else None
     except (OSError, KeyError, TypeError, ValueError):
         return None
@@ -100,7 +100,7 @@ def ready():
 
 def installed():
     """versionCode de l'application en cours (téléphone), donné par Android au démarrage du moteur."""
-    return int(os.getenv("MANGATRACK_CODE") or 0)
+    return int(os.getenv("MANAKURA_CODE") or 0)
 
 
 # ---- GitHub ------------------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ def _from_server(link, info):
     if not isinstance(apk, dict) or not re.fullmatch(r"[0-9a-f]{64}", str(apk.get("sha256"))) or not _size(apk.get("size")):
         return None
     return {"source": "serveur", "version": str(apk.get("version"))[:20], "name": f"ManaKura {str(apk.get('version'))[:20]}", "notes": "", "published_at": None,
-            "page": None, "url": link["origin"] + "/telecharger/MangaTrack.apk", "size": apk["size"], "sha256": apk["sha256"], "code": None, "schema": None, **_sheet(apk)}
+            "page": None, "url": link["origin"] + "/telecharger/ManaKura.apk", "size": apk["size"], "sha256": apk["sha256"], "code": None, "schema": None, **_sheet(apk)}
 
 
 # ---- comparer --------------------------------------------------------------------------------------------------
@@ -281,7 +281,7 @@ def identify(path):
     """{package, code, version, schema, trusted}. Sur Android : PackageManager, face à l'application installée."""
     if config.PHONE:
         from java import jclass  # fourni par Chaquopy
-        return json.loads(str(jclass("fr.mangatrack.app.Updates").identify(str(path))))
+        return json.loads(str(jclass("fr.manakura.app.Updates").identify(str(path))))
     from . import apkfile
     try:
         found = apkfile.identify(path)
@@ -301,7 +301,7 @@ def _transfer(offer, target, opener):
     if link:
         from . import link as server
         try:
-            response = server._open(link["origin"], "/telecharger/MangaTrack.apk", link.get("ca"), headers=headers, timeout=60)
+            response = server._open(link["origin"], "/telecharger/ManaKura.apk", link.get("ca"), headers=headers, timeout=60)
         except (OSError, server.LinkError, http.client.HTTPException) as error:
             raise ReleaseError("Votre serveur ne répond pas : réessayez.") from error
     else:
@@ -402,11 +402,11 @@ def fetch(force=False, opener=None):
         except Exception:  # refusé, ou illisible au point de faire échouer sa lecture : ne pas le garder
             partial.unlink(missing_ok=True)
             raise
-        partial.replace(directory() / f"MangaTrack-{sheet['code']}.apk")
+        partial.replace(directory() / f"ManaKura-{sheet['code']}.apk")
         _write("fiche.json", sheet)
         _update(latest=real, error=None, refused=None)
-        for old in directory().glob("MangaTrack-*.apk"):
-            if old.name != f"MangaTrack-{sheet['code']}.apk":
+        for old in directory().glob("ManaKura-*.apk"):
+            if old.name != f"ManaKura-{sheet['code']}.apk":
                 with contextlib.suppress(OSError):  # encore lu par quelqu'un (Windows) : retiré la fois suivante
                     old.unlink()
         return ready()

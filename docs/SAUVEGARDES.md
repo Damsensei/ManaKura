@@ -82,7 +82,7 @@ la garde pas** : il ne conserve que de quoi chiffrer, pas de quoi déchiffrer. P
 
 | | Sans phrase | Avec une phrase |
 | --- | --- | --- |
-| Écrit chaque nuit | `mangatrack-complet-….zip`, plus `.db` et `.json` de la collection principale, **lisibles par tous ceux qui ouvrent le dossier** | `mangatrack-complet-….zip.chiffre` seulement : il contient tout |
+| Écrit chaque nuit | `manakura-complet-….zip`, plus `.db` et `.json` de la collection principale, **lisibles par tous ceux qui ouvrent le dossier** | `manakura-complet-….zip.chiffre` seulement : il contient tout |
 | À l'écran | un avertissement | la date de la phrase et de la dernière archive |
 | Chiffrement impossible | — | rien n'est écrit et l'échec est affiché ; jamais de copie en clair à la place |
 
@@ -100,7 +100,7 @@ Un échec de la nuit (dossier absent, disque plein, chiffrement impossible) s'af
 ### Sauvegarde partielle
 
 Une collection dont le fichier est abîmé n'empêche pas de sauvegarder les autres. La copie est alors **partielle** : la collection absente
-est nommée à l'écran et dans le manifeste, et le fichier s'appelle `mangatrack-partiel-…` au lieu de `mangatrack-complet-…`. Une copie
+est nommée à l'écran et dans le manifeste, et le fichier s'appelle `manakura-partiel-…` au lieu de `manakura-complet-…`. Une copie
 partielle n'efface jamais une copie complète, la nuit comme sur le téléphone.
 
 En restaurant une copie partielle, l'aperçu rappelle ce qui manque, et la collection absente reste telle qu'elle est ici. Si elle
@@ -168,16 +168,16 @@ Installez l'application, puis Restaurer. Aucun serveur ni compte n'est nécessai
 ### Base principale illisible
 
 Sur un serveur, elle porte le compte principal : il n'est plus possible de se connecter pour restaurer depuis l'écran. Arrêtez le serveur,
-mettez de côté `mangatrack.db` et ses fichiers `-wal` et `-shm`, déposez la dernière copie nocturne `mangatrack-<date>.db` sous le nom
-`mangatrack.db`, puis redémarrez. Cette copie est sans secrets : l'assistant de première installation demande un nouveau mot de passe.
+mettez de côté `manakura.db` et ses fichiers `-wal` et `-shm`, déposez la dernière copie nocturne `manakura-<date>.db` sous le nom
+`manakura.db`, puis redémarrez. Cette copie est sans secrets : l'assistant de première installation demande un nouveau mot de passe.
 Faites-le avant de rouvrir l'accès extérieur, le premier venu pourrait répondre à votre place. Les autres collections se restaurent
 depuis l'écran.
 
-Si la sauvegarde de nuit est chiffrée, il n'y a pas de `mangatrack-<date>.db`. Déchiffrez d'abord la dernière archive, depuis un terminal du serveur ou
+Si la sauvegarde de nuit est chiffrée, il n'y a pas de `manakura-<date>.db`. Déchiffrez d'abord la dernière archive, depuis un terminal du serveur ou
 d'une copie du code de ManaKura avec ses dépendances ; la phrase est demandée sans être affichée :
 
 ```
-python -m app.sealed mangatrack-complet-<date>.zip.chiffre ouverte.zip
+python -m app.sealed manakura-complet-<date>.zip.chiffre ouverte.zip
 ```
 
 Avec Docker, conteneur démarré : `docker compose exec app python -m app.sealed /backups/<archive> /backups/ouverte.zip`.

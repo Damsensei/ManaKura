@@ -1,10 +1,10 @@
 # POC — comparaison de prix à la demande (isolé de l'application)
 
-Rien ici n'est importé par MangaTrack. Aucune modification du code de production avant validation.
+Rien ici n'est importé par ManaKura. Aucune modification du code de production avant validation.
 
 ## Règles communes
 - Déclenchement manuel uniquement ; aucun planificateur.
-- User-Agent honnête : `MangaTrack-POC/0.1 (comparaison de prix personnelle, à la demande)`.
+- User-Agent honnête : `ManaKura-POC/0.1 (comparaison de prix personnelle, à la demande)`.
 - robots.txt lu avant toute page d'une boutique ; refus, 401/403/429/503, CAPTCHA ou défi anti-robot :
   on note et on n'insiste pas (pas de nouvel essai avec un autre en-tête, pas de proxy, pas de navigateur automatisé).
 - Au moins 3 s entre deux requêtes vers un même hôte ; volume minimal.
@@ -14,7 +14,7 @@ Rien ici n'est importé par MangaTrack. Aucune modification du code de productio
 
 ## Jeu de test
 `isbns.json` : 20 ISBN réels (notices BnF, prix éditeur au dépôt légal), récents, anciens, épuisés, deluxe,
-collector, 978 et 979. Ils ne viennent pas de la base personnelle MangaTrack (non disponible sur ce poste).
+collector, 978 et 979. Ils ne viennent pas de la base personnelle ManaKura (non disponible sur ce poste).
 
 ## Format d'une offre (`offers.jsonl`, une ligne JSON par offre)
 ```json

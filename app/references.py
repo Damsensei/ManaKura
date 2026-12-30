@@ -9,7 +9,7 @@
 - Concordance : valeurs locales (corrections comprises) comparées aux données MangaCollec déjà
   synchronisées en base (aucun appel réseau).
 
-Étude et décisions : docs/RECHERCHE-SOURCES-4.1.md, docs/DECISIONS.md (30/11/2026).
+Étude et décisions : docs/DECISIONS.md (30/11/2026).
 """
 import json
 import urllib.parse

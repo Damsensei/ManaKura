@@ -48,7 +48,7 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
 | écriture | contributeur et au-dessus | tomes, achats, ventes, prêts, imports |
 | propriétaire | propriétaire seulement | réglages, clés, connecteurs, sauvegardes, appareils, jetons, envois |
 
-- **Collection** : en-tête `X-MangaTrack-Collection`, sinon `?collection=`, sinon la dernière choisie. L'en-tête ne donne aucun droit :
+- **Collection** : en-tête `X-ManaKura-Collection`, sinon `?collection=`, sinon la dernière choisie. L'en-tête ne donne aucun droit :
   collection inconnue ou fermée → 404 identique ; rôle insuffisant → 403 ; archivée → 423 en écriture.
 - **Isolation** : un fichier SQLite par collection. Une route qui oublie un filtre ne peut pas lire celle d'un autre.
 - **Second verrou** : pour un lecteur ou une collection archivée, SQLite refuse les écritures et les connecteurs restent muets.
@@ -64,7 +64,7 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
 - **Partage** : un lecteur voit aussi dépenses, budget, prêts et notes ; l'écran le dit avant de partager.
 - **Navigateur** : base hors ligne par compte, instantané par collection. Au changement de compte, les lectures sont effacées ; les écritures en
   attente restent sur l'appareil, rangées par compte et par collection, et ne partent qu'au retour de leur auteur. Chaque page annonce
-  son compte (`X-MangaTrack-Account`) : 412 si la session est celle d'un autre. À la déconnexion, l'écran propose de les envoyer, garder ou effacer.
+  son compte (`X-ManaKura-Account`) : 412 si la session est celle d'un autre. À la déconnexion, l'écran propose de les envoyer, garder ou effacer.
 - **Téléphone** : les profils sont un choix d'affichage, **pas une protection**. Qui tient le téléphone déverrouillé les ouvre tous.
 - **Ventes** : dernier exemplaire, exemplaire prêté et double vente refusés par le serveur (409), anciennes routes comprises ; index unique en base.
 - **Serveur d'envoi (SMTP)** : celui d'un compte non administrateur doit être sur Internet. Adresses locales, privées et réservées
@@ -127,5 +127,5 @@ Guide : [SAUVEGARDES.md](SAUVEGARDES.md).
 - Autorisations ajoutées : installer des applications (`REQUEST_INSTALL_PACKAGES`), mettre à jour sans confirmation si le réglage est actif
   (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`), état du réseau et démarrage du téléphone pour les tâches programmées. Aucun accès général aux fichiers :
   une sauvegarde passe par le sélecteur d'Android.
-- Routes publiques ajoutées : `/api/mobile` (version), `/telecharger/MangaTrack.apk` et `/api/appareils/associer`.
+- Routes publiques ajoutées : `/api/mobile` (version), `/telecharger/ManaKura.apk` et `/api/appareils/associer`.
 - Clé de signature hors du dépôt ; la CI refuse un APK signé par une autre clé.

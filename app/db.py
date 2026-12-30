@@ -10,7 +10,7 @@ from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar, copy_context
 from pathlib import Path
 
-from . import config, migrations
+from . import config, legacy, migrations
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -191,10 +191,10 @@ _ID = re.compile(r"[0-9a-f]{16}")
 def path(collection=None):
     collection = collection or COLLECTION.get()
     if collection == DEFAULT:
-        return Path(config.DB_PATH)
+        return legacy.adopt_db(config.DB_PATH)
     if not _ID.fullmatch(collection):  # jamais de chemin construit depuis une saisie
         raise ValueError("Collection inconnue.")
-    return Path(config.DATA_DIR) / "collections" / collection / "mangatrack.db"
+    return legacy.adopt_db(Path(config.DATA_DIR) / "collections" / collection / "manakura.db")
 
 
 def directory():
@@ -357,21 +357,6 @@ class PerCollection(MutableMapping):
         return dict(self._own())
 
 
-def adopt_legacy_db(path):
-    """Renomme la base de l'ancien nom du projet (mangacollec-addon.db, avec ses fichiers
-    -wal et -shm) si la nouvelle n'existe pas encore : aucune donnée perdue au renommage."""
-    path = Path(path)
-    legacy = path.with_name(config.LEGACY_DB_NAME)
-    if path.exists() or path.name == legacy.name or not legacy.exists():
-        return False
-    for suffix in ("-wal", "-shm"):
-        side = legacy.with_name(legacy.name + suffix)
-        if side.exists():
-            side.replace(path.with_name(path.name + suffix))
-    legacy.replace(path)
-    return True
-
-
 class Unavailable(sqlite3.OperationalError):
     """Base illisible ou disparue : rien n'est écrit, le fichier reste tel quel."""
 
@@ -379,9 +364,7 @@ class Unavailable(sqlite3.OperationalError):
 def connect():
     target = path()
     collection = COLLECTION.get()
-    if collection == DEFAULT:
-        adopt_legacy_db(target)
-    elif not target.exists() or not target.stat().st_size:
+    if collection != DEFAULT and (not target.exists() or not target.stat().st_size):
         from . import registry
         if registry.collection(collection):  # SQLite créerait une base vide à la place de celle qui manque
             raise Unavailable("Fichier de la collection absent ou vide.")

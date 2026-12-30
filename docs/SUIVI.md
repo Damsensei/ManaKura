@@ -1,0 +1,42 @@
+# Suivi
+
+État du projet pour reprendre le travail. Remplacer ce qui est périmé : l'historique est dans Git et dans le [journal des versions](../CHANGELOG.md).
+
+## État
+
+- Version du code : **0.17.0**, bêta. APK `versionCode` 1700, schéma **v22**. Branche unique `main`.
+- 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
+- Passage depuis une version antérieure : [serveur](installation.md#passer-à-la-0170), [téléphone](MOBILE.md#passer-à-la-0170).
+
+## Preuves de la 0.17.0 (30 décembre 2026)
+
+- 770 tests serveur et 179 parcours navigateur, aucun échec sur le dernier passage de chaque module ; captures regardées en 390, 820 et 1440 px, clair et sombre.
+- Base, CSV, JSON, zip et sauvegarde chiffrée d'une version antérieure relus à l'identique (532 tomes fictifs).
+- Émulateur Android 15 (version x86_64, clé d'essai) : ancienne et nouvelle application côte à côte, sauvegarde chiffrée de la 0.16.0 restaurée à l'identique dans la
+  0.17.0. Le choix du fichier dans le sélecteur d'Android n'a pas été rejoué. APK publié : paquet, version et signataire contrôlés.
+- Migration des volumes Docker : syntaxe et ordre des étapes relus ; premier essai réel au déploiement.
+
+## Prochaine action
+
+Vérifier le déploiement, puis retirer les anciens volumes quand l'utilisateur le décide.
+
+## Non vérifié
+
+- Vrai téléphone ; Google Drive, OneDrive, Dropbox, carte SD, clé USB ; vrai fichier d'un autre service.
+- Relevé des prix sous le nom « ManaKura » : certaines boutiques n'ont pas été réessayées.
+- Disponibilité du nom (INPI, EUIPO, domaine, magasins d'applications).
+
+## En attente d'une décision
+
+Licence ([étude](LICENCE-ETUDE.md)), notification Android quand une sauvegarde échoue, accès officiel à une source qui a fermé ses données publiques, essai d'un export
+Bubble. Critères dans le [backlog](BACKLOG.md).
+
+## Travailler
+
+1. Reprise : skill `reprise`. Schéma : skill `migration`. Connecteur : skill `connecteurs`. Fin de lot : skill `revue-securite`.
+2. `python -m venv .venv`, `pip install -r requirements-dev.txt`, `python -m playwright install chromium`.
+3. Interface : modules ES de `app/static/v4/`, sans script ni style en ligne. `node --check` ne voit pas un import manquant : ouvrir la page.
+4. Vérifier : commandes d'[AGENTS.md](../AGENTS.md), plus `ruff check app tests` et `pip-audit -r requirements.txt`. Regarder les captures.
+5. Images de la documentation : `python tools/captures.py <dossier>`, relire, puis copier dans `docs/images/`.
+6. Publier, sur accord : `APP_VERSION`, `versionName`, `versionCode`, CHANGELOG ; `pwsh android/publier.ps1` ; essai par-dessus la version précédente ; code et APK
+   dans le même push. La CI crée la version GitHub. Le déploiement Semaphore est séparé.

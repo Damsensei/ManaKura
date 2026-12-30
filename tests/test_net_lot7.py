@@ -237,7 +237,7 @@ class Jobs(unittest.TestCase):
         self.assertEqual(job.start(work, total=4)["total"], 4)
         with self.assertRaisesRegex(RuntimeError, "Déjà en cours"):
             job.start(work)
-        with self.assertLogs("mangatrack.jobs", "ERROR"):
+        with self.assertLogs("manakura.jobs", "ERROR"):
             gate.set()
             for _ in range(100):
                 if not job.status()["running"]:
@@ -251,15 +251,15 @@ class Jobs(unittest.TestCase):
 
 
 class Identity(unittest.TestCase):
-    def test_phone_keeps_its_own_user_agent_followed_by_mangatrack(self):
+    def test_phone_keeps_its_own_user_agent_followed_by_manakura(self):
         phone = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36"
         token = shops.VISITOR.set(shops.visitor_headers(phone))
         try:
             sent = shops.request_headers()["User-Agent"]
         finally:
             shops.VISITOR.reset(token)
-        self.assertEqual(sent, f"{phone} MangaTrack/{config.APP_VERSION}")
-        self.assertTrue(config.USER_AGENT.startswith(f"MangaTrack/{config.APP_VERSION} "))
+        self.assertEqual(sent, f"{phone} ManaKura/{config.APP_VERSION}")
+        self.assertTrue(config.USER_AGENT.startswith(f"ManaKura/{config.APP_VERSION} "))
 
 
 class ReadUpto(Base):

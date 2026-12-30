@@ -19,7 +19,7 @@ export class ApiError extends Error {
 
 /* Collection de cette page : nommée dans chaque requête dès que /api/status l'a donnée. Un autre onglet peut
    ouvrir une autre collection : celle-ci continue d'écrire dans la sienne. */
-export const COLLECTION_HEADER = "X-MangaTrack-Collection";
+export const COLLECTION_HEADER = "X-ManaKura-Collection";
 let collection = null;
 export function setCollection(id) { collection = id || null; }
 export const collectionId = () => collection;
@@ -31,7 +31,7 @@ export function withCollection(url) {
 
 /* Compte de cette page. Si un autre s'est connecté depuis dans ce navigateur, le serveur refuse (412) au lieu
    d'enregistrer sous son nom. */
-export const ACCOUNT_HEADER = "X-MangaTrack-Account";
+export const ACCOUNT_HEADER = "X-ManaKura-Account";
 let account = null;
 export function setAccount(id) { account = id || null; }
 
