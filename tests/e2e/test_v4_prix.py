@@ -198,7 +198,7 @@ class PrixBrowserTests(unittest.TestCase):
                     page.locator(".shopres[data-shop=bdfugue] .shopres-item").first.get_by_role("button").click()
                     price = page.locator(".cart-line .shop-price").first
                     price.wait_for()
-                    self.assertEqual(price.input_value(), "7,2")
+                    self.assertEqual((price.input_value(), flat(price.get_attribute("placeholder"))), ("", "≈7,20"), "estimation, jamais un montant payé")
                     page.locator("[data-testid=panier-total]").wait_for()
                     self.assertEqual(flat(page.locator("[data-testid=panier-total]").inner_text()), money(7.2))
                     self.assert_clean_view(page, f"magasin-{width}")

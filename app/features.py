@@ -418,7 +418,7 @@ def gift_page(token: str):
         <div class="chips">{"".join(f'<a class="chip" href="{esc(l["url"])}" target="_blank" rel="noopener noreferrer">{esc(l["name"])} ↗</a>' for l in i["links"])}</div></div></article>"""
         for i in items) or '<p class="empty">Rien pour le moment !</p>'
     page = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>{esc(title)}</title><link rel="icon" href="/assets/favicon.ico?v=maison">
+<meta name="robots" content="noindex"><title>{esc(title)}</title><link rel="icon" href="/assets/favicon.ico">
 {"".join(f'<link rel="stylesheet" href="/assets/{sheet}?v={main_asset_version()}">' for sheet in ("v4/css/fonts.css", "v4/css/tokens.css", "style.css"))}</head>
 <body class="gift-body"><main><header class="page-head"><div><h1>🎁 {esc(title)}</h1>
 <p class="muted">{len(items)} idée(s) · mise à jour le {timeutil.today()}. Liste en lecture seule : pensez à prévenir les autres pour éviter les doublons.</p></div></header>

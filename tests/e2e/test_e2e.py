@@ -717,12 +717,14 @@ class BrowserTests(unittest.TestCase):
                     page.locator(".shop-cart", has_text=f"t.{self.store_missing['number']}").wait_for()
             self.assert_clean_view(page, "mobile/magasin")
             page.screenshot(path=str(SHOTS / "mobile-magasin.png"), full_page=True)
+            page.locator(".cart-line .shop-price").first.fill("6,90")
+            page.locator(".cart-line .shop-price").first.press("Tab")
             page.get_by_role("button", name="J'ai acheté ces tomes").click()
             page.locator(".toast", has_text="Achat enregistré. ").filter(has_text="✦").first.wait_for()
             state = {v["id"]: v["state"] for v in context.request.get("/api/data").json()["volumes"]}
             self.assertEqual(state[self.store_missing["id"]], "possede")
             paid = context.request.get("/api/ledger").json()["lines"]
-            self.assertTrue(any(line.get("volume_id") == self.store_missing["id"] for line in paid), "achat direct au registre")
+            self.assertEqual([line["amount"] for line in paid if line.get("volume_id") == self.store_missing["id"]], [6.9], "montant saisi, une seule fois")
             # Tome avec ISBN : lien d'achat direct (fiche produit Amazon) proposé par le serveur au panneau tome.
             links = context.request.get(f"/api/volumes/{self.store_owned['id']}/shops").json()["links"]
             self.assertIn("https://www.amazon.fr/dp/2723492605", [link.get("buy_url") for link in links])

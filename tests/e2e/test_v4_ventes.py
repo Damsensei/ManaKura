@@ -604,6 +604,7 @@ class SalesBrowserTests(base.BrowserTests):
             page.get_by_label("Mot de passe provisoire").fill(base.PASSWORD)
             page.get_by_role("button", name="Créer le compte").click()
             page.locator("[data-account=lea]").wait_for()
+            self.go(page, "parametres/collections")
             page.get_by_role("button", name="Partager Ma collection").click()
             dialog = page.get_by_role("dialog")
             dialog.get_by_text("Même un simple lecteur voit aussi vos dépenses").wait_for()
