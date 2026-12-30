@@ -23,8 +23,8 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 - Couleurs, rayons, espaces : jetons seulement. Orchidée = action ou sélection ; vert = lu. Un état se lit aussi sans la couleur.
 - Réutiliser les composants de `core/ui.js`. Une seule interface pour le site, la PWA et Android : pas de deuxième front, pas d'écran Kotlin.
 - Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.
-- Polices et images locales, CSP stricte, aucun CDN. Logo : fichiers de `docs/charte-graphique/` seulement (référence, à ne pas modifier), ni redessinés, ni recolorés, ni étirés ;
-  la fleur sous 200 px, le nom dessiné au-delà, sur cartouche blanc en sombre.
+- Polices et images locales, CSP stricte, aucun CDN. Logo : fichiers de `Charte graphique/` seulement (référence, à ne pas modifier), ni redessinés, ni recolorés, ni étirés ;
+  le logo complet avec la maison partout, la fleur seulement au téléphone ; version sombre dédiée, jamais de cartouche blanc.
 
 ## Données et droits
 

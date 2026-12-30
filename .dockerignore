@@ -7,5 +7,6 @@ data
 __pycache__
 tests
 docs
+Charte graphique
 *.md
 android

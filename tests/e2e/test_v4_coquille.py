@@ -73,7 +73,9 @@ class ShellBrowserTests(unittest.TestCase):
                 words.get_by_role("button", name="Agura").click()
                 self.assertEqual(page.locator(".story-all li").count(), 5)
                 self.settle(page)
-                self.assertTrue(page.locator(".story-logo").evaluate("(e) => e.complete && e.naturalWidth > 0"))
+                logo = page.locator(".story-logo").evaluate("""async (e) => { const i = new Image();
+                    i.src = getComputedStyle(e).backgroundImage.slice(5, -2); await i.decode(); return [i.src.split("/").at(-1), e.clientHeight > 50]; }""")
+                self.assertEqual(logo, ["brand-full-dark.webp" if scheme == "dark" else "brand-full.webp", True])
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
                 page.screenshot(path=str(base.SHOTS / f"histoire-{width}-{scheme}.png"), full_page=True)
                 self.assertEqual(errors, [])

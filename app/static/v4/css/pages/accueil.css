@@ -108,7 +108,7 @@ a.widget-link:hover .list-row-main > span:first-child { text-decoration: underli
 .home-kpis .stat-value { font-size: var(--fs-2xl); }
 .widget-ico { background: var(--brand-soft); color: var(--brand); }
 .home .widget { box-shadow: var(--sh-1); }
-.first-run-logo { box-sizing: border-box; width: min(100%, 440px); height: auto; padding: var(--sp-3); border-radius: var(--r-l); background: var(--logo-plate); }
+.first-run-logo { width: min(100%, 440px); }
 @media (max-width: 767px) {
   .home > .stack-s > .page-head {
     min-height: 132px; padding: var(--sp-4) 92px var(--sp-4) var(--sp-4);

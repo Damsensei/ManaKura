@@ -60,6 +60,21 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
             finally:
                 context.close()
 
+    def test_gear_is_the_only_way_in_on_desktop(self):
+        """Ordinateur : la roue ouvre Paramètres, dont le menu n'apparaît à gauche que là."""
+        context, page, _, errors = self.open(1440, 900)
+        try:
+            self.visit(page, "")
+            self.assertEqual(page.locator(".app-nav").get_by_text("Paramètres", exact=True).locator("visible=true").count(), 0)
+            page.locator("#settings-link").click()
+            page.locator("#nav-sub-parametres").wait_for()
+            self.assertEqual(page.evaluate("document.querySelector('.app-nav').scrollTop"), 0)
+            page.locator(".nav-tree-link", has_text="Achats").click()
+            page.locator("#nav-sub-parametres").wait_for(state="hidden")
+            self.assertEqual(errors, [])
+        finally:
+            context.close()
+
     def test_every_address_still_opens_its_section(self):
         former = [("Aide et diagnostic", "rapport"), ("Mises à jour", "application"), ("Sauvegardes", "donnees"), ("Collections et comptes", "compte")]
         for width, height in ((390, 844), (1440, 900)):

@@ -138,7 +138,7 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 | --- | --- | --- |
 | < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Paramètres |
 | 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, Paramètres |
-| ≥ 1280 px au doigt | barre latérale 248 px, « ＋ Ajouter » en tête | idem |
+| ≥ 1280 px au doigt | barre latérale 264 px, « ＋ Ajouter » en tête | idem |
 | ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques, Paramètres), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués | idem |
 
 Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre latérale collante.
@@ -218,7 +218,7 @@ et sur leur `-soft` (min. clair 5,3:1, sombre 6,2:1) ; aplats d'état : clair `#
 sombre `#1f0f1c` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Contrôle automatique : `tests/test_brand_contrast.py`.
 
 ## 10. Déclinaison web, PWA et Android
-- Nom dessiné à partir de 768 px, fleur au téléphone ; cartouche blanc en sombre, le dessin ne change jamais de couleur.
+- Logo complet (maison et nom) à partir de 768 px, fleur au téléphone ; en sombre, version aux lettres éclaircies, sans cartouche.
 - Icône PWA (192, 512 et maskable), `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
 - Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
   `--brand-hero-end` sont réservés à l’identité, non aux états métier.

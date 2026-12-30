@@ -24,7 +24,7 @@ diagnostics.install()  # derniers messages en mémoire, pour le diagnostic tél�
 STATIC = Path(__file__).parent / "static"
 PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "manifest.webmanifest",
                  "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
-                 "brand-sakura.png", "brand-name.webp", "brand-full.webp", "brand-house.webp", "hero-day.webp", "hero-night.webp"}
+                 "brand-sakura.png", "brand-full.webp", "brand-full-dark.webp", "brand-house.webp", "hero-day.webp", "hero-night.webp"}
 # Front 4.0 (modules ES natifs, sans build) : liste blanche par motif, jamais de chemin libre.
 # Feuilles de style publiques (utilisables avant connexion) ; scripts réservés à une session.
 V4_STATIC = STATIC / "v4"
@@ -259,7 +259,7 @@ def index(request: Request):
 
 def shell_urls():
     """Page, ressources et modules v4 : tout ce qu'il faut garder pour ouvrir l'interface hors ligne."""
-    urls = ["/", "/assets/brand-full.webp", "/assets/brand-house.webp", "/assets/hero-day.webp", "/assets/hero-night.webp"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
+    urls = ["/", "/assets/brand-full.webp", "/assets/brand-full-dark.webp", "/assets/brand-house.webp", "/assets/hero-day.webp", "/assets/hero-night.webp"] + [m.group(1) for m in _ASSET_URL.finditer((STATIC / "index.html").read_text(encoding="utf-8"))]
     for path in sorted(V4_STATIC.rglob("*")) if V4_STATIC.is_dir() else []:
         relative = path.relative_to(V4_STATIC).as_posix()
         if path.is_file() and (V4_PUBLIC.fullmatch(relative) or relative in V4_FONTS or V4_PRIVATE.fullmatch(relative)):

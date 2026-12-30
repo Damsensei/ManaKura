@@ -1,22 +1,22 @@
 # Charte graphique de ManaKura
 
-Version 1.1, 30 décembre 2026 : le kit fourni est appliqué. **Référence : [`charte-graphique/`](charte-graphique/LIRE-MOI.md)** (logos, bannières,
-fonds, icônes et [charte PDF](charte-graphique/ManaKura-Charte-graphique.pdf)). Ne pas modifier ces fichiers ; l'application en utilise des réductions. Les valeurs réellement
+Version 1.1, 30 décembre 2026 : le kit fourni est appliqué. **Référence : [`Charte graphique/`](../Charte%20graphique/LIRE-MOI.md)** (logos, bannières,
+fonds, icônes et [charte PDF](../Charte%20graphique/ManaKura-Charte-graphique.pdf)). Ne pas modifier ces fichiers ; l'application en utilise des réductions. Les valeurs réellement
 utilisées sont dans `app/static/v4/css/tokens.css`, les composants dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Règles de travail : [AGENTS.md](../AGENTS.md).
 
 ## Fichiers en place
 
 | Usage | Fichier | Règle |
 | --- | --- | --- |
-| Logo complet, première installation et connexion | `app/static/brand-full.webp` | 320 px de large au moins |
-| Nom dessiné, en-tête et barre latérale | `app/static/brand-name.webp` | 200 px au moins |
+| Logo complet, partout à partir de 768 px, connexion et première installation | `app/static/brand-full.webp` | 208 px de large au moins (240 dans la barre latérale) |
+| Le même, thème sombre | `app/static/brand-full-dark.webp` | tiré du kit par `tools/logo_sombre.py` |
 | Maison, page Histoire | `app/static/brand-house.webp` | 96 px au moins |
 | Fleur, téléphone et favicon | `app/static/brand-sakura.png`, `favicon.ico` | en dessous |
 | Paysage de l'accueil, jour et nuit | `app/static/hero-day.webp`, `hero-night.webp` | décor : aucun texte dans l'image |
 | Icônes PWA et Android | `app/static/icon-*.png`, `android/app/src/main/res/drawable-nodpi/` | fond blanc, zone de sécurité respectée |
-| Documentation, aperçu de partage | `docs/charte-graphique/Bannieres/` | bannières jour et nuit |
+| Documentation, aperçu de partage | `Charte graphique/Bannieres/` | bannières jour et nuit |
 
-En thème sombre, le logo garde ses couleurs sur un **cartouche blanc** (`--logo-plate`). Un logo lié à l'accueil a pour texte alternatif « ManaKura – Accueil ».
+En thème sombre, le logo est posé directement sur le fond : mêmes formes, seul le violet foncé des lettres est éclairci (jeton `--logo`). Pas de cartouche blanc. Un logo lié à l'accueil a pour texte alternatif « ManaKura – Accueil ».
 
 | Élément | Valeur |
 | --- | --- |
@@ -310,7 +310,7 @@ Il est interdit de :
 - Supprimer les lettres cachées.
 - Ajouter des contours ou des ombres.
 - Appliquer un filtre CSS pour recolorer le logo.
-- Inverser automatiquement ses couleurs en thème sombre.
+- Inverser automatiquement ses couleurs en thème sombre : utiliser la version sombre prévue.
 - Ajouter des éléments décoratifs directement sur le logo.
 - Générer un nouveau logo sans validation.
 

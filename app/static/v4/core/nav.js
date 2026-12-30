@@ -1,5 +1,6 @@
 /* Navigation « ordinateur » : barre latérale complète, rubriques et sous-écrans visibles en
-   permanence, groupes repliables ; Mode magasin, Écarts entre sources et Paramètres en bas.
+   permanence, groupes repliables ; Mode magasin et Écarts entre sources en bas. Paramètres s'ouvre par
+   la roue de l'en-tête : son menu n'apparaît ici que lorsqu'on y est.
 
    Mode ordinateur = grand écran ET souris (isDesktop) : une tablette de 1280 px ou plus, au doigt,
    garde le rail ou la barre latérale simple. Classe « is-desktop » sur <html>, posée ici.
@@ -79,7 +80,7 @@ export const TREE = [
   "sep",
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
-  { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres",
+  { id: "parametres", label: "Paramètres", icon: "settings", path: "/parametres", onlyInside: true,
     groups: SETTINGS_GROUPS, children: SETTINGS_GROUPS.flatMap((group) => group.children) },
 ];
 
@@ -124,14 +125,16 @@ export function buildSidebar(nav) {
         setExpanded(expanded);
       } } }, icon("chevron-down"));
     const setExpanded = (expanded) => { toggle.setAttribute("aria-expanded", String(expanded)); list.hidden = !expanded; };
-    tree.append(h("div", { class: "nav-tree-group" }, h("div", { class: "nav-tree-head" }, link, toggle), list));
-    groups.push({ item, link, list, setExpanded });
+    if (item.onlyInside) toggle.hidden = true;
+    const group = h("div", { class: "nav-tree-group", hidden: Boolean(item.onlyInside) }, h("div", { class: "nav-tree-head" }, link, toggle), list);
+    tree.append(group);
+    groups.push({ item, link, list, setExpanded, group });
   }
   nav.append(tree);
 
   function update(route) {
     const path = route?.path;
-    for (const { item, link, list, setExpanded } of groups) {
+    for (const { item, link, list, setExpanded, group } of groups) {
       // « Écarts » vit dans Paramètres mais a sa propre entrée : seule elle est active sur son adresse.
       const active = path === "/parametres/ecarts" ? item.id === "ecarts" : groupOf(item, route);
       const childHit = Boolean(list) && item.children.some((c) => matchesPath(c, path));
@@ -139,10 +142,13 @@ export function buildSidebar(nav) {
       if (active && !childHit) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
       if (!list) continue;
       setExpanded(active || open.has(item.id));
+      if (item.onlyInside) group.hidden = !active;
       for (const a of list.querySelectorAll("a")) {
         if (matchesPath(item.children.find((c) => c.path === a.dataset.path), path)) a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
       }
+      // Petit écran d'ordinateur : la rubrique ouverte reste visible, sans défiler pour rien.
+      if (item.onlyInside && childHit) list.querySelector("[aria-current=page]").scrollIntoView({ block: "nearest" });
     }
   }
 

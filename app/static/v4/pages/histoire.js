@@ -125,7 +125,7 @@ export function render(root) {
     h("header", { class: "story-hero" },
       h("div", { class: "story-petals", "aria-hidden": "true" }, range(6).map(() => h("span"))),
       h("a", { class: "back-link", href: "#/parametres/aide", text: "‹ Aide et diagnostic" }),
-      h("img", { class: "story-logo", src: "/assets/brand-full.webp", alt: "", width: 800, height: 217 }),
+      h("span", { class: "brand-logo story-logo" }),
       h("p", { class: "story-kicker", text: "Page secrète" }),
       h("h1", { text: "L'histoire" }),
       h("p", { class: "story-lead", text: "Bien trouvé ! Voici comment tout a commencé." })),

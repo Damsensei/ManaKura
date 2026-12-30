@@ -3,7 +3,7 @@
 .login-card { width: min(440px, 100%); padding: var(--sp-6); border-radius: 24px; }
 .login-card h1 { margin-bottom: var(--sp-4); letter-spacing: -.04em; font-size: 1.8rem; }
 /* Logo complet : 320 px au moins (charte), donc il déborde un peu sur la marge de la carte au téléphone. */
-.login-logo { display: block; box-sizing: border-box; width: calc(100% + var(--sp-5)); max-width: none; height: auto; margin: 0 calc(var(--sp-5) / -2) var(--sp-4); padding: var(--sp-2); border-radius: var(--r-l); background: var(--logo-plate); }
+.login-logo { display: block; aspect-ratio: 800 / 217; margin: 0 calc(var(--sp-3) * -1) var(--sp-4); background: var(--logo) center / contain no-repeat; }
 .login-card label { font-weight: var(--fw-semi); }
 .login-card input { border: 1px solid var(--border-strong); min-height: 46px; border-radius: var(--r-m); }
 .login-card input::placeholder { color: var(--muted); opacity: 1; font-weight: var(--fw-regular); }

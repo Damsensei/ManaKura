@@ -200,9 +200,7 @@ n'installe rien lui-même.
 
 Le projet Docker, ses volumes et ses dossiers s'appellent maintenant `manakura`. Sans copie, le nouveau projet démarrerait **vide** ; vos anciens volumes, eux, restent intacts.
 
-**Avec Ansible ou Semaphore** : relancez le déploiement. L'ancienne pile est arrêtée, ses volumes, secrets et sauvegardes sont **copiés**, et rien n'est supprimé.
-
-**À la main**, avec `ANCIEN` = le nom affiché par `docker compose ls` :
+Avec `ANCIEN` = le nom affiché par `docker compose ls` :
 
 ```sh
 ANCIEN=…                                          # nom de l'ancien projet

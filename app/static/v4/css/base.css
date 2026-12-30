@@ -83,10 +83,10 @@ small { font-size: max(.83em, var(--fs-xs)); }
   min-height: var(--tap);
 }
 .brand:hover { color: var(--text); }
-/* Charte : la fleur sous 200 px, le nom dessiné au-delà ; jamais retapé en texte. */
+/* Charte : la fleur au téléphone, le logo complet au-delà ; jamais retapé en texte. */
 .brand-flower { width: 40px; height: 40px; flex: none; }
-.brand-lockup { box-sizing: border-box; width: 200px; height: auto; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-m); background: var(--logo-plate); }
-.nav-brand, .app-header .brand-lockup { display: none; }
+.brand-logo { display: block; aspect-ratio: 800 / 217; background: var(--logo) center / contain no-repeat; }
+.nav-brand, .app-header .brand-logo { display: none; }
 @media (min-width: 375px) and (max-width: 767px) {
   .app-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
   .global-search input { font-size: var(--fs-s); }
@@ -141,7 +141,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
   }
   .app-header { grid-column: 2; padding: 0 var(--sp-5); }
   .app-header .brand-flower { display: none; }
-  .app-header .brand-lockup { display: block; padding-block: 0; }
+  .app-header .brand-logo { display: block; width: 208px; }
   .app-nav {
     grid-column: 1; grid-row: 1 / -1;
     position: sticky; inset: auto; top: 0; height: 100dvh; /* inset avant top : sinon top est annulé */
@@ -164,10 +164,10 @@ small { font-size: max(.83em, var(--fs-xs)); }
   .app-nav { padding: var(--sp-4) var(--sp-3); box-shadow: none; }
   .app-header > .brand { display: none; }
   .nav-brand {
-    display: flex; order: -2; justify-content: flex-start; padding: 0 var(--sp-2) var(--sp-3);
+    display: flex; order: -2; justify-content: flex-start; padding: 0 0 var(--sp-3);
     margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); min-height: 64px;
   }
-  .nav-brand .brand-lockup { width: 100%; max-width: 216px; }
+  .nav-brand .brand-logo { width: 100%; }
   .nav-link { flex-direction: row; justify-content: flex-start; gap: var(--sp-3); min-height: var(--tap); padding: 0 var(--sp-3); font-size: var(--fs-m); }
   .nav-link .nav-ico-wrap { width: auto; height: auto; background: none !important; }
   .nav-link[aria-current="page"] { background: var(--brand-soft); }

@@ -4,13 +4,20 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.17.1 — la maison revient dans le logo (bêta)
+
+- **Logo complet**, avec sa maison, dans l'en-tête et le menu.
+- **Mode sombre** : les lettres du logo s'éclaircissent ; plus de cartouche blanc.
+- **Paramètres** : une seule entrée sur ordinateur, la roue en haut à droite. Leur menu s'affiche à gauche quand vous y êtes.
+- **⚠ Téléphone ou serveur d'avant la 0.17.0** : suivez d'abord les marches à suivre de la 0.17.0, ci-dessous.
+
 ## 0.17.0 — un seul nom, de nouvelles couleurs (bêta)
 
 - **Nouvelle identité** : logo, icônes, couleurs prune et orchidée, polices Nunito et Inter, paysage de jour ou de nuit sur l'accueil. Le vert veut toujours dire « lu ».
 - **ManaKura partout** : application Android, dossier, projet Docker, fichiers et variables. Vos anciennes sauvegardes, exports et bases sont toujours lus.
 - **⚠ Téléphone** : pour Android, c'est une autre application ; elle ne remplace pas la précédente. **Sauvegardez depuis l'ancienne, installez ManaKura, restaurez**, puis supprimez
   l'ancienne ([marche à suivre](docs/MOBILE.md#passer-à-la-0170)).
-- **⚠ Serveur** : les volumes Docker changent de nom ; à copier une fois ([marche à suivre](docs/installation.md#passer-à-la-0170)). Avec Ansible, c'est automatique.
+- **⚠ Serveur** : les volumes Docker changent de nom ; à copier une fois ([marche à suivre](docs/installation.md#passer-à-la-0170)).
 
 ## 0.16.0 — nouveau nom : ManaKura (bêta)
 
@@ -394,12 +401,12 @@
 - Dépôt autonome `ManaKura` (sorti de DMS-PROD, historique conservé).
 - Identifiants techniques renommés : projet compose et image `manakura`, secrets `MANAKURA_SECRETS_DIR`
   (`/etc/manakura`), variables Semaphore `MANAKURA_*`, base `manakura.db`, sauvegardes `manakura-*`.
-- Compatibilité : `mangacollec-addon.db` est renommée au démarrage si `manakura.db` n'existe pas ; les exports
-  `mangacollec-addon/personal-v1` à `v3` restent importables. Les anciennes sauvegardes `mangacollec-addon-*` ne sont
+- Compatibilité : la base à l'ancien nom est renommée au démarrage si `manakura.db` n'existe pas ; les exports
+  de l'ancien nom (formats v1 à v3) restent importables. Les anciennes sauvegardes ne sont
   plus concernées par la rotation (à supprimer à la main).
 - Déploiement Semaphore : migration automatique des volumes, secrets et sauvegardes (DMS-PROD,
   `ANSIBLE/playbooks/docker/projects/manakura`). Mode manuel : le projet compose s'appelle désormais
-  `manakura` ; copier les volumes `mangacollec-addon_*` vers `manakura_*` avant `docker compose up`.
+  `manakura` ; copier les anciens volumes vers `manakura_*` avant `docker compose up`.
 
 ## 4.1.0 — 2026-11-30 (branche main) — prix, valeur, envies, fiche façon BetaSeries
 

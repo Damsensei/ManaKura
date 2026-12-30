@@ -66,7 +66,7 @@ Retour à la [page d'accueil du projet](../README.md).
 | [Format CSV ManaKura](FORMAT-CSV.md) | Colonnes, règles de rapprochement, limites |
 | [Modèle de données](DATA-MODEL.md) | Tables SQLite et migrations |
 | [Charte graphique](CHARTE-GRAPHIQUE.md) | Identité ManaKura : logo, couleurs, polices, ton |
-| [Kit graphique](charte-graphique/LIRE-MOI.md) | Fichiers de référence : logos, bannières, fonds, icônes, charte PDF |
+| [Kit graphique](../Charte%20graphique/LIRE-MOI.md) | Fichiers de référence : logos, bannières, fonds, icônes, charte PDF |
 | [Design system](DESIGN-SYSTEM.md) | Couleurs, composants, navigation ordinateur / téléphone |
 | [Suivi](SUIVI.md) | État, preuves, prochaine action, méthode de travail |
 | [Contrats du code](CONTRATS.md) | Données, droits et routes à respecter |

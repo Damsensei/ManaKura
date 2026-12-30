@@ -31,7 +31,7 @@ class MobileApiTests(Base):
 
     def test_brand_assets_are_public_and_precached(self):
         anonymous = TestClient(main.app)
-        for url in ("/assets/brand-full.webp", "/assets/brand-name.webp",
+        for url in ("/assets/brand-full.webp", "/assets/brand-full-dark.webp",
                     "/assets/v4/fonts/inter-latin.woff2", "/assets/v4/fonts/nunito-latin.woff2"):
             response = anonymous.get(url)
             self.assertEqual(response.status_code, 200, url)

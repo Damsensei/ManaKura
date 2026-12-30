@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/charte-graphique/Bannieres/Nuit/Web-1920x600-Signature.jpeg">
-  <img alt="ManaKura, bibliothèque de mangas" src="docs/charte-graphique/Bannieres/Jour/Web-1920x600-Signature.jpeg">
+  <source media="(prefers-color-scheme: dark)" srcset="Charte%20graphique/Bannieres/Nuit/Web-1920x600-Signature.jpeg">
+  <img alt="ManaKura, bibliothèque de mangas" src="Charte%20graphique/Bannieres/Jour/Web-1920x600-Signature.jpeg">
 </picture>
 
 **Votre collection de mangas, chez vous.** Ce que vous possédez, ce qu'il vous reste à lire,
@@ -97,7 +97,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.17.0, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.17.1, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.
