@@ -43,7 +43,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 | Gérer mes achats | **Achats** : liste d'achats, envies, budget du mois, plan d'achat, calendrier des sorties (.ics) |
 | Ne pas racheter un tome en boutique | **Mode magasin** : scan ou « titre tome N » |
 | Suivre mes prêts, vendre mes doubles | **Collection › Prêts / Doublons / À vendre** ([guide](docs/VENTES.md)) |
-| Séparer ou partager des collections | **Paramètres › Collections et comptes** ([guide](docs/COLLECTIONS.md)) |
+| Séparer ou partager des collections | **Paramètres › Collections** ([guide](docs/COLLECTIONS.md)) |
 | Comprendre ma collection | **Statistiques** : valeur, complétion, rythme de lecture et d'achat, éditeurs, auteurs… |
 | Suivre un auteur | **Collection › Créateurs suivis** : ses nouvelles œuvres citées par vos sources connectées |
 | Importer ou exporter ma collection | **Paramètres › Importer / Exporter** : CSV, Excel ou liste d'ISBN, avec aperçu et annulation ([guide](docs/ECHANGES.md)) |
@@ -97,7 +97,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.17.1, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.18.0, bêta) | collection, lecture et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections et partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.

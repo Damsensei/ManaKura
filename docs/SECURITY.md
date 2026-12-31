@@ -78,6 +78,15 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
 
 Risque accepté : une écriture gardée après déconnexion reste lisible dans le navigateur par qui a accès à l'appareil.
 
+### Suppression d'un compte (2026-12-31)
+
+- `GET /api/comptes/{id}/suppression` et `DELETE /api/comptes/{id}` : administrateur seulement (`access.ADMIN`), `X-Requested-With` exigé, nom borné par Pydantic.
+- Refusés côté serveur : premier compte, son propre compte, compte encore actif (serveur), nom inexact. Un profil du téléphone doit être fermé.
+- L'aperçu ne rend que des quantités : ni nom ni contenu des collections d'autrui.
+- Dossiers mis de côté, puis une seule transaction dans `comptes.db` ; au moindre refus, tout est remis en place. Partages, jetons, calendriers, listes cadeaux et
+  téléphones associés sont fermés. Journal : identifiant et nombre de collections, sans nom — `test_erase`, `test_access`.
+- SQL : valeurs paramétrées, noms de tables fixes. Interface : texte par `h()`, jamais interprété.
+
 ## Jeton d'API personnel (2026-12-26)
 
 - 256 bits aléatoires, affiché une fois ; la base ne garde que l'empreinte SHA-256, comparée en temps constant.

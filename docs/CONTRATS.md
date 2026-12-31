@@ -35,6 +35,8 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 | `POST /api/collections/{id}/activer` · `/archiver` · `/restaurer` | choisir, archiver, restaurer |
 | `GET·PUT·DELETE /api/collections/{id}/membres[/{user_id}]` | partage `{role}` |
 | `GET·POST /api/comptes`, `PATCH /api/comptes/{id}` | administration (serveur) ou profils (téléphone) |
+| `GET /api/comptes/{id}/suppression` | `{name, collections, counts{volumes,copies,read,purchases,sales,loans}, unreadable, members, devices}` : quantités seulement |
+| `DELETE /api/comptes/{id}` `{name}` | administrateur ou téléphone ; compte désactivé ou profil fermé, nom exact ; tout ou rien |
 | `POST /api/profils/{id}/ouvrir` | téléphone seulement ; ce n'est pas une authentification |
 
 ## Exemplaires et ventes (migration v22)

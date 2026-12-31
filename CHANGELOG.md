@@ -4,8 +4,18 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
-## À venir
+## 0.18.0 — profils, prix payés et lecture hors ligne (bêta)
 
+- **Profil et comptes** : une rubrique à part (« Profils » sur le téléphone), séparée de « Collections ». Sur ordinateur et tablette, un bouton en haut à droite y mène et déconnecte.
+- **Supprimer un compte désactivé ou un profil** et toutes ses collections, après avoir vu ce qui sera perdu et saisi son nom. Un administrateur peut aussi renommer un compte.
+- **Prix payé** : une estimation n'est plus jamais enregistrée comme une dépense. Elle s'affiche avec « ≈ » ; vous saisissez le montant, ou vous la confirmez d'un geste.
+- **Panier du magasin** : si un achat échoue en route, ceux déjà faits quittent le panier et ne sont pas refaits.
+- **Lecture sans réseau** : la pile à lire et les listes restent consultables, avec la date de la copie.
+- **Date de lecture** : « Lu jusqu'au… » propose aujourd'hui, la date de sortie ou « Je ne sais plus ». Cocher de nouveau un tome lu garde sa date.
+- **Coffrets** : retirer un coffret ne supprime plus sa dépense ; les tomes absents de la fiche sont signalés.
+- **Recherche** : les filtres (« tome:3 ») restent dans votre collection ; un ISBN inconnu n'est plus rangé sous « Dans ma collection ».
+- Corrigé : exemplaires en plus oubliés dans la valeur, tomes comptés deux fois dans les envies, plage « 1 - 3 » refusée.
+- **Onglet du navigateur** : la maison remplace la fleur.
 - **Paramètres** : une page à part, ouverte par la roue, à toutes les tailles d'écran. Le menu de gauche ne montre plus ses rubriques.
 - **Mana** : les achats du mode magasin et les commandes reçues disent aussi ce qu'ils apportent.
 - **Contact** : une adresse e-mail dans Paramètres › Aide et diagnostic › À propos.

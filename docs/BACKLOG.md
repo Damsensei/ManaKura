@@ -10,7 +10,6 @@ Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un crit
 | ~~B-02~~ | ✅ | Actions groupées par plage — livré en 3.1.0 ; (« posséder t. 3-12 ») depuis la fiche édition | une saisie « 3-12 » marque 10 tomes, un seul enregistrement dans ⇄ | `parse_numbers` prêt, interface à faire |
 | ~~B-40~~ | ✅ | **Plan d'acquisition** : Plan d'achat + Calendrier fusionnés ; nouvelles parutions dans le plan futur, sinon propositions d'achat des tomes non possédés, **séries suivies sans tome possédé comprises** (objectif : simplifier l'application) ; option « Découverte » (plan d'après ce que d'autres lecteurs ont aimé) | un seul écran : sorties à venir mois par mois face au budget + tomes manquants proposés + mode Découverte ; aucune capacité perdue (abonnement .ics, précommandes) | demande du 26/12/2026 ; **à faire après la fin du plan d'audit 2026-12 (lots 0-9)**, voir AUDIT-08 « Lot 10 » |
 | ~~B-41~~ | ✅ | **Même tome dans une autre édition** (spéciale, collector…) : ne pas proposer de racheter un contenu déjà possédé. Ex. : je possède Berserk t.43 en édition spéciale → le t.43 normal n'est pas proposé ; je possède le t.41 normal → le t.41 Collector n'est pas proposé, **sauf s'il est dans mes envies** | t.43 spécial possédé → t.43 normal absent du plan d'achat, des manquants à acheter et du total « pour compléter », avec la mention « possédé en édition spéciale » ; t.41 Collector proposé seulement s'il est dans les envies ; ajout à la main toujours possible | demande du 26/12/2026 ; à faire avec B-40. À cadrer : les éditions qui regroupent plusieurs tomes (intégrales, perfect, 2-en-1) n'ont pas la même numérotation → règle limitée aux éditions de même découpage |
-| B-17 | P1 | Date de lecture au choix lors d'un rattrapage (maintenant / date de sortie / inconnue) | « Lu jusqu'ici » propose la date ; stats par année justes | demande d'interface dédiée |
 | ~~B-18~~ | ✅ | **Livré en 0.12.0 : [CREATEURS](CREATEURS.md).** Fiche « Auteur » (possédés, lus, manquants, séries non commencées) | clic sur un auteur → fiche | données prêtes (`/api/stats`) |
 | B-03 | P1 | Objectifs par série / édition / univers (compléter N séries, budget annuel) | objectif créé, progression affichée à l'accueil | après budget |
 | B-04 | P1 | Lecture des coffrets MangaCollec (contenu, prix) | coffrets possédés affichés avec leurs tomes | structure du store MangaCollec non vérifiée sur données réelles |
@@ -22,7 +21,6 @@ Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un crit
 | B-11 | P2 | Web Push | notification reçue sur mobile installé | nécessite HTTPS réel + clés VAPID |
 | B-12 | P2 | Sauvegarde WebDAV/Nextcloud native | sauvegarde nocturne déposée et rétention appliquée | secret à fournir par l'utilisateur |
 | B-13 | P2 | Étagère virtuelle par emplacement | vue triée par `location` avec trous | après emplacements multiples (`copies`) |
-| B-14 | P2 | Découper `app.js` (~1 780 lignes) | modules < 600 lignes, E2E verts | dette, sans impact utilisateur |
 | B-15 | P2 | Modifications hors ligne supplémentaires (exemplaires, commandes) | mises en file et rejouées | file limitée aux actions simples pour l'instant |
 | B-16 | P2 | Recommandations locales sans AniList (auteurs, genres, éditeurs de la collection) | idées affichées connecteurs coupés | algorithme existant dépend d'AniList pour « fans aiment aussi » |
 
@@ -34,7 +32,6 @@ Réalisé dans ce lot : voir `CHANGELOG.md` 3.0.0.
 - Possession d’un tome supérieur (ex. tome 22) : proposer de cocher ensemble le tome choisi et les précédents manquants de la même édition, après action explicite. Première version dans le panneau du tome. Conserver la distinction possession/lecture et réserver toute écriture comptable au parcours d’achat. Étendre la proposition à l’achat et à la réception, avec validation des cas multiéditions et des commandes.
 - Recherche universelle : la barre globale affiche ensemble les résultats de collection et du catalogue local, avec accès à la fiche sans suivre la série. La fiche hors collection permet de choisir un tome et son édition avant comparaison ou ajout à la liste d’achats. AniList complète les résultats à la demande si le connecteur est actif. Pour la suite, vérifier les correspondances des éditions françaises à partir des fiches externes.
 
-- Retrait d’une série depuis sa fiche. Après confirmation, elle disparaît de la collection et sa fiche reste accessible depuis le catalogue. La réintégration restaure son affichage et conserve les possessions, la lecture et les achats. Vérifier le cas d’un retrait suivi d’une synchronisation ou d’une restauration de sauvegarde.
 
 ## Demandes du 29/11 (après publication de main) — statut
 
@@ -45,33 +42,11 @@ Réalisé dans ce lot : voir `CHANGELOG.md` 3.0.0.
 
 Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand une série en a plusieurs (l'API accepte `edition_id`, l'interface prend l'édition principale) ; auteurs et éditeur français non fournis par AniList (saisis à la main dans le formulaire prérempli) ; un vrai test réseau AniList reste manuel (connecteur activé par l'utilisateur).
 
-## Régressions 4.1 confirmées le 30 novembre 2026
-
-À reprendre au début du lot 4.2.
-
-| Priorité | Sujet | Critère de correction |
-| --- | --- | --- |
-| P1 | Magasin : prix payé prérempli depuis un prix moyen, catalogue ou offre | Un achat direct ou en panier sans montant payé explicite ne crée aucun débit estimé. Un montant réellement saisi est enregistré une seule fois. L’estimation reste disponible pour la simulation. |
-| P1 | Sauvegarde : couvertures téléversées absentes après restauration | Un export applicatif annoncé comme complet permet de retrouver la couverture sur un DATA_DIR vierge. Couvrir SQLite, JSON, sauvegarde automatique et compatibilité avec les anciens fichiers. |
-| P2 | Recherche : tome manquant ou ISBN inconnu classé dans la collection | Un tome non possédé apparaît hors collection même si la série est possédée. Un ISBN inconnu reste hors collection. |
-| P2 | Recherche : tome perdu à l’ouverture via ISBN hors collection | Le lien vers la fiche conserve l’identifiant du tome et l’édition correspondante est présélectionnée. |
-| P2 | Magasin : une ancienne réponse ISBN écrase le dernier verdict | Retarder la réponse A, rechercher B et vérifier que seul B détermine l’affichage après arrivée des deux réponses. |
-| P2 | Valorisation : exemplaires supplémentaires omis | Un exemplaire encore marqué possédé reste valorisé quand le tome principal est décoché. |
-| P2 | Statistiques : écart entre payé et estimé incohérent après filtre | Pour une période sans dépense, le montant payé et l’écart affichés utilisent le même périmètre. |
-| P3 | Envies : tome compté une seconde fois via sa série | Une série de deux tomes et le tome 1 également listé totalisent deux tomes, en cohérence avec le coût déjà dédoublonné. |
-| P3 | Panier : échec partiel d’un achat groupé | Si une ligne réussit puis la suivante échoue, l’état du panier et le registre reflètent les réussites. Relancer ne double aucun achat. |
-
 ## Audit par profils du 30 novembre 2026
 
 | Priorité | Profil | Critère de correction |
 | --- | --- | --- |
 | P1 | Collectionneur | Refuser un second tome portant le même numéro dans la même édition, y compris si deux ajouts se chevauchent. Autoriser le même numéro dans deux éditions. Définir le traitement des doublons déjà en base sans perdre leurs données. |
-| P1 | Collectionneur | Séparer le retrait de possession du coffret de la correction financière. Décocher un coffret payé 20 € conserve le débit tant qu’aucune correction, revente ou opération de remboursement explicite ne le modifie. |
-| P2 | Collectionneur | Garder le numéro 0 lorsqu’il est explicitement saisi. Calculer le prochain numéro seulement si le champ est vide. |
-| P2 | Collectionneur | Accepter la plage « 1 - 3 » et signaler les tomes inconnus dans un coffret avant de valider sa composition ou sa possession. |
-| P1 | Lecteur geek | Consulter la pile à lire hors ligne après synchronisation, avec la date de la dernière copie et un état explicite si elle est indisponible. Retrouver la version serveur à la reconnexion. |
-| P1 | Lecteur geek | Répéter « Marquer lu » sans date conserve la date de lecture existante. Une date explicite peut la modifier. Tester les appels répétés et le rejeu hors ligne. |
-| P2 | Lecteur geek | Garder les filtres avancés de bibliothèque dans la recherche locale. Ne proposer ni création de série à partir de « tome:11 », ni envoi de l’expression brute à un connecteur. |
 | P2 | Graphiste | Rendre une action de lecture ou un premier tome visible sans défilement aux formats 390 × 844 et 1440 × 900. Revoir la priorité des liens marchands et la composition des chiffres dans le haut de fiche. |
 | P2 | Graphiste | À 390 px, signaler que les onglets débordent et faire défiler le conteneur pour rendre tout onglet focalisé entièrement visible. Vérifier Collection, Achats et Statistiques. |
 | P3 | Graphiste | Réduire les blancs du tableau de bord desktop et garder le numéro de tome lisible quand le titre d’une sortie est tronqué. |
@@ -104,7 +79,6 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | Prio | Élément | Critère d'acceptation | Motif du report |
 | --- | --- | --- | --- |
 | P2 | Bouton « Signaler » sur les écrans d'erreur | ouvre Paramètres › Signaler un problème avec l'erreur préremplie | — |
-| P2 | Vérifier le favori sur les vraies pages Amazon, FNAC, BDfugue, Cultura | prix et ISBN reconnus sur une fiche produit de chaque site | à faire par l'utilisateur dans son navigateur |
 
 ## Identité visuelle — 26 décembre 2026
 
@@ -133,3 +107,11 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | ✅ | Paramètres mal ordonnés | quatre groupes ; chaque service réglé dans une seule rubrique, celle où il sert | livré en 0.13.0 |
 | ✅ | Menu Lecture, avec une idée au hasard | rubrique à part ; propose une série non commencée, jamais un tome | livré en 0.13.0 |
 | ✅ | Nom ManaKura, mana, compétences et parcours | calculés dans l'interface, rien d'enregistré, sans point ni classement | livré en 0.16.0 |
+
+## Comptes et collections — 31 décembre 2026
+
+| Prio | Élément | Critère d'acceptation | État |
+| --- | --- | --- | --- |
+| ✅ | Gestion du profil et des collections | rubriques séparées, menu d'en-tête, suppression d'un compte ou d'un profil | livré en 0.18.0 |
+| P2 | Déplacer une série d'une collection à une autre | tomes, lectures, achats et prêts suivent, sans doublon ni perte | à concevoir |
+| P2 | Commandes sans prix dans « Engagé » | l'écran Budget dit combien de commandes n'ont pas de montant | `committed_without_price` existe dans l'API, pas à l'écran |

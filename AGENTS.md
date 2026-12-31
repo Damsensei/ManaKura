@@ -24,7 +24,7 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 - Réutiliser les composants de `core/ui.js`. Une seule interface pour le site, la PWA et Android : pas de deuxième front, pas d'écran Kotlin.
 - Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.
 - Polices et images locales, CSP stricte, aucun CDN. Logo : fichiers de `Charte graphique/` seulement (référence, à ne pas modifier), ni redessinés, ni recolorés, ni étirés ;
-  le logo complet avec la maison partout, la fleur seulement au téléphone ; version sombre dédiée, jamais de cartouche blanc.
+  le logo complet avec la maison partout, la maison dans l'onglet du navigateur, la fleur seulement dans l'en-tête du téléphone ; version sombre dédiée, jamais de cartouche blanc.
 
 ## Données et droits
 

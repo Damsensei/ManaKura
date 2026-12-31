@@ -219,7 +219,7 @@ sombre `#1f0f1c` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Contrôle aut
 
 ## 10. Déclinaison web, PWA et Android
 - Logo complet (maison et nom) à partir de 768 px, fleur au téléphone ; en sombre, version aux lettres éclaircies, sans cartouche.
-- Icône PWA (192, 512 et maskable), `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
+- Icône PWA (192, 512 et maskable), `favicon.ico` (la maison, 16 à 256), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
 - Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
   `--brand-hero-end` sont réservés à l’identité, non aux états métier.
 - Connexion, première installation et liste cadeaux publique : `style.css` et `auth.css`, fondés sur les mêmes jetons.

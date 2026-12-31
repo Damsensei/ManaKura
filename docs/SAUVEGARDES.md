@@ -154,7 +154,7 @@ Sur un téléphone, les profils ne sont pas protégés entre eux : ils reviennen
 
 1. Installez ManaKura et créez le compte principal, avec le mot de passe de votre choix.
 2. Restaurez la sauvegarde complète : le fichier suffit, avec sa phrase s'il est chiffré. Votre nouveau mot de passe reste valable.
-3. Paramètres › Collections et comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
+3. Paramètres › Profil et comptes : tous les autres comptes sont désactivés et sans mot de passe. Pour chacun, donnez-en un nouveau et réactivez-le ;
    il retrouve ses collections et ses partages.
 4. Ressaisissez les clés des sources connectées, puis associez de nouveau les téléphones.
 5. Définissez de nouveau la phrase de la sauvegarde de nuit : le nouveau serveur ne la connaît pas, et ses copies seraient en clair.

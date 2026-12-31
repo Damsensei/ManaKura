@@ -49,9 +49,9 @@ L'accueil propose ensuite d'ajouter une série à la main, de scanner un code-ba
 
 Garde-fous : l'assistant n'accepte que les adresses du réseau local (privées), et ne crée
 qu'un compte (le second essai reçoit 409) ; les suivants s'ajoutent dans
-**Paramètres › Collections et comptes** ([guide](COLLECTIONS.md#donner-un-compte-à-quelquun)). Faire la première visite juste après
+**Paramètres › Profil et comptes** ([guide](COLLECTIONS.md#donner-un-compte-à-quelquun)). Faire la première visite juste après
 le déploiement. Ensuite, le mot de passe se change dans
-**Paramètres › Collections et comptes**, la source dans **Paramètres › Services connectés**, le webhook dans **Paramètres › Notifications**.
+**Paramètres › Profil et comptes**, la source dans **Paramètres › Services connectés**, le webhook dans **Paramètres › Notifications**.
 
 Pour réinstaller de zéro (rare) : supprimer le volume `manakura_manga_data`, ce
 qui efface aussi la liste d'achats et les réglages.
@@ -139,7 +139,7 @@ son empreinte (voir [MOBILE.md](MOBILE.md)). Ne jamais exporter la clé privée 
 
 ### Changer le mot de passe
 
-Compte créé par l'assistant : **Paramètres › Collections et comptes**. Mot de passe imposé
+Compte créé par l'assistant : **Paramètres › Profil et comptes**. Mot de passe imposé
 par Semaphore : modifier `MANAKURA_ADMIN_PASSWORD` et redéployer. Mode manuel :
 
 ```sh

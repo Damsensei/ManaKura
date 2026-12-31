@@ -1,10 +1,10 @@
 # Ce que fait ManaKura, selon votre installation
 
-Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 30/12/2026.
+Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 31/12/2026.
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.16.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.18.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |

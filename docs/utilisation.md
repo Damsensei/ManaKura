@@ -323,14 +323,14 @@ complétion). Violet = collection, vert = lecture, ambre = argent.
 
 Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règle dans la rubrique où il sert.
 
-- **Général** : Apparence, Notifications, Collections et comptes, Mises à jour ;
+- **Général** : Profil et comptes (« Profils » dans l'application Android), Collections, Apparence, Notifications, Mises à jour ;
 - **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
 - **Sources et prix** : Services connectés, Prix et boutiques ;
 - **Aide** : Aide et diagnostic, Avancé.
 
-### Collections et comptes
+### Profil, comptes et collections
 
-Plusieurs collections séparées, comptes du serveur, partage en lecture ou en modification. **Un lecteur voit aussi vos dépenses, votre budget
+Plusieurs collections séparées, comptes du serveur (créer, renommer, désactiver, supprimer), partage en lecture ou en modification. **Un lecteur voit aussi vos dépenses, votre budget
 et vos prêts.** Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
 
 ### Importer / Exporter
@@ -384,7 +384,7 @@ d'e-mail se règlent sur le même écran.
 ### Apparence, compte, options avancées
 
 - **Apparence** : thème automatique, clair ou sombre ; langue des résumés.
-- **Mon compte**, dans Collections et comptes : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
+- **Mon compte**, dans Profil et comptes : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
   S'il reste des modifications faites hors ligne, la déconnexion demande quoi en faire : **Envoyer** les transmet d'abord, et vous laisse
   connecté si l'envoi échoue ; **Garder** les laisse dans ce navigateur jusqu'à votre prochaine connexion ; **Effacer** les perd.
   Changer le mot de passe laisse ouverts le jeton d'API, le calendrier, la liste cadeaux et les téléphones, sauf si vous cochez « Révoquer aussi

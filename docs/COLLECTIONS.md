@@ -3,7 +3,8 @@
 Séparer plusieurs collections, donner un compte à quelqu'un, partager sans tout donner. Avec une seule collection, rien de tout cela
 n'apparaît hors des réglages.
 
-Tout se règle dans **Paramètres › Collections et comptes**.
+Les collections se règlent dans **Paramètres › Collections**, les personnes dans **Paramètres › Profil et comptes** (« Profils » dans
+l'application Android). Sur ordinateur et tablette, le bouton en haut à droite mène aux deux et déconnecte.
 
 ## Plusieurs collections
 
@@ -47,7 +48,7 @@ perdu, qui perd l'accès et quels téléphones sont associés, et propose d'enre
 ## Donner un compte à quelqu'un
 
 Sur un serveur, un administrateur ajoute un compte : nom sans espace, mot de passe provisoire d'au moins 10 caractères, rôle. La
-personne change ensuite son mot de passe dans Paramètres › Collections et comptes. Son compte commence avec une collection vide, qu'elle seule voit.
+personne change ensuite son mot de passe dans Paramètres › Profil et comptes. Son compte commence avec une collection vide, qu'elle seule voit.
 
 | Rôle sur le serveur | Peut |
 | --- | --- |
@@ -59,6 +60,11 @@ contenu : n'ouvrez un compte que chez quelqu'un de confiance.
 
 **Désactiver** un compte le déconnecte et ferme aussi son jeton d'API, son calendrier, sa liste cadeaux et ses téléphones. Ses collections sont
 conservées, et le compte peut être réactivé.
+
+**Supprimer…** n'apparaît que sur un compte désactivé. L'écran montre des quantités (tomes, achats, prêts), jamais le nom ni le contenu des
+collections ; il faut ensuite saisir le nom du compte. Le compte et **toutes ses collections** sont effacés d'un bloc, ou rien ne l'est.
+**C'est définitif** : faites d'abord une sauvegarde complète du serveur si vous voulez en garder une trace. Votre propre compte et le premier
+compte du serveur ne se suppriment pas.
 
 ## Partager une collection
 
@@ -84,7 +90,7 @@ les informations déjà enregistrées par le propriétaire.
 
 ## Changer un mot de passe
 
-Paramètres › Collections et comptes. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de
+Paramètres › Profil et comptes. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de
 passe :
 
 - le jeton d'API ;
@@ -107,6 +113,8 @@ deviennent ([détail](utilisation.md#apparence-compte-options-avancées)). Sur u
 
 L'application Android a des **profils** au lieu de comptes, chacun avec ses collections. **Un profil n'est pas une protection** : toute
 personne qui tient le téléphone déverrouillé peut les ouvrir tous. Le partage demande un serveur.
+
+Un profil fermé se supprime avec toutes ses collections, après saisie de son nom. Le profil ouvert et le premier profil ne se suppriment pas.
 
 ## Serveur et application Android
 
