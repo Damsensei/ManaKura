@@ -15,7 +15,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from . import auth, config, db, devices, link, registry, timeutil, vault
+from . import auth, config, db, devices, link, matches, registry, timeutil, vault
 
 log = logging.getLogger("manakura.erase")
 ASIDE = re.compile(r"efface-([0-9a-f]{16})-[0-9a-f]{16}")
@@ -204,6 +204,7 @@ def _erase_account(user_id, name, me):
                     _forget(connection, collection_id, contents[collection_id][1])
                 for table in ("members", "creator_follows", "creator_alerts"):
                     connection.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))  # noqa: S608 - noms fixes
+                matches.forget(connection, user_id)
                 connection.execute("DELETE FROM users WHERE id=?", (user_id,))
         except BaseException:
             for moved, folder in aside:

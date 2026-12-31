@@ -50,9 +50,9 @@ Avec plusieurs collections, une rangée en haut de l'écran passe de l'une à l'
 
 ### Hors ligne
 
-La dernière copie de la collection reste consultable. Lecture, possession, suivi et liste d'achats peuvent encore
-être modifiés : les changements partent au retour du réseau.
-Elles sont rangées par compte : une autre personne qui se connecte sur le même navigateur ne les voit pas et ne les envoie pas.
+La dernière copie de la collection reste consultable. Lecture, possession, suivi et liste d'achats s'enregistrent d'abord sur l'appareil, puis partent vers le
+serveur : même avec un réseau lent ou absent, l'écran n'attend pas. Un changement refusé par le serveur est annulé et signalé.
+Ces modifications sont rangées par compte : une autre personne qui se connecte sur le même navigateur ne les voit pas et ne les envoie pas.
 Le budget, le plan, les prix et les ventes ont besoin du serveur. Dans l'application Android, tout est sur le téléphone : seules les recherches en
 ligne demandent une connexion.
 

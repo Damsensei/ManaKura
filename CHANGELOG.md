@@ -4,6 +4,18 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.19.0 — toutes vos collections, d'un geste (bêta)
+
+- **Changer de collection** : une rangée de noms en haut de l'écran. La page reste la même, seuls les chiffres changent.
+- **Toutes les collections** : totaux, séries, tomes et statistiques réunis. Un tome présent deux fois compte pour deux possessions et un seul tome différent.
+- **Modifier depuis cette vue** : possédé et lu, sur la fiche d'une série. Si plusieurs collections l'ont, chaque bouton nomme la sienne.
+- **À vérifier** : ManaKura signale deux séries de même titre ou un achat noté deux fois, et vous décidez : réunir, laisser distinct ou retirer l'un des deux.
+- **Classes** : chaque collection est un personnage, avec une classe tirée de ses genres et démographies. Elle s'affiche dans Profil et comptes et en haut de l'écran.
+- **Dans le navigateur, l'écran n'attend plus le serveur** : possession, lecture, suivi et liste d'achats s'enregistrent d'abord sur l'appareil, puis partent dès que
+  possible, avec la date du geste.
+- Corrigé : recharger des données inchangées faisait croire à une coupure du réseau.
+- Corrigé : « Annuler » pouvait rester sans effet quand la réponse du serveur s'était perdue.
+
 ## 0.18.1 — mêmes fonctions partout (bêta)
 
 - **Menu de profil sur téléphone** et dans l'application, comme sur ordinateur : profil, collections, thème et, sur un serveur, déconnexion.

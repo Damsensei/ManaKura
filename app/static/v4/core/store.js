@@ -6,8 +6,9 @@
    Les champs à venir du backend (order_status, ledger, lists, preferences) sont lus s'ils existent,
    jamais exigés. */
 
-import { enterScope, get, hold, request, scopeId, setCollection } from "./api.js";
+import { collectionId, enterScope, get, hold, request, scopeId, setCollection } from "./api.js";
 import * as offline from "./offline.js";
+import { applyWrite } from "./local-writes.js";
 
 const listeners = new Map(); // sujet → Set(fn)
 const state = {
@@ -162,10 +163,14 @@ export function load({ force = false } = {}) {
     try {
       // La collection d'abord : tout ce qui suit, et toute écriture de cette page, la nomme.
       if (!state.status) await loadStatus().catch((error) => { if (error.network) throw error; });
+      const asked = performance.now();
       const [fresh, todoList] = await Promise.all([fetchData(), get("/api/todos").catch(() => state.todos)]);
+      if (!current()) return state;
+      const writes = await offline.localWrites(collectionId(), asked);
       if (!current()) return state;
       if (fresh) state.data = fresh;
       state.todos = Array.isArray(todoList) ? todoList : [];
+      writes.forEach((item) => applyWrite(state, item)); // le serveur a pu répondre avant de les recevoir
       state.offline = false;
       state.error = null;
       state.loadedAt = Date.now();
@@ -177,8 +182,11 @@ export function load({ force = false } = {}) {
       const snap = state.data ? null : await offline.loadSnapshot().catch(() => null);
       if (!current()) return state;
       if (!snap) { state.error = error; throw error; }
+      const writes = await offline.localWrites(collectionId(), Infinity);
+      if (!current()) return state;
       state.data = snap.data;
       state.todos = snap.todos || [];
+      writes.forEach((item) => applyWrite(state, item));
       state.offline = true;
       state.snapshotAt = snap.at;
       buildIndex();
@@ -195,9 +203,12 @@ export function load({ force = false } = {}) {
 /** Lit une autre collection sans toucher à celle affichée ; à remettre à `adopt`. */
 export async function fetchCollection(id, header) {
   const headers = { [header]: id };
+  const asked = performance.now();
   const [status, response, todoList] = await Promise.all([
     get("/api/status", { headers, noQueue: true }), request("/api/data", { headers, noQueue: true }), get("/api/todos", { headers, noQueue: true })]);
-  return { id, status, data: await response.json(), etag: response.headers.get("ETag"), todos: todoList };
+  const found = { id, status, data: await response.json(), etag: response.headers.get("ETag"), todos: Array.isArray(todoList) ? todoList : [] };
+  (await offline.localWrites(id, asked)).forEach((item) => applyWrite(found, item));
+  return found;
 }
 
 /** Remplace d'un coup toute la collection en mémoire : jamais les chiffres de l'une sous le nom de l'autre. */
@@ -209,6 +220,9 @@ export function adopt({ id, status = null, data, todos = [], etag = null, snapsh
   if (!snapshotAt) offline.saveSnapshot({ data: state.data, todos: state.todos });
   emit("status"); emit("data"); emit("todos");
 }
+
+/** Relit les données après une écriture. Sans réseau, garde celles à l'écran : l'écriture y est déjà. */
+export const refresh = () => load({ force: true }).catch((error) => { if (!error.network || !state.data) throw error; });
 
 let revalidateTimer = null;
 /** Revalidation en arrière-plan (regroupée) : n'émet que si les données ont changé. */
@@ -288,6 +302,22 @@ async function change({ apply, run, revalidate: again = true }) {
     throw error;
   }
 }
+
+// Écriture enregistrée sur l'appareil : visible tout de suite, dans la collection qu'elle vise seulement.
+offline.onWritten((item) => {
+  if (item.collection !== collectionId() || !applyWrite(state, item)) return;
+  buildIndex();
+  emit("data");
+  if (item.path.startsWith("/api/todos")) emit("todos");
+});
+// Refusée : seul le serveur sait ce qui reste vrai.
+// Partie après coup : les compteurs calculés ici laissent la place à ceux du serveur.
+offline.onSent((collections) => { if (collections.has(collectionId())) revalidate(); });
+offline.setBefore(({ path, collection }) => {
+  const v = collection === collectionId() && path.endsWith("/owned") ? volume(decodeURIComponent(path.split("/")[3])) : null;
+  return v && { state: v.state, acquired_at: v.acquired_at || null };
+});
+offline.onRefused((item) => { if (item.collection === collectionId()) { state.etag = null; revalidate({ delay: 0 }); } });
 
 // Revalidation au retour sur l'onglet (au plus une fois par minute).
 document.addEventListener("visibilitychange", () => {

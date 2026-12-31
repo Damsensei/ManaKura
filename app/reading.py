@@ -21,8 +21,8 @@ def _sync_upto(connection, edition_id):
         connection.execute("INSERT OR REPLACE INTO reading VALUES(?,?,?)", (edition_id, row[0], timeutil.now_iso()))
 
 
-def set_read(volume_id, read=True, read_at=None):
-    """Marque un tome lu ou non lu. Sans date : aujourd'hui pour une première lecture ; un tome déjà lu garde la sienne,
+def set_read(volume_id, read=True, read_at=None, day=None):
+    """Marque un tome lu ou non lu. Sans date : aujourd'hui (ou `day`, jour d'un geste envoyé plus tard) pour une première lecture ; un tome déjà lu garde la sienne,
     même inconnue (appel répété, rejeu hors ligne)."""
     with db.session() as connection:
         volume = connection.execute("SELECT edition_id FROM volumes WHERE id=?", (volume_id,)).fetchone()
@@ -32,7 +32,7 @@ def set_read(volume_id, read=True, read_at=None):
             connection.execute(
                 "INSERT INTO reads(volume_id, read_at, created_at) VALUES(?,?,?) "
                 "ON CONFLICT(volume_id) DO UPDATE SET read_at=COALESCE(?, reads.read_at)",
-                (volume_id, read_at or timeutil.today(), timeutil.now_iso(), read_at))
+                (volume_id, read_at or timeutil.past_day(day) or timeutil.today(), timeutil.now_iso(), read_at))
         else:
             connection.execute("DELETE FROM reads WHERE volume_id=?", (volume_id,))
         _sync_upto(connection, volume["edition_id"])
@@ -47,25 +47,25 @@ def set_read(volume_id, read=True, read_at=None):
     return {"volume_id": volume_id, "read": read}
 
 
-def set_read_until(volume_id, read=True, dates="jour"):
+def set_read_until(volume_id, read=True, dates="jour", day=None):
     """Façon « vu jusqu'ici » : lu = ce tome et tous les précédents de l'édition ;
     non lu = ce tome et tous les suivants. La lecture ne dépend pas de la possession
     (un tome emprunté se lit aussi). Les dates de lecture existantes sont conservées.
     `dates` des tomes ajoutés : « jour » (aujourd'hui), « sortie » (date de parution, inconnue à défaut) ou « inconnue »."""
-    now, today = timeutil.now_iso(), timeutil.today()
+    now, today = timeutil.now_iso(), timeutil.past_day(day) or timeutil.today()
     with db.session() as connection:
         volume = connection.execute("SELECT edition_id, number FROM volumes WHERE id=?", (volume_id,)).fetchone()
         if not volume or volume["number"] is None:
             raise ValueError("Tome inconnu.")
         if read:
             rows = connection.execute("SELECT id FROM volumes WHERE edition_id=? AND number<=?", (volume["edition_id"], volume["number"])).fetchall()
-            def day(row):
+            def day_of(row):
                 if dates == "sortie":
                     released, on = purchases.volume_release(connection, row["id"])
                     return on if released else None
                 return today if dates == "jour" else None
             changed = sum(connection.execute("INSERT OR IGNORE INTO reads(volume_id, read_at, created_at) VALUES(?,?,?)",
-                                             (r["id"], day(r), now)).rowcount for r in rows)
+                                             (r["id"], day_of(r), now)).rowcount for r in rows)
         else:
             rows = connection.execute("SELECT id FROM volumes WHERE edition_id=? AND number>=?", (volume["edition_id"], volume["number"])).fetchall()
             changed = sum(connection.execute("DELETE FROM reads WHERE volume_id=?", (r["id"],)).rowcount for r in rows)

@@ -112,7 +112,7 @@ class SwitchTests(CollectionsBase):
         page.wait_for_timeout(300)
         self.assertEqual(self.chip("Bis").get_attribute("aria-busy"), "true")
         self.assertEqual(page.get_by_text("Brume Céleste").count() > 0, True)  # l'ancienne reste, sous son nom
-        self.assertEqual(page.locator(".chip[aria-pressed=true]").first.inner_text().strip(), "Ma collection")
+        self.assertEqual(page.locator(".chip[aria-pressed=true]").first.locator(".truncate").inner_text(), "Ma collection")
         self.chip("Vide").click()
         self.shown("Vide")
         for route in held:
@@ -334,7 +334,263 @@ class AccessTests(CollectionsBase):
         self.shown("Bis")
 
 
+class LateWriteTests(CollectionsBase):
+    """Envoi différé : rien ne part après une annulation, rien ne se trompe de collection."""
+    OWN = """async ([id, owned, collection]) => { const { send } = await import('/assets/v4/core/api.js');
+        const r = await send(`/api/volumes/${id}/owned`, 'PUT', { owned }, collection ? { headers: { 'X-ManaKura-Collection': collection } } : {});
+        (window.recus ??= {})[id] = r; return Boolean(r.queued); }"""
+    UNDO = "async ([id, collection]) => { const { undoOwned } = await import('/assets/v4/core/undo.js'); await undoOwned([window.recus[id]], collection); }"
+    EMPTY = "async () => (await (await import('/assets/v4/core/offline.js')).pending()).waiting === 0"
+
+    def owned(self, volume, collection="principale"):
+        return next(v for v in self.ids(collection) if v["id"] == volume)
+
+    def missing(self, count=2):
+        return [v["id"] for v in self.ids("principale") if v["state"] == "manquant"][:count]
+
+    def test_an_undone_write_never_leaves(self):
+        page = self.page
+        first, second = self.missing()
+        held, sent = [], []
+        page.on("request", lambda r: sent.append(r.url) if r.url.endswith("/owned") else None)
+        page.route("**/owned", lambda r: held.append(r) if first in r.request.url else r.continue_())
+        self.assertTrue(page.evaluate(self.OWN, [first, True, None]))
+        self.assertTrue(page.evaluate(self.OWN, [second, True, None]))
+        page.evaluate(self.UNDO, [second, "principale"])  # la première est encore en route
+        held[0].continue_()
+        base.until(page, self.EMPTY)
+        self.assertEqual([u for u in sent if second in u], [])
+        self.assertEqual((self.owned(first)["state"], self.owned(second)["state"]), ("possede", "manquant"))
+        page.evaluate(self.UNDO, [first, "principale"])
+        self.assertEqual(self.owned(first)["state"], "manquant")
+
+    def test_a_lost_answer_can_still_be_undone(self):
+        page = self.page
+        volume = next(v for v in self.ids("principale") if v["state"] == "possede")
+        lost = []
+
+        def lose(route):
+            if lost:
+                return route.continue_()
+            lost.append(route.fetch())  # le serveur l'a faite, la page n'en sait rien
+            return route.abort()
+        page.route("**/owned", lose)
+        self.assertTrue(page.evaluate(self.OWN, [volume["id"], False, None]))
+        page.evaluate("import('/assets/v4/core/offline.js').then((m) => m.replay())")
+        base.until(page, self.EMPTY)
+        self.assertNotEqual(self.owned(volume["id"])["state"], "possede")
+        page.evaluate(self.UNDO, [volume["id"], "principale"])
+        self.assertEqual((self.owned(volume["id"])["state"], self.owned(volume["id"])["acquired_at"]), ("possede", volume["acquired_at"]))
+
+    def test_undo_stays_in_its_collection(self):
+        page = self.page
+        volume = self.missing(1)[0]
+        self.assertFalse(page.evaluate(self.OWN, [volume, True, None]))
+        self.chip("Bis").click()
+        self.shown("Bis")
+        with page.expect_request("**/api/owned/undo") as sent:
+            page.evaluate(self.UNDO, [volume, "principale"])
+        self.assertEqual(sent.value.headers[HEADER.lower()], "principale")
+        self.assertEqual(self.owned(volume)["state"], "manquant")
+
+    def test_one_broken_collection_does_not_hold_the_others(self):
+        page = self.page
+        mine, other = self.missing(1)[0], next(v["id"] for v in self.ids(self.second) if v["state"] == "manquant")
+        broken = [True]
+        page.route("**/owned", lambda r: r.fulfill(status=503, json={"detail": "Collection indisponible."}) if broken and other in r.request.url else r.continue_())
+        self.assertTrue(page.evaluate(self.OWN, [other, True, self.second]))
+        page.evaluate(self.OWN, [mine, True, None])
+        page.wait_for_timeout(500)
+        self.assertEqual((self.owned(mine)["state"], self.owned(other, self.second)["state"]), ("possede", "manquant"))
+        broken.clear()
+        page.evaluate("import('/assets/v4/core/offline.js').then((m) => m.replay())")
+        base.until(page, self.EMPTY)
+        self.assertEqual(self.owned(other, self.second)["state"], "possede")
+        self.api("PUT", f"/api/volumes/{mine}/owned", {"owned": False}, "principale")
+        self.api("PUT", f"/api/volumes/{other}/owned", {"owned": False}, self.second)
+
+    def test_the_sheet_works_without_network(self):
+        page = self.page
+        volume = next(v for v in self.ids("principale") if v["state"] == "manquant")
+        series = next(e["series_id"] for e in self.api("GET", "/api/data", collection="principale")["editions"] if e["id"] == volume["edition_id"])
+        self.go(f"serie/{series}/tome/{volume['id']}")
+        button = page.get_by_role("button", name="Marquer possédé").first
+        button.wait_for()
+        self.context.set_offline(True)
+        button.click()
+        undo = page.locator(".toast").get_by_role("button", name="Annuler")
+        undo.wait_for()  # réussite et « Annuler », pas une erreur
+        undo.click()
+        page.get_by_text("Action annulée").wait_for()
+        self.assertEqual(page.evaluate("(id) => import('/assets/v4/core/store.js').then((m) => m.volume(id).state)", volume["id"]), "manquant")
+        self.assertTrue(page.evaluate(self.EMPTY))
+        self.context.set_offline(False)
+
+
+class ClassInHeaderTests(CollectionsBase):
+    def test_class_is_shown_discreetly(self):
+        page = self.page
+        page.locator(".chip-class").first.wait_for()
+        name = page.locator(".chip-class").inner_text()
+        for width, scheme in ((390, "light"), (768, "light"), (1440, "light"), (1440, "dark"), (1920, "light")):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.emulate_media(color_scheme=scheme)
+            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            page.screenshot(path=str(base.SHOTS / f"classe-entete-{width}-{scheme}.png"))
+        self.chip("Bis").click()
+        self.shown("Bis")
+        self.assertEqual(page.locator(".chip-class").count(), 1)  # la classe suit la collection ouverte
+        self.chip("Toutes les collections").click()
+        self.shown("Toutes les collections")
+        self.assertEqual(page.locator(".chip-class").count(), 0)  # vue réunie : pas de personnage
+        self.assertTrue(name)
+        self.assertEqual(self.errors, [])
+
+    def test_a_single_collection_gets_a_badge(self):
+        page = self.page
+        page.route("**/api/collections", lambda r: r.fulfill(json=[c for c in r.fetch().json() if c["id"] == "principale"]) if r.request.method == "GET" else r.continue_())
+        self.reload()
+        page.locator(".class-badge").wait_for()
+        self.assertTrue(page.locator(".class-badge").inner_text().strip())
+        self.assertEqual(page.locator(".class-badge").evaluate("(el) => getComputedStyle(el).textDecorationLine"), "none")
+        page.screenshot(path=str(base.SHOTS / "classe-seule-1440.png"))
+        page.set_viewport_size({"width": 390, "height": 844})  # téléphone : la place revient à la recherche, la classe est dans le menu
+        self.assertFalse(page.locator(".class-badge").is_visible())
+
+
+class LocalFirstTests(CollectionsBase):
+    """Une écriture simple est enregistrée sur l'appareil, puis envoyée."""
+    def test_nothing_new_is_not_a_failure(self):
+        # Le serveur répond 304 : l'application se croyait hors ligne.
+        page = self.page
+        self.assertTrue(page.evaluate("import('/assets/v4/core/store.js').then((m) => m.load({ force: true })).then(() => true)"))
+        page.wait_for_timeout(300)
+        self.assertEqual(page.get_by_text("Hors ligne").count(), 0)
+
+    WRITE = """([id, read]) => { const start = performance.now(); return import('/assets/v4/core/api.js').then((m) => m.send(`/api/volumes/${id}/read`, 'POST', { read }))
+        .then((r) => [Boolean(r.queued), performance.now() - start]); }"""
+
+    def state(self, volume, collection="principale"):
+        return next(v for v in self.ids(collection) if v["id"] == volume)["read"]
+
+    def test_a_slow_server_never_holds_the_screen(self):
+        page, volume = self.page, self.ids("principale")[0]["id"]
+        held = []
+        page.route("**/read", lambda r: held.append(r))
+        queued, spent = page.evaluate(self.WRITE, [volume, True])
+        self.assertTrue(queued)
+        self.assertLess(spent, 2500)
+        self.assertTrue(page.evaluate("(id) => import('/assets/v4/core/store.js').then((m) => m.volume(id).read)", volume))
+        page.evaluate("import('/assets/v4/core/store.js').then((m) => m.load({ force: true }))")  # le serveur ne l'a pas encore : l'écran garde le choix
+        self.assertTrue(page.evaluate("(id) => import('/assets/v4/core/store.js').then((m) => m.volume(id).read)", volume))
+        self.chip("Bis").click()  # le changement n'attend pas
+        self.shown("Bis")
+        held[0].continue_()
+        page.wait_for_timeout(500)
+        self.assertTrue(self.state(volume))
+        self.api("POST", f"/api/volumes/{volume}/read", {"read": False}, "principale")
+
+    def test_a_closed_tab_loses_nothing(self):
+        page, volume = self.page, self.ids("principale")[0]["id"]
+        page.route("**/read", lambda r: None)
+        page.evaluate(self.WRITE, [volume, True])
+        page.goto("about:blank")
+        self.assertFalse(self.state(volume))
+        page.unroute("**/read")
+        page.goto("/")
+        self.settle(page)
+        base.until(page, "async () => (await (await import('/assets/v4/core/offline.js')).pending()).waiting === 0")
+        self.assertTrue(self.state(volume))
+        self.api("POST", f"/api/volumes/{volume}/read", {"read": False}, "principale")
+
+    def test_a_refusal_puts_the_screen_back(self):
+        page, volume = self.page, self.ids("principale")[0]["id"]
+        page.route("**/read", lambda r: r.fulfill(status=422, json={"detail": "Refus fictif"}))
+        said = page.evaluate("(id) => import('/assets/v4/core/api.js').then((m) => m.send(`/api/volumes/${id}/read`, 'POST', { read: true })).then(() => null, (e) => e.message)", volume)
+        self.assertEqual(said, "Refus fictif")
+        base.until(page, "(id) => import('/assets/v4/core/store.js').then((m) => !m.volume(id).read)", volume)
+        self.assertEqual(page.evaluate("import('/assets/v4/core/offline.js').then((m) => m.pending())"), {"waiting": 0, "refused": 0})
+
+    def test_undo_before_and_after_sending(self):
+        page = self.page
+        volume = next(v for v in self.ids("principale") if v["state"] == "possede")["id"]
+        own = """(id) => import('/assets/v4/core/api.js').then((m) => m.send(`/api/volumes/${id}/owned`, 'PUT', { owned: false }))
+            .then((r) => { window.recu = r; return r.queued; })"""
+        undo = "import('/assets/v4/core/undo.js').then((m) => m.undoOwned([window.recu]))"
+        owned = lambda: next(v for v in self.ids("principale") if v["id"] == volume)  # noqa: E731
+        before = owned()
+        held = []
+        page.route("**/owned", lambda r: held.append(r))
+        self.assertTrue(page.evaluate(own, volume))
+        held[0].continue_()  # envoyée après coup : la réponse du serveur sert encore à annuler
+        base.until(page, "async () => (await (await import('/assets/v4/core/offline.js')).pending()).waiting === 0")
+        self.assertNotEqual(owned()["state"], "possede")
+        page.evaluate(undo)
+        self.assertEqual((owned()["state"], owned()["acquired_at"]), ("possede", before["acquired_at"]))
+        page.evaluate("import('/assets/v4/core/store.js').then((m) => m.refresh())")
+        page.unroute("**/owned")
+        self.context.set_offline(True)
+        self.assertTrue(page.evaluate(own, volume))
+        page.evaluate(undo)  # jamais partie : retirée de la file
+        self.assertEqual(page.evaluate("import('/assets/v4/core/offline.js').then((m) => m.pending())")["waiting"], 0)
+        self.assertEqual(page.evaluate("(id) => import('/assets/v4/core/store.js').then((m) => m.volume(id).state)", volume), "possede")
+        self.context.set_offline(False)
+
+
 class TogetherTests(CollectionsBase):
+    def test_write_from_the_overview_names_its_collection(self):
+        page = self.page
+        self.together()
+        series = next(i for i in self.api("GET", "/api/ensemble/series")["items"] if [c["id"] for c in i["collections"]] == [self.second])
+        self.go(f"serie/{series['id']}")
+        first = page.get_by_role("button", name="Tome 1 : marquer lu dans Bis")
+        self.assertEqual(first.inner_text(), "Marquer lu")  # une seule collection : rien à préciser
+        with page.expect_request(lambda r: r.url.endswith("/read") and r.method == "POST") as sent:
+            first.click()
+        self.assertEqual(sent.value.headers[HEADER.lower()], self.second)
+        page.locator(".toast", has_text="dans « Bis »").wait_for()
+        self.assertTrue(self.ids(self.second)[0]["read"])
+        page.get_by_role("button", name="Annuler").click()
+        page.get_by_text("Action annulée").wait_for()
+        self.assertFalse(self.ids(self.second)[0]["read"])
+
+    def test_twins_and_double_purchases_are_asked(self):
+        page = self.page
+        twin = self.make(self.context, "Double", ("Conte du Lac", "1-3"))
+        try:
+            for c in (twin, self.second):
+                self.api("PUT", f"/api/volumes/{self.ids(c)[0]['id']}/personal", {"paid_price": 7.5, "purchase_date": "2026-05-02"}, c)
+            self.reload()  # la page apprend la nouvelle collection
+            self.together()
+            self.go("")
+            card = page.get_by_test_id("rapprochements")
+            card.get_by_role("heading", name="À vérifier (2)").wait_for()
+            for width in (390, 1440):
+                page.set_viewport_size({"width": width, "height": 900})
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                page.screenshot(path=str(base.SHOTS / f"rapprochements-{width}.png"), full_page=True)
+            card.get_by_role("button", name="Réunir").click()
+            card.get_by_role("heading", name="À vérifier (1)").wait_for()
+            self.go("collection")
+            page.get_by_role("link", name="Conte du Lac").last.click()
+            page.get_by_role("button", name="Tome 1 : marquer lu dans Double").wait_for()
+            self.assertEqual(page.get_by_role("button", name="Tome 1 : marquer lu dans Bis").inner_text(), "Marquer lu dans Bis")  # deux cibles : chacune nommée
+            page.screenshot(path=str(base.SHOTS / "rapprochements-serie-1440.png"), full_page=True)
+            self.go("")
+            card.get_by_role("button", name="Retirer de Double").click()
+            page.get_by_role("dialog").get_by_role("button", name="Retirer l'achat").click()
+            card.get_by_text("Déjà décidé (1)").wait_for()
+            self.assertEqual([self.api("GET", "/api/ledger", collection=c)["totals"]["paid"] for c in (twin, self.second)], [0, 7.5])
+            card.get_by_text("Déjà décidé (1)").click()
+            card.get_by_role("button", name="Revoir").click()
+            card.get_by_role("heading", name="À vérifier (1)").wait_for()
+        finally:
+            self.activate("principale")
+            self.api("PUT", f"/api/volumes/{self.ids(self.second)[0]['id']}/personal", {"paid_price": None}, self.second)
+            self.api("POST", f"/api/collections/{twin}/archiver", {})
+            self.api("DELETE", f"/api/collections/{twin}", {"name": "Double"})
+        self.assertEqual(self.errors, [])
+
     def together(self, route=""):
         self.go(route)
         self.chip("Toutes les collections").click()
@@ -489,14 +745,16 @@ class ClassTests(CollectionsBase):
         before, figures = page.evaluate(facts), self.api("GET", "/api/ensemble")
         self.assertIn(["principale", "Guerrier"], before["classes"])
 
-        page.evaluate(f"() => {{ {rename} }}")
+        page.add_init_script(f"if (sessionStorage.getItem('essai')) {{ {rename} }}")  # avant le démarrage : les règles y sont lues
+        page.evaluate("sessionStorage.setItem('essai', '1')")
         page.reload()
-        page.evaluate(f"() => {{ {rename} }}")
+        self.settle(page)
         changed = page.evaluate(facts)
         self.assertIn(["principale", "Nom fictif"], changed["classes"])
         self.assertEqual({k: v for k, v in changed.items() if k != "classes"}, {k: v for k, v in before.items() if k != "classes"})
         self.assertEqual(self.api("GET", "/api/ensemble"), figures)
 
+        page.evaluate("sessionStorage.removeItem('essai')")
         page.reload()
         self.settle(page)
         page.evaluate(f"() => {{ {broken} }}")
@@ -535,10 +793,13 @@ class ClassTests(CollectionsBase):
     def test_cards_open_even_without_figures_or_rules(self):
         page = self.page
         # Le service worker répond avant les routes simulées : la panne est posée dans la page.
-        page.evaluate("""() => { const real = window.fetch; window.fetch = (url, ...rest) => (String(url).endsWith('01-bases.json') ? Promise.resolve(new Response('{}', { status: 500 })) : real(url, ...rest)); }""")
-        page.evaluate("location.hash = '#/parametres/profil'")
+        page.add_init_script("""if (!sessionStorage.getItem('gueri')) { const real = window.fetch; window.fetch = (url, ...rest) => (String(url).endsWith('01-bases.json') ? Promise.resolve(new Response('{}', { status: 500 })) : real(url, ...rest)); }""")
+        self.go("parametres/profil")
+        page.reload()
         page.get_by_text("Classe indisponible").first.wait_for()
         self.assertIn("Mana", page.locator("[data-character=principale]").inner_text())
+        self.assertEqual(page.locator(".chip-class").count(), 0)  # l'en-tête n'invente rien
+        page.evaluate("sessionStorage.setItem('gueri', '1')")
         page.reload()
         page.route("**/api/personnages", lambda r: r.fulfill(status=500, json={"detail": "Panne fictive"}))
         self.go("")

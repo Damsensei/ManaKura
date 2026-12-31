@@ -66,7 +66,7 @@ class SerieBrowserTests(base.BrowserTests):
             page.get_by_text("Mode Lecture : touchez un tome").wait_for()
             self.tile(page, vols[3]["id"]).click()
             self.tile(page, vols[3]["id"]).and_(page.locator("[data-state=lu]")).wait_for()
-            page.wait_for_function(f"""fetch('/api/data').then(r => r.json()).then(d => d.volumes.filter(v => v.edition_id === {eid!r} && v.read).length === 3)""")
+            base.until(page, f"""fetch('/api/data').then(r => r.json()).then(d => d.volumes.filter(v => v.edition_id === {eid!r} && v.read).length === 3)""")
             read = sorted(n for n, v in self.volumes(context, eid).items() if v["read"])
             self.assertEqual(read, [1, 2, 3])
             # Seuls les lus sont verts : un possédé non lu n'a pas le fond d'un lu.
@@ -78,7 +78,7 @@ class SerieBrowserTests(base.BrowserTests):
             self.shot(page, "390-lecture")
             # Retoucher un tome lu : non lus de ce tome à la fin.
             self.tile(page, vols[2]["id"]).click()
-            page.wait_for_function(f"""fetch('/api/data').then(r => r.json()).then(d => d.volumes.filter(v => v.edition_id === {eid!r} && v.read).length === 1)""")
+            base.until(page, f"""fetch('/api/data').then(r => r.json()).then(d => d.volumes.filter(v => v.edition_id === {eid!r} && v.read).length === 1)""")
             self.assertEqual(sorted(n for n, v in self.volumes(context, eid).items() if v["read"]), [1])
             self.tile(page, vols[2]["id"]).and_(page.locator("[data-state=possede]")).wait_for()
             # Mode Collection : toucher = panneau.

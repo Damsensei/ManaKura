@@ -29,7 +29,7 @@ function giftItems() {
   return h("details", { class: "disclosure" }, summary, h("div", { class: "stack-s share-gift-items" }, items.map((t) =>
     Check({ label: t.label, checked: Boolean(t.gift), onChange: async (gift, e) => {
       e.target.disabled = true;
-      const saved = await guard(null, () => send(`/api/todos/${t.id}`, "PATCH", { gift }, { noQueue: true }));
+      const saved = await guard(null, () => send(`/api/todos/${t.id}`, "PATCH", { gift }));
       e.target.disabled = false;
       if (saved === undefined) { e.target.checked = !gift; return; }
       t.gift = gift;

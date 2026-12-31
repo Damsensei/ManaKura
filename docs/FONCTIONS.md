@@ -4,7 +4,7 @@ Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment é
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.18.1, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.19.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -45,7 +45,7 @@ docker compose up -d --build
 Ouvrez `https://<adresse-de-la-machine>:10020` et créez votre compte ([détail](installation.md)).
 
 **Hors ligne** : la dernière copie de la collection se consulte. Lecture, possession, suivi et liste d'achats se modifient et partent au retour
-du réseau. Budget, plan, prix, ventes et réglages attendent le serveur. Le navigateur doit faire confiance au
+du réseau. Avec un réseau lent, l'écran n'attend pas l'envoi. Budget, plan, prix, ventes et réglages attendent le serveur. Le navigateur doit faire confiance au
 [certificat](installation.md#certificat-https).
 
 ## Fonctions par mode

@@ -143,6 +143,13 @@ class HomeAndReadingTests(unittest.TestCase):
                 self.assertEqual({v["state"] for v in mine}, {"possede"})  # retirer une lecture ne retire jamais le tome
                 return sorted(v["number"] for v in mine if v["read"])
 
+            def reaches(expected):  # affiché d'abord, envoyé ensuite
+                for _ in range(20):
+                    if state() == expected:
+                        return
+                    page.wait_for_timeout(100)
+                self.assertEqual(state(), expected)
+
             # Retirer une lecture : le dernier tome lu est proposé d'abord, depuis la liste…
             page.goto("/#/lecture")
             self.settle(page)
@@ -151,7 +158,7 @@ class HomeAndReadingTests(unittest.TestCase):
             page.get_by_role("menuitem", name="Retirer une lecture…").click()
             page.get_by_role("dialog").get_by_role("button", name="Retirer", exact=True).click()
             row.get_by_role("button", name="Lu : t.4").wait_for()
-            self.assertEqual(state(), [1, 2, 3])
+            reaches([1, 2, 3])
             # … un tome précis, puis tous, depuis « Lus récemment ».
             page.goto("/#/lecture/historique")
             self.settle(page)
@@ -162,13 +169,13 @@ class HomeAndReadingTests(unittest.TestCase):
             page.get_by_role("dialog").get_by_label("Tome à remettre").select_option(label="Tome 1")
             page.get_by_role("dialog").get_by_role("button", name="Retirer", exact=True).click()
             line.get_by_text("t. 2-3").wait_for()
-            self.assertEqual(state(), [2, 3])
+            reaches([2, 3])
             line.get_by_role("button", name="Retirer une lecture").click()
             page.get_by_role("dialog").get_by_label("Tome à remettre").select_option(label="Les 2 tomes")
             page.get_by_role("dialog").get_by_role("button", name="Retirer", exact=True).click()
             line.wait_for(state="detached")
             page.get_by_role("dialog").wait_for(state="detached")
-            self.assertEqual(state(), [])
+            reaches([])
             self.assertEqual((external, errors), ([], []))
         finally:
             context.close()

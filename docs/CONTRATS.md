@@ -62,12 +62,13 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 ## Vue d'ensemble
 
 « Toutes les collections » est une vue, jamais une collection : rien n'est créé ni enregistré, et aucun identifiant ne la désigne. Côté serveur, les routes
-`/api/ensemble…` sont au niveau SESSION de `app/access.py`, en lecture seule ; côté interface, `core/api.js` refuse toute écriture qui ne nomme pas sa collection.
+`/api/ensemble…` sont au niveau SESSION de `app/access.py` et ne modifient aucune collection ; côté interface, `core/api.js` refuse toute écriture qui ne nomme pas la
+sienne. Depuis la fiche d'une série réunie, chaque bouton écrit dans la collection de sa colonne ; dès que plusieurs l'ont, il la nomme.
 
 - **Périmètre** : `shelves.visible`, relu à chaque appel. Une collection accessible par deux chemins compte une fois. Archivées exclues, sauf `archives=true`.
   Collection illisible : nommée dans `unavailable`, les autres répondent.
 - **Un module, un rôle** : `app/shelves.py` lit (base verrouillée), `app/ensemble.py` calcule (fonctions pures), `app/api_ensemble.py` répond.
-- Des séries de même titre et d'identifiants différents restent séparées. Les états d'un même tome restent côte à côte, un par collection.
+- Des séries de même titre et d'identifiants différents restent séparées tant que la personne ne les réunit pas (voir Rapprochements). Les états d'un même tome restent côte à côte, un par collection.
 
 | Indicateur | Définition | Unité | Identifiant dédoublonné | Agrégation |
 | --- | --- | --- | --- | --- |
@@ -77,10 +78,36 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 | Part lue | possessions lues ÷ possessions ; « — » sans possession | % | aucun | recalculée, jamais moyennée |
 | Manquants, prêtés, doubles | comme dans chaque collection | tome ou exemplaire | aucun | somme |
 | Valeur neuve | prix neuf × exemplaires | € | aucun | somme |
-| Acquis, lectures, dépenses, reventes | réponse de `stats.overview` de chaque collection | tome, € | aucun | somme : un achat noté dans deux registres compte deux fois |
+| Acquis, lectures, dépenses, reventes | réponse de `stats.overview` de chaque collection | tome, € | aucun | somme ; un achat noté dans deux registres compte deux fois, sauf décision contraire |
 | Par genre | une série compte dans chacun de ses genres | — | — | les lignes ne s'additionnent pas |
 
 Mana, compétences, voie, parcours et classe appartiennent à une collection : la vue d'ensemble ne les réunit pas.
+
+## Rapprochements
+
+ManaKura signale, la personne décide. `app/matches.py` range ses décisions avec son compte (`meta` de `comptes.db`), jamais dans une collection.
+
+- **Séries jumelles** : même titre, identifiants différents, collections différentes. Réunir ou laisser distinctes ; à la main aussi, depuis la fiche. Deux séries d'une même
+  collection ne se réunissent pas. Les tomes se rejoignent par édition et numéro ; chaque collection garde ses identifiants (`own`, `volume`).
+- **Achats identiques** : même montant, même jour, même tome ou libellé. Compter une fois (dans la vue réunie seulement), deux achats, ou retirer le montant de l'une des
+  collections : seule action qui en modifie une, après confirmation.
+- « Revoir » oublie une décision. Un compte effacé emporte les siennes.
+
+## Enregistrer d'abord ici (`core/offline.js`, `core/local-writes.js`)
+
+Navigateur seulement : dans l'application Android, la base est déjà sur le téléphone.
+
+- **Lesquelles** : possession, lecture, « lu jusqu'au », suivi, modification et retrait dans la liste d'achats. Une écriture n'y entre que si elle se rejoue sans second
+  effet et si son résultat se calcule ici. Achats, ventes, prix, prêts et notes attendent le serveur, seul à connaître le registre.
+- **Ordre** : rangée sur l'appareil, affichée, puis envoyée. La page attend la réponse 0,8 s au plus ; ensuite, l'envoi continue sans elle, puis reprend toutes les 30 s et au
+  retour du réseau. Chaque écriture nomme sa collection : en changer n'attend pas.
+- **Relecture** : une réponse du serveur partie avant une écriture la reçoit par-dessus (`localWrites`).
+- **Jour** : le corps porte `day`, jour du geste. Le serveur le garde comme date de lecture ou d'acquisition s'il est passé.
+- **Annuler** : pas encore partie, l'écriture quitte la file ; déjà traitée, on rend au serveur l'état d'avant, dans la collection du geste ; réponse perdue, l'inverse prend sa
+  place dans la file. La file se relit avant chaque envoi : une écriture annulée ne part pas.
+- **Indisponible** : une collection en 503 attend sans retenir les autres. 401, 412, 429, 502, 504 : toute la file attend.
+- **Refus** : l'écran revient à ce que dit le serveur ; si la page n'attend plus, le refus rejoint la liste du bandeau.
+- `noQueue: true` réserve une écriture au serveur ; `background: true` est réservé à la file.
 
 ## Changement de collection (`core/collections.js`)
 

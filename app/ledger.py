@@ -256,6 +256,32 @@ def delete_manual(connection, line_id):
     connection.execute("DELETE FROM ledger WHERE id=?", (line_id,))
 
 
+# Où vit le montant d'un achat, par source : (table, colonne du montant, clé).
+_AMOUNT = {"todo": ("todos", "price", "id"), "exemplaire": ("volume_notes", "paid_price", "volume_id"),
+           "copie": ("copies", "paid_price", "id"), "coffret": ("local_box_possessions", "paid_price", "box_id")}
+
+
+def withdraw_purchase(connection, line_id):
+    """Retire le montant d'un achat noté à tort (déjà noté dans une autre collection). Le tome reste possédé, l'article
+    reste reçu : seul le prix payé s'efface, à sa source, pour que le registre reconstruit donne le même résultat."""
+    row = connection.execute("SELECT * FROM ledger WHERE id=?", (line_id,)).fetchone()
+    if row is None:
+        raise ValueError("Ligne inconnue.")
+    if row["kind"] != "achat":
+        raise ValueError("Seul un achat se retire ici.")
+    if row["source"] in _AMOUNT:
+        table, column, key = _AMOUNT[row["source"]]
+        dated = "" if table == "copies" else ", updated_at=?"
+        now = () if table == "copies" else (timeutil.now_iso(),)
+        connection.execute(f"UPDATE {table} SET {column}=NULL{dated} WHERE {key}=?", (*now, row["source_id"]))  # noqa: S608 - noms fixes
+        if row["source"] == "todo" and row["volume_id"]:  # ancien doublon du même prix sur l'exemplaire : il reviendrait
+            connection.execute("UPDATE volume_notes SET paid_price=NULL, updated_at=? WHERE volume_id=? AND ABS(paid_price-?)<0.005",
+                               (timeutil.now_iso(), row["volume_id"], row["amount"]))
+    connection.execute("DELETE FROM ledger WHERE id=?", (line_id,))
+    if row["source"] == "todo" and row["volume_id"]:
+        sync_volume_note(connection, row["volume_id"])
+
+
 # ---- lecture ---------------------------------------------------------------------------------
 def rows(connection, start=None, end=None):
     """Lignes du registre, filtrées sur la date de débit (bornes incluses, AAAA-MM-JJ ou AAAA-MM)."""

@@ -120,7 +120,7 @@ export function render(body, params, ctx) {
     prio.addEventListener("change", () => guard(prio, async () => {
       const priority = Number(prio.value);
       if (isSeries) await send(`/api/wishlist/series/${encodeURIComponent(item.series_id)}`, "PUT", { wish: Boolean(item.wish), priority }, { noQueue: true });
-      else await send(`/api/todos/${item.todo_id}`, "PATCH", { priority }, { noQueue: true });
+      else await send(`/api/todos/${item.todo_id}`, "PATCH", { priority });
       if (!isSeries) await store.reloadTodos().catch(() => {});
       await draw();
     }, { success: "Priorité enregistrée." }));

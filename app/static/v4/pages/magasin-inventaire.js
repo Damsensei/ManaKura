@@ -2,7 +2,7 @@
    et pas encore possédé est marqué possédé (PUT /api/volumes/{id}/owned), avec compteur et « Annuler »
    par tome. Un second scan n'ajoute rien : il propose « Ajouter un exemplaire » pour un vrai double. Un tome commandé n'est pas marqué : sa réception s'enregistre dans Achats (dépense). */
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { collectionId, get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { announce } from "../core/mana.js";
 import { Button, Switch, Tag, guard, h, sparkle } from "../core/ui.js";
@@ -48,7 +48,7 @@ export function Inventory({ onToggle }) {
       // Un exemplaire ajouté ensuite resterait seul, sans tome possédé : le retour se fait alors depuis la fiche.
       entry.kind === "ajoute" && !entry.extra ? Button({ label: "Annuler", size: "small", variant: "ghost", attrs: { "aria-label": `Annuler ${entry.title}` },
         onClick: (e) => guard(e.currentTarget, async () => {
-          await undoOwned([entry.result]);
+          await undoOwned([entry.result], entry.collection);
           entry.kind = "annule";
           store.revalidate();
           draw();
@@ -91,7 +91,8 @@ export function Inventory({ onToggle }) {
     else if (found) {
       const mine = store.volume(found.v.id);
       entry.gain = mine ? announce("", [mine], { owned: true }) : found.v.read ? " ✦ +1 mana" : " ✦ Réserve de mana +1"; // édition pas encore dans la collection
-      entry.result = await send(`/api/volumes/${encodeURIComponent(found.v.id)}/owned`, "PUT", { owned: true }, { noQueue: true });
+      entry.collection = collectionId();
+      entry.result = await send(`/api/volumes/${encodeURIComponent(found.v.id)}/owned`, "PUT", { owned: true });
       entry.kind = "ajoute";
       entry.copies = 1;
       store.revalidate();

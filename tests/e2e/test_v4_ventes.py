@@ -622,7 +622,7 @@ class SalesBrowserTests(base.BrowserTests):
             dialog.get_by_role("button", name="Partager", exact=True).click()
             dialog.locator("[data-member=lea]").wait_for()
             self.assert_no_overflow(page, "partage")
-            page.wait_for_function("async () => (await indexedDB.databases()).some((d) => d.name === 'manga-offline-proprietaire')")
+            base.until(page, "async () => (await indexedDB.databases()).some((d) => d.name === 'manga-offline-proprietaire')")
             # Session remplacée dans le même navigateur, sans déconnexion.
             assert context.request.post("/api/login", data={"username": "lea", "password": base.PASSWORD}, headers=H).ok
             page.goto("about:blank")
@@ -633,7 +633,7 @@ class SalesBrowserTests(base.BrowserTests):
             self.assertEqual(len([n for n in names if n.startswith("manga-offline-")]), 1)
             page.locator(".collection-switch:visible").click()
             page.get_by_role("menuitem", name="De admin").click()
-            page.wait_for_function("async () => (await import('/assets/v4/core/store.js')).status()?.collection?.id === 'principale'")
+            base.until(page, "async () => (await import('/assets/v4/core/store.js')).status()?.collection?.id === 'principale'")
             self.go(page, "collection/ventes?liste=doubles")
             page.locator(".collection-target", has_text="Lecture seule").first.wait_for() if page.locator(".sale-row").count() else None
             self.assertEqual(page.get_by_role("button", name="Vendu…").count(), 0)

@@ -62,7 +62,7 @@ export function EditionTools(edition, ctx) {
       h("p", { class: "small grow", text: following ? "Édition suivie : sorties, manquants et alertes." : "Édition non suivie : ses sorties ne sont pas signalées." }),
       Button({ write: true, label: following ? "Ne plus suivre l'édition" : "Suivre l'édition", icon: following ? null : "star", size: "small", variant: following ? "ghost" : "primary",
         onClick: (event) => guard(event.currentTarget, async () => {
-          await send(`/api/editions/${eid}/follow`, "PUT", { following: !following }, { noQueue: true });
+          await send(`/api/editions/${eid}/follow`, "PUT", { following: !following });
           await ctx.reload();
         }, { success: following ? "Édition plus suivie." : "Édition suivie." }) }));
     price.textContent = e.unit_price != null ? `Prix unitaire : ${eur(e.unit_price)} (${sourceLabel(e.unit_price_source)})` : "Prix unitaire : inconnu";
@@ -241,7 +241,7 @@ export function SeriesEditions(ctx) {
       h("ul", { class: "list card" }, list.map((e) => h("li", { class: "list-row", dataset: { editionId: e.id } },
         h("div", { class: "list-row-main" }, h("span", { text: e.edition }), h("small", { text: `${e.publisher} · ${e.released} tome(s) paru(s)` })),
         Button({ write: true, label: "Suivre cette édition", icon: "star", size: "small", onClick: (event) => guard(event.currentTarget, async () => {
-          await send(`/api/editions/${enc(e.id)}/follow`, "PUT", { following: true }, { noQueue: true });
+          await send(`/api/editions/${enc(e.id)}/follow`, "PUT", { following: true });
           await ctx.reload();
         }, { success: "Édition suivie." }) })))),
     ] : []));

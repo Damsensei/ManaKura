@@ -47,7 +47,7 @@ export class ScopeChanged extends Error {
 let gathered = false;
 export function setGathered(on) { gathered = Boolean(on); }
 /** Adresses du compte, hors de toute collection (app/access.py, niveaux PUBLIC, SESSION et ADMIN). */
-const ACCOUNT_PATHS = /^\/api\/(collections|profils|comptes|logout|login|versions\/application|coffre\/nuit|account\/password)(\/|\?|$)/;
+const ACCOUNT_PATHS = /^\/api\/(collections|profils|comptes|logout|login|versions\/application|coffre\/nuit|account\/password|ensemble\/rapprochements)(\/|\?|$)/;
 
 /* Écritures en cours et actions qui en enchaînent plusieurs : le changement de collection les attend. */
 const running = { writes: 0, actions: 0 };
@@ -87,7 +87,11 @@ export function setAccount(id) { account = id || null; }
 let networkHandler = null;
 /** Branché par core/offline.js : reçoit {path, method, body, error} et renvoie une Response ou lève. */
 export function setNetworkHandler(fn) { networkHandler = fn; }
+let localWriter = null;
 let onlineListener = null;
+/** Écriture enregistrée d'abord sur l'appareil (core/offline.js) : reçoit { path, method, body, collection }, renvoie une promesse
+    de réponse, ou null si elle doit partir directement. */
+export function setLocalWriter(fn) { localWriter = fn; }
 /** Appelé à chaque réponse du serveur (sert à détecter le retour en ligne). */
 export function setOnlineListener(fn) { onlineListener = fn; }
 
@@ -141,7 +145,7 @@ export function errorMessage(body, status) {
 }
 
 function buildInit(options) {
-  const { body, headers = {}, noQueue, patient, reads, ...rest } = options; // eslint-disable-line no-unused-vars
+  const { body, headers = {}, noQueue, patient, reads, background, ...rest } = options; // eslint-disable-line no-unused-vars
   const init = { credentials: "same-origin", ...rest, headers: { "X-Requested-With": "fetch", ...(collection ? { [COLLECTION_HEADER]: collection } : {}), ...(account ? { [ACCOUNT_HEADER]: account } : {}), ...headers } };
   const raw = typeof body === "string" || body instanceof ArrayBuffer || body instanceof Blob || body instanceof FormData;
   if (body !== undefined && body !== null && !raw) {
@@ -175,7 +179,7 @@ function watchSilence(path, signal) {
   };
   heard();
   return { signal: controller.signal, done, follow(response) {
-    if (!response.body) { done(); return response; }
+    if (!response.body || response.status === 304) { done(); return response; } // « rien de nouveau » : une réponse 304 ne se reconstruit pas avec un corps
     heard();
     const body = response.body.pipeThrough(new TransformStream({ transform(chunk, out) { heard(); out.enqueue(chunk); }, flush: done }));
     const heardResponse = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
@@ -194,7 +198,8 @@ function watchSilence(path, signal) {
 /**
  * Appel brut. Renvoie la Response (ok ou 304) ; lève ApiError sinon.
  * options : { method, body (objet → JSON, ou chaîne/ArrayBuffer/Blob), headers, signal,
- *             noQueue (true = jamais mis en file hors ligne), patient (true = réponse longue à préparer, sans délai),
+ *             noQueue (true = jamais enregistrée sur l'appareil : la réponse du serveur est indispensable), patient (true = réponse longue à préparer, sans délai),
+ *             background (true = envoi de la file, collection nommée : ne retient pas un changement de collection),
  *             reads (true = POST qui calcule sans rien écrire : même délai qu'une lecture) }
  */
 export function request(path, options = {}) {
@@ -204,8 +209,11 @@ export function request(path, options = {}) {
     return Promise.reject(new ApiError("Choisissez d'abord une collection : la vue d'ensemble ne modifie rien."));
   }
   if (reading) return issue(path, options, named ? null : scope);
+  if (options.background) return issue(path, options, null);
   if (!named && running.actions && !ACCOUNT_PATHS.test(path)) batch = true;
-  return hold(issue(path, options, null));
+  const method = options.method.toUpperCase();
+  const first = options.noQueue ? null : localWriter?.({ path, method, body: options.body, collection: options.headers?.[COLLECTION_HEADER] || collection });
+  return hold(first ? first.then((answer) => answer || issue(path, options, null)) : issue(path, options, null));
 }
 
 async function issue(path, options, from) {

@@ -118,6 +118,14 @@ def ledger_delete(line_id: int):
     return {"status": "ok"}
 
 
+@router.post("/api/ledger/{line_id}/retirer", dependencies=Auth)
+def ledger_withdraw(line_id: int):
+    """Achat noté à tort (déjà noté dans une autre collection) : son montant s'efface, la possession reste."""
+    with db.session() as connection:
+        _guard(ledger.withdraw_purchase, connection, line_id)
+    return {"status": "ok"}
+
+
 # ---- achat direct ------------------------------------------------------------------------------
 class BuyInput(BaseModel):
     price: Optional[float] = Field(default=None, ge=0, le=100000)

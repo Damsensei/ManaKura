@@ -23,18 +23,30 @@ filtres quand ils existent des deux côtés. Le même choix est dans le sélecte
 
 ### Toutes les collections
 
-**Toutes les collections** montre vos collections réunies : totaux, séries, tomes et statistiques. C'est une vue en lecture seule : pour modifier, ouvrez une
-collection d'un geste depuis la ligne concernée.
+**Toutes les collections** montre vos collections réunies : totaux, séries, tomes et statistiques. Sur la fiche d'une série, marquez un tome possédé
+ou lu directement ; si plusieurs collections ont la série, chaque bouton nomme la sienne. Pour le reste, ouvrez une collection depuis la ligne concernée.
 
 - Un tome présent dans deux collections compte pour deux **possessions** et un seul **tome différent**.
 - S'il est lu dans l'une et pas dans l'autre, les deux états restent visibles.
-- Un achat noté dans deux collections compte deux fois dans les dépenses.
+- Un achat noté dans deux collections compte deux fois dans les dépenses, sauf si vous dites le contraire dans « À vérifier ».
 - Les collections archivées ne comptent que si vous le demandez.
+
+### À vérifier
+
+Sur l'accueil de cette vue, ManaKura pose la question et ne décide jamais seul :
+
+| Ce qu'il voit | Vos choix |
+| --- | --- |
+| Deux séries de même titre, dans deux collections | **Réunir** ou **Laisser distinctes** |
+| Le même achat noté dans deux collections | **Compter une fois**, **Deux achats**, ou **Retirer de…** l'une des deux |
+
+Seul **Retirer de…** modifie une collection : le prix payé y est effacé, le tome reste possédé. Les autres choix ne changent que cette vue, pour vous seul, et se reprennent
+dans **Déjà décidé**. Deux séries aux titres différents se réunissent depuis la fiche de l'une : **Réunir avec une autre série**.
 
 ### Personnages et classes
 
 Chaque collection est un personnage. **Paramètres › Profil et comptes** (« Profils » dans l'application) les montre côte à côte avec leur classe, déduite des
-démographies et des genres de leurs séries ; « Pourquoi cette classe ? » l'explique. C'est un simple habillage : ni niveau, ni classement, aucun effet sur vos
+démographies et des genres de leurs séries ; « Pourquoi cette classe ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte, et dans le menu du profil. C'est un simple habillage : ni niveau, ni classement, aucun effet sur vos
 chiffres. Dans une collection partagée, la classe est celle de la collection, pas d'une personne.
 
 ### Archiver

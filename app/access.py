@@ -85,6 +85,8 @@ _TABLE = {
         GET /api/ensemble/series
         GET /api/ensemble/series/{series_id}
         GET /api/ensemble/stats
+        GET /api/ensemble/rapprochements
+        PUT /api/ensemble/rapprochements
         GET /api/personnages
     """,
     ADMIN: """
@@ -178,6 +180,7 @@ _TABLE = {
         POST /api/suggestions/restore
         POST /api/ledger
         DELETE /api/ledger/{line_id}
+        POST /api/ledger/{line_id}/retirer
         POST /api/lists
         PUT /api/lists/{list_id}
         DELETE /api/lists/{list_id}

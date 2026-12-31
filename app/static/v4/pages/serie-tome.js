@@ -69,7 +69,7 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
     await refresh(null);
     undoToast(message, [result], () => refresh(null));
   });
-  const setOwned = (owned) => send(`/api/volumes/${id}/owned`, "PUT", { owned }, { noQueue: true });
+  const setOwned = (owned) => send(`/api/volumes/${id}/owned`, "PUT", { owned });
 
   // ---------------------------------------------------------------- actions principales
   const primary = h("div", { class: "btn-row tome-primary" });
@@ -77,12 +77,13 @@ export function VolumePanel(v, { open = null, refresh } = {}) {
   if (st.owned) {
     append(primary, [
       Button({ write: true, label: st.read ? "Marquer non lu" : "Marquer lu", icon: "check", variant: st.read ? "secondary" : "primary",
-        onClick: act(null, () => send(`/api/volumes/${id}/read`, "POST", { read: !st.read }, { noQueue: true }), st.read ? null : announce(`Tome ${v.number ?? ""} marqué lu.`.replace("  ", " "), [v], { read: true })) }),
+        onClick: act(null, () => send(`/api/volumes/${id}/read`, "POST", { read: !st.read }), st.read ? null : announce(`Tome ${v.number ?? ""} marqué lu.`.replace("  ", " "), [v], { read: true })) }),
       !st.read && Number.isInteger(v.number) && v.number > 1
         ? Button({ write: true, label: `Lu jusqu'ici (t.1 → ${v.number})`, icon: "book-open", onClick: act(null, async () => {
           const said = announce("", upTo(), { read: true });
-          const result = await send(`/api/volumes/${id}/read-until`, "POST", { read: true }, { noQueue: true });
-          toast(`${result.changed} tome(s) marqué(s) lu(s).${said}`, { tone: "success" });
+          const changed = upTo().filter((x) => !x.read).length;
+          await send(`/api/volumes/${id}/read-until`, "POST", { read: true });
+          toast(`${changed} tome(s) marqué(s) lu(s).${said}`, { tone: "success" });
         }) }) : null,
       Button({ write: true, label: "Retirer de la collection", variant: "ghost", onClick: own(`Tome ${v.number} retiré de la collection.`, () => setOwned(false)) })]);
     if (st.loaned) {

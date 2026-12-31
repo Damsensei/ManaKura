@@ -6,6 +6,7 @@
 import { collectionId, onScope, soften, withCollection } from "./api.js";
 import { STATE_LABELS, volumeState } from "./store.js";
 import { collectionLabel, collections, currentCollection, hasSeveral, isReadOnly, isTogether, onCollections, openCollection, openCollections, openTogether, pendingCollection } from "./collections.js";
+import { currentClass, onClass } from "./class-tag.js";
 import { trackWindow } from "./router.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
 
@@ -550,6 +551,7 @@ export function CollectionRow() {
   const el = h("div", { class: "collection-row", hidden: true }, row, said);
   const chips = new Map(); // gardées d'un dessin à l'autre : le focus reste où il est
   let shown = null;
+  const badge = h("span", { class: "chip-class", "aria-hidden": "true" }); // redit dans la description de la puce
   const chip = (id, onClick) => {
     if (!chips.has(id)) {
       const b = Chip("", { onClick });
@@ -572,8 +574,10 @@ export function CollectionRow() {
       const b = chip(id, go);
       b.setAttribute("aria-pressed", String(on));
       if (pendingCollection() === id) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
-      b.title = [label, hint].filter(Boolean).join(" · ");
-      b.replaceChildren(icon(on ? "check" : id === ALL ? "grid" : hint ? "shield" : "books"), h("span", { class: "truncate", text: label }), hint ? h("span", { class: "sr-only", text: ` (${hint})` }) : "");
+      const klass = on && id !== ALL ? currentClass() : null;
+      badge.textContent = klass || badge.textContent;
+      b.title = [label, klass, hint].filter(Boolean).join(" · ");
+      b.replaceChildren(icon(on ? "check" : id === ALL ? "grid" : hint ? "shield" : "books"), h("span", { class: "truncate", text: label }), klass ? badge : "", hint ? h("span", { class: "sr-only", text: ` (${hint})` }) : "");
       return b;
     });
     if (nodes.length !== row.children.length || nodes.some((n, i) => row.children[i] !== n)) row.replaceChildren(...nodes);
@@ -586,6 +590,7 @@ export function CollectionRow() {
   };
   draw();
   onCollections(draw);
+  onClass(draw);
   return el;
 }
 

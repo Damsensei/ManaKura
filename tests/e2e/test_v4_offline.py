@@ -18,9 +18,9 @@ class OfflineBrowserTests(base.BrowserTests):
             page.fill("input[name=password]", base.PASSWORD)
             page.click("button[type=submit]")
             page.locator("#view [data-widget]").first.wait_for()
-            page.wait_for_function("""async () => {
+            base.until(page, """async () => {
                 const { loadSnapshot } = await import('/assets/v4/core/offline.js');
-                return Boolean((await loadSnapshot())?.data?.volumes?.length); }""", polling=200)
+                return Boolean((await loadSnapshot())?.data?.volumes?.length); }""")
         finally:
             context.close()
 
@@ -38,13 +38,13 @@ class OfflineBrowserTests(base.BrowserTests):
             page.locator("#view [data-widget]").first.wait_for()
             page.evaluate("async () => { await navigator.serviceWorker.ready; }")
             # Pré-cache à l'installation : modules de page jamais visités compris.
-            page.wait_for_function("""async () => {
+            base.until(page, """async () => {
                 const keys = await caches.keys();
                 for (const k of keys) {
                     const c = await caches.open(k);
                     if (await c.match('/assets/v4/pages/stats.js') && await c.match('/assets/v4/pages/parametres.js')) return true;
                 }
-                return false; }""", polling=200)
+                return false; }""")
             page.reload()
             page.locator("#view [data-widget]").first.wait_for()
             page.wait_for_timeout(800)  # instantané IndexedDB

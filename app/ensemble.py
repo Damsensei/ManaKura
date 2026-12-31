@@ -4,10 +4,11 @@ Deux façons d'additionner, jamais confondues :
 - **possessions** : un tome possédé dans deux collections compte deux fois ;
 - **distincts** : l'union des identifiants de tome, d'édition ou de série ; il compte une fois.
 Un taux est toujours recalculé depuis son numérateur et son dénominateur, jamais moyenné. Deux séries de même titre mais
-d'identifiants différents ne sont pas rapprochées : rien ne prouve qu'il s'agit de la même.
+d'identifiants différents restent séparées tant que la personne ne les a pas réunies (`relabel`, app/matches.py).
 
 Entrée : [(collection, faits)] de app/shelves.py. Définitions : docs/CONTRATS.md, « Vue d'ensemble »."""
 import unicodedata
+from collections import Counter
 
 STATES = ("tous", "a-lire", "lus", "manquants", "partagees")
 SORTS = ("titre", "possessions", "ajout")
@@ -60,6 +61,139 @@ def combine(gathered):
             "distinct_read": len(read), "in_several": sum(1 for n in shared.values() if n > 1)}
 
 
+# ---- rapprochements ---------------------------------------------------------------------------------
+def _name(text):
+    """Titre comparable : sans accent, casse ni ponctuation. Les écritures non latines sont gardées."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text or "").casefold() if c.isalnum())
+
+
+def _groups(pairs):
+    """Réunit les paires qui se touchent : [[a, b], [b, c]] → [{a, b, c}]."""
+    found = []
+    for pair in pairs:
+        group = set(pair)
+        for other in [g for g in found if g & group]:
+            group |= other
+            found.remove(other)
+        found.append(group)
+    return found
+
+
+def _first(ids):
+    return min(ids, key=lambda i: (str(i).startswith("local"), str(i)))  # un identifiant de catalogue plutôt qu'une saisie
+
+
+def relabel(gathered, pairs):
+    """Séries déclarées identiques : même identifiant partout, puis mêmes éditions (titre et éditeur) et mêmes tomes (numéro).
+
+    Les faits d'origine ne sont pas modifiés ; `own` garde l'identifiant propre à chaque collection, seul valable pour y
+    écrire. Ce qui est ambigu (deux éditions de même nom dans une collection, numéro absent) reste séparé."""
+    alias = {}
+    for group in _groups(pairs):
+        head = _first(group)
+        alias.update({i: head for i in group})
+    if not alias:
+        return gathered
+    editions, volumes, result = {}, {}, []
+    for collection, facts in gathered:
+        taken, names = set(facts["series"]) - set(alias), {}
+        for sid in sorted(set(facts["series"]) & set(alias), key=lambda i: (alias[i] != i, i)):
+            names[sid] = alias[sid] if alias[sid] not in taken else sid  # deux séries du groupe dans une même collection : la seconde reste à part
+            taken.add(names[sid])
+        if not names:
+            result.append((collection, facts))
+            continue
+        mine = {e: v for e, v in facts["editions"].items() if v["series_id"] in names}
+        key = {e: (names[v["series_id"]], _name(v["title"]), _name(v["publisher"])) for e, v in mine.items()}
+        often = Counter(key.values())
+        edition = {e: editions.setdefault(k, e) if often[k] == 1 else e for e, k in key.items()}
+        spot = {v["id"]: (edition[v["edition_id"]], v["number"]) for v in facts["volumes"] if v["edition_id"] in mine}
+        many = Counter(spot.values())
+        result.append((collection, {
+            "series": {names.get(s, s): {**v, "id": names.get(s, s), "own": s} for s, v in facts["series"].items()},
+            "editions": {edition.get(e, e): {**v, "id": edition.get(e, e), "series_id": names.get(v["series_id"], v["series_id"])} for e, v in facts["editions"].items()},
+            "volumes": [{**v, "own": v["id"], "edition_id": edition.get(v["edition_id"], v["edition_id"]),
+                         "id": volumes.setdefault(spot[v["id"]], v["id"]) if v["id"] in spot and v["number"] is not None and many[spot[v["id"]]] == 1 else v["id"]}
+                        for v in facts["volumes"]]}))
+    return result
+
+
+def twins(gathered, apart=()):
+    """Séries possédées de même titre et d'identifiants différents, dans des collections différentes : à trancher par la personne."""
+    apart = {tuple(sorted(p)) for p in apart}
+    found = {}
+    for collection, facts in gathered:
+        for sid, item in facts["series"].items():
+            if item["owned"] and _name(item["title"]):
+                found.setdefault(_name(item["title"]), {}).setdefault(sid, []).append((collection["id"], item))
+    result = []
+    for ids in found.values():
+        rows = sorted(ids.items())
+        for n, (a, left) in enumerate(rows):
+            for b, right in rows[n + 1:]:
+                if {c for c, _ in left} & {c for c, _ in right} or tuple(sorted((a, b))) in apart:
+                    continue  # la même collection a les deux : elles y sont déjà distinctes
+                result.append({"ids": [a, b], "title": left[0][1]["title"], "sides": [
+                    {"collection": c, "series": i, "title": item["title"], "publishers": item["publishers"], "owned": item["owned"]}
+                    for i, side in ((a, left), (b, right)) for c, item in side]})
+    return sorted(result, key=lambda r: (_key(r["title"]), r["ids"]))
+
+
+def same_purchases(ledgers, gathered):
+    """Achats identiques (montant, jour, tome ou libellé) notés dans plusieurs collections : au plus un par collection et par groupe."""
+    facts, found = {c["id"]: f for c, f in gathered}, {}
+    for collection, lines in ledgers:
+        shelf = facts.get(collection["id"])
+        if not shelf:
+            continue
+        volumes = {v.get("own", v["id"]): v for v in shelf["volumes"]}
+        for line in lines:
+            volume = volumes.get(line["volume_id"])
+            if volume:
+                title = shelf["series"][shelf["editions"][volume["edition_id"]]["series_id"]]["title"]
+                what, label = (_name(title), volume["number"]), f"{title} t. {volume['number']}" if volume["number"] is not None else title
+            else:
+                what, label = (_name(line["label"]), None), line["label"]
+            if line["kind"] != "achat" or not what[0]:
+                continue
+            found.setdefault((line["amount"], line["booked_on"], what), {}).setdefault(collection["id"], []).append({
+                "collection": collection["id"], "line": line["id"], "key": f"{collection['id']}/{line['source']}/{line['source_id']}",
+                "shop": line["shop"], "volume": volume["id"] if volume else None, "label": label})
+    result = []
+    for (amount, day, _), sides in found.items():
+        for rank in range(max(map(len, sides.values()))):
+            group = [lines[rank] for lines in sides.values() if len(lines) > rank]
+            if len(group) > 1:
+                result.append({"ids": sorted(s["key"] for s in group), "amount": amount, "booked_on": day, "label": group[0]["label"], "sides": group})
+    return sorted(result, key=lambda r: (r["booked_on"] or "", r["label"], r["ids"]), reverse=True)
+
+
+def merged_purchases(groups, decided, start=None, end=None, volumes=None):
+    """Achats que la personne compte une seule fois, dans la période (AAAA-MM ou AAAA-MM-JJ) et le périmètre (`volumes` :
+    {(collection, tome)}) : un côté que le filtre écarte n'est déjà pas compté."""
+    wanted = {tuple(ids) for ids in decided}
+    if volumes is not None:
+        groups = [{**g, "sides": [s for s in g["sides"] if (s["collection"], s["volume"]) in volumes]} for g in groups]
+    return [g for g in groups if len(g["sides"]) > 1 and tuple(g["ids"]) in wanted
+            and (not start or (g["booked_on"] or "") >= start) and (not end or (g["booked_on"] or "") <= end + ("-31" if len(end) == 7 else ""))]
+
+
+
+def once(report, merged):
+    """Retire de `activity` les achats comptés une seule fois."""
+    finance, months = dict(report["finance"]), {m["month"]: dict(m) for m in report["timeline"]}
+    for group in merged:
+        extra, too_many = len(group["sides"]) - 1, round(group["amount"] * (len(group["sides"]) - 1), 2)
+        for key in ("paid", "purchases", "net"):
+            finance[key] = round(finance[key] - too_many, 2)
+        finance["lines"] -= extra
+        month = months.get((group["booked_on"] or "")[:7])
+        if month:
+            month["paid"] = round(month["paid"] - too_many, 2)
+    return {**report, "finance": finance, "timeline": [months[m] for m in sorted(months)],
+            "merged": {"purchases": len(merged), "amount": round(sum(g["amount"] * (len(g["sides"]) - 1) for g in merged), 2)}}
+
+
 # ---- séries ------------------------------------------------------------------------------------------
 def _rows(gathered):
     """Une ligne par série possédée quelque part, avec la part de chaque collection."""
@@ -87,7 +221,7 @@ def _rows(gathered):
                 row["cover"], row["cover_collection"] = series["cover"], collection["id"]
             row["ids"] |= part["ids"]
             row["last"] = max(row["last"], part["last"])
-            row["collections"].append({"id": collection["id"], **{k: part[k] for k in ("owned", "read", "missing")}})
+            row["collections"].append({"id": collection["id"], "series": series.get("own", sid), **{k: part[k] for k in ("owned", "read", "missing")}})
     return rows.values()
 
 
@@ -127,7 +261,7 @@ def series(gathered, q="", state="tous", genre="", sort="titre", page=1, size=PA
 
 def sheet(gathered, series_id):
     """Une série, tome par tome : l'état de chaque collection reste séparé. None si aucune ne la connaît."""
-    title, cover, editions, holders = None, (None, None), {}, []
+    title, cover, editions, holders, own = None, (None, None), {}, [], {}
     for collection, facts in gathered:
         found = facts["series"].get(series_id)
         if not found:
@@ -136,19 +270,20 @@ def sheet(gathered, series_id):
         if found["cover"] and not cover[0]:
             cover = (found["cover"], collection["id"])
         holders.append(collection["id"])
+        own[collection["id"]] = found.get("own", series_id)
         for v in facts["volumes"]:
             edition = facts["editions"][v["edition_id"]]
             if edition["series_id"] != series_id:
                 continue
             entry = editions.setdefault(edition["id"], {**{k: edition[k] for k in ("id", "title", "publisher", "status_label")}, "volumes": {}})
             volume = entry["volumes"].setdefault(v["id"], {"id": v["id"], "number": v["number"], "title": v["title"], "states": []})
-            volume["states"].append({"collection": collection["id"], "owned": v["state"] == "possede", **{k: v[k] for k in (
+            volume["states"].append({"collection": collection["id"], "volume": v.get("own", v["id"]), "owned": v["state"] == "possede", **{k: v[k] for k in (
                 "state", "read", "read_at", "acquired_at", "loaned_to", "order_status", "copies", "paid")}})
     if not holders:
         return None
     for entry in editions.values():
         entry["volumes"] = sorted(entry["volumes"].values(), key=lambda v: (v["number"] is None, v["number"] or 0, v["id"]))
-    return {"id": series_id, "title": title, "cover": cover[0], "cover_collection": cover[1], "holders": holders,
+    return {"id": series_id, "title": title, "cover": cover[0], "cover_collection": cover[1], "holders": holders, "own": own,
             "editions": sorted(editions.values(), key=lambda e: (_key(e["title"]), e["id"]))}
 
 

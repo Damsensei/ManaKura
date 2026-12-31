@@ -194,11 +194,13 @@ def official_refresh(values: OfficialRefreshInput = OfficialRefreshInput()):
 class ReadInput(BaseModel):
     read: bool = True
     read_at: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    day: Optional[str] = Field(default=None, max_length=10)  # jour du geste, envoyé plus tard
 
 
 class ReadUntilInput(BaseModel):
     read: bool = True
     dates: Literal["jour", "sortie", "inconnue"] = "jour"  # date de lecture des tomes pas encore lus
+    day: Optional[str] = Field(default=None, max_length=10)
 
 
 class QueueOrderInput(BaseModel):
@@ -212,12 +214,12 @@ def reading_overview():
 
 @router.post("/api/volumes/{volume_id}/read", dependencies=Auth)
 def volume_read(volume_id: str, values: ReadInput):
-    return _guard(reading.set_read, volume_id, values.read, values.read_at)
+    return _guard(reading.set_read, volume_id, values.read, values.read_at, values.day)
 
 
 @router.post("/api/volumes/{volume_id}/read-until", dependencies=Auth)
 def volume_read_until(volume_id: str, values: ReadUntilInput):
-    return _guard(reading.set_read_until, volume_id, values.read, values.dates)
+    return _guard(reading.set_read_until, volume_id, values.read, values.dates, values.day)
 
 
 @router.post("/api/reading/queue/{edition_id}", dependencies=Auth, status_code=201)

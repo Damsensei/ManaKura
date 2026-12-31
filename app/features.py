@@ -197,6 +197,7 @@ def loans():
 # ---- mode local : suivre / posséder sans MangaCollec ----------------------------------
 class OwnedInput(BaseModel):
     owned: Optional[bool] = None  # null = revenir à MangaCollec
+    day: Optional[str] = Field(default=None, max_length=10)  # jour du geste, envoyé plus tard
 
 
 @router.put("/api/volumes/{volume_id}/owned", dependencies=Auth)
@@ -207,7 +208,7 @@ def set_owned(volume_id: str, values: OwnedInput):
             connection.execute("DELETE FROM local_possessions WHERE volume_id=?", (volume_id,))
         else:
             connection.execute("INSERT OR REPLACE INTO local_possessions VALUES(?,?,?)",
-                               (volume_id, int(values.owned), timeutil.now_iso()))
+                               (volume_id, int(values.owned), timeutil.past_day(values.day) or timeutil.now_iso()))
         row = connection.execute("SELECT e.series_id, v.number FROM volumes v JOIN editions e ON e.id=v.edition_id WHERE v.id=?",
                                  (volume_id,)).fetchone()
     if row and values.owned is not None:

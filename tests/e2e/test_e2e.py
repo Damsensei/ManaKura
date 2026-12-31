@@ -24,9 +24,22 @@ SHOTS = Path(__file__).parent / "screenshots"
 PASSWORD = "motdepasse-e2e"
 
 try:
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error, sync_playwright
 except ImportError:  # pragma: no cover - CI sans Playwright
-    sync_playwright = None
+    Error = sync_playwright = None
+
+
+def until(page, script, arg=None, timeout=8000):
+    """Attend qu'un script asynchrone rende vrai : `page.wait_for_function` tient une promesse pour vraie, sans l'attendre."""
+    for _ in range(timeout // 100):
+        try:
+            if page.evaluate(script, arg):
+                return
+        except Error as error:
+            if "context was destroyed" not in str(error).lower():  # la page se recharge
+                raise
+        page.wait_for_timeout(100)
+    raise AssertionError(f"Toujours faux après {timeout} ms : {script}")
 
 
 def free_port():

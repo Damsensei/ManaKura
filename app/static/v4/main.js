@@ -8,7 +8,8 @@ import { watchErrors } from "./core/diagnostics.js";
 import * as store from "./core/store.js";
 import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
-import { currentCollection, isArchive, isReadOnly, isTogether, loadCollections, onCollections, wantsTogether } from "./core/collections.js";
+import { currentClass, onClass } from "./core/class-tag.js";
+import { currentCollection, hasSeveral, isArchive, isReadOnly, isTogether, loadCollections, onCollections, wantsTogether } from "./core/collections.js";
 import { globalSearch, parse, unknownFieldsMessage } from "./core/search.js";
 import { pageScope, setSuggesting } from "./core/page-search.js";
 import { logOut } from "./core/session.js";
@@ -56,13 +57,19 @@ const profileButton = h("button", { class: "btn btn--ghost btn--icon", id: "prof
   on: { click: () => {
     if (profileButton.getAttribute("aria-expanded") === "true") return;
     Menu(profileButton, [
-      { label: isApp ? "Profils" : "Mon profil", hint: store.status()?.me?.username, icon: "user", href: "#/parametres/profil" },
+      { label: isApp ? "Profils" : "Mon profil", hint: [store.status()?.me?.username, currentClass()].filter(Boolean).join(" · "), icon: "user", href: "#/parametres/profil" },
       { label: "Gérer les collections", hint: isTogether() ? "Toutes les collections" : currentCollection()?.name, icon: "books", href: "#/parametres/collections" },
       { label: "Thème", hint: THEMES.find(([mode]) => mode === window.Theme?.get?.())?.[1], icon: "palette", onClick: themeMenu },
       ...(isApp ? [] : ["sep", { label: "Se déconnecter", icon: "logout", onClick: () => logOut() }]),
     ]);
   } } }, icon("user"), h("span", { class: "sr-only", text: isApp ? "Profils" : "Mon profil" }));
 document.getElementById("settings-link").before(profileButton);
+// Une seule collection : pas de rangée pour porter la classe. Sur petit écran, elle se lit dans le menu du profil.
+const classBadge = h("a", { class: "chip class-badge", href: "#/parametres/profil", title: "Classe de votre collection", hidden: true });
+profileButton.before(classBadge);
+const drawBadge = () => { classBadge.hidden = !currentClass() || hasSeveral(); classBadge.textContent = currentClass() || ""; };
+onClass(drawBadge);
+onCollections(drawBadge);
 
 // Lecture seule : les actions d'écriture disparaissent partout (css/base.css) et un bandeau dit pourquoi, une seule fois.
 const readonlyBanner = h("p", { class: "readonly-banner", role: "status", hidden: true });

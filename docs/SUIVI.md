@@ -4,12 +4,12 @@
 
 ## État
 
-- Version du code : **0.18.1**, bêta. APK `versionCode` 1801, schéma **v22**. Branche unique `main`.
+- Version du code : **0.19.0**, bêta. APK `versionCode` 1900, schéma **v22**. Branche unique `main`.
 - 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
 - 0.18.1 : mêmes fonctions sur téléphone et ordinateur (menu de profil, thème, aide de la recherche, Mon parcours).
-- À publier : changement de collection en un geste, « Toutes les collections », classes et « Mes personnages » ([guide](COLLECTIONS.md), [contrats](CONTRATS.md)).
+- 0.19.0 : changement de collection en un geste, « Toutes les collections » modifiable, « À vérifier », classes, enregistrement d'abord sur l'appareil ([guide](COLLECTIONS.md), [contrats](CONTRATS.md)).
 - Passage depuis une version antérieure : [serveur](installation.md#passer-à-la-0170), [téléphone](MOBILE.md#passer-à-la-0170).
 
 ## Preuves de la 0.17.0 (30 décembre 2026)
@@ -30,9 +30,15 @@
 - Tests serveur et parcours navigateur au complet, aucun échec sur le dernier passage de chaque module ; captures du profil, des suppressions et de la lecture hors ligne regardées.
 - Écran des profils du téléphone : réponses simulées dans un navigateur, sans essai sur émulateur ni sur téléphone. APK : paquet, version et signataire contrôlés.
 
+## Preuves de la 0.19.0 (31 décembre 2026)
+
+- 806 tests serveur (aussi avec les versions de l'application Android) et 274 parcours navigateur ; relecture indépendante de la file d'écritures, dix constats corrigés et testés.
+- Émulateur Android 15 (version x86_64, clé de débogage) : mise à jour depuis la 0.18.1 sans perte, séries réunies, possession et annulation dans la collection nommée.
+- Un contrôle échoue sur le poste Windows de développement seulement (type `image/webp` absent du système) ; la CI fait foi.
+
 ## Prochaine action
 
-Essai de la 0.18.1 sur un vrai téléphone, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Essai de la 0.19.0 sur un vrai téléphone, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 

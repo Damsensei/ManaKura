@@ -21,7 +21,7 @@ Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un crit
 | B-11 | P2 | Web Push | notification reçue sur mobile installé | nécessite HTTPS réel + clés VAPID |
 | B-12 | P2 | Sauvegarde WebDAV/Nextcloud native | sauvegarde nocturne déposée et rétention appliquée | secret à fournir par l'utilisateur |
 | B-13 | P2 | Étagère virtuelle par emplacement | vue triée par `location` avec trous | après emplacements multiples (`copies`) |
-| B-15 | P2 | Modifications hors ligne supplémentaires (exemplaires, commandes) | mises en file et rejouées | file limitée aux actions simples pour l'instant |
+| B-15 | P2 | Modifications hors ligne supplémentaires (exemplaires, commandes) | mises en file et rejouées | possession, lecture, suivi et liste d'achats s'enregistrent d'abord sur l'appareil (0.19.0) ; achats, ventes, prix, budget, prêts, notes et listes attendent encore le serveur |
 | B-16 | P2 | Recommandations locales sans AniList (auteurs, genres, éditeurs de la collection) | idées affichées connecteurs coupés | algorithme existant dépend d'AniList pour « fans aiment aussi » |
 
 Réalisé dans ce lot : voir `CHANGELOG.md` 3.0.0.
@@ -113,6 +113,6 @@ Suites possibles : choix de l'édition dans « Ajouter à mes achats » quand un
 | Prio | Élément | Critère d'acceptation | État |
 | --- | --- | --- | --- |
 | ✅ | Gestion du profil et des collections | rubriques séparées, menu d'en-tête, suppression d'un compte ou d'un profil | livré en 0.18.0 |
-| ✅ | Changer de collection en un geste, toutes les collections réunies, classes et « Mes personnages » | jamais les chiffres de l'une sous le nom de l'autre ; vue réunie en lecture seule ; classe sans effet sur les chiffres | dans le code, pas encore publié |
+| ✅ | Changer de collection en un geste, toutes les collections réunies, classes et « Mes personnages » | jamais les chiffres de l'une sous le nom de l'autre ; modifications toujours dans une collection nommée ; doublons signalés, jamais réunis d'office ; classe sans effet sur les chiffres | livré en 0.19.0 |
 | P2 | Déplacer une série d'une collection à une autre | tomes, lectures, achats et prêts suivent, sans doublon ni perte | à concevoir |
 | P2 | Commandes sans prix dans « Engagé » | l'écran Budget dit combien de commandes n'ont pas de montant | `committed_without_price` existe dans l'API, pas à l'écran |

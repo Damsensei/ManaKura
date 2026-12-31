@@ -112,8 +112,8 @@ function closeInline() {
 
 /** Recharge le store en attendant d'abord un chargement déjà en vol (lancé avant l'écriture). */
 async function fresh() {
-  await store.load();
-  await store.load({ force: true });
+  await store.load().catch(() => {});
+  await store.refresh();
 }
 
 /** Mode Lecture : toucher N = lus 1→N ; toucher un tome lu = non lus N→fin (POST read-until). */

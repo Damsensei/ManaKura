@@ -47,15 +47,23 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 
 ## Toutes les collections et personnages (app/api_ensemble.py)
 
-Lecture seule, session requise, sans collection visée. Définitions : [CONTRATS](CONTRATS.md#vue-densemble). `archives=true` ajoute les archivées. Chaque réponse
+Session requise, sans collection visée ; aucune de ces routes ne modifie une collection. Définitions : [CONTRATS](CONTRATS.md#vue-densemble). `archives=true` ajoute les archivées. Chaque réponse
 `/api/ensemble…` porte `today`, `collections` (lues) et `unavailable` (illisibles).
 
 - `GET /api/ensemble` → `archived` (nombre), `totals`, `each: {id: chiffres}`.
 - `GET /api/ensemble/series?q=&etat=tous|a-lire|lus|manquants|partagees&genre=&tri=titre|possessions|ajout&collection=<id>&page=` →
-  `{total, page, pages, genres, items}` ; `collection` se répète ; 404 si l'une n'est pas accessible, 422 filtre ou tri inconnu.
-- `GET /api/ensemble/series/{id}` → `{id, title, cover, cover_collection, holders, editions: [{…, volumes: [{…, states: [{collection, owned, read, …}]}]}]}`.
+  `{total, page, pages, genres, items}` ; chaque entrée de `items[].collections` porte `series`, l'identifiant dans cette collection. `collection` se répète ; 404 si l'une
+  n'est pas accessible, 422 filtre ou tri inconnu.
+- `GET /api/ensemble/series/{id}` → `{id, title, cover, cover_collection, holders, own: {collection: id de la série}, editions: [{…, volumes: [{…, states:
+  [{collection, volume, owned, read, …}]}]}]}`. Pour écrire : `volume` avec l'en-tête de sa `collection`.
 - `GET /api/ensemble/stats?from=&to=&publisher=&kind=&demographic=` → `totals`, `each`, `acquired`, `read_in_period`, `finance`, `timeline`, `by_publisher`, `by_kind`,
-  `by_demographic`, `choices`. Mêmes filtres que `GET /api/stats`.
+  `by_demographic`, `choices`, `merged: {purchases, amount}` (achats comptés une seule fois). Mêmes filtres que `GET /api/stats`.
+- `GET /api/ensemble/rapprochements` → `series: [{ids, title, sides}]` et `purchases: [{ids, amount, booked_on, label, sides: [{collection, line, …}]}]` à trancher,
+  `decided: {series, purchases}`.
+- `PUT /api/ensemble/rapprochements` `{kind: series|depenses, ids, choice: reunir|distinct|oublier}` : décision de la personne. 404 élément inaccessible, 409 une
+  collection contient les deux séries, 422 choix inconnu.
+- `day` (AAAA-MM-JJ, facultatif) dans `PUT …/owned`, `POST …/read` et `POST …/read-until` : jour d'un geste envoyé plus tard ; ignoré s'il n'est pas passé.
+- `POST /api/ledger/{id}/retirer` (dans une collection) : efface le montant d'un achat ; le tome reste possédé. 422 si ce n'est pas un achat.
 - `GET /api/personnages` → une entrée par collection visible, archivées comprises : `{id, name, role, owner, archived, shared, unavailable, owned, read,
   series: [{id, demographic, genres: [{id, label}]}]}`. La classe est calculée par l'interface.
 
