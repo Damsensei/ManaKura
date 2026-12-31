@@ -12,7 +12,9 @@ v4/
     api.js           fetch unique (X-Requested-With, 401 → /login, erreurs lisibles, hors ligne)
     store.js         données /api/data + /api/todos, index, états de tome, mutate optimiste, abonnements
     router.js        routes #/…, anciennes ancres, cycle de vie des pages, défilement
-    collections.js   liste des collections, collection ouverte, changement de collection
+    collections.js   liste des collections, collection ouverte, changement de collection, vue « Toutes »
+    classes.js       classe d'une collection (fonctions pures) ; class-rules.js : lecture des matrices
+    characters.js    personnages : collections + règles + calcul
     nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts
     diagnostics.js   erreurs JS récentes et contexte du navigateur pour les rapports de bug
     search.js        recherche unifiée (une seule implémentation)
@@ -23,13 +25,14 @@ v4/
     undo.js          « Annuler » après possédé / retiré (undoToast)
     offline.js       service worker, instantané IndexedDB et file d'écritures par compte, choix à la déconnexion
   pages/<nom>.js     une page par module
+  classes/*.json     matrices des classes (données, remplaçables sans code)
   css/tokens.css     jetons (couleurs clair/sombre, typo, espaces, rayons, ombres)
   css/base.css       remise à zéro, typographie, coquille
   css/components.css composants
 ```
 
 Service des fichiers (`app/main.py`, route `/assets/v4/{path}`) : liste blanche par motif —
-`css/<nom>.css` (public), `main.js`, `core/<nom>.js`, `pages/<nom>.js` (session requise).
+`css/<nom>.css` (public), `main.js`, `core/<nom>.js`, `pages/<nom>.js`, `classes/<nom>.json` (session requise).
 Noms en `[a-z0-9-]` uniquement : **un nouveau dossier ou une autre extension ne sera pas servi**
 sans modifier ce motif. Les feuilles sont référencées dans `index.html` (versionnées `?v=`),
 les modules par `import` relatif (revalidés à chaque chargement, `Cache-Control: no-cache`).
@@ -142,6 +145,7 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 | `Segmented` | `Segmented({ options: [{ value, label, icon, iconOnly }], value, onChange, label })` |
 | `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger, current, write } \| "sep"])` ; `current` : choix en cours |
 | `CollectionSwitch` | `CollectionSwitch()` — sélecteur de la coquille, masqué s'il n'y a qu'une collection |
+| `CollectionRow` | `CollectionRow()` — rangée de la coquille : une puce par collection et « Toutes les collections » |
 | `CollectionTarget` | `CollectionTarget({ label, collection })` — « Collection : X », à placer avant une écriture |
 | `Field` | `Field({ label, control, help, error, full })` + `input()`, `select(attrs, [[v, l]])`, `textarea()` |
 | `Switch` / `Check` | `Switch({ label, checked, name, onChange })`, `Check({ label, checked, name, onChange })` |
@@ -156,13 +160,15 @@ Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})
 ## Plusieurs collections (`core/collections.js`)
 
 `collections()`, `hasSeveral()`, `currentCollection()`, `isReadOnly(c)`, `onCollections(fn)` → désabonnement, `loadCollections()`,
-`openCollection(id)`. La liste vient de `GET /api/collections` ; route absente ou en erreur = une seule collection, rien ne s'affiche.
+`openCollection(id, { force, target })` → `{ opened, why }`, `openTogether()`, `isTogether()`. La liste vient de `GET /api/collections` ; route absente ou en erreur = une seule collection, rien ne s'affiche.
 
 - **Lecture seule** : toute action qui modifie la collection porte `write: true` (Button, Chip, entrée de Menu) ou `"data-write": true`
   (`h()`). `main.js` pose `is-readonly` sur `<html>`, `base.css` masque ; aucun test de rôle dans les pages. `write: "prefs"` pour une préférence
   du compte, figée seulement dans sa propre collection archivée. Formulaire à laisser lisible : `readableForm(form)`.
-- **Sélecteur** : déjà placé par `main.js`, ne pas en ajouter dans une page. `openCollection` active la collection, revient à l'accueil et
-  recharge, pour qu'aucune donnée de l'ancienne ne reste en mémoire.
+- **Sélecteur et rangée** : déjà placés par `main.js`, ne pas en ajouter dans une page. Depuis une page, `switchCollection(id)` (`ui.js`) : la collection est lue
+  avant d'être affichée, la page et ses filtres sont gardés, rien n'est rechargé.
+- **Cache d'une page** : le vider par `onScope(fn)` (`api.js`), sinon il survivrait au changement.
+- **Toutes les collections** : `pages/ensemble.js` remplace les pages d'une collection (`setGate`). Aucune écriture n'en part ; celle qui le doit nomme sa collection.
 - **Collection visée** : au-dessus de toute action qui écrit en lot (scan, import, vente) :
   `CollectionTarget({ label: "Importer dans" })`. Par défaut, la collection ouverte ; passer `collection` si l'action en vise une
   autre. Invisible avec une seule collection : le placer sans condition. Il est lu une fois, à la création.

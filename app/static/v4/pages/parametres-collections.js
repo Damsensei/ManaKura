@@ -3,10 +3,10 @@
    Contrats : /api/collections…, GET /api/collections/{id}/suppression, DELETE /api/collections/{id}, /api/collections/{id}/membres…. */
 import { isApp, vault } from "../core/android.js";
 import { COLLECTION_HEADER, download, get, send } from "../core/api.js";
-import { currentCollection, loadCollections, openCollection } from "../core/collections.js";
+import { currentCollection, isTogether, loadCollections } from "../core/collections.js";
 import { forgetSnapshot } from "../core/offline.js";
 import * as store from "../core/store.js";
-import { Button, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
+import { Button, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, select, switchCollection, toast } from "../core/ui.js";
 import { plural } from "../core/format.js";
 import { card, form, submit } from "./parametres-common.js";
 
@@ -34,7 +34,7 @@ export async function renderCollections(redraw) {
   // Collection affichée illisible : l'état ne répond pas, la liste doit rester ouverte pour en choisir une autre.
   const [list, status] = await Promise.all([loadCollections(), store.loadStatus().catch(() => ({}))]);
   const me = status.me || {};
-  const here = currentCollection();
+  const here = isTogether() ? null : currentCollection();
   /** Le sélecteur de la coquille suit (core/collections.js). */
   const changed = async (message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
 
@@ -50,7 +50,7 @@ export async function renderCollections(redraw) {
       c.unavailable ? Tag("Indisponible", { tone: "missing", icon: "alert" }) : null,
       c.archived_at ? Tag("Archivée", { tone: "unreleased", icon: "package" }) : null,
       h("div", { class: "btn-row" },
-        shown || c.unavailable ? null : Button({ label: c.archived_at ? "Consulter" : "Ouvrir", size: "small", attrs: { "aria-label": `Ouvrir ${c.name}` }, onClick: (e) => guard(e.currentTarget, () => openCollection(c.id)) }),
+        shown || c.unavailable ? null : Button({ label: c.archived_at ? "Consulter" : "Ouvrir", size: "small", attrs: { "aria-label": `Ouvrir ${c.name}` }, onClick: () => switchCollection(c.id) }),
         mine ? Button({ label: "Renommer", size: "small", variant: "ghost", attrs: { "aria-label": `Renommer ${c.name}` }, onClick: () => ask({
           title: "Renommer la collection", confirm: "Renommer", fields: [nameField("Nom", "name", c.name)],
           run: async (data) => { await call(`/api/collections/${enc(c.id)}`, "PATCH", { name: text(data, "name") }); await changed("Collection renommée."); } }) }) : null,

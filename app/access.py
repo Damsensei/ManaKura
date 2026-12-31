@@ -81,6 +81,11 @@ _TABLE = {
         PUT /api/collections/{collection_id}/membres/{user_id}
         DELETE /api/collections/{collection_id}/membres/{user_id}
         POST /api/profils/{user_id}/ouvrir
+        GET /api/ensemble
+        GET /api/ensemble/series
+        GET /api/ensemble/series/{series_id}
+        GET /api/ensemble/stats
+        GET /api/personnages
     """,
     ADMIN: """
         GET /api/comptes

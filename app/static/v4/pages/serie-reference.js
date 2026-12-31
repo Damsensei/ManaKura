@@ -7,7 +7,7 @@
    PUT /api/catalog/series/{id} {field:"demographic", value} (value "" = retour à la détection).
    Tout est chargé après le premier affichage (squelettes), aucun appel ne bloque la grille des tomes. */
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { get, onScope, send } from "../core/api.js";
 import { isReadOnly } from "../core/collections.js";
 import { href } from "../core/router.js";
 import { Button, Menu, Skeleton, Tag, guard, h, icon } from "../core/ui.js";
@@ -22,13 +22,14 @@ export const demographicLabel = (code) => DEMOGRAPHICS.find(([c]) => c === code)
 
 // ------------------------------------------------------------------ cache court (une requête par fiche)
 const cache = new Map();
+onScope(() => cache.clear());
 /** GET mémorisé 60 s par adresse : l'en-tête et l'onglet Infos partagent la même réponse. */
 export function cached(path) {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < 60000) return hit.promise;
   const promise = get(path, { noQueue: true });
   cache.set(path, { at: Date.now(), promise });
-  promise.catch(() => cache.delete(path));
+  promise.catch(() => { if (cache.get(path)?.promise === promise) cache.delete(path); });
   return promise;
 }
 const later = (fn) => requestAnimationFrame(() => setTimeout(fn, 0)); // après le premier affichage

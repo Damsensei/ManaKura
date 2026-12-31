@@ -1,0 +1,313 @@
+{
+  "version": 2,
+  "classes": [
+    {
+      "id": "a01",
+      "famille": "Combat",
+      "libelle": "Guerrier",
+      "role": "Affronter l’adversaire en première ligne",
+      "titres": {
+        "shonen": "Champion",
+        "seinen": "Bretteur errant",
+        "shojo": "Invocateur de lames",
+        "josei": "Maître d’armes",
+        "kodomo": "Chevalier en herbe",
+        "mixte": "Mercenaire"
+      }
+    },
+    {
+      "id": "a02",
+      "famille": "Combat",
+      "libelle": "Moine",
+      "role": "Maîtriser son geste par l’entraînement",
+      "titres": {
+        "shonen": "Poing du dragon",
+        "seinen": "Moine errant",
+        "shojo": "Invocateur du tigre",
+        "josei": "Maître du souffle",
+        "kodomo": "Disciple du vent",
+        "mixte": "Pugiliste"
+      }
+    },
+    {
+      "id": "a03",
+      "famille": "Protection",
+      "libelle": "Paladin",
+      "role": "Défendre ses compagnons et leur porter secours",
+      "titres": {
+        "shonen": "Paladin solaire",
+        "seinen": "Chevalier sans bannière",
+        "shojo": "Gardien des serments",
+        "josei": "Sage du bouclier",
+        "kodomo": "Chevalier étoilé",
+        "mixte": "Paladin itinérant"
+      }
+    },
+    {
+      "id": "a04",
+      "famille": "Protection",
+      "libelle": "Sentinelle",
+      "role": "Tenir une position et mettre le groupe à l’abri",
+      "titres": {
+        "shonen": "Rempart",
+        "seinen": "Veilleur des ruines",
+        "shojo": "Gardien du refuge",
+        "josei": "Stratège défensif",
+        "kodomo": "Gardien du foyer",
+        "mixte": "Sentinelle des frontières"
+      }
+    },
+    {
+      "id": "a05",
+      "famille": "Soin",
+      "libelle": "Prêtre",
+      "role": "Soigner et purifier par le sacré",
+      "titres": {
+        "shonen": "Prêtre de bataille",
+        "seinen": "Pèlerin des cendres",
+        "shojo": "Invocateur de lumière",
+        "josei": "Grand prêtre",
+        "kodomo": "Gardien des vœux",
+        "mixte": "Prêtre itinérant"
+      }
+    },
+    {
+      "id": "a06",
+      "famille": "Soin",
+      "libelle": "Druide",
+      "role": "Restaurer la vie et protéger le vivant",
+      "titres": {
+        "shonen": "Gardien des bois",
+        "seinen": "Ermite forestier",
+        "shojo": "Invocateur sylvestre",
+        "josei": "Herboriste",
+        "kodomo": "Ami des animaux",
+        "mixte": "Druide nomade"
+      }
+    },
+    {
+      "id": "a07",
+      "famille": "Soutien",
+      "libelle": "Barde",
+      "role": "Soutenir le groupe par la musique et le rire",
+      "titres": {
+        "shonen": "Tambour de guerre",
+        "seinen": "Barde des tavernes",
+        "shojo": "Invocateur de mélodies",
+        "josei": "Poète des saisons",
+        "kodomo": "Jongleur de rêves",
+        "mixte": "Ménestrel"
+      }
+    },
+    {
+      "id": "a08",
+      "famille": "Soutien",
+      "libelle": "Enchanteur",
+      "role": "Renforcer les liens et protéger le moral du groupe",
+      "titres": {
+        "shonen": "Porte-étendard",
+        "seinen": "Gardien des souvenirs",
+        "shojo": "Tisseur de liens",
+        "josei": "Sage du cœur",
+        "kodomo": "Tisseur de rêves",
+        "mixte": "Conteur itinérant"
+      }
+    },
+    {
+      "id": "a09",
+      "famille": "Magie",
+      "libelle": "Mage",
+      "role": "Façonner les éléments ou lancer des sorts",
+      "titres": {
+        "shonen": "Guerrier mage",
+        "seinen": "Lame arcanique",
+        "shojo": "Invocateur des éléments",
+        "josei": "Archimage",
+        "kodomo": "Mage des rêves",
+        "mixte": "Mage errant"
+      }
+    },
+    {
+      "id": "a10",
+      "famille": "Magie",
+      "libelle": "Invocateur",
+      "role": "Appeler des alliés fantastiques",
+      "titres": {
+        "shonen": "Dompteur de dragons",
+        "seinen": "Maître des pactes",
+        "shojo": "Invocateur céleste",
+        "josei": "Sage des esprits",
+        "kodomo": "Dresseur de chimères",
+        "mixte": "Dompteur nomade"
+      }
+    },
+    {
+      "id": "a11",
+      "famille": "Magie",
+      "libelle": "Exorciste",
+      "role": "Dissiper les malédictions",
+      "titres": {
+        "shonen": "Pourfendeur de démons",
+        "seinen": "Rōnin des ombres",
+        "shojo": "Invocateur de sceaux",
+        "josei": "Maître des talismans",
+        "kodomo": "Chasseur de fantômes",
+        "mixte": "Exorciste errant"
+      }
+    },
+    {
+      "id": "a12",
+      "famille": "Magie",
+      "libelle": "Nécromancien",
+      "role": "Explorer la frontière entre vie et mort",
+      "titres": {
+        "shonen": "Chevalier des cendres",
+        "seinen": "Faucheur",
+        "shojo": "Invocateur de spectres",
+        "josei": "Oracle des morts",
+        "kodomo": "Veilleur des cauchemars",
+        "mixte": "Passeur des âmes"
+      }
+    },
+    {
+      "id": "a13",
+      "famille": "Exploration",
+      "libelle": "Chasseur",
+      "role": "Pister une cible et anticiper ses mouvements",
+      "titres": {
+        "shonen": "Chasseur de titans",
+        "seinen": "Traqueur solitaire",
+        "shojo": "Fauconnier mystique",
+        "josei": "Maître des pistes",
+        "kodomo": "Pisteur de chimères",
+        "mixte": "Rôdeur"
+      }
+    },
+    {
+      "id": "a14",
+      "famille": "Exploration",
+      "libelle": "Explorateur",
+      "role": "Ouvrir de nouvelles routes",
+      "titres": {
+        "shonen": "Pionnier",
+        "seinen": "Marcheur solitaire",
+        "shojo": "Invocateur de portails",
+        "josei": "Cartographe",
+        "kodomo": "Explorateur des étoiles",
+        "mixte": "Arpenteur des mondes"
+      }
+    },
+    {
+      "id": "a15",
+      "famille": "Agilité",
+      "libelle": "Voleur",
+      "role": "S’infiltrer et déjouer les pièges",
+      "titres": {
+        "shonen": "Voleur acrobate",
+        "seinen": "Espion sans maître",
+        "shojo": "Illusionniste",
+        "josei": "Maître des déguisements",
+        "kodomo": "Voleur de biscuits",
+        "mixte": "Cambrioleur itinérant"
+      }
+    },
+    {
+      "id": "a16",
+      "famille": "Agilité",
+      "libelle": "Assassin",
+      "role": "Frapper avec précision depuis l’ombre",
+      "titres": {
+        "shonen": "Shinobi",
+        "seinen": "Lame silencieuse",
+        "shojo": "Invocateur de brume",
+        "josei": "Maître des ombres",
+        "kodomo": "Ninja du crépuscule",
+        "mixte": "Ombre errante"
+      }
+    },
+    {
+      "id": "a17",
+      "famille": "Tactique",
+      "libelle": "Détective",
+      "role": "Assembler les indices pour résoudre une énigme",
+      "titres": {
+        "shonen": "Enquêteur de terrain",
+        "seinen": "Détective privé",
+        "shojo": "Médium",
+        "josei": "Sage des énigmes",
+        "kodomo": "Petit détective",
+        "mixte": "Enquêteur itinérant"
+      }
+    },
+    {
+      "id": "a18",
+      "famille": "Tactique",
+      "libelle": "Stratège",
+      "role": "Anticiper les décisions adverses",
+      "titres": {
+        "shonen": "Tacticien",
+        "seinen": "Joueur d’échecs",
+        "shojo": "Mentaliste",
+        "josei": "Grand stratège",
+        "kodomo": "Maître des puzzles",
+        "mixte": "Conseiller nomade"
+      }
+    },
+    {
+      "id": "a19",
+      "famille": "Savoir",
+      "libelle": "Artificier",
+      "role": "Inventer et maîtriser des machines",
+      "titres": {
+        "shonen": "Pilote de mecha",
+        "seinen": "Mécanicien des friches",
+        "shojo": "Technomancien",
+        "josei": "Ingénieur arcanique",
+        "kodomo": "Inventeur de jouets",
+        "mixte": "Mécanicien itinérant"
+      }
+    },
+    {
+      "id": "a20",
+      "famille": "Savoir",
+      "libelle": "Chroniqueur",
+      "role": "Préserver et transmettre la mémoire",
+      "titres": {
+        "shonen": "Héraut",
+        "seinen": "Archiviste errant",
+        "shojo": "Invocateur du passé",
+        "josei": "Historien",
+        "kodomo": "Conteur de légendes",
+        "mixte": "Chroniqueur des routes"
+      }
+    },
+    {
+      "id": "a21",
+      "famille": "Savoir",
+      "libelle": "Alchimiste",
+      "role": "Transformer des ingrédients en ressources pour le groupe",
+      "titres": {
+        "shonen": "Forgeron",
+        "seinen": "Cuisinier errant",
+        "shojo": "Invocateur de saveurs",
+        "josei": "Maître alchimiste",
+        "kodomo": "Confiseur magique",
+        "mixte": "Artisan nomade"
+      }
+    },
+    {
+      "id": "a22",
+      "famille": "Combat",
+      "libelle": "Athlète",
+      "role": "Gagner par l’endurance et le travail d’équipe",
+      "titres": {
+        "shonen": "Champion de l’arène",
+        "seinen": "Challenger solitaire",
+        "shojo": "Meneur d’équipe",
+        "josei": "Maître de la discipline",
+        "kodomo": "Prodige du stade",
+        "mixte": "Athlète itinérant"
+      }
+    }
+  ]
+}

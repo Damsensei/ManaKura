@@ -23,9 +23,58 @@ export const COLLECTION_HEADER = "X-ManaKura-Collection";
 let collection = null;
 export function setCollection(id) { collection = id || null; }
 export const collectionId = () => collection;
+
+/* Portée : change à chaque passage d'une collection à l'autre (core/collections.js). Une lecture partie dans l'ancienne
+   n'aboutit pas dans la nouvelle ; un module qui garde des réponses en mémoire les oublie avec onScope. */
+let scope = 0;
+const scoped = new Set();
+export const scopeId = () => scope;
+export function onScope(fn) { scoped.add(fn); return () => scoped.delete(fn); }
+export function enterScope(id) {
+  scope += 1;
+  setCollection(id);
+  for (const fn of scoped) { try { fn(); } catch (error) { console.error(error); } }
+}
+/** Réponse arrivée après le changement de collection : à ignorer, comme une lecture abandonnée. */
+export class ScopeChanged extends Error {
+  constructor() {
+    super("La collection affichée a changé.");
+    this.name = "AbortError";
+  }
+}
+
+/* Vue d'ensemble affichée : aucune écriture ne peut partir vers « la » collection, il n'y en a pas. */
+let gathered = false;
+export function setGathered(on) { gathered = Boolean(on); }
+/** Adresses du compte, hors de toute collection (app/access.py, niveaux PUBLIC, SESSION et ADMIN). */
+const ACCOUNT_PATHS = /^\/api\/(collections|profils|comptes|logout|login|versions\/application|coffre\/nuit|account\/password)(\/|\?|$)/;
+
+/* Écritures en cours et actions qui en enchaînent plusieurs : le changement de collection les attend. */
+const running = { writes: 0, actions: 0 };
+let batch = false; // une action en cours a déjà écrit : elle finit dans sa collection
+const counted = async (kind, promise) => {
+  running[kind] += 1;
+  try { return await promise; } finally { running[kind] -= 1; if (!running.actions) batch = false; }
+};
+/** Suite de requêtes à terminer dans sa collection (lire puis écrire). */
+export const hold = (promise) => counted("writes", promise);
+/** Action de l'interface : attendue jusqu'au bout si elle a commencé à écrire, sinon un instant (ses lectures sont abandonnées). */
+export const soften = (promise) => counted("actions", promise);
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+/** Vrai dès que plus aucune écriture n'est en route ; faux si l'une d'elles n'en finit pas. */
+export async function settled({ hard = 20_000, soft = 2_000 } = {}) {
+  const start = performance.now();
+  for (let quiet = 0; quiet < 2;) {
+    const elapsed = performance.now() - start;
+    if (!running.writes && (!running.actions || (!batch && elapsed > soft))) quiet += 1;
+    else { quiet = 0; if (elapsed > hard) return false; }
+    await pause(quiet ? 0 : 40);
+  }
+  return true;
+}
 /** Adresse ouverte sans script (image, lien) : la collection passe dans l'adresse. */
 export function withCollection(url) {
-  if (!collection || !String(url || "").startsWith("/api/")) return url;
+  if (!collection || !String(url || "").startsWith("/api/") || /[?&]collection=/.test(url)) return url; // déjà nommée : vue d'ensemble
   return `${url}${url.includes("?") ? "&" : "?"}collection=${encodeURIComponent(collection)}`;
 }
 
@@ -41,6 +90,11 @@ export function setNetworkHandler(fn) { networkHandler = fn; }
 let onlineListener = null;
 /** Appelé à chaque réponse du serveur (sert à détecter le retour en ligne). */
 export function setOnlineListener(fn) { onlineListener = fn; }
+
+const GONE = "Collection introuvable."; // app/access.py : supprimée, ou accès retiré
+let lostListener = null;
+/** Appelé quand le serveur ne connaît plus la collection demandée pour ce compte. */
+export function setLostListener(fn) { lostListener = fn; }
 
 const FIELD_LABELS = {
   current: "Mot de passe actuel", new: "Nouveau mot de passe", monthly_budget: "Budget mensuel",
@@ -143,8 +197,20 @@ function watchSilence(path, signal) {
  *             noQueue (true = jamais mis en file hors ligne), patient (true = réponse longue à préparer, sans délai),
  *             reads (true = POST qui calcule sans rien écrire : même délai qu'une lecture) }
  */
-export async function request(path, options = {}) {
+export function request(path, options = {}) {
+  const reading = (options.method || "GET").toUpperCase() === "GET" || options.reads;
+  const named = options.headers && COLLECTION_HEADER in options.headers;
+  if (gathered && !reading && !named && !ACCOUNT_PATHS.test(path)) {
+    return Promise.reject(new ApiError("Choisissez d'abord une collection : la vue d'ensemble ne modifie rien."));
+  }
+  if (reading) return issue(path, options, named ? null : scope);
+  if (!named && running.actions && !ACCOUNT_PATHS.test(path)) batch = true;
+  return hold(issue(path, options, null));
+}
+
+async function issue(path, options, from) {
   const method = (options.method || "GET").toUpperCase();
+  const origin = options.headers?.[COLLECTION_HEADER] || collection;
   const watch = (method === "GET" || options.reads) && !options.patient ? watchSilence(path, options.signal) : null;
   let response;
   try {
@@ -152,30 +218,40 @@ export async function request(path, options = {}) {
     if (watch) response = watch.follow(response);
   } catch (error) {
     watch?.done();
+    if (from !== null && from !== scope) throw new ScopeChanged();
     if (error?.name === "AbortError" || error instanceof ApiError) throw error;
-    if (networkHandler && !options.noQueue) return networkHandler({ path, method, body: options.body, headers: options.headers, error });
+    if (networkHandler && !options.noQueue) return networkHandler({ path, method, body: options.body, headers: options.headers, collection: origin, error });
     throw new ApiError("Serveur injoignable.", { network: true });
   }
   onlineListener?.();
+  if (from !== null && from !== scope) throw new ScopeChanged();
   if (response.status === 401) {
     location.href = "/login";
     throw new ApiError("Session expirée : reconnexion nécessaire.", { status: 401 });
   }
   if (!response.ok && response.status !== 304) {
     const body = await response.json().catch(() => ({}));
+    if (response.status === 404 && body?.detail === GONE) lostListener?.(origin);
     throw new ApiError(errorMessage(body, response.status), { status: response.status, detail: body?.detail ?? null, conflicts: body?.conflicts });
   }
   return response;
 }
 
 /** GET JSON. */
-export const get = (path, options = {}) => request(path, options).then((r) => r.json());
+export async function get(path, options = {}) {
+  const from = options.headers && COLLECTION_HEADER in options.headers ? null : scope;
+  const body = await (await request(path, options)).json();
+  if (from !== null && from !== scope) throw new ScopeChanged();
+  return body;
+}
 
 /** Écriture JSON (POST, PUT, PATCH, DELETE) ; renvoie le corps JSON (ou {} si vide). */
-export async function send(path, method = "POST", body = {}, options = {}) {
-  const response = await request(path, { ...options, method, body });
-  const text = await response.text();
-  return text ? JSON.parse(text) : {};
+export function send(path, method = "POST", body = {}, options = {}) {
+  const answer = async () => {
+    const text = await (await request(path, { ...options, method, body })).text();
+    return text ? JSON.parse(text) : {};
+  };
+  return options.reads ? answer() : hold(answer()); // jusqu'à la fin de la réponse
 }
 
 /** Télécharge une réponse binaire (export, sauvegarde) sous le nom donné par le serveur. */

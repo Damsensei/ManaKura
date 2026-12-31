@@ -125,14 +125,28 @@ function onPop() {
   else align();
 }
 
-/** Ferme les fenêtres (en demandant pour une saisie en cours), libère l'historique, puis exécute `go`. */
+/** Ferme les fenêtres (en demandant pour une saisie en cours), libère l'historique, puis exécute `go`. Faux si l'une d'elles reste ouverte. */
 async function leave(go) {
   trail.leaving = true;
   try {
-    while (windows.length) if (!await windows[windows.length - 1].ask()) return;
+    while (windows.length) if (!await windows[windows.length - 1].ask()) return false;
   } finally { trail.leaving = false; }
+  trail.after?.dropped?.(); // remplacée par une demande plus récente
   trail.after = go;
   align();
+  return true;
+}
+/** Ferme les fenêtres avant un changement de collection. Faux si une saisie en cours est gardée ; `force` : sans demander. */
+export function closeWindows({ force = false } = {}) {
+  if (force) {
+    trail.leaving = true;
+    [...windows].reverse().forEach((w) => w.close());
+    trail.leaving = false;
+  }
+  return new Promise((resolve) => {
+    const go = Object.assign(() => resolve(true), { dropped: () => resolve(false) });
+    leave(go).then((left) => { if (!left) resolve(false); });
+  });
 }
 const covered = () => windows.length > 0 || trail.depth > 0 || Boolean(trail.moving);
 
@@ -160,7 +174,7 @@ export function setQuery(patch) {
   const query = { ...current.query, ...patch };
   const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
   history.replaceState(history.state, "", `#${current.path}${qs ? `?${qs}` : ""}`);
-  if (routerState.current) routerState.current = resolve();
+  if (routerState.current) routerState.current = { ...resolve(), page: routerState.current.page };
 }
 
 /** Route courante. */
@@ -185,14 +199,39 @@ function followAnchor() {
   return Boolean(routerState.current);
 }
 
-async function onChange() {
+/** Page affichée à la place de celle de l'adresse (vue d'ensemble) : `fn(route)` renvoie un nom de module, ou null. */
+export function setGate(fn) { routerState.gate = fn; }
+const pageOf = (next) => routerState.gate?.(next) || next.route?.page;
+
+function dropPage() {
+  if (typeof routerState.cleanup === "function") { try { routerState.cleanup(); } catch (error) { console.error(error); } }
+  routerState.cleanup = null;
+  routerState.module = null;
+}
+
+/** Redessine la page courante après `change()` (autre collection). La page est vidée avant : rien d'ancien ne reste à l'écran.
+    `change` peut renvoyer une autre adresse : { target, push }. Le focus reste où il est. */
+export async function redraw(change) {
+  if (!routerState.root || !routerState.current) { change(); return; }
+  dropPage();
+  routerState.token += 1;
+  routerState.root.replaceChildren();
+  const { target, push } = change() || {};
+  if (target && push) history.pushState(null, "", `#${target}`);
+  else if (target) history.replaceState(history.state, "", `#${target}`);
+  window.scrollTo(0, 0);
+  await onChange({ again: true });
+}
+
+async function onChange({ again = false } = {}) {
   if (followAnchor()) return;
   const next = resolve();
+  next.page = pageOf(next);
   const previous = routerState.current;
   const fresh = routerState.fresh;
   routerState.fresh = false;
-  if (previous && previous.key === next.key && !fresh) return;
-  if (previous) saveScroll(previous.key);
+  if (previous && previous.key === next.key && !fresh && !again) return;
+  if (previous && !again) saveScroll(previous.key);
   cancelRestore();
   routerState.current = next;
   const token = ++routerState.token;
@@ -200,23 +239,21 @@ async function onChange() {
   routerState.listeners.forEach((fn) => fn(next, previous));
 
   // Même page, paramètres différents : la page peut se mettre à jour sans tout redessiner.
-  if (previous && next.route && previous.route?.page === next.route.page && routerState.module?.update) {
+  if (previous && next.route && previous.page === next.page && routerState.module?.update) {
     const handled = await routerState.module.update(next.params, context(next));
     if (handled !== false) return;
   }
 
-  if (typeof routerState.cleanup === "function") { try { routerState.cleanup(); } catch (error) { console.error(error); } }
-  routerState.cleanup = null;
-  routerState.module = null;
+  dropPage();
   root.setAttribute("aria-busy", "true");
   setTitle(next.route?.title);
   try {
     if (!next.route) { await renderNotFound(root); return; }
-    const module = await import(`../pages/${next.route.page}.js`);
+    const module = await import(`../pages/${next.page}.js`);
     if (token !== routerState.token) return; // navigation plus récente entre-temps
     routerState.module = module;
     root.replaceChildren();
-    root.dataset.page = next.route.page;
+    root.dataset.page = next.page;
     const cleanup = await module.render(root, next.params, context(next));
     if (token !== routerState.token) { if (typeof cleanup === "function") cleanup(); return; }
     routerState.cleanup = cleanup;
@@ -228,7 +265,9 @@ async function onChange() {
   } finally {
     if (token === routerState.token) {
       root.removeAttribute("aria-busy");
-      if (fresh || !previous) {
+      if (again) {
+        // autre collection, même page : le focus reste sur le sélecteur
+      } else if (fresh || !previous) {
         window.scrollTo(0, 0);
         if (previous) root.focus({ preventScroll: true });
       } else {
@@ -256,7 +295,7 @@ export function start(root) {
     } else if (a.hash !== location.hash) routerState.fresh = true;
   });
   window.addEventListener("popstate", onPop); // avant hashchange
-  window.addEventListener("hashchange", onChange);
+  window.addEventListener("hashchange", () => onChange());
   window.addEventListener("pagehide", () => routerState.current && saveScroll(routerState.current.key));
   // Page rechargée fenêtre ouverte : son entrée reste dans l'historique, sans la fenêtre.
   trail.page = history.state?.page || null;

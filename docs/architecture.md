@@ -29,6 +29,7 @@ sans capacités Linux, utilisateur non root `10001`.
 | `vault.py`, `sealed.py`, `api_vault.py` | archive complète, aperçu, restauration et points de retour ; chiffrement ; routes ([guide](SAUVEGARDES.md)) |
 | `releases.py`, `apkfile.py`, `api_releases.py` | versions de l'application Android ; lecture et signature d'un APK ; routes ([guide](MISES-A-JOUR.md)) |
 | `catalog.py` | vue métier : statut, complétion, prix (`price_info`), manquants, suggestions |
+| `shelves.py`, `ensemble.py`, `api_ensemble.py` | toutes les collections réunies : lecture, calcul pur, routes ([contrat](CONTRATS.md#vue-densemble)) |
 | `ledger.py`, `purchases.py`, `wishlist.py` | dépenses ; exemplaires, commandes, budget, plan d'achat ; envies |
 | `reading.py`, `stats.py`, `sheet.py`, `library.py` | lecture ; statistiques ; fiche série ; créations et imports locaux |
 | `mangacollec.py`, `sync.py`, `sources_diff.py` | pages publiques ; synchronisation ; écarts entre sources |

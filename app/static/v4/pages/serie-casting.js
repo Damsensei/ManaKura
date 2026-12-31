@@ -3,7 +3,7 @@
    (GET /api/series/{id}/casting ; images https://s4.anilist.co, autorisées par img-src https:).
    Univers : séries du même univers et séries liées (mêmes auteurs) de GET /api/series/{id}/sheet
    (`universe[]`, `related[]`), fournies par la page (fiche déjà chargée). */
-import { get } from "../core/api.js";
+import { get, onScope } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, EmptyState, Notice, Skeleton, Tag, h, icon } from "../core/ui.js";
 import { isHttps, plural } from "../core/format.js";
@@ -20,6 +20,7 @@ export function creatorLinks(authors) {
 }
 
 const byseries = new Map();
+onScope(() => byseries.clear());
 /** Créateurs d'une série, donnés par sa fiche (serie.js) ; relus par le panneau d'un tome sans nouvelle requête. */
 export function rememberCreators(seriesId, authors) {
   byseries.set(seriesId, authors);

@@ -136,7 +136,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 @media (min-width: 768px) {
   /* Fond de la colonne de navigation prolongé sur toute la hauteur de la page */
   .app {
-    display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; /* en-tête, deux bandeaux au plus (hauteur nulle sans eux), contenu */
+    display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; /* en-tête, collections, deux bandeaux au plus (hauteur nulle sans eux), contenu */
     background: linear-gradient(90deg, var(--surface) 0 var(--rail-w), var(--border) var(--rail-w) calc(var(--rail-w) + 1px), transparent 0);
   }
   .app-header { grid-column: 2; padding: 0 var(--sp-5); }
@@ -152,7 +152,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
   .nav-link { min-height: 64px; }
   .nav-add-wrap { order: -1; margin-bottom: var(--sp-3); }
   .nav-add { margin-top: 0; width: 56px; height: 56px; }
-  .app-main { grid-column: 2; grid-row: 4; padding: var(--sp-5) var(--sp-5) var(--sp-7); }
+  .app-main { grid-column: 2; grid-row: 5; padding: var(--sp-5) var(--sp-5) var(--sp-7); }
 }
 
 /* Barre latérale (grand écran) */
@@ -194,6 +194,15 @@ small { font-size: max(.83em, var(--fs-xs)); }
   .app-nav .collection-switch { display: flex; order: -2; max-width: none; width: 100%; min-height: var(--tap); flex: none; }
   .app-nav .collection-switch > .truncate { flex: 1 1 auto; text-align: left; }
 }
+
+/* Un geste par collection ; un nom long est tronqué (entier dans l'infobulle et pour un lecteur d'écran). */
+.collection-row { min-width: 0; padding: var(--sp-2) var(--sp-4) 0; }
+.collection-row .chip { flex: none; }
+.collection-row .chip > .truncate { max-width: 180px; }
+.collection-row .chip[aria-busy="true"] { opacity: .6; }
+.toast-from { color: var(--muted); }
+@media (min-width: 768px) { .collection-row { grid-column: 2; padding-inline: var(--sp-5); } }
+@media (min-width: 1280px) { .collection-row { padding-inline: var(--sp-6); } }
 
 /* ------------------------------------------------------------------ recherche globale */
 .global-search { position: relative; flex: 1 1 auto; min-width: 0; max-width: 560px; }

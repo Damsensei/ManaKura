@@ -39,6 +39,13 @@ export function resetView(key) {
   try { sessionStorage.removeItem(PREFIX + key); } catch { /* indisponible */ }
 }
 
+/** Retire d'une vue mémorisée ce qui n'a pas de sens ailleurs : `prune(vue)` renvoie les champs à remplacer, ou null. */
+export function pruneView(key, prune) {
+  const view = read(key);
+  const patch = view && prune(view);
+  if (patch) setView(key, patch);
+}
+
 // ------------------------------------------------------------------ défilement
 function persistScrolls() {
   try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify(scrolls)); } catch { /* indisponible */ }

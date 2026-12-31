@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import (access, api_calendar, api_collections, api_creators, api_exports, api_prices, api_releases, api_sales, api_settings,
+from . import (access, api_calendar, api_collections, api_creators, api_ensemble, api_exports, api_prices, api_releases, api_sales, api_settings,
                api_sources, api_todos, api_transfer, api_v4, api_vault, auth, backup, catalog, config, connectors, db, devices, diagnostics, erase, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
@@ -30,7 +30,7 @@ PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "manifest.webm
 V4_STATIC = STATIC / "v4"
 V4_PUBLIC = re.compile(r"css/(pages/)?[a-z0-9-]{1,40}\.css")
 V4_FONTS = {f"fonts/{name}-{part}.woff2" for name in ("inter", "nunito") for part in ("latin", "latin-ext")}
-V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js")
+V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js|classes/[a-z0-9-]{1,40}\.json")
 
 
 def _asset_version():
@@ -83,7 +83,7 @@ app.include_router(api_v4.router)  # 4.0 : registre, achat direct, fiche série,
 app.include_router(api_sources.router)  # 4.1 : notes, casting, liens, écarts
 app.include_router(reports.router)  # rapports de bug et idées (Paramètres › Aide et diagnostic)
 for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports, devices, link, api_collections, api_sales,
-                api_transfer, api_creators, api_vault, api_releases):
+                api_transfer, api_creators, api_vault, api_releases, api_ensemble):
     app.include_router(_module.router)
 
 
@@ -319,7 +319,7 @@ def asset_v4(path: str, request: Request):
     if not target.is_file():
         raise HTTPException(status_code=404)
     # Type MIME imposé : un module ES servi en text/plain est refusé par le navigateur.
-    media_type = "font/woff2" if is_font else "text/css" if public else "text/javascript"
+    media_type = "font/woff2" if is_font else "text/css" if public else "application/json" if path.endswith(".json") else "text/javascript"
     return FileResponse(target, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
 

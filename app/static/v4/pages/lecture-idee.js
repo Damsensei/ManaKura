@@ -2,13 +2,14 @@
    Utilisé par la page Lecture et le widget d'accueil. Lu dans le store : fonctionne hors ligne. */
 
 import * as store from "../core/store.js";
-import { send } from "../core/api.js";
+import { onScope, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, Cover, guard, h } from "../core/ui.js";
 import { num, plural } from "../core/format.js";
 
 let current = null; // la proposition reste la même tant qu'on n'en demande pas une autre
 let seen = new Set();
+onScope(() => { current = null; seen = new Set(); });
 
 /** Séries possédées sans aucune lecture. `skip` : éditions déjà dans la pile à lire. */
 export function unreadSeries(skip = new Set()) {

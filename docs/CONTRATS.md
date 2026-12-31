@@ -59,6 +59,50 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 | `app/api_vault.py`, `app/vault.py` | `/api/coffre/…` |
 | `app/api_releases.py`, `app/releases.py` | `/api/versions/…` |
 
+## Vue d'ensemble
+
+« Toutes les collections » est une vue, jamais une collection : rien n'est créé ni enregistré, et aucun identifiant ne la désigne. Côté serveur, les routes
+`/api/ensemble…` sont au niveau SESSION de `app/access.py`, en lecture seule ; côté interface, `core/api.js` refuse toute écriture qui ne nomme pas sa collection.
+
+- **Périmètre** : `shelves.visible`, relu à chaque appel. Une collection accessible par deux chemins compte une fois. Archivées exclues, sauf `archives=true`.
+  Collection illisible : nommée dans `unavailable`, les autres répondent.
+- **Un module, un rôle** : `app/shelves.py` lit (base verrouillée), `app/ensemble.py` calcule (fonctions pures), `app/api_ensemble.py` répond.
+- Des séries de même titre et d'identifiants différents restent séparées. Les états d'un même tome restent côte à côte, un par collection.
+
+| Indicateur | Définition | Unité | Identifiant dédoublonné | Agrégation |
+| --- | --- | --- | --- | --- |
+| Possessions | tomes possédés, un par collection qui l'a | tome × collection | aucun | somme |
+| Tomes, éditions, séries différents | au moins un tome possédé quelque part | tome, édition, série | identifiant du tome, de l'édition, de la série | union |
+| Possessions lues, à lire | tome possédé et lu (ou non) dans la même collection | tome × collection | aucun | somme |
+| Part lue | possessions lues ÷ possessions ; « — » sans possession | % | aucun | recalculée, jamais moyennée |
+| Manquants, prêtés, doubles | comme dans chaque collection | tome ou exemplaire | aucun | somme |
+| Valeur neuve | prix neuf × exemplaires | € | aucun | somme |
+| Acquis, lectures, dépenses, reventes | réponse de `stats.overview` de chaque collection | tome, € | aucun | somme : un achat noté dans deux registres compte deux fois |
+| Par genre | une série compte dans chacun de ses genres | — | — | les lignes ne s'additionnent pas |
+
+Mana, compétences, voie, parcours et classe appartiennent à une collection : la vue d'ensemble ne les réunit pas.
+
+## Changement de collection (`core/collections.js`)
+
+- La nouvelle collection est lue **avant** d'être affichée ; un échec laisse l'ancienne en place. Le nom et les chiffres changent ensemble.
+- `core/api.js` numérote chaque portée : une réponse partie de l'ancienne est rejetée (`ScopeChanged`). Une écriture garde la collection où elle est née, comme
+  l'« Annuler » de son message.
+- Pendant le remplacement, la page est figée et ses fenêtres fermées ; une action qui a commencé à écrire (`guard`) finit dans sa collection.
+- Un cache de page propre à une collection se vide par `onScope` ; une copie sur l'appareil porte le nom de sa collection.
+- Une collection absente de la liste reçue est traitée comme un accès retiré : une autre s'ouvre, ses copies hors ligne sont effacées.
+
+## Classe d'une collection
+
+Purement visuelle : ni niveau, ni bonus, ni effet sur un autre chiffre. Rien n'est enregistré, tout est recalculé.
+
+- **Règles = données** : `static/v4/classes/01-bases.json` à `04-bonus.json`, remplaçables sans toucher au code si `version` est la même dans les quatre.
+- `core/classes.js` calcule (fonctions pures), `core/class-rules.js` charge, `core/characters.js` réunit collections, règles et calcul.
+- Base : démographie de plus de la moitié des séries reconnues, sinon « mixte ». « mixte » ne vote pas. Moins de séries que `seuil` : « Apprenti ». Aucune démographie
+  reconnue : « Aventurier ».
+- Archétype : une série = une voix, partagée entre ses archétypes selon le poids le plus fort de chacun. Égalité ou aucun genre reconnu : la base seule.
+- Matrice absente ou incohérente : seul ce qui en dépend s'éteint. Sans bases, « Classe indisponible » ; la navigation ne dépend d'aucune matrice.
+- Référence : `tests/fixtures/classes-reference.json`, rejouée par `tests/e2e/test_v4_collections.py`.
+
 ## Pièges connus
 
 - Toute nouvelle route figure dans la table de droits de `app/access.py` ; une action d'écriture de l'interface porte `write: true` ou `data-write`.

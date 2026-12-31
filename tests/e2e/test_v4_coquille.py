@@ -30,8 +30,9 @@ class ShellBrowserTests(unittest.TestCase):
         state = {"active": items[0]["id"], "opened": []}
 
         def status(route):
+            asked = route.request.headers.get("x-manakura-collection")
             body = route.fetch(headers={k: v for k, v in route.request.headers.items() if k != "x-manakura-collection"}).json()
-            chosen = next(c for c in items if c["id"] == state["active"])
+            chosen = next(c for c in items if c["id"] == (asked if asked in {i["id"] for i in items} else state["active"]))
             route.fulfill(json={**body, "collection": {"id": chosen["id"], "name": chosen["name"], "role": chosen["role"], "archived": False}})
 
         def activate(route):
@@ -184,7 +185,7 @@ class ShellBrowserTests(unittest.TestCase):
                 page.get_by_role("menuitem", name="Bureau").click()
                 page.locator(".collection-switch:visible", has_text="Bureau").wait_for()
                 self.assertEqual(state["opened"], ["bureau"])
-                self.assertTrue(page.url.endswith("/#/"))
+                self.assertTrue(page.url.endswith("/#/stats"))  # même page, sans rechargement
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 self.assertEqual(errors, [])
                 context.close()

@@ -3,9 +3,9 @@
    et compatibles CSP (aucun attribut style= ; les valeurs dynamiques passent par des
    propriétés CSS posées via element.style.setProperty, autorisé par la CSP). */
 
-import { withCollection } from "./api.js";
+import { collectionId, onScope, soften, withCollection } from "./api.js";
 import { STATE_LABELS, volumeState } from "./store.js";
-import { collections, currentCollection, hasSeveral, isReadOnly, onCollections, openCollection } from "./collections.js";
+import { collectionLabel, collections, currentCollection, hasSeveral, isReadOnly, isTogether, onCollections, openCollection, openCollections, openTogether, pendingCollection } from "./collections.js";
 import { trackWindow } from "./router.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
 
@@ -101,7 +101,7 @@ export function readableForm(form) {
 export async function guard(button, action, { success } = {}) {
   if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
   try {
-    const result = await action();
+    const result = await soften(action());
     if (success) toast(typeof success === "function" ? success(result) : success, { tone: "success" });
     return result;
   } catch (error) {
@@ -311,13 +311,21 @@ function toastHost(leaving = null) {
   return host;
 }
 
-/** toast(message, { tone: "info"|"success"|"error", action: { label, onClick }, duration }) */
+/**
+ * toast(message, { tone: "info"|"success"|"error", action: { label, onClick, anywhere }, duration })
+ * L'action (« Annuler », « Voir ») appartient à la collection où elle est née : si une autre est ouverte depuis, on y
+ * revient d'abord. `anywhere` : action sans rapport avec une collection.
+ */
 export function toast(message, { tone = "info", action, duration } = {}) {
+  const origin = collectionId();
+  const act = async () => {
+    if (action.anywhere || !origin || (origin === collectionId() && !isTogether()) || await switchCollection(origin)) action.onClick?.();
+  };
   const host = toastHost();
   const ico = tone === "error" ? "alert" : tone === "success" ? "check" : "info";
   const el = h("div", { class: ["toast", `toast--${tone}`], role: tone === "error" ? "alert" : "status" }, icon(ico), h("span", { class: "toast-msg" }, sparkle(message)));
   const close = () => el.remove();
-  if (action) el.append(h("button", { class: "btn btn--small", type: "button", text: action.label, on: { click: () => { close(); action.onClick?.(); } } }));
+  if (action) el.append(h("button", { class: "btn btn--small", type: "button", text: action.label, on: { click: () => { close(); act(); } }, dataset: { origin: action.anywhere ? null : origin } }));
   host.append(el);
   while (host.children.length > 3) host.firstElementChild.remove();
   setTimeout(close, duration ?? (action ? 7000 : tone === "error" ? 6000 : 3500));
@@ -510,6 +518,77 @@ export function closeMenu() {
 }
 
 // ------------------------------------------------------------------ collections
+/** Ouvre une collection depuis un bouton : dit pourquoi si elle ne s'ouvre pas, ou si la page a dû changer. Vrai si elle est ouverte. */
+export async function switchCollection(id, options) {
+  try {
+    const { opened, why } = await openCollection(id, options);
+    if (opened && why) toast(why);
+    return opened;
+  } catch (error) {
+    if (error?.name !== "AbortError") toast(error?.message || String(error), { tone: "error" });
+    return false;
+  }
+}
+
+/** « Annuler » encore affiché après un changement de collection : dire à laquelle il s'applique. */
+onScope(() => {
+  for (const button of document.querySelectorAll(".toast button[data-origin]")) {
+    const from = collections().find((c) => c.id === button.dataset.origin);
+    const msg = button.parentElement.querySelector(".toast-msg");
+    if (!from || msg.querySelector(".toast-from")) continue;
+    msg.append(h("span", { class: "toast-from", text: ` (${collectionLabel(from)})` }));
+  }
+});
+
+/**
+ * Collections en rangée, sous l'en-tête : le nom affiché est toujours visible et un geste ouvre l'une des autres, ou
+ * toutes ensemble. Masquée s'il n'y en a qu'une.
+ */
+export function CollectionRow() {
+  const row = h("div", { class: "chip-row", role: "group", "aria-label": "Changer de collection" });
+  const said = h("span", { class: "sr-only", role: "status" });
+  const el = h("div", { class: "collection-row", hidden: true }, row, said);
+  const chips = new Map(); // gardées d'un dessin à l'autre : le focus reste où il est
+  let shown = null;
+  const chip = (id, onClick) => {
+    if (!chips.has(id)) {
+      const b = Chip("", { onClick });
+      b.dataset.open = id;
+      chips.set(id, b);
+    }
+    return chips.get(id);
+  };
+  const ALL = "*"; // repère de la puce, jamais envoyé
+  const center = () => { const b = chips.get(shown); if (b) row.scrollLeft = Math.max(0, b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2); };
+  new ResizeObserver(center).observe(row); // rotation du téléphone : la puce active reste visible
+  const draw = () => {
+    const here = currentCollection();
+    el.hidden = !hasSeveral() || !here;
+    if (el.hidden) return;
+    const items = [...openCollections().map((c) => ({ id: c.id, label: collectionLabel(c), on: !isTogether() && c.id === here.id,
+      hint: c.archived_at ? "Archivée · lecture seule" : c.role === "lecteur" ? "Lecture seule" : null, go: () => switchCollection(c.id) })),
+    { id: ALL, label: "Toutes les collections", on: isTogether(), go: () => openTogether() }];
+    const nodes = items.map(({ id, label, on, hint, go }) => {
+      const b = chip(id, go);
+      b.setAttribute("aria-pressed", String(on));
+      if (pendingCollection() === id) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+      b.title = [label, hint].filter(Boolean).join(" · ");
+      b.replaceChildren(icon(on ? "check" : id === ALL ? "grid" : hint ? "shield" : "books"), h("span", { class: "truncate", text: label }), hint ? h("span", { class: "sr-only", text: ` (${hint})` }) : "");
+      return b;
+    });
+    if (nodes.length !== row.children.length || nodes.some((n, i) => row.children[i] !== n)) row.replaceChildren(...nodes);
+    const now = items.find((i) => i.on);
+    if (now && now.id !== shown) {
+      if (shown !== null) said.textContent = now.id === ALL ? "Toutes les collections affichées, en lecture." : `Collection affichée : ${now.label}.`;
+      shown = now.id;
+      requestAnimationFrame(center);
+    }
+  };
+  draw();
+  onCollections(draw);
+  return el;
+}
+
 const ROLE_HINT = { proprietaire: "Votre collection", contributeur: "Partagée avec vous", lecteur: "Partagée · lecture seule" };
 
 /** Sélecteur de collection de la coquille (en-tête, barre latérale) ; masqué s'il n'y en a qu'une. */
@@ -519,11 +598,13 @@ export function CollectionSwitch() {
     on: { click: () => {
       if (button.getAttribute("aria-expanded") === "true") return;
       const here = currentCollection();
-      const open = collections().filter((c) => (!c.archived_at && !c.unavailable) || c.id === here?.id);
+      const all = isTogether();
+      const shown = (c) => !all && c.id === here?.id;
       Menu(button, [
-        ...open.map((c) => ({ label: c.name, icon: c.id === here?.id ? "check" : "books", current: c.id === here?.id,
+        ...openCollections().map((c) => ({ label: collectionLabel(c), icon: shown(c) ? "check" : "books", current: shown(c),
           hint: c.archived_at ? "Archivée · lecture seule" : [c.owner && c.role !== "proprietaire" ? `De ${c.owner}` : null, ROLE_HINT[c.role]].filter(Boolean).join(" · "),
-          onClick: () => (c.id === here?.id ? null : guard(button, () => openCollection(c.id))) })),
+          onClick: () => { switchCollection(c.id); } })),
+        { label: "Toutes les collections", icon: all ? "check" : "grid", current: all, hint: "Vue d'ensemble, en lecture", onClick: () => { openTogether(); } },
         "sep",
         { label: "Gérer les collections", icon: "settings", href: "#/parametres/collections" },
       ]);
@@ -532,8 +613,9 @@ export function CollectionSwitch() {
     const here = currentCollection();
     button.hidden = !hasSeveral() || !here;
     document.documentElement.classList.toggle("has-collections", !button.hidden);
-    name.textContent = here?.name || "";
-    button.title = here ? `Collection affichée : ${here.name}` : "";
+    const label = isTogether() ? "Toutes les collections" : here ? collectionLabel(here) : "";
+    name.textContent = label;
+    button.title = label ? `Collection affichée : ${label}` : "";
   };
   draw();
   onCollections(draw);

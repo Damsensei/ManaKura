@@ -1,0 +1,8 @@
+/* Vue d'ensemble (pages/ensemble.js). Jetons uniquement. */
+.ensemble-filters { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); }
+.ensemble-row { align-items: flex-start; }
+.ensemble-cover { flex: none; width: 48px; }
+.ensemble-more { display: block; }
+.ensemble td > .ico-s { display: inline-block; vertical-align: middle; }
+.ensemble .table th .btn { max-width: 220px; }
+@media (max-width: 767px) { .ensemble-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

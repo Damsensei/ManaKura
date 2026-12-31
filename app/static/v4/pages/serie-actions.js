@@ -6,7 +6,7 @@
    POST /api/series/{id}/todos, POST /api/editions/{id}/owned-range, GET /api/connectors,
    PUT /api/wishlist/series/{id} {wish} (« Ajouter à mes envies », WishButton). */
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { ScopeChanged, get, onScope, scopeId, send } from "../core/api.js";
 import { href, navigate } from "../core/router.js";
 import { watch } from "../core/mana.js";
 import { undoToast } from "../core/undo.js";
@@ -17,10 +17,13 @@ const RANGE = /^\s*\d+(\s*-\s*\d+)?(\s*[,;]\s*\d+(\s*-\s*\d+)?)*\s*$/;
 // ------------------------------------------------------------------ connecteurs (cache court)
 let connectorsCache = null;
 let connectorsAt = 0;
+onScope(() => { connectorsCache = null; });
 /** { anilist, wikipedia, mangacollec, isbn, any } : connecteurs actifs (mis en cache 30 s). */
 export async function activeConnectors({ force = false } = {}) {
   if (!force && connectorsCache && Date.now() - connectorsAt < 30000) return connectorsCache;
+  const from = scopeId();
   const list = await get("/api/connectors").catch(() => []);
+  if (from !== scopeId()) throw new ScopeChanged();
   const on = (id) => list.some((c) => c.id === id && c.enabled);
   connectorsCache = {
     anilist: on("anilist"), wikipedia: on("wikipedia"), mangacollec: on("mangacollec"),

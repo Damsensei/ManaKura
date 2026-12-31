@@ -11,6 +11,7 @@ import { logOut } from "../core/session.js";
 import * as store from "../core/store.js";
 import { Button, Check, Field, Modal, Notice, Tag, guard, h, input, select, toast } from "../core/ui.js";
 import { ask, call, enc, lossLines, nameField, text } from "./parametres-collections.js";
+import { CharactersCard } from "./personnages.js";
 import { REVOKED_ACCESSES, card, form, revokedText, submit } from "./parametres-common.js";
 
 const FIRST = "proprietaire"; // compte ou profil d'origine : jamais supprimable
@@ -27,8 +28,8 @@ export async function renderProfile(redraw) {
   const admin = status.me?.role === "admin";
   const accounts = admin || isApp ? await get("/api/comptes", { noQueue: true }) : [];
   const changed = async (message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
-  if (isApp) return [profilesCard()];
-  return [...await renderAccount(list), admin ? accountsCard() : null];
+  if (isApp) return [CharactersCard(), profilesCard()];
+  return [CharactersCard(), ...await renderAccount(list), admin ? accountsCard() : null];
 
   // ------------------------------------------------------------------ suppression
   function eraseButton(a) {

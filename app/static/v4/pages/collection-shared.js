@@ -2,7 +2,7 @@
    feuille de style de page, listes (/api/lists), exécution par lots, données dérivées par série,
    mémoire de la route précédente (bouton « Retour » qui revient à la collection intacte). */
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { ScopeChanged, get, onScope, scopeId, send } from "../core/api.js";
 import { onRoute } from "../core/router.js";
 import { h } from "../core/ui.js";
 
@@ -96,6 +96,7 @@ export function seriesExtras() {
 let listsState = null;
 let listsLoading = null;
 const listListeners = new Set();
+onScope(() => { listsState = null; listsLoading = null; extrasCache = null; });
 export const onListsChange = (fn) => { listListeners.add(fn); return () => listListeners.delete(fn); };
 const emitLists = () => listListeners.forEach((fn) => { try { fn(listsState); } catch (error) { console.error(error); } });
 
@@ -113,10 +114,12 @@ function seriesIdOf(ref) {
 export function loadLists({ force = false } = {}) {
   if (listsState && !force) return Promise.resolve(listsState);
   if (listsLoading) return listsLoading;
-  listsLoading = (async () => {
+  const loading = (async () => {
+    const from = scopeId();
     const all = await get("/api/lists");
     const withItems = all.filter((l) => l.kind !== "filtre");
     const details = await Promise.all(withItems.map((l) => get(`/api/lists/${l.id}`).catch(() => ({ ...l, items: [] }))));
+    if (from !== scopeId()) throw new ScopeChanged();
     const members = new Map();
     const volumes = new Map();
     for (const l of details) {
@@ -137,8 +140,9 @@ export function loadLists({ force = false } = {}) {
       members, volumes,
     };
     return listsState;
-  })().finally(() => { listsLoading = null; });
-  return listsLoading;
+  })().finally(() => { if (listsLoading === loading) listsLoading = null; });
+  listsLoading = loading;
+  return loading;
 }
 export const listsNow = () => listsState;
 

@@ -5,7 +5,7 @@
    Collection vide : écran de premier lancement guidé. */
 
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { get, hold, send } from "../core/api.js";
 import { Button, EmptyState, ErrorState, Modal, Notice, PageHead, Skeleton, h, icon, toast } from "../core/ui.js";
 import { GROUPS, WIDGETS, today } from "./accueil-widgets.js";
 import { addDays, relative } from "../core/format.js";
@@ -149,12 +149,18 @@ export async function render(root, params, ctx) {
   }
 
   let saveTimer = null;
+  let saved = null; // attendu par un changement de collection
   function change(next) {
     shown = next;
     drawGrid();
     clearTimeout(saveTimer);
+    if (!saved) hold(new Promise((resolve) => { saved = resolve; }));
     saveTimer = setTimeout(async () => {
-      if (await setPref(PREF, shown) !== "serveur") toast("Accueil enregistré sur cet appareil seulement (serveur injoignable).", { tone: "info" });
+      const done = saved;
+      saved = null;
+      try {
+        if (await setPref(PREF, shown) !== "serveur") toast("Accueil enregistré sur cet appareil seulement (serveur injoignable).", { tone: "info" });
+      } finally { done(); }
     }, 300);
   }
 

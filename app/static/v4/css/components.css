@@ -542,3 +542,14 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 /* À propos : le numéro de version, qui ne dit pas qu'il se touche. */
 .version-door { min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--fw-semi); text-align: start; align-self: flex-start; }
+
+/* Paramètres › Profil : un personnage par collection (pages/personnages.js). */
+.heroes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); min-width: 0; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface); }
+.hero.is-shown { border-color: var(--brand); }
+.hero > * { max-width: 100%; margin: 0; }
+.hero > .row-between { width: 100%; flex-wrap: nowrap; }
+.hero h4 { min-width: 0; overflow-wrap: anywhere; }
+.hero-title { font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-semi); overflow-wrap: anywhere; }
+.hero-why { padding-left: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-1); }
+.hero > .btn { margin-top: auto; }

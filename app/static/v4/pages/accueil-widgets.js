@@ -7,7 +7,7 @@
    Montants : « payé » = registre (jamais un prix estimé) ; « estimé » est toujours étiqueté. */
 
 import * as store from "../core/store.js";
-import { send } from "../core/api.js";
+import { onScope, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import { Button, Cover, Meter, Notice, Tag, guard, h, icon, sparkle, toast } from "../core/ui.js";
 import { announce, totals } from "../core/mana.js";
@@ -372,6 +372,7 @@ async function pile(src) {
 
 // ------------------------------------------------------------------ Mana
 let lastMana = null; // pour l'éclat : seulement quand le mana monte sous les yeux de l'utilisateur
+onScope(() => { lastMana = null; });
 /** Tomes possédés et lus sur tomes possédés. Des nombres, jamais un pourcentage : il baisserait à chaque achat. */
 function mana() {
   const t = totals();

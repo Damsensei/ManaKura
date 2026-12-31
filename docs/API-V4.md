@@ -45,6 +45,22 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
   calendrier, liste cadeaux et téléphones du compte → `revoked {api_token, calendar, gift, devices, unreadable}`. Faux par défaut.
 - Téléphone : mêmes routes pour les profils, sans mot de passe ; `POST /api/profils/{id}/ouvrir` change de profil (404 sur un serveur).
 
+## Toutes les collections et personnages (app/api_ensemble.py)
+
+Lecture seule, session requise, sans collection visée. Définitions : [CONTRATS](CONTRATS.md#vue-densemble). `archives=true` ajoute les archivées. Chaque réponse
+`/api/ensemble…` porte `today`, `collections` (lues) et `unavailable` (illisibles).
+
+- `GET /api/ensemble` → `archived` (nombre), `totals`, `each: {id: chiffres}`.
+- `GET /api/ensemble/series?q=&etat=tous|a-lire|lus|manquants|partagees&genre=&tri=titre|possessions|ajout&collection=<id>&page=` →
+  `{total, page, pages, genres, items}` ; `collection` se répète ; 404 si l'une n'est pas accessible, 422 filtre ou tri inconnu.
+- `GET /api/ensemble/series/{id}` → `{id, title, cover, cover_collection, holders, editions: [{…, volumes: [{…, states: [{collection, owned, read, …}]}]}]}`.
+- `GET /api/ensemble/stats?from=&to=&publisher=&kind=&demographic=` → `totals`, `each`, `acquired`, `read_in_period`, `finance`, `timeline`, `by_publisher`, `by_kind`,
+  `by_demographic`, `choices`. Mêmes filtres que `GET /api/stats`.
+- `GET /api/personnages` → une entrée par collection visible, archivées comprises : `{id, name, role, owner, archived, shared, unavailable, owned, read,
+  series: [{id, demographic, genres: [{id, label}]}]}`. La classe est calculée par l'interface.
+
+`GET /api/data` ajoute `kind_ids` à chaque édition, dans l'ordre de `kinds`.
+
 ## Vente des doubles (app/api_sales.py, app/sales.py)
 
 Un exemplaire est désigné par `copy`, son `uid`. Tout ou rien : au premier refus, **409** `{detail, conflicts: [{copy, reason}]}` et rien n'est écrit.

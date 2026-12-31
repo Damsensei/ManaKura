@@ -46,6 +46,8 @@ reste dans Achats › Envies jusqu'au premier tome.
 
 Le retour du navigateur ramène au même endroit, avec les mêmes filtres.
 
+Avec plusieurs collections, une rangée en haut de l'écran passe de l'une à l'autre d'un geste, ou les réunit : [Toutes les collections](COLLECTIONS.md#toutes-les-collections).
+
 ### Hors ligne
 
 La dernière copie de la collection reste consultable. Lecture, possession, suivi et liste d'achats peuvent encore
@@ -331,7 +333,7 @@ Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règ
 ### Profil, comptes et collections
 
 Plusieurs collections séparées, comptes du serveur (créer, renommer, désactiver, supprimer), partage en lecture ou en modification. **Un lecteur voit aussi vos dépenses, votre budget
-et vos prêts.** Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
+et vos prêts.** « Mes personnages » montre la classe de chaque collection. Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
 
 ### Importer / Exporter
 

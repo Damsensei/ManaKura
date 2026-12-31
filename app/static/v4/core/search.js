@@ -18,7 +18,7 @@
    (parse(q).unknown, unknownFieldsMessage). */
 
 import * as store from "./store.js";
-import { get } from "./api.js";
+import { get, onScope } from "./api.js";
 
 export const FIELDS = {
   editeur: "publisher", ed: "publisher", auteur: "authors", a: "authors", genre: "kinds", g: "kinds",
@@ -148,6 +148,7 @@ store.subscribe(() => { cache = new WeakMap(); }, "todos");
 // edition_id → numéros contenus ; alimente coffret:oui|non pour toutes les vues.
 let boxes = new Map();
 let boxTimer = null;
+onScope(() => { boxes = new Map(); }); // rechargés avec les données de la nouvelle collection
 function scheduleBoxes(delay = 1500) {
   clearTimeout(boxTimer);
   boxTimer = setTimeout(async () => {

@@ -6,7 +6,7 @@
    Les champs à venir du backend (order_status, ledger, lists, preferences) sont lus s'ils existent,
    jamais exigés. */
 
-import { get, request, setCollection } from "./api.js";
+import { enterScope, get, hold, request, scopeId, setCollection } from "./api.js";
 import * as offline from "./offline.js";
 
 const listeners = new Map(); // sujet → Set(fn)
@@ -144,21 +144,26 @@ export const seriesOfVolume = (v) => (v ? series(edition(v.edition_id)?.series_i
 // ------------------------------------------------------------------ chargement
 async function fetchData() {
   const headers = state.etag ? { "If-None-Match": state.etag } : {};
+  const from = scopeId();
   const response = await request("/api/data", { headers });
   if (response.status === 304) return null;
-  state.etag = response.headers.get("ETag");
-  return response.json();
+  const body = await response.json();
+  if (from === scopeId()) state.etag = response.headers.get("ETag");
+  return body;
 }
 
 /** Charge (une fois) les données ; `force` relance le chargement. */
 export function load({ force = false } = {}) {
   if (state.loading) return state.loading;
   if (state.data && !force) return Promise.resolve(state);
-  state.loading = (async () => {
+  const from = scopeId();
+  const current = () => from === scopeId(); // sinon : autre collection ouverte entre-temps, tout ce qui suit est périmé
+  const loading = (async () => {
     try {
       // La collection d'abord : tout ce qui suit, et toute écriture de cette page, la nomme.
       if (!state.status) await loadStatus().catch((error) => { if (error.network) throw error; });
       const [fresh, todoList] = await Promise.all([fetchData(), get("/api/todos").catch(() => state.todos)]);
+      if (!current()) return state;
       if (fresh) state.data = fresh;
       state.todos = Array.isArray(todoList) ? todoList : [];
       state.offline = false;
@@ -168,7 +173,9 @@ export function load({ force = false } = {}) {
       offline.saveSnapshot({ data: state.data, todos: state.todos });
       emit("data"); emit("todos");
     } catch (error) {
+      if (!current()) return state;
       const snap = state.data ? null : await offline.loadSnapshot().catch(() => null);
+      if (!current()) return state;
       if (!snap) { state.error = error; throw error; }
       state.data = snap.data;
       state.todos = snap.todos || [];
@@ -177,11 +184,30 @@ export function load({ force = false } = {}) {
       buildIndex();
       emit("data"); emit("todos");
     } finally {
-      state.loading = null;
+      if (current()) state.loading = null;
     }
     return state;
   })();
-  return state.loading;
+  state.loading = loading;
+  return loading;
+}
+
+/** Lit une autre collection sans toucher à celle affichée ; à remettre à `adopt`. */
+export async function fetchCollection(id, header) {
+  const headers = { [header]: id };
+  const [status, response, todoList] = await Promise.all([
+    get("/api/status", { headers, noQueue: true }), request("/api/data", { headers, noQueue: true }), get("/api/todos", { headers, noQueue: true })]);
+  return { id, status, data: await response.json(), etag: response.headers.get("ETag"), todos: todoList };
+}
+
+/** Remplace d'un coup toute la collection en mémoire : jamais les chiffres de l'une sous le nom de l'autre. */
+export function adopt({ id, status = null, data, todos = [], etag = null, snapshotAt = null }) {
+  enterScope(id);
+  Object.assign(state, { status, data, etag, todos: Array.isArray(todos) ? todos : [], loading: null, error: null,
+    offline: Boolean(snapshotAt), snapshotAt, loadedAt: snapshotAt ? 0 : Date.now() });
+  buildIndex();
+  if (!snapshotAt) offline.saveSnapshot({ data: state.data, todos: state.todos });
+  emit("status"); emit("data"); emit("todos");
 }
 
 let revalidateTimer = null;
@@ -197,11 +223,14 @@ export function revalidate({ delay = 250 } = {}) {
 
 export async function loadStatus({ force = false } = {}) {
   if (state.status && !force) return state.status;
-  state.status = await get("/api/status").catch((error) => {
-    if (error.status !== 404) throw error;
+  const from = scopeId();
+  const known = await get("/api/status").catch((error) => {
+    if (error.status !== 404 || state.data) throw error; // déjà à l'écran : core/collections.js en ouvre une autre
     setCollection(null); // collection gardée hors ligne, qui n'est plus partagée : celle que le serveur propose
     return get("/api/status");
   });
+  if (from !== scopeId()) return state.status;
+  state.status = known;
   setCollection(state.status?.collection?.id);
   const username = state.status?.account?.username;
   // Attendu : la copie hors ligne et la file doivent s'ouvrir au nom de ce compte. Sans stockage, tant pis.
@@ -247,7 +276,8 @@ export function patchSettings(values) {
  *   await store.mutate({ apply: () => store.patchVolume(id, { state: "possede" }),
  *                        run: () => send(`/api/volumes/${id}/owned`, "PUT", { owned: true }) });
  */
-export async function mutate({ apply, run, revalidate: again = true }) {
+export const mutate = (action) => hold(change(action));
+async function change({ apply, run, revalidate: again = true }) {
   const undo = apply ? apply() : null;
   try {
     const result = await run();

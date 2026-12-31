@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "seuil": 3,
+  "bases": [
+    {
+      "code": "shonen",
+      "libelle": "Shōnen",
+      "classe": "Guerrier"
+    },
+    {
+      "code": "seinen",
+      "libelle": "Seinen",
+      "classe": "Rōnin"
+    },
+    {
+      "code": "shojo",
+      "libelle": "Shōjo",
+      "classe": "Invocateur"
+    },
+    {
+      "code": "josei",
+      "libelle": "Josei",
+      "classe": "Sage"
+    },
+    {
+      "code": "kodomo",
+      "libelle": "Kodomo",
+      "classe": "Rêveur"
+    },
+    {
+      "code": "mixte",
+      "libelle": "Mixte",
+      "classe": "Voyageur"
+    }
+  ]
+}

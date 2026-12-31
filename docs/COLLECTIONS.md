@@ -13,8 +13,29 @@ Chaque collection a ses propres tomes, achats, budget, prêts, ventes et réglag
 1. **Nouvelle collection** : donnez un nom, puis **Créer la collection**.
 2. **Ouvrir** l'affiche.
 
-Dès la deuxième, un sélecteur apparaît en haut de l'écran sur téléphone et tablette, au-dessus de « Ajouter » sur ordinateur. Avant une
-vente ou un import, l'écran rappelle dans quelle collection vous êtes.
+Dès la deuxième, une rangée de noms apparaît en haut de chaque écran : un geste suffit pour changer de collection, sur la même page et avec les mêmes
+filtres quand ils existent des deux côtés. Le même choix est dans le sélecteur, en haut de l'écran sur téléphone et tablette, au-dessus de « Ajouter » sur ordinateur.
+
+- Une série absente de l'autre collection laisse place à sa liste, avec l'explication.
+- « Annuler » agit toujours dans la collection où le geste a été fait, même après un changement.
+- Avant une vente ou un import, l'écran rappelle dans quelle collection vous êtes.
+- Sans réseau, seules les collections déjà ouvertes sur l'appareil peuvent s'afficher.
+
+### Toutes les collections
+
+**Toutes les collections** montre vos collections réunies : totaux, séries, tomes et statistiques. C'est une vue en lecture seule : pour modifier, ouvrez une
+collection d'un geste depuis la ligne concernée.
+
+- Un tome présent dans deux collections compte pour deux **possessions** et un seul **tome différent**.
+- S'il est lu dans l'une et pas dans l'autre, les deux états restent visibles.
+- Un achat noté dans deux collections compte deux fois dans les dépenses.
+- Les collections archivées ne comptent que si vous le demandez.
+
+### Personnages et classes
+
+Chaque collection est un personnage. **Paramètres › Profil et comptes** (« Profils » dans l'application) les montre côte à côte avec leur classe, déduite des
+démographies et des genres de leurs séries ; « Pourquoi cette classe ? » l'explique. C'est un simple habillage : ni niveau, ni classement, aucun effet sur vos
+chiffres. Dans une collection partagée, la classe est celle de la collection, pas d'une personne.
 
 ### Archiver
 

@@ -363,6 +363,7 @@ class Catalog:
     def series_meta(self, series_id):
         series = self.series.get(series_id, {})
         kinds = json.loads(series["kinds_ids"]) if series.get("kinds_ids") else []
+        known = sorted((k for k in kinds if k in self.kinds), key=self.kinds.get)
         authors = []
         for author_id, job in self.series_authors.get(series_id, []):
             label = self.authors.get(author_id)
@@ -371,7 +372,8 @@ class Catalog:
         return {
             "series": series.get("title") or "?",
             "type": self.types.get(series.get("type_id"), "?"),
-            "kinds": sorted(self.kinds[k] for k in kinds if k in self.kinds),
+            "kinds": [self.kinds[k] for k in known],
+            "kind_ids": known,  # même ordre que les libellés
             "authors": authors,
             "adult": bool(series.get("adult")),
             "demographic": self.demographic(series_id)[0],

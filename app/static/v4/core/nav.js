@@ -9,7 +9,7 @@
    les tenir à jour ensemble. Sur ordinateur, ces onglets de page sont masqués (css/base.css) : la barre
    latérale les remplace. */
 
-import { get } from "./api.js";
+import { get, onScope, scopeId } from "./api.js";
 import { h, icon } from "./ui.js";
 import { num } from "./format.js";
 
@@ -126,10 +126,14 @@ export function buildSidebar(nav) {
 
   /** Écarts à arbitrer (GET /api/sources/diff) : entrée latérale, pastille et état partagé. */
   async function refreshBadges() {
+    const from = scopeId();
     try {
       const data = await get("/api/sources/diff", { noQueue: true });
       diffs = { available: (data.sources || []).some((s) => s.available), count: data.to_decide || 0 };
-    } catch { diffs = { available: diffs.available, count: 0 }; }
+    } catch {
+      if (from !== scopeId()) return; // l'appel lancé pour la nouvelle collection répondra
+      diffs = { available: diffs.available, count: 0 };
+    }
     const { available, count } = diffs;
     const label = count ? `${count} écart(s) à arbitrer` : "";
     if (ecartsLink) ecartsLink.hidden = !available && !count;
@@ -141,5 +145,6 @@ export function buildSidebar(nav) {
   window.addEventListener("mt4:sync", () => setTimeout(refreshBadges, 4000));
   window.addEventListener("mt4:diffs", refreshBadges);
   onDesktopChange(refreshBadges);
+  onScope(() => { diffs = { available: false, count: 0 }; refreshBadges(); });
   return update;
 }

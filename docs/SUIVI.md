@@ -9,6 +9,7 @@
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
 - 0.18.1 : mêmes fonctions sur téléphone et ordinateur (menu de profil, thème, aide de la recherche, Mon parcours).
+- À publier : changement de collection en un geste, « Toutes les collections », classes et « Mes personnages » ([guide](COLLECTIONS.md), [contrats](CONTRATS.md)).
 - Passage depuis une version antérieure : [serveur](installation.md#passer-à-la-0170), [téléphone](MOBILE.md#passer-à-la-0170).
 
 ## Preuves de la 0.17.0 (30 décembre 2026)

@@ -56,6 +56,7 @@ async function ensureDb() {
   if (ctx.db) return;
   let user = null;
   try { user = localStorage.getItem(USER_KEY); } catch { /* stockage indisponible */ }
+  if (user && ctx.known && user !== ctx.user) return; // un autre compte s'est connecté dans un autre onglet : sa base n'est pas la nôtre
   if (user) await openUser(user);
 }
 
@@ -143,11 +144,55 @@ async function switchUser({ id, username }, collection) {
 const snapshotKey = () => `snapshot:${collectionId() || FIRST}`;
 
 export async function saveSnapshot({ data, todos }) {
+  const key = snapshotKey(); // celle de ces données, même si une autre s'ouvre pendant l'écriture
   try {
     await ensureDb();
     if (!ctx.db || !data) return;
-    await tx("kv", "readwrite", (s) => { s.put({ at: Date.now(), data, todos }, snapshotKey()); s.delete("snapshot"); });
+    await tx("kv", "readwrite", (s) => { s.put({ at: Date.now(), data, todos }, key); s.delete("snapshot"); });
   } catch { /* quota, navigation privée : l'instantané est un confort */ }
+}
+
+/** Copie d'une collection précise sur cet appareil : { at, data, todos }, ou null. */
+export async function peekSnapshot(collection) {
+  await ensureDb();
+  return (ctx.db ? await tx("kv", "readonly", (s) => s.get(`snapshot:${collection}`)) : null) || null;
+}
+
+/** Collection ouverte depuis sa copie, serveur injoignable. */
+export function showOffline(collection) {
+  ctx.offline = true;
+  try { localStorage.setItem(COLLECTION_KEY, collection); } catch { /* indisponible */ }
+  banner();
+}
+
+/** Petites réponses du compte à relire hors ligne (liste des collections, vue d'ensemble). */
+export async function keep(name, value) {
+  try {
+    await ensureDb();
+    if (ctx.db) await tx("kv", "readwrite", (s) => s.put({ at: Date.now(), value }, `compte:${name}`));
+  } catch { /* quota, navigation privée */ }
+}
+export async function kept(name) {
+  try {
+    await ensureDb();
+    return (ctx.db ? await tx("kv", "readonly", (s) => s.get(`compte:${name}`)) : null) || null;
+  } catch { return null; }
+}
+
+/** Liste reçue du serveur : ce qui vient d'une collection qui n'y est plus quitte ce navigateur. */
+export async function keepCollections(list) {
+  try {
+    await ensureDb();
+    if (!ctx.db) return;
+    const ids = new Set(list.map((c) => c.id));
+    await tx("kv", "readwrite", (s) => {
+      s.getAllKeys().onsuccess = (e) => { for (const key of e.target.result) if (String(key).startsWith("snapshot:") && !ids.has(key.slice(9))) s.delete(key); };
+      s.get("compte:collections").onsuccess = (e) => {
+        if (e.target.result?.value?.some((c) => !ids.has(c.id))) for (const name of ["ensemble", "personnages"]) s.delete(`compte:${name}`);
+        s.put({ at: Date.now(), value: list }, "compte:collections");
+      };
+    });
+  } catch { /* quota, navigation privée */ }
 }
 
 /** Collection supprimée : sa copie de lecture quitte ce navigateur. */
@@ -173,14 +218,14 @@ export async function loadSnapshot() {
 export function onReconnect(fn) { ctx.reconnect.add(fn); return () => ctx.reconnect.delete(fn); }
 
 // ------------------------------------------------------------------ file d'attente
-async function handleNetworkError({ path, method, body }) {
+async function handleNetworkError({ path, method, body, collection }) {
   ctx.offline = true;
   const queueable = QUEUEABLE.some(([m, re]) => m === method && re.test(path));
   if (method === "GET" || !queueable || !ctx.db || (body !== undefined && body !== null && typeof body !== "object")) {
     banner();
     throw new ApiError(method === "GET" ? "Serveur injoignable." : "Serveur injoignable : cette action nécessite le serveur.", { network: true });
   }
-  await tx("queue", "readwrite", (s) => s.add({ path, method, body: body ?? null, collection: collectionId() || FIRST, at: Date.now() }));
+  await tx("queue", "readwrite", (s) => s.add({ path, method, body: body ?? null, collection: collection || FIRST, at: Date.now() }));
   banner();
   ctx.notify("Hors ligne : modification enregistrée, elle sera envoyée au retour du serveur.");
   return new Response(JSON.stringify({ status: "en_attente", queued: true }), { status: 202, headers: { "Content-Type": "application/json" } });

@@ -1,0 +1,5208 @@
+[
+  {
+    "cas": "shonen / Guerrier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Guerrier",
+      "titre": "Champion",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Guerrier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Guerrier",
+      "titre": "Bretteur errant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Guerrier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Guerrier",
+      "titre": "Invocateur de lames",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Guerrier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Guerrier",
+      "titre": "Maître d’armes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Guerrier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Guerrier",
+      "titre": "Chevalier en herbe",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Guerrier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Action",
+          "Combat",
+          "Militaire",
+          "Guerre",
+          "Guerrier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Guerrier",
+      "titre": "Mercenaire",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Moine",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Moine",
+      "titre": "Poing du dragon",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Moine",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Moine",
+      "titre": "Moine errant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Moine",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Moine",
+      "titre": "Invocateur du tigre",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Moine",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Moine",
+      "titre": "Maître du souffle",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Moine",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Moine",
+      "titre": "Disciple du vent",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Moine",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Arts martiaux",
+          "Samouraï",
+          "Sensei"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Moine",
+      "titre": "Pugiliste",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Paladin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Paladin",
+      "titre": "Paladin solaire",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Paladin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Paladin",
+      "titre": "Chevalier sans bannière",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Paladin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Paladin",
+      "titre": "Gardien des serments",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Paladin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Paladin",
+      "titre": "Sage du bouclier",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Paladin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Paladin",
+      "titre": "Chevalier étoilé",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Paladin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Chevalier",
+          "Super-héros"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Paladin",
+      "titre": "Paladin itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Sentinelle",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Survie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Sentinelle",
+      "titre": "Rempart",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Sentinelle",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Survie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Sentinelle",
+      "titre": "Veilleur des ruines",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Sentinelle",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Survie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Sentinelle",
+      "titre": "Gardien du refuge",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Sentinelle",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Survie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Sentinelle",
+      "titre": "Stratège défensif",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Sentinelle",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Survie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Sentinelle",
+      "titre": "Gardien du foyer",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Sentinelle",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Survie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Survie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Sentinelle",
+      "titre": "Sentinelle des frontières",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Prêtre",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Divinité"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Prêtre",
+      "titre": "Prêtre de bataille",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Prêtre",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Divinité"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Prêtre",
+      "titre": "Pèlerin des cendres",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Prêtre",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Divinité"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Prêtre",
+      "titre": "Invocateur de lumière",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Prêtre",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Divinité"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Prêtre",
+      "titre": "Grand prêtre",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Prêtre",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Divinité"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Prêtre",
+      "titre": "Gardien des vœux",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Prêtre",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Divinité"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Divinité"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Prêtre",
+      "titre": "Prêtre itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Druide",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Animaux"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Druide",
+      "titre": "Gardien des bois",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Druide",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Animaux"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Druide",
+      "titre": "Ermite forestier",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Druide",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Animaux"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Druide",
+      "titre": "Invocateur sylvestre",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Druide",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Animaux"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Druide",
+      "titre": "Herboriste",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Druide",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Druide",
+      "titre": "Ami des animaux",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Druide",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Animaux"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Animaux"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Druide",
+      "titre": "Druide nomade",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Barde",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Barde",
+      "titre": "Tambour de guerre",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Barde",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Barde",
+      "titre": "Barde des tavernes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Barde",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Barde",
+      "titre": "Invocateur de mélodies",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Barde",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Barde",
+      "titre": "Poète des saisons",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Barde",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Barde",
+      "titre": "Jongleur de rêves",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Barde",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Comédie",
+          "Humour",
+          "Musique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Barde",
+      "titre": "Ménestrel",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Enchanteur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Enchanteur",
+      "titre": "Porte-étendard",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Enchanteur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Enchanteur",
+      "titre": "Gardien des souvenirs",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Enchanteur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Enchanteur",
+      "titre": "Tisseur de liens",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Enchanteur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Enchanteur",
+      "titre": "Sage du cœur",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Enchanteur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Enchanteur",
+      "titre": "Tisseur de rêves",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Enchanteur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Drame",
+          "Tranche de vie",
+          "Romance",
+          "Vie Scolaire"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Enchanteur",
+      "titre": "Conteur itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Mage",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Mage",
+      "titre": "Guerrier mage",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Mage",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Mage",
+      "titre": "Lame arcanique",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Mage",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Mage",
+      "titre": "Invocateur des éléments",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Mage",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Mage",
+      "titre": "Archimage",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Mage",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Mage",
+      "titre": "Mage des rêves",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Mage",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Fantasy",
+          "Fantastique",
+          "Magie",
+          "Sorcière"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Mage",
+      "titre": "Mage errant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Invocateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Invocateur",
+      "titre": "Dompteur de dragons",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Invocateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Invocateur",
+      "titre": "Maître des pactes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Invocateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Invocateur",
+      "titre": "Invocateur céleste",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Invocateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Invocateur",
+      "titre": "Sage des esprits",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Invocateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Invocateur",
+      "titre": "Dresseur de chimères",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Invocateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Super-pouvoirs",
+          "Mythologique"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Invocateur",
+      "titre": "Dompteur nomade",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Exorciste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Exorciste",
+      "titre": "Pourfendeur de démons",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Exorciste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Exorciste",
+      "titre": "Rōnin des ombres",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Exorciste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Exorciste",
+      "titre": "Invocateur de sceaux",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Exorciste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Exorciste",
+      "titre": "Maître des talismans",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Exorciste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Exorciste",
+      "titre": "Chasseur de fantômes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Exorciste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Démon",
+          "Surnaturel",
+          "Fantôme"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Exorciste",
+      "titre": "Exorciste errant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Nécromancien",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Horreur"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Nécromancien",
+      "titre": "Chevalier des cendres",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Nécromancien",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Horreur"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Nécromancien",
+      "titre": "Faucheur",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Nécromancien",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Horreur"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Nécromancien",
+      "titre": "Invocateur de spectres",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Nécromancien",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Horreur"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Nécromancien",
+      "titre": "Oracle des morts",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Nécromancien",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Horreur"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Nécromancien",
+      "titre": "Veilleur des cauchemars",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Nécromancien",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Horreur"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Horreur"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Nécromancien",
+      "titre": "Passeur des âmes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Chasseur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Monstre"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Chasseur",
+      "titre": "Chasseur de titans",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Chasseur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Monstre"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Chasseur",
+      "titre": "Traqueur solitaire",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Chasseur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Monstre"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Chasseur",
+      "titre": "Fauconnier mystique",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Chasseur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Monstre"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Chasseur",
+      "titre": "Maître des pistes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Chasseur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Monstre"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Chasseur",
+      "titre": "Pisteur de chimères",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Chasseur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Monstre"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Monstre"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Chasseur",
+      "titre": "Rôdeur",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Explorateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Explorateur",
+      "titre": "Pionnier",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Explorateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Explorateur",
+      "titre": "Marcheur solitaire",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Explorateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Explorateur",
+      "titre": "Invocateur de portails",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Explorateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Explorateur",
+      "titre": "Cartographe",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Explorateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Explorateur",
+      "titre": "Explorateur des étoiles",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Explorateur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Aventure",
+          "Pirate",
+          "Voyage"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Explorateur",
+      "titre": "Arpenteur des mondes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Voleur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Voleur",
+      "titre": "Voleur acrobate",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Voleur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Voleur",
+      "titre": "Espion sans maître",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Voleur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Voleur",
+      "titre": "Illusionniste",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Voleur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Voleur",
+      "titre": "Maître des déguisements",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Voleur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Voleur",
+      "titre": "Voleur de biscuits",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Voleur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Mafia",
+          "Yakuza"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Voleur",
+      "titre": "Cambrioleur itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Assassin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Assassin",
+      "titre": "Shinobi",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Assassin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Assassin",
+      "titre": "Lame silencieuse",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Assassin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Assassin",
+      "titre": "Invocateur de brume",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Assassin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Assassin",
+      "titre": "Maître des ombres",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Assassin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Assassin",
+      "titre": "Ninja du crépuscule",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Assassin",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Ninja",
+          "Assassin"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Assassin",
+      "titre": "Ombre errante",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Détective",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Détective",
+      "titre": "Enquêteur de terrain",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Détective",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Détective",
+      "titre": "Détective privé",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Détective",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Détective",
+      "titre": "Médium",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Détective",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Détective",
+      "titre": "Sage des énigmes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Détective",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Détective",
+      "titre": "Petit détective",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Détective",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Mystère",
+          "Policier"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Détective",
+      "titre": "Enquêteur itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Stratège",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Stratège",
+      "titre": "Tacticien",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Stratège",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Stratège",
+      "titre": "Joueur d’échecs",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Stratège",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Stratège",
+      "titre": "Mentaliste",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Stratège",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Stratège",
+      "titre": "Grand stratège",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Stratège",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Stratège",
+      "titre": "Maître des puzzles",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Stratège",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Suspense",
+          "Jeu",
+          "Jeu de société",
+          "Politique",
+          "Psychologique",
+          "Thriller"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Stratège",
+      "titre": "Conseiller nomade",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Artificier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Artificier",
+      "titre": "Pilote de mecha",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Artificier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Artificier",
+      "titre": "Mécanicien des friches",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Artificier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Artificier",
+      "titre": "Technomancien",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Artificier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Artificier",
+      "titre": "Ingénieur arcanique",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Artificier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Artificier",
+      "titre": "Inventeur de jouets",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Artificier",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Science-fiction",
+          "Robot",
+          "Cyborg",
+          "Extra-terrestre",
+          "Science"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Artificier",
+      "titre": "Mécanicien itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Chroniqueur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Chroniqueur",
+      "titre": "Héraut",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Chroniqueur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Chroniqueur",
+      "titre": "Archiviste errant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Chroniqueur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Chroniqueur",
+      "titre": "Invocateur du passé",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Chroniqueur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Chroniqueur",
+      "titre": "Historien",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Chroniqueur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Chroniqueur",
+      "titre": "Conteur de légendes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Chroniqueur",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Historique",
+          "Époque Edo",
+          "Biographique",
+          "Moyen Âge"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Chroniqueur",
+      "titre": "Chroniqueur des routes",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Alchimiste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Gastronomie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Alchimiste",
+      "titre": "Forgeron",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Alchimiste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Gastronomie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Alchimiste",
+      "titre": "Cuisinier errant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Alchimiste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Gastronomie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Alchimiste",
+      "titre": "Invocateur de saveurs",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Alchimiste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Gastronomie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Alchimiste",
+      "titre": "Maître alchimiste",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Alchimiste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Gastronomie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Alchimiste",
+      "titre": "Confiseur magique",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Alchimiste",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Gastronomie"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Gastronomie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Alchimiste",
+      "titre": "Artisan nomade",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shonen / Athlète",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shonen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shonen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Guerrier",
+      "archetype": "Athlète",
+      "titre": "Champion de l’arène",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "seinen / Athlète",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "seinen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "seinen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rōnin",
+      "archetype": "Athlète",
+      "titre": "Challenger solitaire",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "shojo / Athlète",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shojo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "shojo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Invocateur",
+      "archetype": "Athlète",
+      "titre": "Meneur d’équipe",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "josei / Athlète",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "josei",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "josei",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "josei",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Sage",
+      "archetype": "Athlète",
+      "titre": "Maître de la discipline",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "kodomo / Athlète",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "kodomo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "kodomo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "kodomo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Athlète",
+      "titre": "Prodige du stade",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "mixte / Athlète",
+    "series": [
+      {
+        "id": "s0",
+        "demographie": "shonen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s1",
+        "demographie": "seinen",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      },
+      {
+        "id": "s2",
+        "demographie": "shojo",
+        "genres": [
+          "Sport",
+          "Compétition",
+          "Football",
+          "Basket-ball"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Voyageur",
+      "archetype": "Athlète",
+      "titre": "Athlète itinérant",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "vide",
+    "series": [],
+    "attendu": {
+      "base": "Apprenti",
+      "archetype": "—",
+      "titre": "Apprenti",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "deux séries",
+    "series": [
+      {
+        "id": "f05147f3-2656-401a-aa21-a32f0fee55ef",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "8b6867d7-a4ab-4779-85ca-dac45a70d2de",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Apprenti",
+      "archetype": "—",
+      "titre": "Apprenti",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "quatre séries Kodomo",
+    "series": [
+      {
+        "id": "f05147f3-2656-401a-aa21-a32f0fee55ef",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "8b6867d7-a4ab-4779-85ca-dac45a70d2de",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "de53f3a3-f887-46b7-816c-9970bf92906c",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "1f9af0ff-7f3e-43dc-812c-4fe2b1cc2755",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Druide",
+      "titre": "Ami des animaux",
+      "bonus": "Gardienne des félins"
+    }
+  },
+  {
+    "cas": "doublons",
+    "series": [
+      {
+        "id": "f05147f3-2656-401a-aa21-a32f0fee55ef",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "8b6867d7-a4ab-4779-85ca-dac45a70d2de",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "de53f3a3-f887-46b7-816c-9970bf92906c",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "1f9af0ff-7f3e-43dc-812c-4fe2b1cc2755",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "f05147f3-2656-401a-aa21-a32f0fee55ef",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "8b6867d7-a4ab-4779-85ca-dac45a70d2de",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "de53f3a3-f887-46b7-816c-9970bf92906c",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "1f9af0ff-7f3e-43dc-812c-4fe2b1cc2755",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Druide",
+      "titre": "Ami des animaux",
+      "bonus": "Gardienne des félins"
+    }
+  },
+  {
+    "cas": "sans bonus",
+    "series": [
+      {
+        "id": "inconnu0",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "inconnu1",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "inconnu2",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "inconnu3",
+        "demographie": "kodomo",
+        "genres": [
+          "Animaux",
+          "Comédie",
+          "Humour",
+          "Tranche de vie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Druide",
+      "titre": "Ami des animaux",
+      "bonus": null
+    }
+  },
+  {
+    "cas": "égalité",
+    "series": [
+      {
+        "id": "f05147f3-2656-401a-aa21-a32f0fee55ef",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "8b6867d7-a4ab-4779-85ca-dac45a70d2de",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "de53f3a3-f887-46b7-816c-9970bf92906c",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Tranche de vie"
+        ]
+      },
+      {
+        "id": "1f9af0ff-7f3e-43dc-812c-4fe2b1cc2755",
+        "demographie": "kodomo",
+        "genres": [
+          "Comédie",
+          "Tranche de vie"
+        ]
+      }
+    ],
+    "attendu": {
+      "base": "Rêveur",
+      "archetype": "Égalité",
+      "titre": "Rêveur",
+      "bonus": "Gardienne des félins"
+    }
+  },
+  {
+    "cas": "inconnu",
+    "series": [
+      {
+        "id": "x0",
+        "genres": [],
+        "demographie": null
+      },
+      {
+        "id": "x1",
+        "genres": [],
+        "demographie": null
+      },
+      {
+        "id": "x2",
+        "genres": [],
+        "demographie": null
+      },
+      {
+        "id": "x3",
+        "genres": [],
+        "demographie": null
+      }
+    ],
+    "attendu": {
+      "base": "Aventurier",
+      "archetype": "—",
+      "titre": "Aventurier",
+      "bonus": null
+    }
+  }
+]

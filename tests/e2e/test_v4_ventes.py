@@ -397,16 +397,26 @@ class SalesBrowserTests(base.BrowserTests):
             found = [{**c, **({"unavailable": True, "volumes": None, "active": True} if c["id"] == other else {"active": False})}
                      for c in self.api(context, "GET", "/api/collections")]
             page.route("**/api/collections", lambda r: r.fulfill(json=found))
+            first = [True]  # rien n'est lisible, puis la collection principale le redevient
             for path in ("status", "data", "todos"):
-                page.route(f"**/api/{path}", lambda r: r.fulfill(status=503, json={"detail": "Cette collection est illisible pour le moment."}))
+                page.route(f"**/api/{path}", lambda r: r.continue_() if r.request.headers.get("x-manakura-collection") == "principale" and not first
+                           else r.fulfill(status=503, json={"detail": "Cette collection est illisible pour le moment."}))
             page.goto("/#/parametres/collections")
             page.reload()
             row = page.locator(f'[data-collection="{other}"]')
             row.get_by_text("Indisponible").wait_for()
             self.assertEqual(row.get_by_role("button", name="Ouvrir").count(), 0)
             page.screenshot(path=str(base.SHOTS / "indisponible-390.png"))
-            page.locator("[data-collection=principale]").get_by_role("button", name="Ouvrir").click()
-            page.wait_for_url("**/#/")
+            # À l'écran, la dernière copie de l'appareil : elle porte son propre nom, pas celui de la collection illisible.
+            page.locator("[data-collection=principale]").get_by_text("Affichée").wait_for()
+            self.assertEqual(row.get_by_text("Affichée").count(), 0)
+            # Sans copie : écran d'erreur, et la rangée mène à une collection lisible.
+            page.evaluate("import('/assets/v4/core/offline.js').then((m) => m.forgetSnapshot('principale'))")
+            page.reload()
+            page.get_by_text("Impossible de charger votre collection").wait_for()
+            first.clear()
+            page.locator(".collection-row .chip", has_text="Ma collection").click()
+            page.locator("[data-collection=principale]").get_by_text("Affichée").wait_for()
         finally:
             page.unroute_all(behavior="ignoreErrors")
             self.api(context, "POST", f"/api/collections/{other}/archiver", {})

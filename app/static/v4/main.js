@@ -2,17 +2,17 @@
    chargement des données puis routeur. Les pages vivent dans ./pages/<nom>.js. */
 
 import { followTheme, isApp } from "./core/android.js";
-import { get } from "./core/api.js";
+import { get, onScope } from "./core/api.js";
 import * as offline from "./core/offline.js";
 import { watchErrors } from "./core/diagnostics.js";
 import * as store from "./core/store.js";
 import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
-import { currentCollection, isArchive, isReadOnly, loadCollections, onCollections } from "./core/collections.js";
+import { currentCollection, isArchive, isReadOnly, isTogether, loadCollections, onCollections, wantsTogether } from "./core/collections.js";
 import { globalSearch, parse, unknownFieldsMessage } from "./core/search.js";
 import { pageScope, setSuggesting } from "./core/page-search.js";
 import { logOut } from "./core/session.js";
-import { CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
+import { CollectionRow, CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
 import { serverNotices } from "./pages/maj.js";
@@ -38,6 +38,10 @@ onRoute((route) => {
 });
 
 // ------------------------------------------------------------------ collection affichée
+// Sous l'en-tête, à toutes les tailles : le nom affiché et les autres à un geste.
+const collectionRow = CollectionRow();
+document.getElementById("view").before(collectionRow);
+window.addEventListener("mt4:acces-perdu", (e) => toast(`Vous n'avez plus accès à « ${e.detail.name} ». Voici « ${e.detail.next} ».`, { duration: 9000 }));
 // Un seul des deux est visible : barre latérale sur grand écran, en-tête sinon (css/base.css).
 document.querySelector(".app-header .header-actions")?.prepend(CollectionSwitch());
 document.querySelector(".nav-add-wrap")?.before(CollectionSwitch());
@@ -53,7 +57,7 @@ const profileButton = h("button", { class: "btn btn--ghost btn--icon", id: "prof
     if (profileButton.getAttribute("aria-expanded") === "true") return;
     Menu(profileButton, [
       { label: isApp ? "Profils" : "Mon profil", hint: store.status()?.me?.username, icon: "user", href: "#/parametres/profil" },
-      { label: "Gérer les collections", hint: currentCollection()?.name, icon: "books", href: "#/parametres/collections" },
+      { label: "Gérer les collections", hint: isTogether() ? "Toutes les collections" : currentCollection()?.name, icon: "books", href: "#/parametres/collections" },
       { label: "Thème", hint: THEMES.find(([mode]) => mode === window.Theme?.get?.())?.[1], icon: "palette", onClick: themeMenu },
       ...(isApp ? [] : ["sep", { label: "Se déconnecter", icon: "logout", onClick: () => logOut() }]),
     ]);
@@ -64,11 +68,13 @@ document.getElementById("settings-link").before(profileButton);
 const readonlyBanner = h("p", { class: "readonly-banner", role: "status", hidden: true });
 document.getElementById("view").before(readonlyBanner);
 onCollections(() => {
-  const here = currentCollection();
+  const all = isTogether();
+  const here = all ? null : currentCollection();
   const archived = Boolean(here?.archived_at);
   const root = document.documentElement.classList;
   root.toggle("is-readonly", isReadOnly(here));
   root.toggle("is-archived", isArchive(here));
+  root.toggle("is-together", all);
   readonlyBanner.hidden = !isReadOnly(here);
   if (readonlyBanner.hidden) return;
   const text = archived ? "Collection archivée : lecture seule. Restaurez-la pour la modifier." : "Lecture seule : collection partagée avec vous.";
@@ -152,7 +158,7 @@ function renderResults() {
   catalogRequest?.abort();
   const query = input.value.trim().slice(0, 200);
   shownQuery = query;
-  if (!query || !store.data()) { closeResults(); return; }
+  if (!query || !store.data() || isTogether()) { /* vue d'ensemble : Entrée cherche dans toutes les collections */ closeResults(); return; }
   const controller = new AbortController();
   catalogRequest = controller;
   const res = globalSearch(query, { limit: 7 });
@@ -316,6 +322,7 @@ input.addEventListener("keydown", (e) => {
   else if (e.key === "Enter") {
     e.preventDefault();
     clearTimeout(searchTimer);
+    if (isTogether()) { navigate(href("/collection", { q: input.value.trim().slice(0, 200) })); return; }
     if (shownQuery !== input.value.trim().slice(0, 200)) renderResults();
     const list = options();
     const target = list[activeIndex] || list[0];
@@ -340,7 +347,7 @@ const outboxLink = h("a", { class: "btn btn--ghost btn--small", id: "outbox-link
 document.querySelector(".header-actions")?.prepend(outboxLink);
 let outboxTimer = null;
 async function refreshOutbox() {
-  if (!expertMode() || store.isOffline()) { outboxLink.hidden = true; return; }
+  if (!expertMode() || store.isOffline() || isTogether()) { outboxLink.hidden = true; return; }
   const items = await get("/api/outbox", { noQueue: true }).catch(() => null);
   if (!items) return;
   const n = items.length;
@@ -350,6 +357,7 @@ async function refreshOutbox() {
 }
 const scheduleOutbox = (delay = 1500) => { clearTimeout(outboxTimer); outboxTimer = setTimeout(refreshOutbox, delay); };
 window.addEventListener("mt4:outbox", () => scheduleOutbox(0));
+onScope(() => { outboxLink.hidden = true; scheduleOutbox(300); });
 onRoute(() => scheduleOutbox(300)); // l'interrupteur « Avancé » change d'une page à l'autre
 
 // ------------------------------------------------------------------ synchronisation en direct
@@ -371,6 +379,12 @@ async function watchSync() {
   }, 3000);
 }
 window.addEventListener("mt4:sync", watchSync);
+// La synchronisation de l'ancienne collection continue sur le serveur ; on ne suit que celle de la collection affichée.
+onScope(() => {
+  clearInterval(syncWatch);
+  syncWatch = null;
+  setTimeout(() => { if (store.status()?.sync?.running) watchSync(); }, 0);
+});
 
 // ------------------------------------------------------------------ application Android : échange avec le serveur
 // Le moteur échange seul ; ici, on affiche ce qui est arrivé et on signale les écarts à trancher.
@@ -379,6 +393,7 @@ if (isApp) {
   window.addEventListener("mt4:maj", (e) => { e.preventDefault(); navigate("/parametres/mises-a-jour"); });
   let revision = null;
   let told = 0;
+  onScope(() => { revision = null; });
   const follow = async () => {
     const link = document.visibilityState === "visible" ? await get("/api/liaison").catch(() => null) : null;
     if (!link?.linked) return;
@@ -405,13 +420,18 @@ onRoute((route) => updateSidebar(route));
 // ------------------------------------------------------------------ démarrage
 const view = document.getElementById("view");
 
+let rescue = null; // démarrage en échec : ce qui le relance
 async function boot() {
+  rescue?.();
+  rescue = null;
   view.replaceChildren(Skeleton({ kind: "cards", count: 12 }));
-  loadCollections(); // avec les données : les droits sont connus dès le premier écran
+  const listed = loadCollections(); // avec les données : les droits sont connus dès le premier écran
   try {
     await store.load();
+    if (wantsTogether()) await listed;
   } catch (error) {
     view.replaceChildren(ErrorState({ title: "Impossible de charger votre collection", message: error.message, onRetry: boot }));
+    rescue = store.subscribe(() => boot(), "data"); // une autre collection choisie dans la rangée : démarrer avec elle
     return;
   }
   store.loadStatus().then((s) => { if (s?.sync?.running) watchSync(); }).catch(() => {});
@@ -430,7 +450,7 @@ async function announceUpdate() {
     if (!state?.update_available || !version || localStorage.getItem(SEEN) === version) return;
     localStorage.setItem(SEEN, version);
     toast(`Nouvelle version de ManaKura disponible : ${version}.`, { tone: "info", duration: 10000,
-      action: { label: "Voir", onClick: () => navigate("/parametres/mises-a-jour") } });
+      action: { label: "Voir", onClick: () => navigate("/parametres/mises-a-jour"), anywhere: true } });
   } catch { /* hors ligne, serveur ancien : rien à annoncer */ }
 }
 boot();

@@ -4,17 +4,19 @@
    juste avant d'écrire et on ne modifie que sa propre branche : les préférences posées par
    d'autres pages (vue de bibliothèque, densité…) sont conservées. */
 
-import { get, send } from "../core/api.js";
+import { collectionId, get, hold, onScope, scopeId, send } from "../core/api.js";
 import { isArchive } from "../core/collections.js";
 
-const LOCAL = "mt4:prefs";
+const FIRST = "principale"; // seule collection avant leur arrivée : copie sans nom de collection
+const local = () => (!collectionId() || collectionId() === FIRST ? "mt4:prefs" : `mt4:prefs:${collectionId()}`);
 let cache = null;
+onScope(() => { cache = null; }); // rangées avec la collection
 
 function readLocal() {
-  try { return JSON.parse(localStorage.getItem(LOCAL) || "{}") || {}; } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem(local()) || "{}") || {}; } catch { return {}; }
 }
 function writeLocal(prefs) {
-  try { localStorage.setItem(LOCAL, JSON.stringify(prefs)); } catch { /* navigation privée, quota */ }
+  try { localStorage.setItem(local(), JSON.stringify(prefs)); } catch { /* navigation privée, quota */ }
 }
 
 /** Lit la valeur au chemin « a.b » dans un objet. */
@@ -35,11 +37,13 @@ function place(obj, path, value) {
 /** Préférences (serveur, sinon copie locale). `source` = "serveur" | "appareil". */
 export async function loadPrefs({ force = false } = {}) {
   if (cache && !force) return cache;
+  const from = scopeId();
   try {
     const prefs = await get("/api/preferences", { noQueue: true });
     cache = { prefs: prefs && typeof prefs === "object" ? prefs : {}, source: "serveur" };
     writeLocal(cache.prefs);
-  } catch {
+  } catch (error) {
+    if (from !== scopeId()) throw error; // page d'une autre collection : rien à garder
     cache = { prefs: readLocal(), source: "appareil" };
   }
   return cache;
@@ -56,9 +60,14 @@ export async function getPref(path, fallback = null) {
  * Écrit `value` au chemin donné. Renvoie "serveur" si enregistré côté serveur, "appareil" si
  * seulement en local (serveur injoignable ou refus).
  */
-export async function setPref(path, value) {
+export const setPref = (path, value) => hold(writePref(path, value));
+async function writePref(path, value) {
   let base;
-  try { base = await get("/api/preferences", { noQueue: true }); } catch { base = cache?.prefs ?? readLocal(); }
+  const from = scopeId();
+  try { base = await get("/api/preferences", { noQueue: true }); } catch (error) {
+    if (from !== scopeId()) throw error; // jamais les préférences de l'une dans l'autre
+    base = cache?.prefs ?? readLocal();
+  }
   const next = place(base && typeof base === "object" ? base : {}, path, value);
   writeLocal(next);
   if (isArchive()) { cache = { prefs: next, source: "appareil" }; return "appareil"; } // le serveur refuserait
