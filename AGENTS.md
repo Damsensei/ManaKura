@@ -22,6 +22,8 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 - Référence : `docs/DESIGN-SYSTEM.md`, charte de la marque : `docs/CHARTE-GRAPHIQUE.md` ; valeurs : `app/static/v4/css/tokens.css`. Une bibliothèque, pas un tableau de bord d'administration.
 - Couleurs, rayons, espaces : jetons seulement. Orchidée = action ou sélection ; vert = lu. Un état se lit aussi sans la couleur.
 - Réutiliser les composants de `core/ui.js`. Une seule interface pour le site, la PWA et Android : pas de deuxième front, pas d'écran Kotlin.
+- **Mêmes fonctions partout** (site, téléphone, application) : seule la mise en page change. Une action masquée à une taille a son équivalent visible ; seules exceptions, celles qui
+  exigent un serveur (partage, comptes, adresses publiées).
 - Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.
 - Polices et images locales, CSP stricte, aucun CDN. Logo : fichiers de `Charte graphique/` seulement (référence, à ne pas modifier), ni redessinés, ni recolorés, ni étirés ;
   le logo complet avec la maison partout, la maison dans l'onglet du navigateur, la fleur seulement dans l'en-tête du téléphone ; version sombre dédiée, jamais de cartouche blanc.

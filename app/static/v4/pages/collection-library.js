@@ -165,7 +165,7 @@ export function renderLibrary(container, params, ctx) {
 
   // ---- éléments de la barre d'outils
   const search = pageSearch({ label: "Rechercher dans la collection", placeholder: "Ma collection…", value: view.q, onInput: onSearch });
-  const helpBtn = Button({ label: "Aide de la recherche", icon: "info", variant: "ghost", iconOnly: true, attrs: { class: "btn btn--ghost btn--icon lib-help" }, onClick: (e) => Menu(e.currentTarget, HELP.map(([k, t]) => ({ label: k, hint: t, onClick: () => insertQuery(k.split(" ")[0]) }))) });
+  const helpBtn = Button({ label: "Aide de la recherche", icon: "info", variant: "ghost", iconOnly: true, attrs: { class: "btn btn--ghost btn--icon lib-help" }, onClick: (e) => openHelp(e.currentTarget) });
   const filterBtn = Button({ label: "Filtres", icon: "filter", onClick: openFilters, attrs: { "aria-haspopup": "dialog" } });
   const sortSel = h("select", { class: "select lib-sort", "aria-label": "Trier par", on: { change: () => { const def = sorts()[sortSel.value]; save({ sort: sortSel.value, dir: def?.desc ? "desc" : "asc" }); refresh(); } } });
   const dirBtn = Button({ label: "Inverser l'ordre", icon: "chevron-down", variant: "ghost", iconOnly: true, onClick: () => { save({ dir: view.dir === "asc" ? "desc" : "asc" }); refresh(); } });
@@ -732,6 +732,7 @@ export function renderLibrary(container, params, ctx) {
   }
 
   // ---- Sheet « Affichage » (mobile) : unité, mode, tri, densité, outils du tableau, sélection
+  const openHelp = (anchor) => Menu(anchor, HELP.map(([k, t]) => ({ label: k, hint: t, onClick: () => insertQuery(k.split(" ")[0]) })));
   function openDisplay() {
     const body = h("div", { class: "stack lib-display" });
     const group = (title, ...children) => h("fieldset", { class: "lib-facet lib-display-group" }, h("legend", { text: title }), ...children);
@@ -752,7 +753,8 @@ export function renderLibrary(container, params, ctx) {
             Button({ write: true, label: "Envoyer par e-mail", icon: "mail", size: "small", onClick: () => { sheet.close("ok"); mailTable(); } })))
           : group("Densité", Segmented({ label: "Densité", value: view.density, options: [{ value: "s", label: "Dense" }, { value: "m", label: "Normale" }, { value: "l", label: "Aérée" }],
             onChange: (d) => { save({ density: d }); results.className = `lib-results lib-density-${d}`; } })),
-        Button({ write: true, label: selecting ? "Terminer la sélection" : "Sélectionner des éléments", icon: "check", block: true, onClick: () => { sheet.close("ok"); setSelecting(!selecting); } }));
+        Button({ write: true, label: selecting ? "Terminer la sélection" : "Sélectionner des éléments", icon: "check", block: true, onClick: () => { sheet.close("ok"); setSelecting(!selecting); } }),
+        Button({ label: "Aide de la recherche", icon: "info", variant: "ghost", block: true, onClick: async () => { sheet.close("ok"); await sheet.closed; openHelp(displayBtn); } }));
     };
     fill();
     const sheet = Sheet({ title: "Affichage", content: body, actions: [{ label: "Fermer", variant: "primary", value: "ok" }] });

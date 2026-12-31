@@ -42,13 +42,19 @@ onRoute((route) => {
 document.querySelector(".app-header .header-actions")?.prepend(CollectionSwitch());
 document.querySelector(".nav-add-wrap")?.before(CollectionSwitch());
 
-// Profil : qui je suis et sortie, à portée de main. Sur téléphone, la roue mène au même écran (css/base.css).
-const profileButton = h("button", { class: "btn btn--ghost btn--icon profile-button", id: "profile-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", title: isApp ? "Profils" : "Mon profil",
+// Profil : qui je suis, thème et sortie, à portée de main. Même menu à toutes les tailles et dans l'application Android.
+const THEMES = [["auto", "Automatique"], ["light", "Clair"], ["dark", "Sombre"]];
+const themeMenu = () => Menu(profileButton, THEMES.map(([mode, label]) => {
+  const current = window.Theme?.get?.() === mode;
+  return { label, hint: mode === "auto" ? "Suit le réglage de l'appareil" : null, icon: current ? "check" : "palette", current, onClick: () => window.Theme?.set?.(mode) };
+}));
+const profileButton = h("button", { class: "btn btn--ghost btn--icon", id: "profile-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", title: isApp ? "Profils" : "Mon profil",
   on: { click: () => {
     if (profileButton.getAttribute("aria-expanded") === "true") return;
     Menu(profileButton, [
       { label: isApp ? "Profils" : "Mon profil", hint: store.status()?.me?.username, icon: "user", href: "#/parametres/profil" },
       { label: "Gérer les collections", hint: currentCollection()?.name, icon: "books", href: "#/parametres/collections" },
+      { label: "Thème", hint: THEMES.find(([mode]) => mode === window.Theme?.get?.())?.[1], icon: "palette", onClick: themeMenu },
       ...(isApp ? [] : ["sep", { label: "Se déconnecter", icon: "logout", onClick: () => logOut() }]),
     ]);
   } } }, icon("user"), h("span", { class: "sr-only", text: isApp ? "Profils" : "Mon profil" }));

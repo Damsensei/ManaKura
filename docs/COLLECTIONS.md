@@ -4,7 +4,7 @@ Séparer plusieurs collections, donner un compte à quelqu'un, partager sans tou
 n'apparaît hors des réglages.
 
 Les collections se règlent dans **Paramètres › Collections**, les personnes dans **Paramètres › Profil et comptes** (« Profils » dans
-l'application Android). Sur ordinateur et tablette, le bouton en haut à droite mène aux deux et déconnecte.
+l'application Android). Le bouton de profil, en haut à droite, mène aux deux, change le thème et déconnecte.
 
 ## Plusieurs collections
 

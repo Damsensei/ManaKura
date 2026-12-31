@@ -39,6 +39,7 @@ export const TREE = [
     { label: "Pas commencées", path: "/lecture/a-commencer" },
     { label: "Lus récemment", path: "/lecture/historique" },
     { label: "Terminées", path: "/lecture/terminees" },
+    { label: "Mon parcours", path: "/lecture/parcours" },
   ] },
   { id: "achats", label: "Achats", icon: "cart", path: "/achats", children: [
     { label: "Ma liste", path: "/achats", also: ["/achats/liste"] },

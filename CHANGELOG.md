@@ -4,6 +4,13 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.18.1 — mêmes fonctions partout (bêta)
+
+- **Menu de profil sur téléphone** et dans l'application, comme sur ordinateur : profil, collections, thème et, sur un serveur, déconnexion.
+- **Thème** clair, sombre ou automatique, directement dans ce menu.
+- **Aide de la recherche** : disponible aussi sur téléphone, dans « Affichage ».
+- **Mon parcours** : ajouté au menu de gauche sur ordinateur.
+
 ## 0.18.0 — profils, prix payés et lecture hors ligne (bêta)
 
 - **Profil et comptes** : une rubrique à part (« Profils » sur le téléphone), séparée de « Collections ». Sur ordinateur et tablette, un bouton en haut à droite y mène et déconnecte.

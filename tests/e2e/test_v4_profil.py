@@ -28,8 +28,8 @@ class ProfileBrowserTests(unittest.TestCase):
         return response.json()
 
     def test_header_menu(self):
-        """Ordinateur et tablette : bouton de profil dans l'en-tête ; téléphone : la roue seule, l'en-tête reste lisible."""
-        for width, shown in ((390, False), (768, True), (1440, True), (1920, True)):
+        """Même bouton et même menu à toutes les tailles : profil, collections, thème, déconnexion."""
+        for width in (360, 390, 768, 1440, 1920):
             for scheme in ("light", "dark"):
                 with self.subTest(width=width, scheme=scheme):
                     context, page, _, errors = self.open(width, 900)
@@ -37,17 +37,13 @@ class ProfileBrowserTests(unittest.TestCase):
                     try:
                         page.emulate_media(color_scheme=scheme)
                         self.visit(page, "")
-                        self.assertEqual(page.locator("#profile-btn").is_visible(), shown)
                         self.assert_no_overflow(page, f"en-tête {width}")
-                        if shown:
-                            page.locator("#profile-btn").click()
-                            menu = page.get_by_role("menu")
-                            self.assertEqual([t.split("\n")[0] for t in menu.get_by_role("menuitem").all_inner_texts()], ["Mon profil", "Gérer les collections", "Se déconnecter"])
-                            page.screenshot(path=str(base.SHOTS / f"profil-menu-{width}-{scheme}.png"))
-                            menu.get_by_role("menuitem", name="Mon profil").click()
-                            page.wait_for_url("**/#/parametres/profil")
-                        else:
-                            self.visit(page, "parametres/profil")
+                        page.locator("#profile-btn").click()
+                        menu = page.get_by_role("menu")
+                        self.assertEqual([t.split("\n")[0] for t in menu.get_by_role("menuitem").all_inner_texts()], ["Mon profil", "Gérer les collections", "Thème", "Se déconnecter"])
+                        page.screenshot(path=str(base.SHOTS / f"profil-menu-{width}-{scheme}.png"))
+                        menu.get_by_role("menuitem", name="Mon profil").click()
+                        page.wait_for_url("**/#/parametres/profil")
                         page.get_by_role("heading", name="Mon compte").wait_for()
                         self.settle(page)
                         self.assert_no_overflow(page, f"profil {width}")
@@ -55,6 +51,71 @@ class ProfileBrowserTests(unittest.TestCase):
                         self.assertEqual(errors, [])
                     finally:
                         context.close()
+
+    def test_theme_from_the_menu(self):
+        for width in (390, 1440):
+            with self.subTest(width=width):
+                context, page, _, errors = self.open(width, 900)
+                page.set_default_timeout(8000)
+                try:
+                    self.visit(page, "")
+                    for label, mode in (("Sombre", "dark"), ("Clair", "light")):
+                        page.locator("#profile-btn").click()
+                        page.get_by_role("menuitem", name="Thème").click()
+                        page.get_by_role("menuitem", name=label).click()
+                        self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), mode)
+                    self.visit(page, "parametres/apparence")
+                    self.assertEqual(page.get_by_role("group", name="Thème").get_by_role("button", name="Clair").get_attribute("aria-pressed"), "true")
+                    self.assertEqual(errors, [])
+                finally:
+                    context.close()
+
+    def test_same_destinations_on_phone_and_desktop(self):
+        """Chaque sous-écran du menu de gauche est un onglet du téléphone, et inversement."""
+        found = {}
+        for width in (390, 1440):
+            context, page, _, _ = self.open(width, 900)
+            page.set_default_timeout(8000)
+            try:
+                for route in ("collection", "lecture", "achats", "stats"):
+                    self.visit(page, route)
+                    links = page.locator(f"#nav-sub-{route} a") if width == 1440 else page.locator("#view nav.tabs a").filter(visible=True)
+                    found[(width, route)] = sorted({a.inner_text().split("\n")[0].strip() for a in links.all()})
+            finally:
+                context.close()
+        for route in ("collection", "lecture", "achats", "stats"):
+            with self.subTest(route=route):
+                self.assertEqual(found[(390, route)], found[(1440, route)])
+
+    def test_phone_header_with_several_collections(self):
+        context, page, _, _ = self.open(390, 844)
+        page.set_default_timeout(8000)
+        try:
+            other = self.api(context, "POST", "/api/collections", {"name": "Seconde collection"})["id"]
+            for width in (360, 390):
+                page.set_viewport_size({"width": width, "height": 844})
+                page.goto("about:blank")
+                self.visit(page, "")
+                for selector in (".collection-switch:visible", "#profile-btn", "#settings-link", "#global-search"):
+                    self.assertTrue(page.locator(selector).is_visible(), selector)
+                self.assertGreaterEqual(page.locator("#global-search").bounding_box()["width"], 90)
+                self.assert_no_overflow(page, f"deux collections {width}")
+                page.screenshot(path=str(base.SHOTS / f"entete-collections-{width}.png"))
+            self.api(context, "POST", f"/api/collections/{other}/archiver")
+            self.api(context, "DELETE", f"/api/collections/{other}", {"name": "Seconde collection"})
+        finally:
+            context.close()
+
+    def test_search_help_on_phone(self):
+        context, page, _, _ = self.open(390, 844)
+        page.set_default_timeout(8000)
+        try:
+            self.visit(page, "collection")
+            page.get_by_role("button", name="Affichage").click()
+            page.get_by_role("button", name="Aide de la recherche").click()
+            self.assertGreater(page.get_by_role("menuitem").count(), 3)
+        finally:
+            context.close()
 
     def test_disconnect_from_the_header(self):
         context, page, _, _ = self.open(1440, 900)

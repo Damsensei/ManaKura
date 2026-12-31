@@ -180,14 +180,12 @@ small { font-size: max(.83em, var(--fs-xs)); }
 
 /* ------------------------------------------------------------------ collection affichée
    En-tête jusqu'à 1279 px, barre latérale au-delà. Sur téléphone, son nom prend la place de celui du site. */
-.app-header .profile-button { display: none; }
-@media (min-width: 768px) { .app-header .profile-button { display: inline-flex; } }
 .collection-switch { gap: var(--sp-2); max-width: 220px; padding: 0 var(--sp-2); border-color: var(--border); }
 .app-nav .collection-switch { display: none; }
 .collection-target { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-s); }
 .collection-target > .ico { color: var(--muted); }
 @media (max-width: 767px) {
-  .has-collections .app-header .brand { min-width: var(--tap); justify-content: center; }
+  .has-collections .app-header .brand { display: none; } /* place au sélecteur ; Accueil reste dans la barre du bas */
   .app-header .collection-switch { max-width: 124px; gap: var(--sp-1); }
   .app-header .collection-switch > .ico:first-child { display: none; }
 }

@@ -4,10 +4,11 @@
 
 ## État
 
-- Version du code : **0.18.0**, bêta. APK `versionCode` 1800, schéma **v22**. Branche unique `main`.
+- Version du code : **0.18.1**, bêta. APK `versionCode` 1801, schéma **v22**. Branche unique `main`.
 - 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
+- 0.18.1 : mêmes fonctions sur téléphone et ordinateur (menu de profil, thème, aide de la recherche, Mon parcours).
 - Passage depuis une version antérieure : [serveur](installation.md#passer-à-la-0170), [téléphone](MOBILE.md#passer-à-la-0170).
 
 ## Preuves de la 0.17.0 (30 décembre 2026)
@@ -30,7 +31,7 @@
 
 ## Prochaine action
 
-Essai de la 0.18.0 sur un vrai téléphone, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Essai de la 0.18.1 sur un vrai téléphone, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 
