@@ -12,3 +12,5 @@ backups/
 node_modules/
 # Notes de travail
 /manakura-*.md
+# Livraisons de travail (illustrations, règles) : gardées sur le poste
+/lot-*/
