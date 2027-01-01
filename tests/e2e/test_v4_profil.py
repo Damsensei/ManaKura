@@ -28,10 +28,22 @@ class ProfileBrowserTests(unittest.TestCase):
         return response.json()
 
     def profile_link(self, page):
-        """Une seule entrée visible : à gauche dès qu'il y a une navigation à gauche, dans l'en-tête sur téléphone."""
+        """Une seule entrée visible : à gauche dès qu'il y a une navigation à gauche, première ligne de Paramètres sur téléphone."""
+        if page.viewport_size["width"] < 768:
+            self.visit(page, "parametres")
+            self.assertEqual(page.locator(".settings-nav a").first.get_attribute("href"), "#/profil")
         link = page.locator('a[href="#/profil"]:visible').filter(has_text="Profil")
         self.assertEqual(link.count(), 1)
         return link
+
+    def act(self, page, row, action=None):
+        """Ligne de Profil (collection, compte, profil) : ouvre ses réglages, puis l'action demandée. Renvoie le panneau."""
+        page.locator(f"{row} .settings-open, {row} button.settings-link").first.click()
+        sheet = page.locator("dialog.sheet")
+        sheet.wait_for()
+        if action:
+            sheet.get_by_role("button", name=action).click()
+        return sheet
 
     def test_entry_on_the_left_and_page(self):
         for width in (360, 390, 768, 1440, 1920):
@@ -47,9 +59,11 @@ class ProfileBrowserTests(unittest.TestCase):
                         self.assertEqual(link.evaluate("e => Boolean(e.closest('.app-nav'))"), width >= 768)
                         link.click()
                         page.wait_for_url("**/#/profil")
-                        for title in ("Mes personnages", "Collections", "Comptes", "Mon compte", "Thème", "Session"):
+                        for title in ("Mes collections", "Accès et partage", "Mon compte"):
                             page.get_by_role("heading", name=title, exact=True).wait_for()
-                        self.assertEqual(link.get_attribute("aria-current"), "page")
+                        self.assertEqual(page.get_by_role("group", name="Thème").count(), 0)  # Paramètres › Apparence et en-tête
+                        if width >= 768:
+                            self.assertEqual(link.get_attribute("aria-current"), "page")
                         self.settle(page)
                         self.assert_no_overflow(page, f"profil {width}")
                         page.screenshot(path=str(base.SHOTS / f"profil-{width}-{scheme}.png"), full_page=True)
@@ -78,14 +92,18 @@ class ProfileBrowserTests(unittest.TestCase):
         finally:
             context.close()
 
-    def test_theme_from_the_profile(self):
+    def test_theme_in_settings_follows_the_header(self):
         context, page, _, errors = self.open(390, 900)
         page.set_default_timeout(8000)
         try:
-            self.visit(page, "profil")
+            self.visit(page, "parametres/apparence")
             for label, mode in (("Sombre", "dark"), ("Clair", "light")):
                 page.get_by_role("group", name="Thème").get_by_role("button", name=label).click()
                 self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), mode)
+            page.locator("#theme-btn").click()
+            page.get_by_role("group", name="Thème").locator("[aria-pressed=true]", has_text="Sombre").wait_for()
+            page.get_by_role("group", name="Thème").get_by_role("button", name="Automatique").click()
+            self.assertIsNone(page.evaluate("document.documentElement.dataset.theme || null"))
             self.assertEqual(errors, [])
         finally:
             context.close()
@@ -107,7 +125,7 @@ class ProfileBrowserTests(unittest.TestCase):
         page.set_default_timeout(8000)
         try:
             self.visit(page, "profil")
-            page.get_by_text("Ajouter un compte").click()
+            page.get_by_role("button", name="Ajouter un compte").click()
             page.get_by_label("Nom de connexion").fill("malo")
             page.get_by_label("Mot de passe provisoire").fill(base.PASSWORD)
             page.get_by_role("button", name="Créer le compte").click()
@@ -117,7 +135,7 @@ class ProfileBrowserTests(unittest.TestCase):
             row = page.locator("[data-account=malo]")
             row.wait_for()
             self.assertIn("Utilisateur · Étagère de Malo", row.inner_text())
-            row.get_by_role("button", name="Inviter").click()
+            self.act(page, "[data-account=malo]", "Inviter")
             dialog = page.get_by_role("dialog", name="Inviter malo")
             link = dialog.get_by_label("Lien d'invitation").input_value()
             self.assertRegex(link, r"^http://[^/]+/rejoindre#[A-Z0-9]{16}$")
@@ -125,7 +143,7 @@ class ProfileBrowserTests(unittest.TestCase):
             self.assert_no_overflow(page, "invitation")
             page.screenshot(path=str(base.SHOTS / "invitation-390.png"))
             page.keyboard.press("Escape")
-            row.get_by_role("button", name="Modifier").click()
+            self.act(page, "[data-account=malo]", "Modifier")
             dialog = page.get_by_role("dialog", name="Modifier malo")
             self.assertTrue(dialog.get_by_label("Étagère de Malo").is_checked())
             dialog.get_by_label("Rôle").select_option("viewer")
@@ -147,7 +165,7 @@ class ProfileBrowserTests(unittest.TestCase):
         page.set_default_timeout(8000)
         try:
             self.visit(page, "profil")
-            page.get_by_role("button", name="Lien public de Ma collection").click()
+            self.act(page, "[data-collection=principale]", "Lien public")
             page.get_by_role("button", name="Créer le lien public").click()
             link = page.get_by_label("Lien public", exact=True).input_value()
             guest = context.browser.new_context(base_url=self.base, viewport={"width": 390, "height": 844})
@@ -190,7 +208,7 @@ class ProfileBrowserTests(unittest.TestCase):
                 page.set_viewport_size({"width": width, "height": 844})
                 page.goto("about:blank")
                 self.visit(page, "")
-                for selector in (".brand-house", ".collection-row", "#profile-link", "#settings-link", "#global-search"):
+                for selector in (".brand-house", ".collection-row", "#character-link", "#theme-btn", "#settings-link", "#global-search"):
                     self.assertTrue(page.locator(selector).is_visible(), selector)
                 self.assertGreaterEqual(page.locator("#global-search").bounding_box()["width"], 90)
                 self.assert_no_overflow(page, f"deux collections {width}")
@@ -229,15 +247,17 @@ class ProfileBrowserTests(unittest.TestCase):
             self.api(context, "POST", "/api/comptes", {"username": "zoe", "password": base.PASSWORD, "collections": ["principale"]})
             self.visit(page, "profil")
             row = page.locator("[data-account=zoe]")
-            row.get_by_role("button", name="Modifier").click()
+            self.act(page, "[data-account=zoe]", "Modifier")
             page.get_by_role("dialog").get_by_label("Nom de connexion").fill("zoé")
             page.get_by_role("dialog").get_by_role("button", name="Enregistrer").click()
             row = page.locator("[data-account=zoé]")
             row.wait_for()
-            self.assertEqual(row.get_by_role("button", name="Supprimer").count(), 0, "actif : à désactiver d'abord")
+            sheet = self.act(page, "[data-account=zoé]")
+            self.assertEqual(sheet.get_by_role("button", name="Supprimer").count(), 0, "actif : à désactiver d'abord")
             self.assertEqual(page.locator("[data-account=admin]").get_by_role("button").count(), 0)
-            row.get_by_role("button", name="Désactiver").click()
-            row.get_by_role("button", name="Supprimer zoé").click()
+            sheet.get_by_role("button", name="Désactiver").click()
+            row.get_by_text("Désactivé").wait_for()
+            self.act(page, "[data-account=zoé]", "Supprimer")
             dialog = page.get_by_role("dialog", name="Supprimer le compte « zoé » ?")
             dialog.get_by_text("Suppression définitive").wait_for()
             self.assert_no_overflow(page, "suppression du compte")
@@ -264,10 +284,42 @@ class ProfileBrowserTests(unittest.TestCase):
             self.api(context, "POST", "/api/login", {"username": "noe", "password": base.PASSWORD})
             page.goto("about:blank")
             self.visit(page, "profil")
-            page.locator("dd", has_text="Utilisateur").wait_for()
-            self.assertEqual(page.get_by_label("Nouvelle collection").count(), 0)  # seul l'Admin en crée
-            self.assertEqual(page.get_by_role("button", name="Archiver").count(), 0)
+            page.locator("#view header", has_text="noe").get_by_text("Utilisateur").wait_for()
+            self.assertEqual(page.get_by_role("button", name="Nouvelle collection").count(), 0)  # seul l'Admin en crée
+            self.assertEqual(page.get_by_role("heading", name="Accès et partage").count(), 0)
+            sheet = self.act(page, "[data-collection=principale]")
+            self.assertEqual(sheet.locator("li").count(), 1)  # son personnage, rien à régler
+            self.assertEqual(sheet.get_by_role("link", name="Personnage").get_attribute("href"), "#/personnage")
             self.assertEqual(page.locator("[data-account]").count(), 0)
+        finally:
+            context.close()
+
+    def test_password_and_character_name(self):
+        """Mot de passe d'un compte créé ici, refus compris ; nom du personnage sur la ligne de sa collection."""
+        context, page, _, _ = self.open(390, 844)
+        page.set_default_timeout(8000)
+        try:
+            self.assertTrue(context.request.put("/api/personnage", data={"name": "Kaito"}, headers={**H, "X-ManaKura-Collection": "principale"}).ok)
+            self.api(context, "POST", "/api/comptes", {"username": "ines", "password": base.PASSWORD, "role": "viewer", "collections": ["principale"]})
+            self.visit(page, "profil")
+            page.locator("[data-collection=principale]", has_text="Kaito").wait_for()
+            self.api(context, "POST", "/api/login", {"username": "ines", "password": base.PASSWORD})
+            page.goto("about:blank")
+            self.visit(page, "profil")
+            page.get_by_role("button", name="Mot de passe").click()
+            dialog = page.get_by_role("dialog", name="Changer le mot de passe")
+            save = dialog.get_by_role("button", name="Changer le mot de passe")
+            dialog.get_by_label("Mot de passe actuel").fill("pas-le-bon-mot")
+            dialog.get_by_label("Nouveau mot de passe").fill("court")
+            save.click()  # trop court : le formulaire ne part pas
+            self.assertEqual(page.locator(".toast").count(), 0)
+            dialog.get_by_label("Nouveau mot de passe").fill("un-nouveau-mot-de-passe")
+            save.click()
+            page.locator(".toast--error").first.wait_for()
+            dialog.get_by_label("Mot de passe actuel").fill(base.PASSWORD)
+            save.click()
+            page.get_by_text("Mot de passe changé.").wait_for()
+            dialog.wait_for(state="detached")
         finally:
             context.close()
 
@@ -295,7 +347,7 @@ class ProfileBrowserTests(unittest.TestCase):
             self.settle(page)
             self.assertEqual(page.locator("h1").inner_text(), "Profil")
             self.assertEqual(page.get_by_role("button", name="Se déconnecter").count(), 0)
-            page.get_by_role("button", name="Supprimer Léo").click()
+            self.act(page, "[data-account=Léo]", "Supprimer")
             dialog = page.get_by_role("dialog", name="Supprimer le profil « Léo » ?")
             for text in ("2 collections", "12 tomes possédés, 3 tomes lus, 1 achat", "Enregistrer d'abord une copie…"):
                 dialog.get_by_text(text).first.wait_for()

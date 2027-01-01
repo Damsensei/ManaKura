@@ -15,7 +15,7 @@ v4/
     collections.js   liste des collections, collection ouverte, changement de collection, vue « Toutes »
     classes.js       classe d'une collection (fonctions pures) ; class-rules.js : lecture des matrices
     class-tag.js     classe de la collection ouverte, pour l'en-tête
-    characters.js    personnages : collections + règles + calcul
+    characters.js    personnages : collections + règles + calcul ; level.js, traits.js, mana-status.js, portrait.js : une chose chacun
     nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts
     diagnostics.js   erreurs JS récentes et contexte du navigateur pour les rapports de bug
     search.js        recherche unifiée (une seule implémentation)
@@ -44,6 +44,7 @@ les modules par `import` relatif (revalidés à chaque chargement, `Cache-Contro
 | Fragment | Page | Paramètres |
 | --- | --- | --- |
 | `#/` | accueil | |
+| `#/personnage`, `#/personnage/parcours` | personnage (fiche, étapes ; l'ancien `#/lecture/parcours` y mène) | `tab` |
 | `#/collection`, `#/collection/<onglet>` (`idees`) | collection | `tab` |
 | `#/serie/<id>`, `#/serie/<id>/<onglet>` (`casting`, `univers`, `infos`) | serie (onglets Tomes · Casting · Univers · Infos) | `id`, `tab` |
 | `#/serie/<id>/tome/<vid>` | serie (panneau tome) | `id`, `volumeId` |
@@ -176,7 +177,7 @@ Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})
 - **Lecture seule** : `isReadOnly(currentCollection())` pour masquer une action d'écriture. Le serveur refuse de toute façon.
 - **Après avoir créé, renommé, archivé ou partagé** une collection : `window.dispatchEvent(new Event("mt4:collections"))` met la
   rangée à jour.
-- **Viewer** : `isViewer()`. Il n'a que `pages/vitrine.js` (`setGate`) et Profil ; `store.js` lit `/api/vitrine` au lieu de `/api/data`. Une page ajoutée ne s'ouvre pas pour lui.
+- **Viewer** : `isViewer()`. Il n'a que `pages/vitrine.js` (`setGate`), Personnage et Profil ; `store.js` lit `/api/vitrine` au lieu de `/api/data`. Une page ajoutée ne s'ouvre pas pour lui.
 
 ## Règles CSP
 
@@ -202,7 +203,7 @@ Toutes les pages sont livrées (lots L3–L5 + parité). Une page volumineuse es
 frères : `collection-library.js` / `collection-tabs.js`, `serie.js` (fiche) + `serie-tome.js`
 (panneau tome) + `serie-editions.js` (éditions, coffrets, tomes locaux) + `serie-infos.js`
 (descriptif) + `serie-actions.js` (suivi / achats d'une série non possédée), `achats-*.js`,
-`stats-sections.js` (+ `stats-blocks.js` : blocs de la vue d'ensemble personnalisable, préférence `stats_blocks` ; `stats-common.js` : outils et blocs partagés), `accueil-widgets.js`, `lecture-parcours.js`. Mana, compétences et parcours : une seule règle, dans `core/mana.js` et `core/journey.js`. Feuilles propres à une page : `css/pages/<nom>.css`.
+`stats-sections.js` (+ `stats-blocks.js` : blocs de la vue d'ensemble personnalisable, préférence `stats_blocks` ; `stats-common.js` : outils et blocs partagés), `accueil-widgets.js`, `personnage-parcours.js`. XP, compétences et parcours : une seule règle, dans `core/mana.js` et `core/journey.js`. Feuilles propres à une page : `css/pages/<nom>.css`.
 
 **Prix d'un tome** (`pages/prix-tome.js`) : `BestPrices` (« à partir de »), `PriceSummary` (fiche), `compareDialog` et
 `PriceBlock` (comparaison complète, au moment d'acheter).

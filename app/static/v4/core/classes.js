@@ -1,5 +1,5 @@
 /* Classe d'un personnage : une collection, ses séries possédées, et les matrices. Purement visuel : la classe ne change ni
-   le mana, ni les compétences, ni aucun chiffre, et rien n'en est enregistré.
+   le mana, ni l'expérience, ni les compétences, ni aucun chiffre, et rien n'en est enregistré.
 
    Fonctions pures : ni réseau, ni store, ni page. Les règles vivent dans les matrices (classes/*.json, lues par
    core/class-rules.js) ; ce module ne connaît aucun nom de classe de matrice, seulement les deux noms d'attente.
@@ -75,11 +75,14 @@ export function prepare({ bases = null, genres = null, titles = null, bonus = nu
 }
 
 // ------------------------------------------------------------------ calcul
-/** Une série ne vote qu'une fois : au plus fort poids par archétype, ramené à une somme de 1. */
-function shares(series, genres) {
+/** Règle d'un genre, par identifiant, sinon par nom. */
+export const genreRule = (genre, genres) => genres.byId.get(genre.id) || genres.byLabel.get(plain(genre.label));
+
+/** Une série ne vote qu'une fois : au plus fort poids par archétype, ramené à une somme de 1. Aussi pour core/traits.js. */
+export function shares(series, genres) {
   const best = new Map();
   for (const genre of series.genres || []) {
-    const rule = genres.byId.get(genre.id) || genres.byLabel.get(plain(genre.label));
+    const rule = genreRule(genre, genres);
     if (!rule || !rule.archetype || !rule.poids) continue;
     if (rule.poids > (best.get(rule.archetype)?.weight || 0)) best.set(rule.archetype, { weight: rule.poids });
   }
@@ -106,7 +109,7 @@ function reasons(series, genres, archetype) {
   for (const s of series) {
     const seen = new Set();
     for (const g of s.genres || []) {
-      const rule = genres.byId.get(g.id) || genres.byLabel.get(plain(g.label));
+      const rule = genreRule(g, genres);
       if (rule?.archetype === archetype && rule.poids && !seen.has(rule.id)) { seen.add(rule.id); count.set(rule.genre, (count.get(rule.genre) || 0) + 1); }
     }
   }

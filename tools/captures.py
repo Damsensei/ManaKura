@@ -20,9 +20,9 @@ HEADERS = {"X-Requested-With": "fetch"}
 LOGIN = {"username": "admin", "password": "motdepasse-dev"}
 # {sid}, {vid} : une série et son tome 2, possédé et lu.
 SCREENS = {
-    "ordinateur": ((1440, 900), [("accueil", "/"), ("collection", "/collection"), ("fiche", "/serie/{sid}/tome/{vid}"),
+    "ordinateur": ((1440, 900), [("accueil", "/"), ("personnage", "/personnage"), ("collection", "/collection"), ("fiche", "/serie/{sid}/tome/{vid}"),
                                  ("statistiques", "/stats"), ("sauvegardes", "/parametres/sauvegardes")]),
-    "telephone": ((390, 844), [("accueil", "/"), ("collection", "/collection"), ("fiche", "/serie/{sid}"), ("achats", "/achats"),
+    "telephone": ((390, 844), [("accueil", "/"), ("personnage", "/personnage"), ("collection", "/collection"), ("fiche", "/serie/{sid}"), ("achats", "/achats"),
                                ("magasin", "/magasin"), ("ventes", "/collection/ventes?liste=doubles"), ("importer", "/parametres/transfert")]),
 }
 UNDER_HEADER = """() => scrollBy(0, document.querySelector('#view nav.tabs').getBoundingClientRect().top

@@ -1,5 +1,5 @@
 /* L'histoire de l'application — #/histoire. Page cachée : aucun menu n'y mène, seulement cinq appuis sur le numéro de version
-   (Paramètres › Aide et diagnostic › À propos). Quatre chapitres illustrés, puis les cinq mots du nom, le cheminement et le mana.
+   (Paramètres › Aide et diagnostic › À propos). Quatre chapitres illustrés, puis les cinq mots du nom, le cheminement et le vocabulaire du jeu.
    Les dessins prennent les couleurs du thème. Le logo interactif (lettres mises en évidence) attend des calques officiels :
    docs/CHARTE-GRAPHIQUE.md, « En attente ». Les cinq mots sont donc expliqués en texte, sans imiter le logo. */
 
@@ -74,7 +74,7 @@ const CHAPTERS = [
 /** Les cinq mots : `color` = jeton identitaire, `build` = les lettres du nom qui le composent. */
 const WORDS = [
   { id: "mana", name: "Mana", build: "Mana, les quatre premières lettres", color: "var(--brand-mana)", title: "L'énergie des histoires",
-    text: ["Dans les récits fantastiques, le mana donne des pouvoirs. Ici, il vient des tomes que l'on possède et que l'on a lus.", "Il ne se dépense pas et ne s'use pas : il dit seulement tout ce que l'on a découvert."] },
+    text: ["Dans les récits fantastiques, le mana est l'énergie que l'on dépense pour agir. Ici, c'est ce que l'on a vraiment payé pour faire entrer une histoire chez soi.", "Il ne fait monter aucun niveau : c'est la lecture qui fait grandir un personnage."] },
   { id: "manga", name: "Manga", script: "漫画", build: "Man + g + a", color: "var(--brand-manga)", title: "Ce que l'on collectionne",
     text: ["Il ne manque qu'une lettre pour le lire. C'est le cœur de l'application."] },
   { id: "sakura", name: "Sakura", script: "桜", build: "S + akura", color: "var(--brand-sakura)", title: "Une collection qui fleurit",
@@ -107,8 +107,10 @@ function Words() {
 }
 
 const TERMS = [
-  ["La réserve", "Chaque tome possédé l'agrandit : une histoire de plus à découvrir."],
-  ["Le mana", "Chaque tome possédé et lu la remplit."],
+  ["Le personnage", "Une collection en est un. Ses séries lui donnent un titre, ses lectures des caractéristiques."],
+  ["Le butin", "Les tomes possédés : autant d'histoires à découvrir."],
+  ["L'expérience", "Un tome possédé et lu rapporte 1 XP. Les niveaux viennent d'elle, et d'elle seule."],
+  ["Le mana", "L'argent réellement dépensé. En dépenser plus ne rapporte rien."],
   ["Les chemins", "Chaque édition en est un. Le premier tome l'ouvre, le dernier paru le mène jusqu'au bout."],
   ["Les compétences", "Une édition terminée, possédée et lue en entier : une compétence apprise."],
 ];
@@ -138,11 +140,11 @@ export function render(root) {
     Words(),
     h("section", { class: "story-part" }, h("h2", { text: "Ayumi, le chemin" }),
       h("p", {}, "Un sixième mot a inspiré ce nom sans s'y cacher : ", h("em", { text: "ayumi" }), " ", h("span", { lang: "ja", text: "歩み" }), ", la marche, l'avancée pas à pas."),
-      h("p", { text: "C'est le fil entre les autres : les tomes qui se suivent, les séries que l'on complète, les lectures dont on se souvient. Il a sa page, Lecture › Mon parcours." })),
-    h("section", { class: "story-part" }, h("h2", { text: "Du mana, sans course" }),
+      h("p", { text: "C'est le fil entre les autres : les tomes qui se suivent, les séries que l'on complète, les lectures dont on se souvient. Il a sa page, Personnage › Parcours." })),
+    h("section", { class: "story-part" }, h("h2", { text: "Un personnage, sans course" }),
       h("p", { text: "ManaKura dit ce que fait l'application, et ce qu'il en reste quand on referme un tome." }),
       h("dl", { class: "story-terms" }, TERMS.map(([term, text]) => h("div", {}, h("dt", { text: term }), h("dd", { text })))),
-      h("p", { text: "Ni points, ni niveaux, ni classement, ni jours à enchaîner. Une pile à lire n'est pas un retard : des histoires vous attendent." })),
+      h("p", { text: "Ni classement, ni récompense à l'achat, ni jours à enchaîner. Une pile à lire n'est pas un retard : des histoires vous attendent." })),
     h("section", { class: "story-close", "aria-label": "Pour finir" }, CLOSING.map((text) => h("p", { text })),
       h("p", { class: "story-sign", text: "Cultivez votre passion. Préservez vos histoires." })),
     h("div", { class: "story-end" }, Button({ label: "Retour à ma collection", icon: "books", variant: "primary", href: "#/collection" }))));

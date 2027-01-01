@@ -13,7 +13,7 @@ import {
   confirmDialog, guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
-import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } from "./parametres-common.js";
+import { card, form, isExpert, numberInput, saveSettings, setExpert, settingsGroup, settingsRow, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
 import { renderUpdates } from "./parametres-maj.js";
 import { renderSync } from "./parametres-synchro.js";
@@ -78,22 +78,17 @@ export function render(root, params, ctx) {
 /** Toutes les rubriques, groupées. « Écarts entre sources » s'ajoute en tête de Sources et prix quand une source
     synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2). */
 function renderIndex(root) {
-  const row = (s, badge = null) => h("li", {},
-    h("a", { class: "list-row settings-link", href: href("/parametres", s.id) },
-      h("span", { class: "settings-ico" }, icon(s.icon)),
-      h("span", { class: "list-row-main" }, h("span", { text: s.label }), h("small", { text: s.hint })),
-      badge, icon("chevron-right", "ico-s settings-chevron")));
+  const row = (s, extra = null) => settingsRow({ icon: s.icon, label: s.label, hint: s.hint, href: href("/parametres", s.id), extra });
+  // Sur téléphone, c'est l'accès principal au profil.
+  const profileRow = () => settingsRow({ icon: "user", label: "Profil, collections et comptes", hint: isApp ? "Vos collections, les profils de ce téléphone" : "Vos collections, les accès, votre mot de passe", href: "#/profil" });
   const nav = h("nav", { class: "settings-nav", "aria-label": "Rubriques des paramètres" });
   const draw = () => {
     const { available, count } = diffState();
     const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer ManaKura et les sites synchronisés" },
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
     const groups = GROUPS.map((g) => ({ ...g, sections: g.sections.filter(listed) })).filter((g) => g.sections.length);
-    nav.replaceChildren(...groups.map((group) => {
-      const id = `settings-group-${group.id}`;
-      return h("section", { class: "settings-group" }, h("h2", { class: "settings-group-title", id, text: group.label }),
-        h("ul", { class: "list", "aria-labelledby": id }, group.id === "sources" ? diffRow : null, group.sections.map((s) => row(findSection(s)))));
-    }));
+    nav.replaceChildren(...groups.map((group) => settingsGroup({ id: group.id, label: group.label,
+      rows: [group.id === "general" ? profileRow() : null, group.id === "sources" ? diffRow : null, ...group.sections.map((s) => row(findSection(s)))] })));
   };
   draw();
   const stop = onCollections(draw); // la liste des collections peut arriver après la page
@@ -412,7 +407,6 @@ async function renderDiffs(redraw) {
 
 // ------------------------------------------------------------------ Apparence
 async function renderAppearance() {
-  const current = window.Theme?.get?.() || "auto";
   const language = store.settings().content_language || "fr";
   const languageCard = card("Langue des résumés", "Résumés des séries et des œuvres découvertes. Seule la langue choisie est affichée : sans résumé dans cette langue, la fiche l'indique.",
     Segmented({ label: "Langue des résumés", value: language, options: [
@@ -420,10 +414,17 @@ async function renderAppearance() {
     ], onChange: (lang) => saveSettings({ content_language: lang }, null, `Résumés en ${lang === "fr" ? "français" : "anglais"}.`) }),
     h("p", { class: "muted small", text: "Français : Wikipédia FR (connecteur Wikipédia). Anglais : AniList (connecteur AniList)." }));
   languageCard.dataset.write = ""; // réglage de la collection ; le thème, lui, est propre à l'appareil
-  return [card("Thème", "Mémorisé sur cet appareil.",
-    Segmented({ label: "Thème", value: current, options: [
-      { value: "auto", label: "Automatique", icon: "refresh" }, { value: "light", label: "Clair", icon: "palette" }, { value: "dark", label: "Sombre", icon: "palette" },
-    ], onChange: (mode) => { window.Theme?.set?.(mode); toast(`Thème : ${{ auto: "automatique (système)", light: "clair", dark: "sombre" }[mode]}.`); } }),
+  const choice = () => Segmented({ label: "Thème", value: window.Theme?.get?.() || "auto", options: [
+    { value: "auto", label: "Automatique", icon: "refresh" }, { value: "light", label: "Clair", icon: "palette" }, { value: "dark", label: "Sombre", icon: "palette" },
+  ], onChange: (mode) => { window.Theme?.set?.(mode); toast(`Thème : ${{ auto: "automatique (système)", light: "clair", dark: "sombre" }[mode]}.`); } });
+  const theme = h("div", {}, choice());
+  // Le bouton de l'en-tête change aussi le thème : le choix affiché suit, sans perdre le clavier s'il vient d'ici.
+  const follow = () => {
+    if (!theme.isConnected) window.removeEventListener("mt4:theme", follow);
+    else if (!theme.contains(document.activeElement)) theme.replaceChildren(choice());
+  };
+  window.addEventListener("mt4:theme", follow);
+  return [card("Thème", "Mémorisé sur cet appareil.", theme,
     h("p", { class: "muted small", text: "« Automatique » suit le réglage clair/sombre de votre téléphone ou ordinateur." })), languageCard];
 }
 

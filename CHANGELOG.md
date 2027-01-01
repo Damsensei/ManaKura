@@ -4,6 +4,18 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.21.0 — votre collection devient un personnage (bêta)
+
+- **Personnage** : une fiche de jeu pour chaque collection, avec portrait, titre, niveau, caractéristiques tirées des genres lus et quêtes en cours. Le cadre du portrait pourra recevoir une image.
+- **Un nom à lui** : le personnage peut porter un autre nom que sa collection. Il suit sur le téléphone, le serveur et dans les sauvegardes.
+- **Mana** : c'est maintenant l'argent réellement dépensé, avec ce qui reste du budget du mois. Les tomes lus donnent de l'expérience et font monter de niveau ; dépenser, jamais.
+- **Mon parcours** quitte Lecture et se trouve dans Personnage. L'ancienne adresse y mène.
+- **Accueil** : le bloc « Mana » présente la collection ouverte, son personnage, son titre et son mana.
+- **Profil** se lit comme les Paramètres : une ligne par collection et par compte, et ses réglages quand on la touche.
+- **Thème** : un bouton en haut de l'écran passe du clair au sombre en un geste.
+- **Sur téléphone**, Personnage est en haut de l'écran ; Profil s'ouvre depuis les Paramètres.
+- Un Viewer voit le portrait, le titre et les caractéristiques, jamais le mana, l'expérience ni les lectures.
+
 ## 0.20.0 — comptes, vitrine et invitations (bêta)
 
 - **Profil dans le menu de gauche** : personnages, collections, comptes, mot de passe, thème et déconnexion au même endroit. Sur téléphone, il s'ouvre en haut de l'écran.

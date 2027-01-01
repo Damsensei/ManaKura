@@ -768,49 +768,91 @@ class ClassTests(CollectionsBase):
             page.set_viewport_size({"width": width, "height": 900})
             for scheme in ("light", "dark"):
                 page.emulate_media(color_scheme=scheme)
-                self.go("profil")
-                page.locator("[data-character]").first.wait_for()
+                self.go("personnage")
+                page.locator("#view [data-character]").first.wait_for()
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 page.screenshot(path=str(base.SHOTS / f"personnages-{width}-{scheme}.png"), full_page=True)
-        cards = page.locator("[data-character]")
+        cards = page.locator("#view [data-character]")
         self.assertEqual(cards.count(), 4)
-        here = page.locator("[data-character=principale]")
-        self.assertIn("Affiché", here.inner_text())
-        self.assertIn("Aventurier", here.inner_text())  # trois séries manuelles sans genre ni démographie
-        self.assertIn("Apprenti", page.locator(f"[data-character='{self.empty}']").inner_text())
-        self.assertIn("Archivé", page.locator(f"[data-character='{self.old}']").inner_text())
-        here.get_by_text("Pourquoi cette classe").click()
-        here.get_by_text("3 séries possédées, un vote chacune.").wait_for()
-        page.locator(f"[data-character='{self.second}']").get_by_role("button", name="Ouvrir").focus()
+        self.assertEqual(page.locator("#view [data-character=principale]").get_attribute("aria-current"), "true")
+        self.assertIn("Aventurier", page.locator("#view [data-character=principale]").inner_text())  # trois séries manuelles sans genre ni démographie
+        self.assertIn("Apprenti", page.locator(f"#view [data-character='{self.empty}']").inner_text())
+        page.get_by_text("3 séries possédées, un vote chacune.").wait_for()
+        page.locator(f"#view [data-character='{self.second}']").focus()
         page.keyboard.press("Enter")
         self.shown("Bis")
-        page.locator(f"[data-character='{self.second}'].is-shown").wait_for()
-        self.assertTrue(page.url.endswith("#/profil"))
+        page.locator(f"#view [data-character='{self.second}'][aria-current=true]").wait_for()
+        self.assertTrue(page.url.endswith("#/personnage"))
         self.assertEqual(self.errors, [])
 
-    def test_cards_open_even_without_figures_or_rules(self):
+    def test_the_home_page_follows_the_collection(self):
+        """Accueil : le personnage est celui de la collection affichée ; en choisir un autre prend un geste, clavier compris."""
+        page = self.page
+        for width in (360, 390, 1440):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.go("")
+            widget = page.locator("[data-widget=mana]")
+            widget.locator(".home-char[data-character=principale]").wait_for()
+            row = widget.get_by_role("group", name="Changer de personnage")
+            self.assertEqual(row.locator("[aria-pressed=true]").get_attribute("data-character"), "principale")
+            row.locator(f"[data-character='{self.second}']").focus()
+            page.keyboard.press("Enter")
+            self.shown("Bis")
+            widget.locator(f".home-char[data-character='{self.second}']").wait_for()
+            base.until(page, "(id) => document.activeElement.dataset.character === id", self.second)  # le clavier reste dans la rangée
+            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+            self.chip("Ma collection").click()
+            widget.locator(".home-char[data-character=principale]").wait_for()
+        self.assertEqual(self.errors, [])
+
+    def test_header_and_navigation_lead_to_the_character(self):
+        page = self.page
+        for width in (360, 390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.go("lecture/parcours")
+            self.assertTrue(page.url.endswith("#/personnage/parcours"))  # ancienne adresse
+            phone = width < 768
+            self.assertEqual(page.locator("#character-link").is_visible(), phone)
+            self.assertEqual(page.locator("header a[href='#/profil']").count(), 0)
+            self.assertEqual(page.locator(".app-nav").get_by_role("link", name="Personnage").count(), 0 if phone else 1)
+            for button in page.locator(".header-actions > :is(a, button)").filter(visible=True).all():
+                self.assertGreaterEqual(min(button.bounding_box()[side] for side in ("width", "height")), 44 if phone else 40)
+            search = page.locator("#global-search")
+            self.assertGreaterEqual(search.bounding_box()["width"], 140)
+            if phone:  # la saisie prend la largeur ; les icônes restent au bout de la touche Tab
+                search.fill("lame")
+                self.assertGreater(search.bounding_box()["width"], width - 100)
+                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
+                page.locator("#character-link").focus()
+                self.assertGreaterEqual(page.locator("#character-link").bounding_box()["width"], 44)
+                search.fill("")
+                self.assertTrue(page.locator("#theme-btn").is_visible())
+                self.assertLess(search.bounding_box()["width"], width - 100)
+
+    def test_character_opens_even_without_figures_or_rules(self):
         page = self.page
         # Le service worker répond avant les routes simulées : la panne est posée dans la page.
         page.add_init_script("""if (!sessionStorage.getItem('gueri')) { const real = window.fetch; window.fetch = (url, ...rest) => (String(url).endsWith('01-bases.json') ? Promise.resolve(new Response('{}', { status: 500 })) : real(url, ...rest)); }""")
-        self.go("profil")
+        self.go("personnage")
         page.reload()
         page.get_by_text("Classe indisponible").first.wait_for()
-        self.assertIn("Mana", page.locator("[data-character=principale]").inner_text())
         self.assertEqual(page.locator(".chip-class").count(), 0)  # l'en-tête n'invente rien
+        self.go("")
+        page.locator("[data-widget=mana] [data-metric=home-level]").wait_for()  # sans titre, mais avec son niveau
+        self.assertEqual(page.locator("[data-widget=mana] .home-char-title").count(), 0)
         page.evaluate("sessionStorage.setItem('gueri', '1')")
         page.reload()
         page.route("**/api/personnages", lambda r: r.fulfill(status=500, json={"detail": "Panne fictive"}))
-        self.go("")
-        self.go("profil")
-        page.get_by_text("Personnages indisponibles").wait_for()
-        page.get_by_role("heading", name="Mon compte").wait_for()  # le reste de la page est là
+        self.go("lecture")
+        self.go("personnage")
+        page.get_by_text("Personnage indisponible").wait_for()
         self.chip("Bis").click()
         self.shown("Bis")
 
     def test_offline_class_is_the_same(self):
         page = self.page
-        self.go("profil")
-        card = page.locator("[data-character=principale] .hero-title")
+        self.go("personnage")
+        card = page.locator("#view p.persona-title").first
         card.wait_for()
         title = card.inner_text()
         page.wait_for_timeout(300)

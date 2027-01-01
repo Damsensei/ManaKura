@@ -7,7 +7,7 @@ import unittest
 from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
-SIMPLE = ["ajouts", "lectures", "parutions"]
+SIMPLE = ["mana", "ajouts", "lectures", "parutions"]
 
 
 @unittest.skipUnless(base.os.getenv("E2E") == "1" and base.sync_playwright, "E2E=1 et Playwright requis")
@@ -53,7 +53,7 @@ class HomeAndReadingTests(unittest.TestCase):
             dialog.get_by_role("button", name="Retirer « Dernières sorties »").click()
             with page.expect_response(lambda r: r.url.endswith("/api/preferences") and r.request.method == "PUT"):
                 dialog.get_by_role("button", name="Terminé").click()
-            expected = ["ajouts", "lectures", "chiffres", "idee"]
+            expected = ["mana", "ajouts", "lectures", "chiffres", "idee"]
             self.assertEqual(self.shown(page), expected)
             page.reload()
             self.settle(page)
@@ -66,6 +66,55 @@ class HomeAndReadingTests(unittest.TestCase):
             page.wait_for_timeout(600)
         for width in (390, 1440):
             self.visit(width, steps)
+
+    def test_character_opens_the_home_page(self):
+        """Nom du personnage et nom de la collection, niveau depuis les lectures, mana depuis le budget ; une panne reste dans son cadre."""
+        def steps(context, page):
+            api = context.request
+            self.assertTrue(api.put("/api/personnage", headers=H, data={"name": "Kaede"}).ok)
+            page.goto("/#/")
+            page.reload()
+            widget = page.locator("[data-widget=mana]")
+            widget.get_by_role("link", name="Kaede").wait_for()
+            self.assertIn("Collection : Ma collection", widget.inner_text().replace("\u00a0", " "))
+            self.assertTrue(widget.locator(".home-char-title").inner_text().strip())
+            known = next(c for c in api.get("/api/personnages").json() if c["character"] == "Kaede")
+            self.assertEqual(widget.locator("[data-metric=home-xp]").inner_text(), f"{known['read']} XP")
+            self.assertEqual(widget.get_by_role("meter").count(), 2)  # niveau et budget
+            self.assertEqual(widget.get_by_role("group", name="Changer de personnage").count(), 0)  # une seule collection
+            self.assertLess(widget.bounding_box()["y"], page.locator("[data-widget=ajouts]").bounding_box()["y"])
+            page.screenshot(path=str(base.SHOTS / f"accueil-personnage-{page.viewport_size['width']}.png"))
+            # Sans nom ni budget : le nom de la collection, et ce qui a été dépensé, sans jauge.
+            self.assertTrue(api.put("/api/personnage", headers=H, data={"name": None}).ok)
+            budget = api.get("/api/data").json()["settings"]["monthly_budget"]
+            self.assertTrue(api.put("/api/settings", headers=H, data={"monthly_budget": 0}).ok)
+            try:
+                page.reload()
+                widget.get_by_role("link", name="Lui donner un nom").wait_for()
+                widget.get_by_role("link", name="Ma collection").wait_for()
+                widget.get_by_role("link", name="Fixer un budget").wait_for()
+                self.assertEqual(widget.get_by_role("meter").count(), 1)
+            finally:
+                self.assertTrue(api.put("/api/settings", headers=H, data={"monthly_budget": budget}).ok)
+            widget.get_by_role("link", name="Voir sa fiche").click()
+            page.wait_for_url("**/#/personnage")
+        for width in (390, 1440):
+            self.visit(width, steps)
+
+    def test_a_failing_character_leaves_the_home_page_alone(self):
+        context, page, _, _ = self.open(390, 844)
+        try:
+            page.add_init_script("""const real = window.fetch; window.fetch = (url, ...rest) => (String(url).endsWith('/api/personnages') && !window.gueri
+                ? Promise.resolve(Response.json({ detail: 'Panne fictive' }, { status: 500 })) : real(url, ...rest));""")
+            page.reload()
+            widget = page.locator("[data-widget=mana]")
+            widget.get_by_text("Panne fictive").wait_for()
+            page.locator("[data-widget=ajouts] .shelf-item").first.wait_for()
+            page.evaluate("window.gueri = true")
+            widget.get_by_role("button", name="Réessayer").click()
+            widget.locator("[data-metric=home-level]").wait_for()
+        finally:
+            context.close()
 
     def test_every_widget_can_be_shown(self):
         def steps(context, page):

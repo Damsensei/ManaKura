@@ -82,7 +82,27 @@ sienne. Depuis la fiche d'une série réunie, chaque bouton écrit dans la colle
 | Acquis, lectures, dépenses, reventes | réponse de `stats.overview` de chaque collection | tome, € | aucun | somme ; un achat noté dans deux registres compte deux fois, sauf décision contraire |
 | Par genre | une série compte dans chacun de ses genres | — | — | les lignes ne s'additionnent pas |
 
-Mana, compétences, voie, parcours et classe appartiennent à une collection : la vue d'ensemble ne les réunit pas.
+Mana, expérience, parcours et classe appartiennent à une collection : la vue d'ensemble ne les réunit pas.
+
+## Personnage (`app/characters.py`)
+
+Une collection = un personnage. Son nom est facultatif ; classe, niveau et caractéristiques sont calculés par l'interface.
+
+- `GET /api/personnages` (session) : une entrée par collection visible, archivées comprises :
+  `{id, name, role, owner, archived, shared, unavailable, character, owned, read, series: [{id, demographic, genres, owned, read}], mana}`.
+  `owned` et `read` sont des nombres de tomes ; seules les séries avec un tome possédé y figurent. Collection illisible : `unavailable`, tout le reste à `null`,
+  les autres répondent.
+- `mana` : `{spent, month, budget, left, unknown}`. `spent` et `month` viennent du registre `ledger` (achat + port − remboursement ; la revente est à part). `budget`, report
+  et budgets exceptionnels compris, et `left` viennent de `purchases.month_status`, comme Achats › Budget : `left` est son « Reste à dépenser », **payé et commandes en
+  cours déduits**, donc pas toujours `budget − month`, et il peut être négatif. Sans budget, ou budget à zéro : `null` tous les deux.
+- `unknown` : tomes possédés dont le prix payé est inconnu. Un cadeau à 0 € est connu, un tome payé avec son coffret aussi ; le prix d'un exemplaire en plus ne dit rien du premier.
+- **Viewer** : `read` et `mana` à `null`, à tous les niveaux, sans être calculés. Son téléphone lit la dernière vitrine reçue (qui porte `character` et `demographic`), jamais
+  l'ancienne base d'un droit retiré. Le lien public ne montre ni nom de personnage, ni dépense, ni lecture.
+- `PUT /api/personnage` `{name}` → `{character}` : écriture (Admin et Utilisateur ; Viewer → 403, archivée → 423). Espaces réunis, 40 caractères au plus (422) ; `null` ou vide
+  efface. Rejouée, elle n'écrit rien.
+- **Rangement** : fiche `character_name` de la table `settings`, sans migration. Un téléphone et un serveur de schémas différents n'échangent plus (409) : une table de plus
+  aurait arrêté la synchronisation avec la 0.20 jusqu'à la mise à jour des deux. Ici, la 0.20 garde la fiche, la transmet et la sauvegarde sans la lire. Deux noms donnés de chaque
+  côté : un écart à trancher.
 
 ## Rapprochements
 
@@ -121,7 +141,7 @@ Navigateur seulement : dans l'application Android, la base est déjà sur le té
 
 ## Classe d'une collection
 
-Purement visuelle : ni niveau, ni bonus, ni effet sur un autre chiffre. Rien n'est enregistré, tout est recalculé.
+Purement visuelle : aucun effet sur un autre chiffre, ni sur le niveau. Rien n'est enregistré, tout est recalculé.
 
 - **Règles = données** : `static/v4/classes/01-bases.json` à `04-bonus.json`, remplaçables sans toucher au code si `version` est la même dans les quatre.
 - `core/classes.js` calcule (fonctions pures), `core/class-rules.js` charge, `core/characters.js` réunit collections, règles et calcul.
@@ -137,5 +157,5 @@ Purement visuelle : ni niveau, ni bonus, ni effet sur un autre chiffre. Rien n'e
 - Pydantic 1 sur Android : `BaseModel`, `Field`, `field_validator` viennent de `app/schemas.py`.
 - Paramètres : `SETTINGS_GROUPS` (`core/nav.js`) et `SECTIONS` se tiennent ensemble ; un connecteur n'apparaît qu'à un seul endroit.
 - Accueil : `home.shown` = widgets affichés, dans l'ordre ; absent = accueil simple.
-- Mana : `core/mana.js` est la seule source des règles ; `announce()` avant l'écriture, `watch()` quand seul le serveur sait quels tomes changent.
+- XP, butin, compétences et chemins : `core/mana.js` est la seule source des règles ; niveau : `core/level.js` ; caractéristiques : `core/traits.js` et `classes/05-caracteristiques.json` ; statut du mana : `core/mana-status.js`. `announce()` avant l'écriture, `watch()` quand seul le serveur sait quels tomes changent.
 - Anciens noms (base, sauvegardes, en-têtes d'un ancien client) : `app/legacy.py`, et nulle part ailleurs.

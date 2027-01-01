@@ -785,6 +785,14 @@ class BrowserTests(unittest.TestCase):
             self.settle(page)
             page.locator(".segmented[aria-label='Thème']").get_by_role("button", name="Automatique").click()
             self.assertIsNone(page.evaluate("localStorage.getItem('manga-theme')"))
+            # En-tête : un clic, vers l'opposé de ce qui est affiché ; le réglage de cette page suit.
+            page.emulate_media(color_scheme="dark")
+            page.get_by_role("button", name="Passer au thème clair").click()
+            self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "light")
+            page.locator(".segmented[aria-label='Thème'] [aria-pressed=true]", has_text="Clair").wait_for()
+            page.get_by_role("button", name="Passer au thème sombre").press("Enter")
+            self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")
+            page.locator(".segmented[aria-label='Thème'] [aria-pressed=true]", has_text="Sombre").wait_for()
         finally:
             context.close()
         self.assertEqual(external, [])

@@ -148,7 +148,7 @@ export function Cover({ src, title = "", number, alt = "", loading = "lazy" } = 
   return wrap;
 }
 
-/** Jauge simple : Meter({ value, max, tone: "brand"|"read"|"danger", label }). */
+/** Jauge simple : Meter({ value, max, tone: "brand"|"read"|"danger"|"xp"|"mana", label }). */
 export function Meter({ value = 0, max = 100, tone, label } = {}) {
   const p = percent(value, max);
   return h("div", { class: ["meter", tone && `meter--${tone}`], role: "meter", "aria-valuemin": "0", "aria-valuemax": String(max), "aria-valuenow": String(value), "aria-label": label, vars: { "--p": p } },

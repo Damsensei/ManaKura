@@ -43,7 +43,7 @@ Règles :
 | `--on-state` | #ffffff | #1f0f1c | texte sur aplat d'état (sombre : encre foncée, ≥ 7:1) |
 
 Thème : `<html data-theme="light|dark">` posé par `theme.js` ; sans attribut, le thème suit
-`prefers-color-scheme`. Choix dans Paramètres › Apparence (le bouton d'en-tête est supprimé).
+`prefers-color-scheme`. Le bouton d'en-tête bascule clair ↔ sombre en un clic ; Paramètres › Apparence garde aussi « Automatique ».
 Sombre : aucune ombre au repos, séparation par `--border`.
 
 ## 2 bis. Palette des graphiques
@@ -136,10 +136,10 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 
 | Largeur | Navigation | En-tête |
 | --- | --- | --- |
-| < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Paramètres |
-| 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, Paramètres |
+| < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Personnage, thème, Paramètres (Profil s'ouvre par Paramètres) |
+| 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, thème, Paramètres |
 | ≥ 1280 px au doigt | barre latérale 264 px, « ＋ Ajouter » en tête | idem |
-| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués. Paramètres n'y figure pas : page à part, par la roue | idem |
+| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : Personnage sous Accueil, groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués. Paramètres n'y figure pas : page à part, par la roue | idem |
 
 Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre latérale collante.
 Les fiches s'ouvrent en pleine page. Détail d'un tome (≥ 768 px) : carte `.tome-inline` insérée
@@ -203,10 +203,18 @@ si paru ; sinon non paru (`a_paraitre`, `date_inconnue`, `non_suivi`).
   complète seulement pour les parts d'un tout. Chaque série mensuelle porte sa phrase à retenir (`trend`, `trendLead`). Quatre `StatTile` au plus par
   rubrique, le reste en liste (`facts`). Un tome à plusieurs genres ou auteurs : `HBars`, jamais un anneau.
 - **Statistiques › Vue d'ensemble** : bandeau `.stats-hero`, puis tableau de bord de blocs choisis, ordonnés et masqués par l'utilisateur (« Personnaliser » : cases, ↑ ↓, glisser-déposer) ; préférence `stats_blocks` de `/api/preferences` (`pages/stats-blocks.js`).
+- **Personnage** (`pages/personnage.js`, `css/pages/personnage.css`) : scène prune `--brand-mana` dans les deux thèmes, qui redéfinit les jetons de texte et d'action
+  (`--text`, `--muted`, `--brand`…) : les composants posés dessus suivent seuls. Ambiance = deux teintes de la marque par famille de classe (`[data-family]` → `--aura`,
+  `--aura-2`), décor seulement. XP en orange et ambre, mana en orchidée et rose ; une jauge a toujours son chiffre en texte. Le vert reste réservé aux tomes lus (quêtes).
+- **Portrait** (`core/portrait.js`) : `Portrait({ character, size })`, `s` 48 px, `m` 132 px, `l` largeur du cadre. Un dessin SVG par famille, un débutant à défaut ; décoratif,
+  le nom est toujours écrit à côté. Une image (`character.image`) prendra la même place ; en échec, le dessin reste.
+- **Radar des caractéristiques** : une seule série, la plus forte valeur touche le bord, les six valeurs et leurs genres en texte à côté.
+- **Parcours** : chemin vertical, une borne par étape ; losange ambre pour une compétence.
+- **Mots** : mana = argent réellement dépensé ; XP = tomes possédés et lus ; butin = tomes possédés. Aucune récompense, aucun niveau ni félicitation liés à une dépense.
 
 ## 8. Interactions
 
-Transitions 160 ms (`--dur`, nulles si `prefers-reduced-motion`). Survol : fond `--surface-2`.
+Transitions 160 ms (`--dur`, nulles si `prefers-reduced-motion`). Page Personnage : entrée et remplissage des jauges une fois par personnage (moins d'une seconde), lueur lente du portrait ; tout est coupé par `prefers-reduced-motion`. Survol : fond `--surface-2`.
 Focus : contour 2 px `--brand` + halo `--focus`. Mise à jour optimiste (le geste répond
 immédiatement, retour arrière + toast si le serveur refuse). Retour navigateur = même vue,
 mêmes filtres, même position de défilement.

@@ -1,5 +1,5 @@
 /* Lecture : tout ce qui se lit, sans le reste de la collection (retour utilisateur du 29/12).
-   #/lecture (idée au hasard, pile, séries en cours) · /a-commencer · /historique · /terminees · /parcours (lecture-parcours.js).
+   #/lecture (idée au hasard, pile, séries en cours) · /a-commencer · /historique · /terminees. Le parcours est dans la page Personnage.
    Données : /api/reading (listes et chiffres), ou la copie de la collection sans réseau (lecture-locale.js) ; l'historique et l'idée viennent du store. */
 
 import * as store from "../core/store.js";
@@ -15,10 +15,9 @@ import { loading } from "./collection-tabs.js";
 import { today } from "./achats-common.js";
 import { ReadingIdea } from "./lecture-idee.js";
 import { localReading } from "./lecture-locale.js";
-import { Journey } from "./lecture-parcours.js";
 import { editionTitle } from "../core/journey.js";
 
-const TABS = [["a-lire", "À lire"], ["a-commencer", "Pas commencées"], ["historique", "Lus récemment"], ["terminees", "Terminées"], ["parcours", "Mon parcours"]];
+const TABS = [["a-lire", "À lire"], ["a-commencer", "Pas commencées"], ["historique", "Lus récemment"], ["terminees", "Terminées"]];
 const seriesHref = (id) => href("/serie", id);
 
 export async function render(root, params, ctx) {
@@ -30,7 +29,6 @@ export async function render(root, params, ctx) {
   root.append(h("div", { class: "page" }, PageHead({ title: "Lecture" }),
     Tabs({ label: "Vues de la lecture", current: tab, items: TABS.map(([id, text]) => ({ id, label: label([id, text]), href: id === "a-lire" ? "#/lecture" : `#/lecture/${id}` })) }),
     host));
-  if (tab === "parcours") return Journey(host);
   let data = null;
   const show = () => {
     if (tab === "historique") host.replaceChildren(...history(search.value));

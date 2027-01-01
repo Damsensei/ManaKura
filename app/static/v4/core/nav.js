@@ -26,6 +26,7 @@ desktopQuery.addEventListener("change", applyMode);
 
 export const TREE = [
   { id: "accueil", label: "Accueil", icon: "home", path: "/" },
+  { id: "personnage", label: "Personnage", icon: "character", path: "/personnage" },
   { id: "collection", label: "Collection", icon: "books", path: "/collection", children: [
     { label: "Mes séries", path: "/collection", also: ["/collection/series"] },
     { label: "Prêts", path: "/collection/prets" },
@@ -39,7 +40,6 @@ export const TREE = [
     { label: "Pas commencées", path: "/lecture/a-commencer" },
     { label: "Lus récemment", path: "/lecture/historique" },
     { label: "Terminées", path: "/lecture/terminees" },
-    { label: "Mon parcours", path: "/lecture/parcours" },
   ] },
   { id: "achats", label: "Achats", icon: "cart", path: "/achats", children: [
     { label: "Ma liste", path: "/achats", also: ["/achats/liste"] },

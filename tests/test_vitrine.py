@@ -6,13 +6,13 @@ import unittest.mock
 
 from fastapi.testclient import TestClient
 
-from app import access, auth, config, db, devices, link, main, records, registry, runtime
+from app import access, auth, characters, config, db, devices, link, main, records, registry, runtime
 from tests.test_access import H, PASSWORD, AccessBase, on
 from tests.test_link import LinkBase
 
 # Semés partout où une donnée personnelle se range : aucun ne doit apparaître dans la vitrine.
 SECRETS = ("71.37", "Boutique-Secrète", "Emprunteuse-Secrète", "Note-Secrète", "Étagère-Secrète", "2019-03-07", "Liste-Secrète")
-FIELDS = {"id", "title", "type", "authors", "genres", "publishers", "cover", "owned", "missing", "upcoming", "missing_numbers", "editions"}
+FIELDS = {"id", "title", "type", "demographic", "authors", "genres", "publishers", "cover", "owned", "missing", "upcoming", "missing_numbers", "editions"}
 EDITION = {"id", "title", "publisher", "status_label", "released", "total", "owned", "missing", "volumes"}
 VOLUME = {"id", "number", "title", "state", "release_date", "isbn", "image"}
 
@@ -253,6 +253,34 @@ class InvitationTests(LinkBase):
             me = self.app().get("/api/status", headers=on(here)).json()["me"]["id"]
             self.assertEqual(self.app().delete(f"/api/collections/{here}/membres/{me}").status_code, 200)
             self.assertTrue([c for c in registry.visible(registry.OWNER) if not c["archived_at"]])  # une collection à soi est rouverte
+
+    def test_the_character_of_a_viewer_comes_from_the_received_copy(self):
+        with self.server, db.use(self.salon), db.session() as connection:
+            characters.rename(connection, "Aiko")
+            connection.execute("UPDATE series SET kinds_ids='[\"local-k\"]'")
+            connection.execute("INSERT INTO kinds VALUES('local-k', 'Seinen')")
+        user, code = self.invite("membre", self.salon)
+        here = self.join(code)
+
+        def seen():
+            with self.phone:
+                answer = self.app().get("/api/personnages")
+                return next(c for c in answer.json() if c["id"] == here), answer.text
+        self.exchange(here)
+        found, _ = seen()
+        self.assertEqual((found["character"], found["read"], found["mana"]["spent"]), ("Aiko", 1, 71.37))
+        with self.server:
+            self.assertEqual(self.web.patch(f"/api/comptes/{user}", headers=H, json={"role": "viewer", "collections": [self.salon]}).status_code, 200)
+            with db.use(self.salon), db.session() as connection:
+                characters.rename(connection, "Ren")
+        self.exchange(here)
+        found, text = seen()  # la base reçue comme Utilisateur est encore là, avec ses achats : elle ne sert plus
+        self.assertEqual((found["character"], found["owned"], found["read"], found["mana"]), ("Ren", 3, None, None))
+        self.assertEqual([(s["demographic"], [g["label"] for g in s["genres"]], s["owned"], s["read"]) for s in found["series"]], [("seinen", ["Seinen"], 3, None)])
+        for secret in SECRETS:
+            self.assertNotIn(secret, text)
+        with self.phone:
+            self.assertEqual(self.app().put("/api/personnage", json={"name": "Pirate"}, headers=on(here)).status_code, 403)
 
     def test_a_viewer_token_opens_nothing_else(self):
         _, code = self.invite("viewer", self.salon)

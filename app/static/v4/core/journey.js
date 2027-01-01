@@ -1,8 +1,8 @@
-/* Mon parcours : les étapes d'une collection, recalculées à chaque affichage depuis les dates du store (rien n'est enregistré).
+/* Parcours d'un personnage : les étapes d'une collection, recalculées à chaque affichage depuis les dates du store (rien n'est enregistré).
    Mêmes règles que core/mana.js. Une date absente reste absente : elle est rangée « avant le début », jamais devinée.
    Fonctions pures : elles se vérifient sans données réelles. */
 
-import { inMana, isOut, ofTitle, pathOpen, pathText, skill } from "./mana.js";
+import { hasXp, isOut, ofTitle, pathOpen, pathText, skill } from "./mana.js";
 import { plural } from "./format.js";
 
 /** De la moins à la plus importante : une édition ne garde que la plus importante de la journée. */
@@ -19,7 +19,7 @@ export function steps(edition, volumes, today) {
   const out = volumes.filter((v) => isOut(v, today));
   const bought = days(out.filter((v) => v.state === "possede"), "acquired_at");
   if (!bought.length) return [];
-  const read = days(out.filter(inMana), "read_at");
+  const read = days(out.filter(hasXp), "read_at");
   const found = [{ kind: "open", day: bought[0] }];
   if (pathOpen(volumes, today)) found.push({ kind: "path", day: bought.at(-1) });
   if (read.length) found.push({ kind: "start", day: read[0] });
@@ -94,7 +94,7 @@ export function way({ editions, volumesOf }) {
   const counts = new Map();
   let total = 0;
   for (const edition of editions) {
-    const read = volumesOf(edition.id).filter(inMana).length;
+    const read = volumesOf(edition.id).filter(hasXp).length;
     total += read;
     counts.set(edition.demographic, (counts.get(edition.demographic) || 0) + read);
   }

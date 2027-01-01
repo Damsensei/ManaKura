@@ -3,14 +3,14 @@
 Séparer plusieurs collections, donner un compte à quelqu'un, partager sans tout donner. Avec une seule collection, rien de tout cela
 n'apparaît hors des réglages.
 
-Tout est dans **Profil** : dans le menu de gauche sur ordinateur, en haut de l'écran sur téléphone. On y trouve les collections et leur classe, les comptes,
-son mot de passe, le thème et la déconnexion.
+Tout est dans **Profil** : dans le menu de gauche sur ordinateur, en première ligne des Paramètres sur téléphone. On y trouve les collections, les comptes,
+son mot de passe et la déconnexion.
 
 ## Plusieurs collections
 
 Chaque collection a ses propres tomes, achats, budget, prêts, ventes et réglages. Une nouvelle collection est vide et privée. Sur un serveur, seul un Admin en crée.
 
-1. Dans **Profil**, **Nouvelle collection** : donnez un nom, puis **Créer la collection**. Son personnage apparaît aussitôt, avec sa classe.
+1. Dans **Profil**, **Nouvelle collection** : donnez un nom, puis **Créer la collection**. Son personnage apparaît aussitôt dans **Personnage**.
 2. **Ouvrir** l'affiche.
 
 Dès la deuxième, une rangée de noms apparaît en haut de chaque écran : un geste suffit pour changer de collection, sur la même page et avec les mêmes
@@ -45,9 +45,9 @@ dans **Déjà décidé**. Deux séries aux titres différents se réunissent dep
 
 ### Personnages et classes
 
-Chaque collection est un personnage. **Profil** les montre côte à côte avec leur classe, déduite des
-démographies et des genres de leurs séries ; « Pourquoi cette classe ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte. C'est un simple habillage : ni niveau, ni classement, aucun effet sur vos
-chiffres. Dans une collection partagée, la classe est celle de la collection, pas d'une personne.
+Chaque collection est un personnage. La page **Personnage** montre sa classe, déduite des
+démographies et des genres de ses séries ; « Pourquoi ce titre ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte. Son niveau vient des tomes lus, jamais des dépenses. C'est un simple habillage : aucun classement, aucun effet sur vos
+chiffres ([détails](utilisation.md#personnage)). Dans une collection partagée, la classe est celle de la collection, pas d'une personne.
 
 ### Archiver
 
@@ -125,7 +125,7 @@ Deux façons, qui montrent exactement la même chose : titres, auteurs, éditeur
 prêt, une lecture ni une note.**
 
 - **À quelqu'un qui a un compte** : donnez-lui le rôle Viewer.
-- **À n'importe qui, sans compte** : dans **Profil**, menu de la collection, **Lien public**, puis **Créer le lien public**. Toute personne qui a l'adresse peut ouvrir la page, chercher
+- **À n'importe qui, sans compte** : dans **Profil**, **Lien public**, puis **Créer le lien public**. Toute personne qui a l'adresse peut ouvrir la page, chercher
   une série et filtrer celles qui ont des manquants. Elle n'est pas proposée aux moteurs de recherche. **Remplacer le lien** change l'adresse, **Couper le lien** la ferme ; archiver la
   collection la ferme aussi. Le lien ne fonctionne que pour qui peut joindre votre serveur.
 

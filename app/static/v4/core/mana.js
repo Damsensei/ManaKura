@@ -1,6 +1,7 @@
-/* Mana, compétences et chemins : une seule règle pour l'accueil, la fiche série, les messages et Lecture › Mon parcours.
-   Tout est calculé depuis le store, donc aussi hors ligne ; rien n'est enregistré (docs/DECISIONS.md, 30/12/2026).
-   - réserve = tomes possédés ; mana = tomes possédés et lus ;
+/* Expérience, butin, compétences et chemins : une seule règle pour l'accueil, la fiche série, les messages et la page Personnage.
+   Tout est calculé depuis le store, donc aussi hors ligne ; rien n'est enregistré (docs/DECISIONS.md, 01/01/2027).
+   Le mana, lui, est l'argent dépensé : core/mana-status.js.
+   - butin = tomes possédés ; expérience (XP) = tomes possédés et lus ;
    - chemin = les tomes d'une édition que l'on possède ; compétence = une édition terminée, possédée et lue en entier.
    Les calculs prennent (édition, tomes, aujourd'hui) en paramètres : ils se vérifient sans données réelles. */
 
@@ -8,7 +9,7 @@ import * as store from "./store.js";
 import { plural } from "./format.js";
 
 const owned = (v) => v.state === "possede";
-export const inMana = (v) => owned(v) && Boolean(v.read);
+export const hasXp = (v) => owned(v) && Boolean(v.read);
 
 /** Tome paru. Un tome déjà possédé compte même si sa date dit le contraire ; un tome « pas à vendre » n'est jamais attendu. */
 export const isOut = (v, today) => !v.not_sold && (owned(v) || v.release_known === false || Boolean(v.release_date && v.release_date <= today));
@@ -31,8 +32,8 @@ export function pathOpen(volumes, today) {
 
 /** Premier tome paru après que tout avait été lu, ou null. Une date inconnue ne permet pas de l'affirmer. */
 function improvement(out) {
-  const rest = out.filter((v) => !inMana(v));
-  const known = out.filter(inMana);
+  const rest = out.filter((v) => !hasXp(v));
+  const known = out.filter(hasXp);
   if (known.some((v) => !v.read_at || !v.acquired_at) || rest.some((v) => !v.release_date)) return null;
   const upToDate = known.reduce((day, v) => [day, v.read_at.slice(0, 10), v.acquired_at.slice(0, 10)].sort().pop(), "");
   return rest.every((v) => v.release_date > upToDate) ? rest.reduce((first, v) => ((v.number ?? 0) < (first.number ?? 0) ? v : first)) : null;
@@ -41,7 +42,7 @@ function improvement(out) {
 /** Compétence d'une édition : { state, label, left?, volume? }, ou null si aucun tome possédé n'est lu. */
 export function skill(edition, volumes, today) {
   const out = volumes.filter((v) => isOut(v, today));
-  const known = out.filter(inMana).length;
+  const known = out.filter(hasXp).length;
   if (!known) return null;
   if (known === out.length) {
     return isFinished(edition, volumes, today) ? { state: "acquise", label: "Compétence acquise" } : { state: "a-jour", label: "Compétence à jour" };
@@ -52,13 +53,13 @@ export function skill(edition, volumes, today) {
   return { state: "apprentissage", label: `Compétence en apprentissage · ${known} / ${out.length}` };
 }
 
-/** Réserve de la collection ouverte. */
+/** Butin, XP, compétences et chemins de la collection ouverte. */
 export function totals({ editions = store.editions(), volumesOf = store.volumesOf, today = store.data()?.today } = {}) {
   const result = { owned: 0, read: 0, skills: 0, paths: 0 };
   for (const edition of editions) {
     const volumes = volumesOf(edition.id);
     result.owned += volumes.filter(owned).length;
-    result.read += volumes.filter(inMana).length;
+    result.read += volumes.filter(hasXp).length;
     if (skill(edition, volumes, today)?.state === "acquise") result.skills += 1;
     if (pathOpen(volumes, today) && volumes.some((v) => isOut(v, today) && !v.read)) result.paths += 1;
   }
@@ -76,8 +77,8 @@ export function pathText(edition, volumes, today) {
 
 /** Ce qu'une action a changé, en une phrase ("" si rien). `changes` : [{ edition, before: [tomes], after: [tomes] }]. */
 export function gainText(changes, today) {
-  let mana = 0;
-  let reserve = 0;
+  let xp = 0;
+  let loot = 0;
   const skills = [];
   const paths = [];
   for (const { edition, before, after } of changes) {
@@ -86,17 +87,17 @@ export function gainText(changes, today) {
     let added = 0;
     for (const v of after) {
       const was = old.get(v.id) || {};
-      if (inMana(v) && !inMana(was)) {
-        mana += 1;
+      if (hasXp(v) && !hasXp(was)) {
+        xp += 1;
         read ||= !was.read;
       } else if (owned(v) && !owned(was)) added += 1;
     }
-    reserve += added;
+    loot += added;
     if (read && skill(edition, after, today)?.state === "acquise") skills.push(edition.series);
     if (added && pathOpen(after, today) && !pathOpen(before, today)) paths.push(pathText(edition, after, today));
   }
   if (skills.length) return skills.length === 1 ? `✦ Compétence acquise : ${skills[0]}` : `✦ ${skills.length} compétences acquises`;
-  return [reserve ? (paths.length === 1 && changes.length === 1 ? paths[0] : `✦ Réserve de mana +${reserve}`) : null, mana ? `✦ +${mana} mana` : null].filter(Boolean).join(" · ");
+  return [loot ? (paths.length === 1 && changes.length === 1 ? paths[0] : `✦ Butin +${loot}`) : null, xp ? `✦ +${xp} XP` : null].filter(Boolean).join(" · ");
 }
 
 const joined = (message, gain) => (gain ? `${message} ${gain}` : message);

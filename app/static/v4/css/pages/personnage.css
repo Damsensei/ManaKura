@@ -1,0 +1,207 @@
+/* Personnage — chargé par pages/personnage.js. Portrait et ambiances de famille : components.css, bloc « Personnage ». Jetons uniquement.
+   La scène est prune dans les deux thèmes : elle redéfinit les jetons de texte et d'action, et les composants y suivent seuls. */
+.persona {
+  --text: var(--on-cover); --muted: color-mix(in srgb, var(--on-cover) 80%, var(--brand-manga));
+  --brand: var(--brand-agura); --brand-hover: var(--brand-sakura); --brand-ink: var(--brand-mana); --brand-soft: color-mix(in srgb, var(--brand-agura) 36%, var(--brand-mana));
+  --surface: color-mix(in srgb, var(--on-cover) 8%, var(--brand-mana)); --surface-2: color-mix(in srgb, var(--on-cover) 15%, var(--brand-mana)); --surface-3: color-mix(in srgb, var(--on-cover) 20%, var(--brand-mana));
+  --border: color-mix(in srgb, var(--on-cover) 24%, var(--brand-mana)); --border-strong: color-mix(in srgb, var(--on-cover) 60%, var(--brand-mana));
+  position: relative; isolation: isolate; overflow: hidden; display: grid; gap: var(--sp-5); min-width: 0; padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-l); color: var(--text); box-shadow: var(--sh-2);
+  background:
+    radial-gradient(60rem 30rem at 12% 0%, color-mix(in srgb, var(--aura) 42%, transparent), transparent 70%),
+    radial-gradient(44rem 26rem at 100% 100%, color-mix(in srgb, var(--aura-2) 30%, transparent), transparent 70%),
+    var(--brand-mana);
+}
+.persona p, .persona dl, .persona dd { margin: 0; }
+.persona.is-loading { min-height: 420px; }
+
+/* Lucioles de la famille : décor immobile si l'on préfère moins de mouvement. */
+.persona-sky { position: absolute; inset: 0 0 auto; height: 340px; z-index: -1; pointer-events: none; }
+.persona-sky span { position: absolute; width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--aura-2); opacity: .55; }
+.persona-sky span:nth-child(odd) { width: 4px; height: 4px; background: var(--brand-agura); }
+.persona-sky span:nth-child(1) { left: 4%; top: 62%; } .persona-sky span:nth-child(2) { left: 30%; top: 8%; }
+.persona-sky span:nth-child(3) { left: 46%; top: 90%; } .persona-sky span:nth-child(4) { left: 62%; top: 14%; }
+.persona-sky span:nth-child(5) { left: 71%; top: 76%; } .persona-sky span:nth-child(6) { left: 88%; top: 30%; }
+.persona-sky span:nth-child(7) { left: 95%; top: 58%; } .persona-sky span:nth-child(8) { left: 24%; top: 94%; }
+.persona-sky span:nth-child(9) { left: 54%; top: 44%; } .persona-sky span:nth-child(10) { left: 80%; top: 92%; }
+.persona-sky span:nth-child(11) { left: 2%; top: 20%; } .persona-sky span:nth-child(12) { left: 97%; top: 8%; }
+
+/* Portrait et niveau */
+.persona-frame { position: relative; display: block; justify-self: center; width: min(232px, 62vw); }
+.persona-frame .portrait { box-shadow: 0 0 0 5px color-mix(in srgb, var(--aura) 30%, transparent), 0 0 48px color-mix(in srgb, var(--aura) 60%, transparent); }
+.persona-level {
+  position: absolute; right: calc(-1 * var(--sp-3)); bottom: calc(-1 * var(--sp-3)); display: grid; place-content: center; justify-items: center; width: 76px; aspect-ratio: 1;
+  clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); background: linear-gradient(160deg, var(--brand-agura), var(--brand-kura)); color: var(--brand-mana); line-height: 1;
+}
+.persona-level small { font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.persona-level b { font-family: var(--font-title); font-size: var(--fs-2xl); }
+
+/* Identité */
+.persona-id { container-type: inline-size; display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.persona-home { display: flex; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-s); overflow-wrap: anywhere; }
+.persona-home .ico { flex: none; width: 16px; height: 16px; }
+.persona-name { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+.persona-name h1 { font-size: clamp(2rem, 13cqi, 4rem); line-height: 1.02; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.persona-rename { display: flex; flex-wrap: wrap; gap: var(--sp-2); width: 100%; }
+.persona-rename input { flex: 1 1 220px; min-width: 0; font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); }
+.persona-rename .persona-note { flex: 1 1 100%; }
+.persona-title { font-family: var(--font-title); font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-title); color: var(--brand-agura); overflow-wrap: anywhere; }
+.persona-role { color: var(--muted); }
+.persona-honours { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.persona-honours li { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--brand-agura); border-radius: var(--r-m); background: color-mix(in srgb, var(--brand-agura) 16%, var(--brand-mana)); font-size: var(--fs-s); }
+.persona-honours .ico { flex: none; width: 18px; height: 18px; color: var(--brand-agura); }
+.persona-tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.persona-start { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+.persona-note { font-size: var(--fs-s); color: var(--muted); }
+.persona-note a { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--text); }
+.persona-bag { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--sp-2); align-self: start; }
+.persona-bag > div { display: grid; justify-items: center; padding: var(--sp-3) 0; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface); }
+.persona-bag .ico { width: 20px; height: 20px; color: var(--brand-agura); }
+.persona-bag dd { font-family: var(--font-title); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+.persona-bag dt { color: var(--muted); font-size: var(--fs-xs); }
+
+/* Jauges : XP et mana */
+.persona-gauge { display: flex; flex-direction: column; gap: var(--sp-1); }
+.persona-gauge > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--sp-3); }
+.persona-gauge strong { font-family: var(--font-title); font-size: var(--fs-l); }
+.persona-bar { height: 16px; padding: 3px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); background: var(--on-cover-bg); }
+.persona-bar > span { display: block; width: calc(var(--p) * 1%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-kura), var(--brand-agura)); transform-origin: left; }
+.persona-bar[data-kind="mana"] > span { background: linear-gradient(90deg, var(--brand-manga), var(--brand-sakura)); }
+.persona-bar[data-tone="danger"] { border-style: dashed; border-color: var(--on-cover-missing); }
+
+/* Caractéristiques */
+.persona-traits { display: grid; gap: var(--sp-3); align-content: start; min-width: 0; padding-top: var(--sp-5); border-top: 1px solid var(--border); }
+.persona-traits h2 { font-size: var(--fs-l); }
+.persona-radar { display: block; width: 100%; max-width: 340px; margin: 0 auto; overflow: visible; }
+.persona-radar text { fill: var(--text); font-family: var(--font-title); font-size: 14px; font-weight: var(--fw-bold); }
+.persona-ring { fill: color-mix(in srgb, var(--on-cover) 5%, transparent); stroke: var(--border); }
+.persona-axis { stroke: var(--border); }
+.persona-shape { transform-origin: 150px 128px; }
+.persona-shape polygon { fill: color-mix(in srgb, var(--brand-agura) 38%, transparent); stroke: var(--brand-agura); stroke-width: 3; stroke-linejoin: round; }
+.persona-shape circle { fill: var(--on-cover); stroke: var(--brand-kura); stroke-width: 2; }
+.persona-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-5); align-content: center; }
+.persona-values > div { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.persona-values dt { min-width: 0; font-weight: var(--fw-semi); }
+.persona-values small { display: block; color: var(--muted); font-weight: var(--fw-regular); overflow-wrap: anywhere; }
+.persona-values dd { font-family: var(--font-title); font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+.persona-values .is-best dd { color: var(--brand-agura); }
+
+@media (min-width: 768px) {
+  .persona { grid-template-columns: 272px minmax(0, 1fr); gap: var(--sp-6); padding: var(--sp-6); }
+  .persona { grid-template-rows: auto 1fr; }
+  .persona-sky { width: 260px; height: auto; bottom: 0; }
+  .persona-frame { grid-area: 1 / 1; width: 100%; align-self: start; }
+  .persona-id { grid-area: 1 / 2 / span 2 / auto; }
+  .persona-bag { grid-area: 2 / 1; }
+  .persona-title { font-size: var(--fs-3xl); }
+  .persona-traits { grid-column: 1 / -1; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); column-gap: var(--sp-6); }
+  .persona-traits > h2, .persona-traits > .persona-note { grid-column: 1 / -1; }
+}
+@media (min-width: 1400px) {
+  .persona:not(.persona-card, .is-loading):has(.persona-traits) { grid-template-columns: 290px minmax(0, 1fr) minmax(320px, 380px); }
+  .persona-traits { grid-area: 1 / 3 / span 2 / auto; grid-template-columns: minmax(0, 1fr); padding: 0 0 0 var(--sp-6); border-top: 0; border-left: 1px solid var(--border); }
+  .persona-level { width: 92px; }
+  .persona-level b { font-size: var(--fs-3xl); }
+}
+
+@media (min-width: 1600px) {
+  .persona:not(.persona-card, .is-loading):has(.persona-traits) { grid-template-columns: 360px minmax(0, 1fr) 420px; gap: var(--sp-7); }
+  .persona:not(.persona-card) .persona-id { align-self: center; gap: var(--sp-4); }
+}
+
+/* Rangée des personnages : un geste pour en changer */
+.roster { position: relative; display: flex; gap: var(--sp-3); overflow-x: auto; padding: var(--sp-1); scrollbar-width: thin; }
+.roster-item { display: flex; flex: 0 0 auto; align-items: center; gap: var(--sp-3); max-width: 280px; min-height: var(--tap); padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-2); border: 2px solid var(--border); border-radius: var(--r-l); background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: border-color var(--dur), translate var(--dur); }
+.roster-item:hover:not(:disabled) { border-color: var(--border-strong); translate: 0 -2px; }
+.roster-item[aria-current] { border-color: var(--brand); background: var(--brand-soft); cursor: default; }
+.roster-item:disabled { opacity: .6; cursor: not-allowed; }
+.roster-item > .ico { flex: none; width: 18px; height: 18px; color: var(--brand); }
+.roster-text { display: grid; min-width: 0; }
+.roster-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-text small { color: var(--muted); font-size: var(--fs-xs); }
+
+/* Galerie (toutes les collections) */
+.persona-gallery { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.persona-gallery > li { display: grid; }
+.persona.persona-card { grid-template: auto auto / minmax(0, 1fr); align-content: start; gap: var(--sp-5); width: 100%; padding: var(--sp-5); border: 0; font: inherit; text-align: center; cursor: pointer; transition: translate var(--dur); }
+.persona.persona-card:hover:not(:disabled) { translate: 0 -4px; }
+.persona-card:disabled { opacity: .6; cursor: not-allowed; }
+.persona-card .persona-frame { grid-area: auto; width: min(200px, 60vw); justify-self: center; }
+.persona-card .persona-id { grid-area: auto; align-items: center; gap: var(--sp-2); }
+.persona-card .persona-title { font-size: var(--fs-l); }
+.persona-card .persona-tags { justify-content: center; }
+.persona-card .persona-level { width: 68px; }
+.persona-card .persona-level b { font-size: var(--fs-xl); }
+.persona-card-name { font-family: var(--font-title); font-size: var(--fs-2xl); line-height: var(--lh-title); overflow-wrap: anywhere; }
+
+/* Quêtes et compétences */
+.quests { display: grid; gap: var(--sp-4); min-width: 0; }
+.quests > *, .quests .section-head { margin: 0; }
+.quest-list { list-style: none; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(max(300px, 30%), 100%), 1fr)); }
+.quest-list > li { display: grid; min-width: 0; }
+.quest { display: flex; gap: var(--sp-4); min-width: 0; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface); color: var(--text); text-decoration: none; transition: translate var(--dur), box-shadow var(--dur); }
+.quest:hover { color: var(--text); translate: 0 -2px; box-shadow: var(--sh-2); }
+.quest .cover { flex: none; width: 88px; align-self: start; }
+.quest-main { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.quest-main strong { font-family: var(--font-title); font-size: var(--fs-l); line-height: var(--lh-title); overflow-wrap: anywhere; }
+.quest-state { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.quest-state .ico { width: 14px; height: 14px; }
+.quest:not([data-state="apprentissage"]) .quest-state { color: var(--brand-coral); }
+.quest-bar { display: block; height: 8px; margin-top: auto; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.quest-bar > span { display: block; width: calc(var(--p) * 1%); height: 100%; border-radius: inherit; background: var(--st-read); transform-origin: left; }
+.trophies { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+.trophies a { display: grid; gap: var(--sp-1); min-height: var(--tap); color: var(--text); font-size: var(--fs-xs); text-decoration: none; overflow-wrap: anywhere; }
+.trophies a:hover { text-decoration: underline; }
+.trophies .cover { outline: 2px solid var(--brand-agura); outline-offset: 2px; margin-bottom: var(--sp-1); }
+.trophies a.trophies-more { place-content: center; justify-items: center; aspect-ratio: 2 / 3; padding: var(--sp-2); border: 2px dashed var(--border-strong); border-radius: var(--r-m); text-align: center; }
+.trophies-more b { font-family: var(--font-title); font-size: var(--fs-xl); }
+
+/* Dernières étapes et explication du titre */
+.persona-steps .journey-line { grid-template-columns: 6.5em minmax(0, 1fr); }
+.persona-pair { display: grid; gap: var(--sp-5); min-width: 0; }
+.persona-pair > section { min-width: 0; }
+.persona-pair p { margin: 0 0 var(--sp-3); }
+@media (min-width: 1024px) { .persona-pair:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-6); } }
+.persona-why ol { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; counter-reset: why; }
+.persona-why li { position: relative; counter-increment: why; padding: var(--sp-1) 0 var(--sp-4) var(--sp-6); margin-left: var(--sp-2); }
+.persona-why li::before { content: counter(why); position: absolute; left: -12px; top: 2px; display: grid; place-content: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--brand-mana); color: var(--on-cover); font-family: var(--font-title); font-size: var(--fs-s); font-weight: var(--fw-bold); }
+.persona-why li:not(:last-child)::after { content: ""; position: absolute; left: 1px; top: 34px; bottom: 2px; width: 2px; background: var(--border); }
+
+/* Parcours (pages/personnage-parcours.js) : un chemin, une borne par étape */
+.journey-sheet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5); }
+.journey-facts { display: flex; flex: 1 1 160px; flex-direction: column; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
+.journey-facts p { margin: 0; }
+.journey-way { font-style: italic; }
+.journey-list, .journey-names { list-style: none; margin: 0; padding: 0; }
+.journey-line { position: relative; display: grid; grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr); gap: var(--sp-3); align-items: baseline; padding-left: var(--sp-5); }
+.journey-line::before { content: ""; position: absolute; z-index: 1; left: 0; top: 16px; width: 13px; height: 13px; border: 3px solid var(--brand-manga); border-radius: var(--r-pill); background: var(--bg); }
+.journey-line:not(:last-child)::after { content: ""; position: absolute; left: 5.5px; top: 28px; bottom: -16px; width: 2px; background: var(--border); }
+.journey-line[data-kind="skill"]::before { border-color: var(--brand-kura); background: var(--brand-agura); border-radius: 2px; rotate: 45deg; }
+.journey-line > :only-child { grid-column: 1 / -1; }
+.journey-line a { display: flex; align-items: center; min-height: var(--tap); padding: var(--sp-2) 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.journey-line a:hover { text-decoration: underline; }
+.journey-line summary { min-height: var(--tap); padding: var(--sp-3) 0; cursor: pointer; }
+.journey-line[data-kind="skill"] > a, .journey-line[data-kind="skill"] summary { font-weight: var(--fw-bold); }
+.journey-names { padding: 0 0 var(--sp-2) var(--sp-4); }
+
+/* Entrée en scène, une seule fois par personnage */
+@media (prefers-reduced-motion: no-preference) {
+  .is-entering .persona-frame { animation: persona-rise 420ms var(--ease) both; }
+  .is-entering .persona-id > * { animation: persona-slide 360ms var(--ease) both; }
+  .is-entering .persona-id > :nth-child(2) { animation-delay: 60ms; }
+  .is-entering .persona-id > :nth-child(3) { animation-delay: 120ms; }
+  .is-entering .persona-id > :nth-child(n + 4) { animation-delay: 180ms; }
+  .is-entering .persona-bar > span, .is-entering .quest-bar > span { animation: persona-fill 800ms 200ms var(--ease) both; }
+  .is-entering .persona-shape { animation: persona-bloom 700ms 200ms var(--ease) both; }
+  .persona-frame .portrait { animation: persona-glow 5s ease-in-out infinite; }
+  .persona-sky span { animation: persona-drift 9s ease-in-out infinite; }
+  .persona-sky span:nth-child(3n) { animation-duration: 13s; animation-delay: -4s; }
+  .persona-sky span:nth-child(3n + 1) { animation-duration: 11s; animation-delay: -7s; }
+}
+@media (prefers-reduced-motion: reduce) { .roster-item, .persona.persona-card, .quest { transition: none; } .roster-item:hover:not(:disabled), .persona.persona-card:hover:not(:disabled), .quest:hover { translate: none; } }
+@keyframes persona-rise { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+@keyframes persona-slide { from { opacity: 0; transform: translateX(12px); } }
+@keyframes persona-fill { from { transform: scaleX(0); } }
+@keyframes persona-bloom { from { opacity: 0; transform: scale(.1); } }
+@keyframes persona-glow { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--aura) 42%, transparent), 0 0 64px color-mix(in srgb, var(--aura) 80%, transparent); } }
+@keyframes persona-drift { 50% { transform: translateY(-26px); opacity: .15; } }

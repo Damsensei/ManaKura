@@ -268,6 +268,7 @@ _TABLE = {
         POST /api/createurs/fiche/{key}/actualiser
         POST /api/outbox/{item_id}/done
         PUT /api/settings
+        PUT /api/personnage
         PUT /api/connectors/{connector_id}
         PUT /api/sources/mangacollec
         POST /api/sources/mangacollec/adopt

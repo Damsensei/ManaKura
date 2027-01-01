@@ -51,7 +51,7 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 
 ## Vitrine (app/vitrine.py, app/api_vitrine.py)
 
-- `GET /api/vitrine` → `{today, series [{id, title, type, authors, genres, publishers, cover, owned, missing, upcoming, missing_numbers, editions [{…, volumes [{id, number, title,
+- `GET /api/vitrine` → `{today, series [{id, title, type, demographic, authors, genres, publishers, cover, owned, missing, upcoming, missing_numbers, editions [{…, volumes [{id, number, title,
   state, release_date, isbn, image}]}]}], summaries {série: {text, source, url}}}` ; `ETag`. Seule lecture ouverte à un Viewer, avec `/api/status` (réduit), ses préférences et les couvertures.
 - `GET /api/vitrine/lien` → `{token}` ; `POST /api/vitrine/lien {action: create|disable}` : propriétaire seulement. Page publique : `GET /vitrine/{token}?q=&manquants=`, 404 si fermée.
 
@@ -74,8 +74,7 @@ Session requise, sans collection visée ; aucune de ces routes ne modifie une co
   collection contient les deux séries, 422 choix inconnu.
 - `day` (AAAA-MM-JJ, facultatif) dans `PUT …/owned`, `POST …/read` et `POST …/read-until` : jour d'un geste envoyé plus tard ; ignoré s'il n'est pas passé.
 - `POST /api/ledger/{id}/retirer` (dans une collection) : efface le montant d'un achat ; le tome reste possédé. 422 si ce n'est pas un achat.
-- `GET /api/personnages` → une entrée par collection visible, archivées comprises : `{id, name, role, owner, archived, shared, unavailable, owned, read,
-  series: [{id, demographic, genres: [{id, label}]}]}`. La classe est calculée par l'interface.
+- `GET /api/personnages` et `PUT /api/personnage` (app/characters.py) : champs, droits et calculs dans [CONTRATS](CONTRATS.md#personnage-appcharacterspy).
 
 `GET /api/data` ajoute `kind_ids` à chaque édition, dans l'ordre de `kinds`.
 

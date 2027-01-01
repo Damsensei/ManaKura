@@ -34,7 +34,7 @@ def _numbers(volumes):
 
 
 def build(connection):
-    """{today, series: [{id, title, type, authors, genres, publishers, cover, owned, missing, upcoming, missing_numbers, editions}]}"""
+    """{today, series: [{id, title, type, demographic, authors, genres, publishers, cover, owned, missing, upcoming, missing_numbers, editions}]}"""
     data = catalog.Catalog(connection)
     editions, volumes = data.collection()
     inside = {}
@@ -43,7 +43,7 @@ def build(connection):
     series = {}
     for edition_id, view in editions.items():
         item = series.setdefault(view["series_id"], {
-            "id": view["series_id"], "title": view["series"], "type": view["type"], "authors": list(view["authors"]), "genres": list(view["kinds"]),
+            "id": view["series_id"], "title": view["series"], "type": view["type"], "demographic": view["demographic"], "authors": list(view["authors"]), "genres": list(view["kinds"]),
             "publishers": [], "cover": None, "owned": 0, "missing": 0, "upcoming": 0, "missing_numbers": [], "editions": []})
         mine = inside.get(edition_id, [])
         item["editions"].append(_edition(view, mine))

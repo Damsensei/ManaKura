@@ -7,7 +7,7 @@ from tests.e2e import test_e2e as base
 H = {"X-Requested-With": "fetch"}
 HEADER = "X-ManaKura-Collection"
 ARCHIVED = "Collection archivée : lecture seule. Restaurez-la pour la modifier."
-BUTTONS = "#view button:not([disabled]), #view [role=switch]"
+BUTTONS = "#view button:not([disabled], [data-character]), #view [role=switch]"  # sans les boutons qui changent de collection
 
 
 class ReadOnlyBrowserTests(base.BrowserTests):
@@ -44,7 +44,7 @@ class ReadOnlyBrowserTests(base.BrowserTests):
         refused = []
         page.on("response", lambda r: refused.append(f"{r.status} {r.request.method} {r.url}")
                 if r.status in (403, 423) and (r.request.method != "GET" or "/info" in r.url) else None)
-        for route in ("", "collection", "lecture", "lecture/a-commencer", "lecture/historique", "lecture/parcours", "collection/prets", "collection/doublons", "achats", "achats/envies", "achats/budget", "achats/plan",
+        for route in ("", "collection", "lecture", "lecture/a-commencer", "lecture/historique", "lecture/parcours", "personnage", "collection/prets", "collection/doublons", "achats", "achats/envies", "achats/budget", "achats/plan",
                       f"serie/{series}", f"serie/{series}/infos", f"serie/{series}/tome/{ids[0]}", f"serie/{series}/tome/{ids[2]}", "magasin?q=9782505000013", "ajout",
                       "stats/lecture", "parametres/synchro", "parametres/apparence", "parametres/prix"):
             with self.subTest(route=route):
@@ -79,11 +79,11 @@ class ReadOnlyBrowserTests(base.BrowserTests):
             for width in (390, 768, 1440, 1920):
                 page.set_viewport_size({"width": width, "height": 900})
                 page.goto("about:blank")
-                for route in ("", "collection", "lecture", "achats/budget", "stats/finances", "magasin", "ajout", "createur/local:x", "collection/prets", "parametres", "parametres/prix", "profil"):
+                for route in ("", "collection", "lecture", "achats/budget", "stats/finances", "magasin", "ajout", "createur/local:x", "collection/prets", "personnage", "personnage/parcours", "parametres", "parametres/prix", "profil"):
                     with self.subTest(width=width, route=route):
                         self.go(page, route)
                         text = page.locator("body").inner_text()
-                        for forbidden in ("€", "Camille", "Boutique fictive", "Budget", "Prêté", "Ajouter"):
+                        for forbidden in ("€", "XP", "Niveau", "Mana ", "Camille", "Boutique fictive", "Budget", "Prêté", "Ajouter"):
                             self.assertNotIn(forbidden, text)
                         self.assert_no_overflow(page, f"viewer {route} {width}")
                 self.go(page, "collection")
@@ -112,12 +112,19 @@ class ReadOnlyBrowserTests(base.BrowserTests):
         context, page, _, _ = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
+            for name in ("Étagère du grand salon", "Étagère de la mezzanine"):  # la puce archivée commence hors de l'écran
+                self.api(context, "POST", "/api/collections", {"name": name})
             old, series, ids = self.filled(context, "archivée")
             self.api(context, "POST", f"/api/collections/{old}/archiver", {})
             self.api(context, "POST", f"/api/collections/{old}/activer", {})
             page.goto("about:blank")
             self.go(page, "")
             self.assertEqual(page.locator(".readonly-banner").inner_text().replace("\u00a0", " "), ARCHIVED)
+            for width in (360, 390):
+                page.set_viewport_size({"width": width, "height": 844})
+                for route in ("", "collection", "personnage"):
+                    self.go(page, route)
+                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0, f"{route} {width}")
             self.sweep(page, series, ids)
             self.api(context, "POST", f"/api/collections/{old}/restaurer", {})
             page.reload()

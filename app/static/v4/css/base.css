@@ -87,9 +87,13 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .brand-house { width: 40px; height: 40px; flex: none; }
 .brand-logo { display: block; aspect-ratio: 800 / 217; background: var(--logo) center / contain no-repeat; }
 .nav-brand, .app-header .brand-logo { display: none; }
-@media (min-width: 375px) and (max-width: 767px) {
+@media (max-width: 767px) {
   .app-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
-  .global-search input { font-size: var(--fs-s); }
+  .app-header .header-actions { gap: 0; position: relative; }
+  .app-header .global-search input { font-size: var(--fs-s); padding-left: calc(var(--sp-2) + 26px); text-overflow: ellipsis; }
+  .app-header .global-search .search-ico { left: var(--sp-2); }
+  /* Dès qu'on écrit, la recherche prend la place des icônes ; elles restent atteignables au clavier et reviennent ensuite. */
+  .global-search:focus-within:has(input:not(:placeholder-shown)) + .header-actions { width: 0; overflow: clip; }
 }
 .header-actions { display: flex; align-items: center; gap: var(--sp-1); flex: none; margin-left: auto; }
 
@@ -124,9 +128,10 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .nav-add:hover { background: var(--brand-hover); }
 .nav-add .ico { width: 28px; height: 28px; }
 .nav-add-label { display: none; }
-/* Profil : dans la navigation de gauche dès qu'elle existe, dans l'en-tête sur téléphone. */
-@media (max-width: 767px) { .nav-profile { display: none; } }
-@media (min-width: 768px) { #profile-link { display: none; } }
+/* Personnage et Profil : dans la navigation de gauche dès qu'elle existe. Sur téléphone, Personnage passe dans l'en-tête
+   et Profil s'ouvre par Paramètres. */
+@media (max-width: 767px) { .nav-character, .nav-profile { display: none; } }
+@media (min-width: 768px) { #character-link { display: none; } }
 
 .app-main {
   width: 100%; max-width: var(--content-max); margin: 0 auto;
@@ -192,7 +197,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 }
 .has-collections { --row-h: 60px; }
 @media (max-height: 500px) { .collection-row { position: static; } .has-collections { --row-h: 0px; } .collection-row { height: auto; padding-block: var(--sp-2); } } /* téléphone couché : la place va au contenu */
-.collection-row .chip { flex: none; }
+.collection-row .chip { flex: none; position: relative; } /* son texte pour lecteur d'écran reste dans la rangée, sans élargir la page */
 .collection-row .chip > .truncate { max-width: 180px; }
 .collection-row .chip[aria-busy="true"] { opacity: .6; }
 .chip-class { color: var(--muted); font-weight: 500; }
@@ -364,11 +369,10 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .header-badge[hidden] { display: none; }
 .nav-tree-link[hidden] { display: none; }
 
-/* Viewer : une vitrine, son profil, et rien qui mène à un écran fermé pour lui. */
-.is-viewer .app-nav > .nav-link:not([data-nav="collection"], [data-nav="profil"]), .is-viewer .nav-add-wrap,
-.is-viewer [data-tree]:not([data-tree="collection"], [data-tree="profil"]), .is-viewer .nav-tree :is(.nav-tree-sub, .nav-tree-toggle, .nav-sep) { display: none; }
+/* Viewer : une vitrine, son personnage, son profil, et rien qui mène à un écran fermé pour lui. */
+.is-viewer .app-nav > .nav-link:not([data-nav="collection"], [data-nav="personnage"], [data-nav="profil"]), .is-viewer .nav-add-wrap,
+.is-viewer [data-tree]:not([data-tree="collection"], [data-tree="personnage"], [data-tree="profil"]), .is-viewer .nav-tree :is(.nav-tree-sub, .nav-tree-toggle, .nav-sep) { display: none; }
 @media (max-width: 767px) {
   .is-viewer .app-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .is-viewer .nav-profile { display: flex; }
-  .is-viewer #profile-link { display: none; }
 }

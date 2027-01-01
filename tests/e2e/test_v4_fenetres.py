@@ -47,10 +47,11 @@ class WindowsAndBackTests(unittest.TestCase):
         self.assertEqual(self.page.locator(OPEN).count(), count)
 
     def rename(self):
-        """Fenêtre « Renommer » de Collections et comptes ; renvoie son bouton d'origine."""
-        button = self.page.get_by_role("button", name="Renommer").first
+        """Profil › collection › « Renommer » ; renvoie la ligne d'où tout est parti."""
+        button = self.page.locator("[data-collection] button").first
         button.click()
-        self.page.locator(OPEN).wait_for()
+        self.page.locator("dialog.sheet").get_by_role("button", name="Renommer").click()
+        self.page.locator("dialog.modal").wait_for()
         return button
 
     def test_back_closes_the_window_then_leaves_the_page(self):

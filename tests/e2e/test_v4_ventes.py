@@ -35,6 +35,15 @@ class SalesBrowserTests(base.BrowserTests):
         """Revenir à la première collection : les tests partagent le serveur."""
         self.api(context, "POST", "/api/collections/principale/activer", {})
 
+    def act(self, page, row, action=None):
+        """Ligne de Profil (collection, compte, profil) : ouvre ses réglages, puis l'action demandée. Renvoie le panneau."""
+        page.locator(f"{row} .settings-open, {row} button.settings-link").first.click()
+        sheet = page.locator("dialog.sheet")
+        sheet.wait_for()
+        if action:
+            sheet.get_by_role("button", name=action).click()
+        return sheet
+
     # ------------------------------------------------------------------ ventes
     def test_sell_a_double_then_cancel(self):
         for width, scheme in ((390, "light"), (1440, "dark")):
@@ -137,12 +146,19 @@ class SalesBrowserTests(base.BrowserTests):
                     self.api(context, "POST", f"/api/collections/{old}/activer", {})
                     page.goto("about:blank")
                     self.go(page, "profil")
-                    self.assertEqual(page.get_by_role("button", name=f"Supprimer {name}").count(), 0)  # pas archivée
-                    page.get_by_role("button", name=f"Archiver {name}").click()
+                    line = f"[data-collection='{old}']"
+                    sheet = self.act(page, line)
+                    self.assertEqual(sheet.get_by_role("button", name="Supprimer").count(), 0)  # pas archivée
+                    sheet.get_by_role("button", name="Archiver").click()
                     page.get_by_role("dialog").get_by_role("button", name="Archiver").click()
-                    page.get_by_role("button", name=f"Restaurer {name}").wait_for()
-                    self.assertEqual(page.get_by_role("button", name="Supprimer Ma collection").count(), 0)
-                    page.get_by_role("button", name=f"Supprimer {name}").click()
+                    page.locator(line, has_text="Archivée").wait_for()
+                    self.settle(page)
+                    sheet = self.act(page, "[data-collection=principale]")
+                    self.assertEqual(sheet.get_by_role("button", name="Supprimer").count(), 0)
+                    page.keyboard.press("Escape")
+                    sheet = self.act(page, line)
+                    sheet.get_by_role("button", name="Restaurer").wait_for()
+                    sheet.get_by_role("button", name="Supprimer").click()
                     dialog = page.get_by_role("dialog", name=f"Supprimer « {name} » ?")
                     dialog.get_by_text("2 tomes possédés").wait_for()
                     dialog.get_by_text("zoe (viewer)").wait_for()
@@ -160,8 +176,8 @@ class SalesBrowserTests(base.BrowserTests):
                     dialog.wait_for(state="hidden")
                     self.settle(page)
                     self.assertNotIn(name, [c["name"] for c in self.api(context, "GET", "/api/collections")])
-                    page.get_by_role("button", name="Renommer Ma collection").wait_for()
-                    self.assertEqual(page.get_by_role("button", name=f"Restaurer {name}").count(), 0)
+                    page.locator("[data-collection=principale]").wait_for()
+                    self.assertEqual(page.locator(line).count(), 0)
                     self.assert_clean_view(page, f"collections {width}")
                 finally:
                     self.leave_only_first(context)
@@ -292,7 +308,8 @@ class SalesBrowserTests(base.BrowserTests):
                 name = f"Collectors {width}"
                 try:
                     self.go(page, "profil")
-                    page.get_by_label("Nouvelle collection").fill(name)
+                    page.get_by_role("button", name="Nouvelle collection").click()
+                    page.get_by_label("Nom de la collection").fill(name)
                     page.get_by_role("button", name="Créer la collection").click()
                     page.locator("[data-collection]", has_text=name).wait_for()
                     page.locator(".collection-row [aria-pressed=true]", has_text=name).wait_for()  # apparaît et s'ouvre sans recharger la page
@@ -310,7 +327,7 @@ class SalesBrowserTests(base.BrowserTests):
                     self.series(context, "Seulement ici", made["id"])
                     self.assertNotIn("Seulement ici", [v["series"] for v in self.api(context, "GET", "/api/data", collection="principale")["volumes"]])
                     self.go(page, "profil")
-                    page.get_by_role("button", name=f"Archiver {name}").click()
+                    self.act(page, f"[data-collection='{made['id']}']", "Archiver")
                     page.get_by_role("dialog").get_by_role("button", name="Archiver").click()
                     page.locator("[data-collection=principale]", has_text="Affichée").wait_for()
                     page.locator("[data-collection]", has_text=name).get_by_text("Archivée").wait_for()
@@ -369,8 +386,7 @@ class SalesBrowserTests(base.BrowserTests):
         try:
             made = self.api(context, "POST", "/api/comptes", {"username": "tom", "password": base.PASSWORD, "collections": ["principale"]})
             self.go(page, "profil")
-            row = page.locator("[data-account=tom]")
-            row.get_by_role("button", name="Nouveau mot de passe").click()
+            self.act(page, "[data-account=tom]", "Nouveau mot de passe")
             dialog = page.get_by_role("dialog", name="Mot de passe de tom")
             dialog.get_by_text("Sans cette case, ils restent ouverts").wait_for()
             self.assertFalse(dialog.get_by_label("Révoquer aussi ces accès").is_checked())
@@ -615,7 +631,7 @@ class SalesBrowserTests(base.BrowserTests):
         page.set_default_timeout(8000)
         try:
             self.go(page, "profil")
-            page.get_by_text("Ajouter un compte").click()
+            page.get_by_role("button", name="Ajouter un compte").click()
             page.get_by_label("Nom de connexion").fill("lea")
             page.get_by_label("Mot de passe provisoire").fill(base.PASSWORD)
             page.get_by_label("Rôle").select_option("viewer")
@@ -637,7 +653,7 @@ class SalesBrowserTests(base.BrowserTests):
             page.locator(".vitrine-list").wait_for()  # un Viewer n'atteint pas les ventes
             self.assertEqual(page.get_by_role("button", name="Vendu…").count(), 0)
             self.go(page, "profil")
-            self.assertEqual(page.get_by_role("heading", name="Comptes", exact=True).count(), 0)
+            self.assertEqual(page.get_by_role("heading", name="Accès et partage").count(), 0)
         finally:
             context.close()
         self.assertEqual((external, errors), ([], []))

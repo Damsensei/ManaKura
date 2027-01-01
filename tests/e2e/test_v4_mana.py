@@ -1,4 +1,4 @@
-"""Mana, compétences, chemins : la règle (core/mana.js, évaluée dans la page), puis le widget, les messages et la fiche série.
+"""Expérience, butin, compétences, chemins : la règle (core/mana.js, évaluée dans la page), puis le widget, les messages et la fiche série.
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_mana -v
 """
@@ -101,17 +101,17 @@ class ManaTests(ManaPage):
             e = edition()
             unread = {"read": False}
             cases = {
-                "un tome lu": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2, **unread), tome(3, **unread)], "✦ +1 mana"),
-                "deux tomes lus": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2), tome(3, **unread)], "✦ +2 mana"),
+                "un tome lu": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2, **unread), tome(3, **unread)], "✦ +1 XP"),
+                "deux tomes lus": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2), tome(3, **unread)], "✦ +2 XP"),
                 "relecture": ([tome(1), tome(2, **unread)], [tome(1, read_at=TODAY), tome(2, **unread)], ""),
                 "emprunté lu": ([tome(1, **MISSING)], [tome(1, state="manquant")], ""),
                 "dernier tome lu": ([tome(1), tome(2), tome(3, **unread)], [tome(1), tome(2), tome(3)], "✦ Compétence acquise : Lame"),
-                "tome acheté": ([tome(1, **MISSING), tome(2, **MISSING)], [tome(1, **unread), tome(2, **MISSING)], "✦ Réserve de mana +1"),
-                "déjà lu, puis possédé": ([tome(1), tome(2), tome(3, state="manquant")], [tome(1), tome(2), tome(3)], "✦ +1 mana"),
+                "tome acheté": ([tome(1, **MISSING), tome(2, **MISSING)], [tome(1, **unread), tome(2, **MISSING)], "✦ Butin +1"),
+                "déjà lu, puis possédé": ([tome(1), tome(2), tome(3, state="manquant")], [tome(1), tome(2), tome(3)], "✦ +1 XP"),
                 "chemin ouvert": ([tome(1), tome(2), tome(3, **MISSING)], [tome(1), tome(2), tome(3, **unread)], "Le chemin de Lame est ouvert jusqu'au bout"),
                 "vente d'un tome lu": ([tome(1), tome(2)], [tome(1), tome(2, state="manquant")], ""),
                 "coffret, un tome déjà lu": ([tome(1, state="manquant"), tome(2, **MISSING), tome(3, **MISSING), tome(4, **MISSING)],
-                                             [tome(1), tome(2, **unread), tome(3, **unread), tome(4, **MISSING)], "✦ Réserve de mana +2 · ✦ +1 mana"),
+                                             [tome(1), tome(2, **unread), tome(3, **unread), tome(4, **MISSING)], "✦ Butin +2 · ✦ +1 XP"),
             }
             for name, (before, after, expected) in cases.items():
                 with self.subTest(name):
@@ -130,23 +130,18 @@ class ManaTests(ManaPage):
             page.reload()
             self.go(page, "")
             page.get_by_role("button", name="Ajouter un widget").click()
-            for name in ("Mana", "Continuer ma lecture"):
-                page.get_by_role("button", name=f"Ajouter « {name} »").click()
+            page.get_by_role("button", name="Ajouter « Continuer ma lecture »").click()
             page.get_by_role("button", name="Terminé").click()
             widget = page.locator("[data-widget=mana]")
-            figure = lambda: [int(n) for n in widget.locator("[data-metric=home-mana]").inner_text().split(" / ")]
-            read, owned = figure()
-            stats = context.request.get("/api/reading").json()["stats"]
-            self.assertEqual((read, owned), (stats["read_owned"], stats["owned_volumes"]))
-            self.assertNotIn("%", widget.inner_text())
-            self.assertEqual(widget.locator(".mana-spark").get_attribute("aria-hidden"), "true")
-            self.assertEqual(widget.get_by_role("meter").get_attribute("aria-label"), f"Mana : {read} sur {owned}")
+            xp = lambda n: widget.locator("[data-metric=home-xp]").get_by_text(f"{n} XP", exact=True).wait_for()
+            read = context.request.get("/api/reading").json()["stats"]["read_owned"]
+            xp(read)
 
             # Fiche : lire, posséder, terminer.
             self.go(page, f"serie/{series}/tome/{volumes[0]['id']}")
             self.assertEqual(page.locator(".serie-skill").count(), 0)
             page.get_by_role("button", name="Marquer lu", exact=True).click()
-            self.assertEqual(self.said(page), "Tome 1 marqué lu. ✦ +1 mana")
+            self.assertEqual(self.said(page), "Tome 1 marqué lu. ✦ +1 XP")
             self.assertEqual(page.locator(".toast .mana-spark").last.get_attribute("aria-hidden"), "true")
             self.go(page, f"serie/{series}")
             page.locator("[data-skill=apprentissage]").get_by_text("Compétence en apprentissage · 1 / 3").wait_for()
@@ -165,22 +160,21 @@ class ManaTests(ManaPage):
             page.screenshot(path=str(base.SHOTS / "mana-fiche-390.png"))
 
             self.go(page, "")
-            widget.get_by_text("1 compétence acquise").wait_for()
-            self.assertEqual(figure(), [read + 3, owned + 1])
+            xp(read + 3)
             page.screenshot(path=str(base.SHOTS / "mana-accueil-390.png"))
-            # Accueil : lire puis annuler, la jauge suit.
+            # Accueil : lire puis annuler, l'XP suit.
             page.locator("[data-widget=lecture]").get_by_role("button", name="Marquer").first.wait_for(state="attached")
             page.locator("[data-widget=lecture]").get_by_role("button", name="Marquer").first.click()
-            page.get_by_text("✦ +1 mana").last.wait_for(state="attached")
-            widget.get_by_text(f"{read + 4} / {owned + 1}").wait_for()
+            page.get_by_text("✦ +1 XP").last.wait_for(state="attached")
+            xp(read + 4)
             page.locator(".toast").last.get_by_role("button", name="Annuler").click()
-            widget.get_by_text(f"{read + 3} / {owned + 1}").wait_for()
+            xp(read + 3)
             self.assertEqual(errors, [])
         finally:
             context.close()
 
     def test_buying_and_receiving(self):
-        """Achat en mode magasin (panier, tome seul) et réception d'une commande : la réserve monte aussi."""
+        """Achat en mode magasin (panier, tome seul) et réception d'une commande : le butin monte aussi."""
         context, page, _, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
@@ -197,14 +191,14 @@ class ManaTests(ManaPage):
             self.go(page, "achats")
             page.get_by_role("button", name="Reçu : Vent Écarlate t.1").or_(page.locator(".todo-list li", has_text="Vent Écarlate t.1").get_by_role("button", name="Reçu")).first.click()
             page.get_by_role("button", name="Marquer reçu").click()
-            page.get_by_text("Reçu : ajouté à la collection. ✦ Réserve de mana +1").wait_for()
+            page.get_by_text("Reçu : ajouté à la collection. ✦ Butin +1").wait_for()
             page.get_by_role("button", name="Confirmer la réception").first.click()
             dialog = page.get_by_role("dialog", name="Confirmer la réception")
             for box in dialog.get_by_role("checkbox").all():
                 box.set_checked("Vent Écarlate" in box.locator("xpath=ancestor::label").inner_text())
             page.get_by_role("button", name="Marquer reçu").click()
-            page.get_by_text("2 articles reçus : ajoutés à la collection. ✦ Réserve de mana +2").wait_for()
-            for number, expected in ((4, "✦ Réserve de mana +1"), (5, "✦ Réserve de mana +1"), (6, "Le chemin de Vent Écarlate est ouvert jusqu'au bout")):
+            page.get_by_text("2 articles reçus : ajoutés à la collection. ✦ Butin +2").wait_for()
+            for number, expected in ((4, "✦ Butin +1"), (5, "✦ Butin +1"), (6, "Le chemin de Vent Écarlate est ouvert jusqu'au bout")):
                 self.go(page, f"magasin?q=Vent Écarlate {number}")
                 page.get_by_role("button", name="J'ai acheté", exact=True).click()
                 page.get_by_role("button", name="Enregistrer l'achat").click()
@@ -227,7 +221,7 @@ class ManaTests(ManaPage):
             self.go(page, f"serie/{series}")
             page.locator(".edition-tools summary").first.click()
             page.get_by_role("button", name="J'ai ce coffret").click()
-            page.get_by_text("2 tome(s) marqué(s) possédé(s). ✦ Réserve de mana +2").wait_for()
+            page.get_by_text("2 tome(s) marqué(s) possédé(s). ✦ Butin +2").wait_for()
             page.get_by_label("Tomes (ex. 3-12, 15)").fill("4")
             page.get_by_role("button", name="Je les ai").click()
             page.get_by_text("Le chemin d'Horizon Rônin est ouvert jusqu'au tome 4").or_(page.get_by_text("Le chemin de Horizon Rônin est ouvert jusqu'au tome 4")).wait_for()
@@ -235,7 +229,7 @@ class ManaTests(ManaPage):
             self.go(page, "lecture/a-commencer")
             context.set_offline(True)
             page.get_by_role("button", name="Lu : t.1, Horizon Rônin").click()
-            page.get_by_text("tome 1 marqué lu. ✦ +1 mana").wait_for()
+            page.get_by_text("tome 1 marqué lu. ✦ +1 XP").wait_for()
             context.set_offline(False)
         finally:
             context.close()

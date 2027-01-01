@@ -424,22 +424,56 @@ def _cost(todo):
     return _money(todo["price"]) + _money(todo["shipping"])
 
 
-def _monthly_budget(cat, plans, month, paid_by_month):
+def _monthly_budget(settings, plans, month, paid_by_month):
     """Budget global du mois = réglage monthly_budget (une seule source de vérité, aussi
     lue par l'accueil et les alertes) + report facultatif du mois précédent + budgets
     exceptionnels dont le libellé commence par le mois (AAAA-MM)."""
-    base = float(cat.settings.get("monthly_budget") or 0)
+    base = float(settings.get("monthly_budget") or 0)
     carry = 0.0
-    if cat.settings.get("budget_carry_over"):
+    if settings.get("budget_carry_over"):
         carry = max(0.0, base - paid_by_month.get(_shift(month, -1), 0.0))
     exceptional = sum(p["amount"] for p in plans if p["period"] == "exceptionnel" and (p["label"] or "").startswith(month))
-    return _money(base), _money(carry), _money(exceptional), bool(cat.settings.get("budget_strict"))
+    return _money(base), _money(carry), _money(exceptional), bool(settings.get("budget_strict"))
 
 
 def preorder_month(todo, current_month):
     """Mois d'imputation d'une précommande : sortie attendue, jamais avant le mois courant."""
     expected = (todo.get("expected_at") or "")[:7]
     return max(expected, current_month) if expected else current_month
+
+
+def month_status(settings, todos, plans, lines, month):
+    """Budget, payé, engagé et disponible d'un mois : mêmes chiffres pour l'écran Budget et le mana (app/characters.py).
+    Ne demande pas le catalogue."""
+    current = timeutil.today()[:7]
+    paid_by_month = defaultdict(float)
+    for line in lines:
+        if line["booked_on"] and line["kind"] in ledger.PAID_KINDS:
+            paid_by_month[line["booked_on"][:7]] += line["amount"]
+    # Engagé du mois : commandes en cours (mois courant) + précommandes imputées à ce mois.
+    orders = [t for t in todos if t["status"] == "commande"] if month == current else []
+    preorders = [t for t in todos if t["status"] == "precommande" and preorder_month(t, current) == month]
+    base, carry, exceptional, strict = _monthly_budget(settings, plans, month, paid_by_month)
+    budget, paid = _money(base + carry + exceptional), _money(paid_by_month.get(month, 0))
+    committed = _money(sum(_cost(t) for t in orders) + sum(_cost(t) for t in preorders))
+    return {"base": base, "carry": carry, "exceptional": exceptional, "strict": strict, "budget": budget, "paid": paid,
+            "committed": committed, "available": _money(budget - paid - committed), "orders": orders, "preorders": preorders,
+            "paid_by_month": paid_by_month}
+
+
+def priced_volumes(connection, lines):
+    """Tomes dont le prix payé est connu. Le registre ne garde pas un montant nul : un cadeau à 0 € se lit à sa source.
+    Le prix d'un exemplaire en plus ne dit rien de celui du premier."""
+    return ({line["volume_id"] for line in lines if line["kind"] == "achat" and line["source"] != "copie"}
+            | {r[0] for r in connection.execute("SELECT volume_id FROM volume_notes WHERE paid_price IS NOT NULL")}
+            | {r[0] for r in connection.execute("SELECT ref_id FROM todos WHERE kind='volume' AND status='achete' AND price IS NOT NULL")})
+
+
+def priced_numbers(connection):
+    """{(édition, numéro)} des tomes payés avec leur coffret."""
+    return {(r["edition_id"], number) for r in connection.execute(
+        """SELECT b.edition_id, b.numbers FROM boxes b JOIN local_box_possessions p ON p.box_id=b.id
+           WHERE p.owned=1 AND p.paid_price IS NOT NULL AND b.numbers IS NOT NULL""") for number in json.loads(r["numbers"])}
 
 
 def line_series(cat, line):
@@ -464,10 +498,8 @@ def overview(month=None, context=None):
     cat, editions, volumes, todos, plans = context.cat, context.editions, context.volumes, context.todos, context.plans
     current = timeutil.today()[:7]
     paid_lines = [line for line in context.ledger if line["kind"] in ledger.PAID_KINDS]
-    paid_by_month = defaultdict(float)
-    for line in paid_lines:
-        if line["booked_on"]:
-            paid_by_month[line["booked_on"][:7]] += line["amount"]
+    status = month_status(cat.settings, todos, plans, context.ledger, month)
+    paid_by_month = status["paid_by_month"]
     unknown_paid = sum(1 for t in todos if t["status"] == "achete" and t["price"] is None and (t["purchased_at"] or "")[:7] == month)
     orders = [t for t in todos if t["status"] == "commande"]
     preorders = [t for t in todos if t["status"] == "precommande"]
@@ -485,13 +517,8 @@ def overview(month=None, context=None):
             releases[v["release_date"][:7]].append(v)
         elif v["state"] == "date_inconnue":
             undated += 1
-    base, carry, exceptional, strict = _monthly_budget(cat, plans, month, paid_by_month)
-    budget = base + carry + exceptional
-    paid = _money(paid_by_month.get(month, 0))
-    # Engagé du mois : commandes en cours (mois courant) + précommandes imputées à ce mois.
-    month_orders = orders if month == current else []
-    month_preorders = preorders_by_month.get(month, [])
-    committed = _money(sum(_cost(t) for t in month_orders) + sum(_cost(t) for t in month_preorders))
+    budget, paid, committed = status["budget"], status["paid"], status["committed"]
+    month_orders, month_preorders = status["orders"], status["preorders"]
     estimated = _money(sum(v["price_new"] for v in releases.get(month, [])))
     month_lines = [line for line in context.ledger if (line["booked_on"] or "")[:7] == month]
     totals = ledger.summarize(month_lines)
@@ -521,12 +548,12 @@ def overview(month=None, context=None):
         worth = valuation.summary(connection, cat, lines=context.ledger)
     missing = [v for v in volumes if v["state"] == "manquant"]
     return {
-        "month": month, "budget": _money(budget), "budget_base": base, "carry_over": carry, "exceptional": exceptional,
+        "month": month, "budget": budget, "budget_base": status["base"], "carry_over": status["carry"], "exceptional": status["exceptional"],
         # False : aucun budget mensuel saisi (montants à 0, afficher « Définir mon budget »).
         "budget_configured": bool(cat.settings.get("budget_configured")),
-        "strict": strict, "paid": paid, "committed": committed, "estimated": estimated,
+        "strict": status["strict"], "paid": paid, "committed": committed, "estimated": estimated,
         "refunds": totals["refunds"], "resale": totals["resale"], "shipping": totals["shipping"],
-        "remaining": _money(budget - paid - committed - estimated), "available": _money(budget - paid - committed),
+        "remaining": _money(budget - paid - committed - estimated), "available": status["available"],
         "orders": {"count": len(orders), "amount": _money(sum(_cost(t) for t in orders))},
         "preorders": {"count": len(preorders), "amount": _money(sum(_cost(t) for t in preorders)),
                       "this_month": len(month_preorders)},

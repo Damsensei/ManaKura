@@ -1,4 +1,4 @@
-/* Profil › Comptes (serveur) ou Profils (téléphone).
+/* Profil › Accès et partage, Mon compte (serveur) ou Profils (téléphone) : une ligne par personne, qui mène à ce qu'on peut en faire.
    Trois rôles : Admin (tout), Utilisateur (gère les collections associées), Viewer (les consulte). Un compte se crée avec ses
    collections ; « Inviter » donne un lien qui rattache l'application Android à ce compte.
    Application Android : profils locaux, sans compte ni serveur. Un profil n'est pas une protection.
@@ -9,33 +9,35 @@ import { get, send } from "../core/api.js";
 import { currentCollection } from "../core/collections.js";
 import { plural } from "../core/format.js";
 import { forgetSnapshot } from "../core/offline.js";
+import { logOut } from "../core/session.js";
 import { Button, Check, Field, Modal, Notice, Tag, guard, h, input, select, toast } from "../core/ui.js";
-import { ask, call, enc, lossLines, nameField, text } from "./parametres-collections.js";
-import { REVOKED_ACCESSES, card, copyField, form, revokedText, submit } from "./parametres-common.js";
+import { ask, call, enc, lossLines, nameField, publicLinkRow, text } from "./parametres-collections.js";
+import { REVOKED_ACCESSES, actionSheet, copyField, form, revokedText, settingsGroup, settingsRow } from "./parametres-common.js";
 
 const FIRST = "proprietaire"; // compte ou profil d'origine : jamais supprimable
 export const ROLES = { admin: "Admin", membre: "Utilisateur", viewer: "Viewer" };
 const ROLE_CHOICES = [["membre", "Utilisateur : gère les collections choisies"], ["viewer", "Viewer : les consulte, sans les prix"], ["admin", "Admin : tout, comme vous"]];
 const names = (list) => list.map((c) => c.name).join(", ");
 
-/** Blocs de la page Profil : comptes ou profils, puis mon compte. `list` : GET /api/collections, `status` : GET /api/status. */
+/** Groupes de la page Profil : { groups, name }, `name` : le profil ouvert sur ce téléphone. `list` : GET /api/collections, `status` : GET /api/status. */
 export async function renderAccounts({ list, status, redraw }) {
   const admin = status.me?.role === "admin";
   const accounts = admin || isApp ? await get("/api/comptes", { noQueue: true }) : [];
   const mine = list.filter((c) => c.role === "proprietaire");
   const changed = async (message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
-  if (isApp) return [profilesCard()];
-  return [admin ? accountsCard() : null, myAccount(list, status)];
+  if (isApp) return { groups: [profilesGroup()], name: accounts.find((a) => a.me)?.username };
+  return { groups: [admin ? accessGroup() : null, myAccount(status)], name: status.me?.username };
 
   // ------------------------------------------------------------------ suppression
-  function eraseButton(a) {
-    return Button({ label: "Supprimer…", size: "small", variant: "danger", attrs: { "aria-label": `Supprimer ${a.username}` }, onClick: (e) => guard(e.currentTarget, () => eraseDialog(a)) });
+  function erasing(a) {
+    return { icon: "trash", label: "Supprimer…", hint: "Définitif. Son nom vous sera demandé", danger: true, wait: true, run: (close) => eraseDialog(a, close) };
   }
 
   /** Quantités seulement : l'administrateur ne voit ni le nom ni le contenu des collections des autres. */
-  async function eraseDialog(a) {
+  async function eraseDialog(a, close) {
     const path = `/api/comptes/${enc(a.id)}`;
     const loss = await get(`${path}/suppression`, { noQueue: true });
+    close();
     const what = isApp ? "profil" : "compte";
     const typed = input({ name: "name", required: true, maxlength: "80", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
     const shared = list.filter((c) => c.role !== "proprietaire" && c.owner === a.username);
@@ -64,25 +66,33 @@ export async function renderAccounts({ list, status, redraw }) {
   }
 
   // ------------------------------------------------------------------ profils (téléphone)
-  function profilesCard() {
-    return card("Profils de ce téléphone", "Un profil a ses propres collections. Aucun compte ni serveur n'est nécessaire.",
-      Notice({ tone: "warn", text: "Choisir un profil n'est pas s'authentifier : toute personne qui tient ce téléphone déverrouillé peut ouvrir chaque profil et tout voir." }),
-      h("ul", { class: "list" }, accounts.map((a) => h("li", { class: "list-row settings-people", dataset: { account: a.username } },
-        h("div", { class: "list-row-main" }, h("strong", { text: a.username })),
-        a.me ? Tag("Ouvert", { tone: "owned", icon: "check" }) : null,
-        a.disabled_at ? Tag("Désactivé", { tone: "unreleased", icon: "x" }) : null,
-        h("div", { class: "btn-row" },
-          a.me || a.disabled_at ? null : Button({ label: "Ouvrir", size: "small", attrs: { "aria-label": `Ouvrir le profil ${a.username}` }, onClick: (e) => guard(e.currentTarget, async () => {
-            await call(`/api/profils/${enc(a.id)}/ouvrir`);
-            history.replaceState(null, "", "#/");
-            location.reload();
-          }) }),
-          Button({ label: "Renommer", size: "small", variant: "ghost", attrs: { "aria-label": `Renommer le profil ${a.username}` }, onClick: () => ask({
-            title: "Renommer le profil", confirm: "Renommer", fields: [nameField("Nom", "username", a.username)],
-            run: async (data) => { await call(`/api/comptes/${enc(a.id)}`, "PATCH", { username: text(data, "username") }); await changed("Profil renommé."); } }) }),
-          a.me || a.id === FIRST ? null : eraseButton(a))))),
-      form((data, button) => guard(button, async () => { await call("/api/comptes", "POST", { username: text(data, "username") }); await changed("Profil créé."); }),
-        nameField("Nouveau profil", "username"), h("div", { class: "form-actions" }, submit("Créer le profil"))));
+  function profilesGroup() {
+    return settingsGroup({ id: "profils", label: "Profils de ce téléphone",
+      note: Notice({ tone: "warn", text: "Choisir un profil n'est pas s'authentifier : toute personne qui tient ce téléphone déverrouillé peut ouvrir chaque profil et tout voir." }),
+      rows: [...accounts.map(profileRow), settingsRow({ icon: "plus", label: "Nouveau profil", hint: "Ses propres collections, sans compte ni serveur", data: { key: "nouveau-profil" }, onClick: () => ask({
+        title: "Nouveau profil", confirm: "Créer le profil",
+        fields: [h("p", { class: "small", text: "Un profil a ses propres collections. Aucun compte ni serveur n'est nécessaire." }), nameField("Nom du profil", "username")],
+        run: async (data) => { await call("/api/comptes", "POST", { username: text(data, "username") }); return () => changed("Profil créé."); } }) })] });
+  }
+
+  async function openProfile(a, close) {
+    await call(`/api/profils/${enc(a.id)}/ouvrir`);
+    close?.();
+    history.replaceState(null, "", "#/");
+    location.reload();
+  }
+
+  function profileRow(a) {
+    const openable = !a.me && !a.disabled_at;
+    return settingsRow({ icon: "user", label: a.username, hint: a.disabled_at ? "Désactivé" : a.me ? "Votre profil" : "Autre profil", data: { account: a.username, key: `compte-${a.id}` },
+      extra: a.me ? Tag("Ouvert", { tone: "owned", icon: "check" }) : null,
+      quick: openable ? Button({ label: "Ouvrir", size: "small", attrs: { "aria-label": `Ouvrir le profil ${a.username}` }, onClick: (e) => guard(e.currentTarget, () => openProfile(a)) }) : null,
+      onClick: () => actionSheet({ title: a.username, actions: [
+        openable ? { icon: "user", label: "Ouvrir", hint: "Passer à ce profil", wait: true, run: (close) => openProfile(a, close) } : null,
+        { icon: "edit", label: "Renommer", hint: "Changer le nom du profil", run: () => ask({
+          title: "Renommer le profil", confirm: "Renommer", fields: [nameField("Nom", "username", a.username)],
+          run: async (data) => { await call(`/api/comptes/${enc(a.id)}`, "PATCH", { username: text(data, "username") }); return () => changed("Profil renommé."); } }) },
+        a.me || a.id === FIRST ? null : erasing(a)] }) });
   }
 
   // ------------------------------------------------------------------ comptes (serveur)
@@ -118,12 +128,13 @@ export async function renderAccounts({ list, status, redraw }) {
     const access = rights({ role: a.role, linked: a.collections.map((c) => c.id) });
     ask({ title: `Modifier ${a.username}`, confirm: "Enregistrer",
       fields: [Field({ label: "Nom de connexion", control: input({ name: "username", value: a.username, maxlength: "60", required: true, autocomplete: "off" }) }), ...access.nodes],
-      run: async (data) => { await call(`/api/comptes/${enc(a.id)}`, "PATCH", { username: text(data, "username"), ...await access.read() }); await changed("Compte modifié."); } });
+      run: async (data) => { await call(`/api/comptes/${enc(a.id)}`, "PATCH", { username: text(data, "username"), ...await access.read() }); return () => changed("Compte modifié."); } });
   }
 
   /** Lien à usage unique : ouvre l'application Android avec les collections de ce compte. */
-  async function inviteDialog(a) {
+  async function inviteDialog(a, close) {
     const { code, days } = await call(`/api/comptes/${enc(a.id)}/invitation`);
+    close();
     const link = `${location.origin}/rejoindre#${code}`;
     const message = `Voici votre invitation ManaKura, valable ${days} jours, pour un seul téléphone Android :\n\n${link}\n\nOuvrez ce lien sur le téléphone et suivez les deux étapes.`;
     Modal({ title: `Inviter ${a.username}`, content: h("div", { class: "stack" },
@@ -134,60 +145,62 @@ export async function renderAccounts({ list, status, redraw }) {
       h("p", { class: "muted small", text: "Le téléphone doit pouvoir joindre l'adresse de ce serveur : même réseau, ou accès à distance. Sur un ordinateur ou un iPhone, la personne se connecte au site avec son nom et son mot de passe." })) });
   }
 
+  /** Une ligne par compte ; le mien et le compte d'origine ne se modifient pas d'ici. */
   function accountRow(a) {
-    const patch = (values, message) => async () => { const done = await call(`/api/comptes/${enc(a.id)}`, "PATCH", values); await changed(`${message}${revokedText(done.revoked)}`); };
     const scope = a.role === "admin" ? "toutes ses collections" : [names(a.collections), a.others ? plural(a.others, "autre collection", "autres collections") : null].filter(Boolean).join(", ") || "aucune collection";
-    return h("li", { class: "list-row settings-people", dataset: { account: a.username } },
-      h("div", { class: "list-row-main" }, h("strong", { text: a.username }), h("small", { text: `${ROLES[a.role]} · ${scope}` })),
-      a.me ? Tag("Vous", { tone: "owned", icon: "user" }) : null,
-      a.disabled_at ? Tag("Désactivé", { tone: "unreleased", icon: "x" }) : null,
-      a.me || a.id === FIRST ? null : h("div", { class: "btn-row" },
-        a.role === "admin" || a.disabled_at ? null : Button({ label: "Inviter", icon: "mail", size: "small", attrs: { "aria-label": `Inviter ${a.username}` }, onClick: (e) => guard(e.currentTarget, () => inviteDialog(a)) }),
-        Button({ label: "Modifier", size: "small", variant: "ghost", attrs: { "aria-label": `Modifier ${a.username}` }, onClick: () => editDialog(a) }),
-        Button({ label: "Nouveau mot de passe", size: "small", variant: "ghost", onClick: () => ask({
-          title: `Mot de passe de ${a.username}`, confirm: "Remplacer",
-          fields: [Field({ label: "Nouveau mot de passe", control: input({ name: "password", type: "password", minlength: "10", required: true, autocomplete: "new-password" }), help: "10 caractères minimum. Ses navigateurs connectés seront déconnectés." }),
-            Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES })],
-          run: async (data) => patch({ password: String(data.get("password")), revoke_accesses: data.has("revoke") }, "Mot de passe remplacé.")() }) }),
-        Button({ label: a.disabled_at ? "Réactiver" : "Désactiver", size: "small", variant: "ghost", attrs: { "aria-label": `${a.disabled_at ? "Réactiver" : "Désactiver"} ${a.username}` },
-          onClick: (e) => guard(e.currentTarget, patch({ disabled: !a.disabled_at }, a.disabled_at ? "Compte réactivé." : "Compte désactivé et déconnecté.")) }),
-        a.disabled_at ? eraseButton(a) : null));
+    return settingsRow({ icon: "user", label: a.username, hint: `${ROLES[a.role]} · ${scope}`, data: { account: a.username, key: `compte-${a.id}` },
+      extra: a.me ? Tag("Vous", { tone: "owned", icon: "user" }) : a.disabled_at ? Tag("Désactivé", { tone: "unreleased", icon: "x" }) : null,
+      onClick: a.me || a.id === FIRST ? null : () => accountSheet(a) });
   }
 
-  function accountsCard() {
+  function accountSheet(a) {
+    const patch = async (values, message) => { const done = await call(`/api/comptes/${enc(a.id)}`, "PATCH", values); return () => changed(`${message}${revokedText(done.revoked)}`); };
+    actionSheet({ title: a.username, actions: [
+      a.role === "admin" || a.disabled_at ? null : { icon: "mail", label: "Inviter", hint: "Un lien pour l'application Android", wait: true, run: (close) => inviteDialog(a, close) },
+      { icon: "edit", label: "Modifier", hint: "Nom, rôle et collections", run: () => editDialog(a) },
+      { icon: "shield", label: "Nouveau mot de passe", hint: "Remplacer celui de ce compte", run: () => ask({
+        title: `Mot de passe de ${a.username}`, confirm: "Remplacer",
+        fields: [Field({ label: "Nouveau mot de passe", control: input({ name: "password", type: "password", minlength: "10", required: true, autocomplete: "new-password" }), help: "10 caractères minimum. Ses navigateurs connectés seront déconnectés." }),
+          Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES })],
+        run: (data) => patch({ password: String(data.get("password")), revoke_accesses: data.has("revoke") }, "Mot de passe remplacé.") }) },
+      { icon: a.disabled_at ? "refresh" : "x", label: a.disabled_at ? "Réactiver" : "Désactiver", hint: a.disabled_at ? "Lui rendre l'accès" : "Couper l'accès. Rien n'est effacé", opens: false, wait: true,
+        run: async (close) => { const after = await patch({ disabled: !a.disabled_at }, a.disabled_at ? "Compte réactivé." : "Compte désactivé et déconnecté."); close(); await after(); } },
+      a.disabled_at ? erasing(a) : null] });
+  }
+
+  function createDialog() {
     const access = rights();
-    return card("Comptes", "Un Utilisateur ajoute et retire des tomes dans ses collections. Un Viewer les consulte, sans voir ni prix ni dépenses. Vous seul créez les collections.",
-      h("ul", { class: "list" }, accounts.map(accountRow)),
-      h("details", { class: "disclosure" }, h("summary", { text: "Ajouter un compte" }),
-        form((data, button) => guard(button, async () => {
-          await call("/api/comptes", "POST", { username: text(data, "username"), password: String(data.get("password")), ...await access.read() });
-          await changed("Compte créé. « Inviter » lui ouvre l'application.");
-        }),
-        h("div", { class: "form-grid" }, nameField("Nom de connexion", "username"),
-          Field({ label: "Mot de passe provisoire", control: input({ name: "password", type: "password", minlength: "10", maxlength: "200", required: true, autocomplete: "new-password" }), help: "10 caractères minimum ; la personne le change dans son profil." })),
-        ...access.nodes, h("div", { class: "form-actions" }, submit("Créer le compte")))));
+    ask({ title: "Ajouter un compte", confirm: "Créer le compte", fields: [
+      h("p", { class: "small", text: "Un Utilisateur ajoute et retire des tomes dans ses collections. Un Viewer les consulte, sans voir ni prix ni dépenses. Vous seul créez les collections." }),
+      nameField("Nom de connexion", "username"),
+      Field({ label: "Mot de passe provisoire", control: input({ name: "password", type: "password", minlength: "10", maxlength: "200", required: true, autocomplete: "new-password" }), help: "10 caractères minimum ; la personne le change dans son profil." }),
+      ...access.nodes],
+    run: async (data) => {
+      await call("/api/comptes", "POST", { username: text(data, "username"), password: String(data.get("password")), ...await access.read() });
+      return () => changed("Compte créé. « Inviter » lui ouvre l'application.");
+    } });
+  }
+
+  function accessGroup() {
+    return settingsGroup({ id: "acces", label: "Accès et partage", rows: [...[...accounts].sort((a, b) => Boolean(b.me) - Boolean(a.me)).map(accountRow),
+      settingsRow({ icon: "plus", label: "Ajouter un compte", hint: "Donner accès à une collection", onClick: createDialog, data: { key: "nouveau-compte" } }), publicLinkRow(list)] });
   }
 }
 
 // ------------------------------------------------------------------ mon compte (serveur)
-function myAccount(list, status) {
-  const acc = status.account || {};
-  return card("Mon compte", null,
-    h("dl", { class: "kv" }, h("dt", { text: "Connecté en tant que" }), h("dd", {}, h("strong", { text: acc.username || "—" })),
-      h("dt", { text: "Rôle" }), h("dd", { text: ROLES[status.me?.role] || "—" }),
-      h("dt", { text: "Collections" }), h("dd", { text: names(list) || "Aucune pour le moment" })),
-    ["assistant", "compte"].includes(acc.source)
-      ? form(async (data, button, el) => {
-        await guard(button, async () => {
-          const done = await send("/api/account/password", "POST", { current: data.get("current"), new: data.get("new"), revoke_accesses: data.has("revoke") });
-          el.reset();
-          toast(`Mot de passe changé.${revokedText(done.revoked)}`, { tone: "success" });
-        });
-      }, h("h4", { text: "Changer le mot de passe" }),
-      h("div", { class: "form-grid" },
-        Field({ label: "Mot de passe actuel", control: input({ name: "current", type: "password", autocomplete: "current-password", required: true }) }),
-        Field({ label: "Nouveau mot de passe", control: input({ name: "new", type: "password", autocomplete: "new-password", minlength: "10", required: true }), help: "10 caractères minimum. Vos autres navigateurs seront déconnectés." })),
-      Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES }),
-      h("div", { class: "form-actions" }, submit("Changer le mot de passe")))
-      : Notice({ text: "Le mot de passe est défini par le déploiement (variable d'environnement) : il se change côté serveur." }));
+const passwordDialog = () => ask({ title: "Changer le mot de passe", confirm: "Changer le mot de passe", fields: [
+  Field({ label: "Mot de passe actuel", control: input({ name: "current", type: "password", autocomplete: "current-password", required: true }) }),
+  Field({ label: "Nouveau mot de passe", control: input({ name: "new", type: "password", autocomplete: "new-password", minlength: "10", required: true }), help: "10 caractères minimum. Vos autres navigateurs seront déconnectés." }),
+  Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES })],
+run: async (data) => {
+  const done = await send("/api/account/password", "POST", { current: data.get("current"), new: data.get("new"), revoke_accesses: data.has("revoke") });
+  return () => toast(`Mot de passe changé.${revokedText(done.revoked)}`, { tone: "success" });
+} });
+
+function myAccount(status) {
+  const changeable = ["assistant", "compte"].includes(status.account?.source);
+  return settingsGroup({ id: "compte", label: "Mon compte", rows: [
+    changeable ? settingsRow({ icon: "shield", label: "Mot de passe", hint: "Changer votre mot de passe", onClick: passwordDialog, data: { key: "mot-de-passe" } })
+      : settingsRow({ icon: "shield", label: "Mot de passe", hint: "Le mot de passe est défini par le déploiement (variable d'environnement) : il se change côté serveur." }),
+    settingsRow({ icon: "logout", label: "Se déconnecter", hint: "Efface aussi la copie hors ligne enregistrée sur cet appareil", opens: false, onClick: (e) => guard(e.currentTarget, logOut) })] });
 }

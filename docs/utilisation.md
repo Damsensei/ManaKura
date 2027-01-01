@@ -71,7 +71,7 @@ Trois étagères, et rien d'autre : **derniers ajouts**, **dernières lectures**
 | Famille | Widgets |
 | --- | --- |
 | L'essentiel | chiffres clés (séries, tomes possédés, à lire, manquants, à paraître) |
-| Lecture | mana, que lire ?, continuer ma lecture, reste à lire |
+| Lecture | personnage et son mana, que lire ?, continuer ma lecture, reste à lire |
 | Budget et achats | reste à dépenser, engagé, quoi acheter |
 | Compléter ma collection | séries presque complètes, manquants et leur coût, prochaines sorties avec un petit calendrier, nouvelles éditions |
 | Suivi | priorités et favoris, dernières évolutions |
@@ -194,16 +194,25 @@ Tout ce qui se lit, sans le reste de la collection.
   et « Retirer une lecture… », pour remettre un tome « à lire » sans le sortir de la collection.
 - **Pas commencées** et **Terminées** : les séries que vous possédez, avec un filtre par titre.
 - **Lus récemment** : vos lectures datées, jour par jour ; la croix d'une ligne retire une lecture.
-- **Mon parcours** : ce que la collection a vécu, mois par mois ([ci-dessous](#mana-compétences-et-parcours)).
 
-### Mana, compétences et parcours
+## Personnage
 
-Une façon de voir sa lecture, sans points, niveau ni classement. Rien n'est enregistré : tout est recalculé d'après vos tomes, leurs dates d'achat et
-leurs dates de lecture.
+Chaque collection est un personnage. Sa fiche réunit son portrait, son nom, son titre, son niveau, ses caractéristiques, ses quêtes et son parcours.
+
+- **Nom** : le crayon donne au personnage un nom à lui, différent de celui de la collection. Sans nom, c'est celui de la collection qui s'affiche.
+- **Changer de personnage** : touchez-en un autre sous la scène. « Toutes les collections » les montre tous.
+- **Portrait** : un dessin selon la famille de la classe.
+- **Titre** : la classe, déduite des démographies et des genres des séries. « Pourquoi ce titre ? » l'explique.
+
+Tout est recalculé d'après vos tomes, vos achats et vos dates de lecture ; seul le nom est enregistré.
 
 | Mot | Sens |
 | --- | --- |
-| **Mana** | tomes possédés et lus ; « Mana 158 / 200 » : 158 lus sur 200 possédés |
+| **Mana** | l'argent réellement dépensé. Avec un budget du mois, la jauge montre ce qui reste, commandes en cours déduites, comme dans Achats › Budget |
+| **XP** | tomes possédés et lus |
+| **Niveau** | monte avec l'XP : 5 tomes lus pour le niveau 2, 50 pour le 5, 225 pour le 10. Dépenser n'y change rien |
+| **Butin** | tomes possédés |
+| **Caractéristiques** | Force, Défense, Cœur, Magie, Agilité et Savoir, selon les genres des tomes lus |
 | **Chemin ouvert** | tous les tomes parus d'une édition sont possédés, il en reste à lire |
 | **Compétence** | une édition, à mesure que vous la lisez |
 
@@ -219,7 +228,7 @@ Une compétence, affichée sur la fiche de la série, est :
 
 Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome possédé et lu, la fiche n'affiche rien.
 
-**Mon parcours** commence par la fiche de la collection. La « voie » est la démographie de plus de la moitié de vos tomes lus ; « Voie libre » en dessous de
+**Tout le parcours** montre ce que la collection a vécu, mois par mois. La « voie » est la démographie de plus de la moitié de vos tomes lus ; « Voie libre » en dessous de
 10 tomes lus ou sans majorité. Viennent ensuite les étapes, de la plus récente à la plus ancienne :
 
 - plusieurs séries arrivées le même jour, après un import par exemple, tiennent sur une ligne ; la toucher montre leurs noms ;
@@ -330,12 +339,17 @@ Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règ
 - **Sources et prix** : Services connectés, Prix et boutiques ;
 - **Aide** : Aide et diagnostic, Avancé.
 
-Collections, comptes, mot de passe et déconnexion sont dans **Profil**, pas ici.
+La première ligne ouvre **Profil** : collections, comptes, mot de passe et déconnexion.
 
 ### Profil
 
-Dans le menu de gauche, ou en haut de l'écran sur téléphone. « Mes personnages » montre la classe de chaque collection. Dessous : créer et nommer une collection, lui donner un lien
-public, ouvrir un compte Utilisateur ou Viewer et l'inviter dans l'application, changer son mot de passe et le thème. **Un Viewer et le lien public ne montrent jamais vos dépenses.** Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
+Dans le menu de gauche, ou en première ligne des Paramètres sur téléphone. Touchez une ligne pour voir ce qu'elle permet :
+
+- **Mes collections** : ouvrir, renommer, archiver, et **Nouvelle collection** ;
+- **Accès et partage** : ouvrir un compte Utilisateur ou Viewer, l'inviter dans l'application, créer un lien public ;
+- **Mon compte** : mot de passe et déconnexion.
+
+ **Un Viewer et le lien public ne montrent jamais vos dépenses.** Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
 
 ### Importer / Exporter
 
@@ -387,7 +401,7 @@ d'e-mail se règlent sur le même écran.
 
 ### Apparence, compte, options avancées
 
-- **Apparence** : thème automatique, clair ou sombre ; langue des résumés.
+- **Apparence** : thème automatique, clair ou sombre ; langue des résumés. Le bouton soleil ou lune, en haut de l'écran, passe du clair au sombre en un geste.
 - **Mon compte**, dans Profil : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
   S'il reste des modifications faites hors ligne, la déconnexion demande quoi en faire : **Envoyer** les transmet d'abord, et vous laisse
   connecté si l'envoi échoue ; **Garder** les laisse dans ce navigateur jusqu'à votre prochaine connexion ; **Effacer** les perd.

@@ -1,43 +1,50 @@
-/* Profil (#/profil) : personnages, collections, comptes, mon compte, thème et sortie. Tout ce qui dit « qui » est ici ;
-   les réglages de la collection affichée restent dans Paramètres. Chaque bloc vit dans son module. */
+/* Profil (#/profil) : qui je suis, mes collections, les accès, mon compte. Mêmes groupes et mêmes lignes que Paramètres ; une
+   ligne s'ouvre sur ce qu'elle règle. Les réglages de la collection affichée restent dans Paramètres, son personnage dans
+   Personnage. Chaque groupe vit dans son module. */
 
 import { isApp } from "../core/android.js";
+import { loadCharacters } from "../core/characters.js";
 import { currentCollection, isReadOnly, isTogether, loadCollections, onCollections } from "../core/collections.js";
-import { logOut } from "../core/session.js";
 import * as store from "../core/store.js";
-import { Button, ErrorState, PageHead, Segmented, Skeleton, guard, h } from "../core/ui.js";
-import { createForm, renderCollections } from "./parametres-collections.js";
-import { card } from "./parametres-common.js";
+import { ErrorState, PageHead, Skeleton, Tag, h } from "../core/ui.js";
+import { renderCollections } from "./parametres-collections.js";
 import { ROLES, renderAccounts } from "./parametres-profils.js";
-import { CharactersCard } from "./personnages.js";
-
-const themeCard = () => card("Thème", "Mémorisé sur cet appareil.",
-  Segmented({ label: "Thème", value: window.Theme?.get?.() || "auto", onChange: (mode) => window.Theme?.set?.(mode), options: [
-    { value: "auto", label: "Automatique", icon: "refresh" }, { value: "light", label: "Clair", icon: "palette" }, { value: "dark", label: "Sombre", icon: "palette" }] }));
-const sessionCard = () => card("Session", "La déconnexion efface aussi la copie hors ligne enregistrée sur cet appareil.",
-  h("div", {}, Button({ label: "Se déconnecter", icon: "logout", variant: "danger", onClick: (e) => guard(e.currentTarget, logOut) })));
 
 export function render(root, _params, ctx) {
-  const who = h("span");
-  const content = h("div", { class: "settings-content" });
+  const who = h("span", { class: "row" });
+  const content = h("div");
   root.append(h("div", { class: "page" }, PageHead({ title: "Profil", subtitle: [who] }), content));
   ctx.setTitle("Profil");
   let turn = 0;
+  let names = new Map(); // nom du personnage par collection
+
+  /** Redessine sans perdre la ligne où se trouve le clavier. */
+  const show = (...nodes) => {
+    const key = content.contains(document.activeElement) ? document.activeElement.closest("[data-key]")?.dataset.key : null;
+    content.replaceChildren(...nodes);
+    if (key) content.querySelector(`[data-key="${CSS.escape(key)}"] button`)?.focus({ preventScroll: true });
+  };
   const draw = async () => {
     const mine = ++turn;
-    if (!content.children.length) content.replaceChildren(Skeleton({ kind: "lines", count: 6 }));
+    if (!content.children.length) show(Skeleton({ kind: "lines", count: 6 }));
+    // Les noms des personnages complètent la page : elle ne les attend pas, et s'en passe s'ils manquent.
+    const heroes = loadCharacters().then(({ characters }) => new Map(characters.filter((c) => c.character).map((c) => [c.id, c.character])), () => names);
     try {
       // Collection affichée illisible : l'état ne répond pas, la liste doit rester ouverte pour en choisir une autre.
       const [list, status] = await Promise.all([loadCollections(), store.loadStatus().catch(() => ({}))]);
       const me = status.me || {};
-      const admin = me.role === "admin";
-      const accounts = await renderAccounts({ list, status, redraw: draw });
+      const { groups, name } = await renderAccounts({ list, status, redraw: draw });
       if (mine !== turn) return;
-      who.textContent = isApp ? "Vos personnages, vos collections et les profils de ce téléphone." : [me.username, ROLES[me.role]].filter(Boolean).join(" · ");
-      const nodes = [CharactersCard({ footer: admin ? createForm(draw) : null }), renderCollections({ list, me, redraw: draw }), ...accounts, themeCard(), isApp ? null : sessionCard()];
-      content.replaceChildren(...nodes.filter(Boolean));
+      who.replaceChildren(...[name ? h("strong", { text: name }) : null, isApp ? Tag("Profil de ce téléphone", { icon: "user" }) : ROLES[me.role] ? Tag(ROLES[me.role], { icon: "user" }) : null].filter(Boolean));
+      const collections = () => renderCollections({ list, me, names, redraw: draw });
+      const page = () => show(h("div", { class: "settings-nav" }, collections(), ...groups));
+      page();
+      const found = await heroes;
+      if (mine !== turn || (found.size === names.size && [...found].every(([id, value]) => names.get(id) === value))) return;
+      names = found;
+      page();
     } catch (error) {
-      if (mine === turn) content.replaceChildren(ErrorState({ message: error.message, onRetry: draw }));
+      if (mine === turn) show(ErrorState({ message: error.message, onRetry: draw }));
     }
   };
   const shown = () => `${isTogether()} ${currentCollection()?.id} ${isReadOnly()}`;

@@ -197,9 +197,8 @@ Conserver les couleurs sémantiques existantes pour :
 En particulier :
 
 - Le vert reste associé à l'état « Lu ».
-- La barre de Mana reste verte.
 - L'ambre reste associé à l'argent dans les statistiques.
-- L'étincelle décorative du Mana peut être ambrée.
+- Sur la fiche du personnage, l'XP est orange et ambre, le mana orchidée et rose.
 - Une erreur ne doit pas devenir rose simplement pour respecter la palette de la marque.
 
 Ne jamais transmettre une information uniquement par la couleur.
@@ -450,37 +449,29 @@ Ne pas ajouter systématiquement des fleurs, des cadres dorés ou des dégradés
 
 Les couvertures doivent conserver leur identité originale.
 
-## 11. Mana et identité visuelle
+## 11. Personnage, mana et expérience
 
-Le Mana représente les tomes possédés et lus.
+Chaque collection est un personnage, avec sa page : une fiche de jeu aux couleurs de la marque, et non une esthétique de jeu générique.
 
-La réserve maximale représente les tomes possédés.
-
-Exemple :
-
-**✦ Mana 158 / 200**
-
-La présentation doit rester discrète et cohérente avec les widgets existants.
+- **Mana** : l'argent réellement dépensé. Avec un budget, la jauge montre ce qui reste ce mois-ci.
+- **Expérience (XP) et niveau** : les tomes possédés et lus.
+- **Butin** : les tomes possédés.
 
 ### Règles
 
-- Barre de progression verte.
-- Étincelle décorative ambrée.
-- Valeurs numériques visibles.
-- Aucun pourcentage affiché.
-- Aucun niveau.
-- Aucun point d'expérience.
+- La scène est prune foncé dans les deux thèmes ; l'ambiance change avec la famille de la classe.
+- XP en orange et ambre, mana en orchidée et rose. Le vert reste réservé aux tomes lus.
+- Une jauge a toujours son chiffre écrit à côté.
+- Aucun niveau, aucune récompense ni félicitation liés à une dépense.
 - Aucun classement.
 - Aucune pénalité liée au temps.
 - Aucun effet culpabilisant.
 
-Le Mana ne doit pas ressembler à une monnaie virtuelle.
-
 Ne pas utiliser de pièces, de cristaux, de coffres à récompenses ou d'animations de type loot box.
 
-Les compétences et le parcours doivent évoquer une progression personnelle, et non une compétition.
+Le niveau, les compétences et le parcours évoquent une progression personnelle, et non une compétition.
 
-L'ensemble des règles fonctionnelles reste défini dans `manakura-consignes.md`.
+Les détails d'affichage sont dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), les calculs dans [CONTRATS.md](CONTRATS.md).
 
 ## 12. Illustrations et éléments décoratifs
 
@@ -593,7 +584,7 @@ Animations envisageables :
 
 - Apparition douce d'une carte.
 - Transition entre deux états.
-- Petit éclat ponctuel lors d'une augmentation du Mana.
+- Petit éclat ponctuel lors d'un gain d'expérience.
 - Mise en évidence d'une signification du logo.
 - Apparition progressive d'une étape du parcours.
 

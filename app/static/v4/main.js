@@ -32,7 +32,7 @@ onRoute((route) => {
       else el.removeAttribute("aria-current");
     }
   }
-  for (const [id, nav] of [["settings-link", "parametres"], ["profile-link", "profil"]]) {
+  for (const [id, nav] of [["settings-link", "parametres"], ["character-link", "personnage"]]) {
     const link = document.getElementById(id);
     if (section === nav) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
@@ -46,8 +46,8 @@ const collectionRow = CollectionRow();
 document.getElementById("view").before(collectionRow);
 window.addEventListener("mt4:acces-perdu", (e) => toast(`Vous n'avez plus accès à « ${e.detail.name} ». Voici « ${e.detail.next} ».`, { duration: 9000 }));
 // Une seule collection : pas de rangée pour porter la classe ; elle se lit alors dans l'en-tête, sur grand écran.
-const classBadge = h("a", { class: "chip class-badge", href: "#/profil", title: "Classe de votre collection", hidden: true });
-document.getElementById("profile-link").before(classBadge);
+const classBadge = h("a", { class: "chip class-badge", href: "#/personnage", title: "Titre de votre personnage", hidden: true });
+document.getElementById("character-link").before(classBadge);
 const drawBadge = () => { classBadge.hidden = !currentClass() || hasSeveral(); classBadge.textContent = currentClass() || ""; };
 onClass(drawBadge);
 onCollections(drawBadge);

@@ -162,6 +162,8 @@ a.list-row:hover { background: var(--surface-2); }
 .meter--brand .meter-fill { background: var(--brand); }
 .meter--read .meter-fill { background: var(--st-read); }
 .meter--danger .meter-fill { background: var(--st-missing); }
+.meter--xp .meter-fill { background: linear-gradient(90deg, var(--brand-kura), var(--brand-agura)); } /* personnage : XP et mana, mêmes teintes que sa fiche */
+.meter--mana .meter-fill { background: linear-gradient(90deg, var(--brand-manga), var(--brand-sakura)); }
 
 /* Double jauge possession / lecture (segmentée par tome si data-segments) */
 .gauge { display: flex; flex-direction: column; gap: 3px; }
@@ -297,7 +299,7 @@ button.legend-item[aria-pressed="true"] { color: var(--text); background: var(--
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
-/* ------------------------------------------------------------------ mana (core/mana.js) */
+/* ------------------------------------------------------------------ étincelle d'un gain (core/mana.js) */
 .mana-spark { color: var(--brand-agura); }
 
 /* ------------------------------------------------------------------ toasts */
@@ -429,18 +431,29 @@ details.disclosure[open] > summary::before { rotate: 45deg; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
-/* ------------------------------------------------------------------ mise en page : rubriques (Paramètres) */
+/* ------------------------------------------------------------------ mise en page : groupes et lignes (Paramètres, Profil) */
 .self-end { align-self: flex-end; }
-.settings-nav .list { list-style: none; }
+.settings-nav .list, .settings-actions { list-style: none; margin: 0; padding: 0; }
 .settings-group + .settings-group { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--border); }
 .settings-group-title { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); color: var(--brand); font-family: inherit; font-size: var(--fs-s); font-weight: var(--fw-semi); line-height: 1.4; }
 .settings-link { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-m); border-bottom: 0; min-height: 64px; }
 .settings-link:hover { background: var(--surface-2); }
 .settings-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-m); background: var(--surface-2); color: var(--text); flex: none; }
 .settings-chevron { color: var(--muted); }
-.settings-people { flex-wrap: wrap; }
-.settings-people .list-row-main { flex: 1 1 200px; }
-.settings-people > select { flex: 1 1 180px; width: auto; min-width: 0; }
+button.settings-link, .settings-open { width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.settings-link .list-row-main { overflow-wrap: anywhere; }
+.settings-link > :is(.btn, .tag) { flex: none; }
+.settings-link.is-plain:hover { background: none; }
+.settings-link.is-danger, .settings-link.is-danger .settings-ico { color: var(--st-missing); }
+/* Ligne à deux boutons : celui de la ligne en couvre toute la surface, l'autre est posé dessus. */
+div.settings-link { position: relative; }
+.settings-open { padding: 0; }
+.settings-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-m); }
+.settings-open:focus-visible { outline: none; box-shadow: none; }
+.settings-open:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
+.settings-link > .btn { position: relative; z-index: 1; }
+ul.settings-actions { margin: 0 calc(-1 * var(--sp-3)); } /* icônes alignées sur le titre du panneau */
+.settings-group > .notice { margin: var(--sp-1) var(--sp-3) var(--sp-2); }
 .settings-content { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .settings-nav { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-l); padding: var(--sp-2); }
 @media (min-width: 1024px) {
@@ -543,13 +556,44 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* À propos : le numéro de version, qui ne dit pas qu'il se touche. */
 .version-door { min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--fw-semi); text-align: start; align-self: flex-start; }
 
-/* Paramètres › Profil : un personnage par collection (pages/personnages.js). */
-.heroes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
-.hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); min-width: 0; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface); }
-.hero.is-shown { border-color: var(--brand); }
-.hero > * { max-width: 100%; margin: 0; }
-.hero > .row-between { width: 100%; flex-wrap: nowrap; }
-.hero h4 { min-width: 0; overflow-wrap: anywhere; }
-.hero-title { font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-semi); overflow-wrap: anywhere; }
-.hero-why { padding-left: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-1); }
-.hero > .btn { margin-top: auto; }
+/* ------------------------------------------------------------------ Personnage */
+/* Ambiance d'une famille de classes (03-titres.json) : deux teintes de la marque, les mêmes en clair et en sombre. Décor seulement. */
+[data-family] { --aura: var(--brand-sakura); --aura-2: var(--brand-manga); }
+[data-family="combat"] { --aura: var(--brand-kura); --aura-2: var(--brand-sakura); }
+[data-family="protection"] { --aura: var(--brand-agura); --aura-2: var(--brand-kura); }
+[data-family="soin"] { --aura: var(--brand-sakura); --aura-2: var(--brand-agura); }
+[data-family="soutien"] { --aura: var(--brand-sakura); --aura-2: var(--brand-kura); }
+[data-family="magie"] { --aura: var(--brand-manga); --aura-2: var(--brand-sakura); }
+[data-family="exploration"] { --aura: var(--brand-agura); --aura-2: var(--brand-sakura); }
+[data-family="agilite"] { --aura: var(--brand-manga); --aura-2: var(--brand-kura); }
+[data-family="tactique"] { --aura: var(--brand-kura); --aura-2: var(--brand-agura); }
+[data-family="savoir"] { --aura: var(--brand-agura); --aura-2: var(--brand-manga); }
+
+/* Portrait (core/portrait.js) : même cadre pour le dessin et, plus tard, une image. */
+.portrait {
+  display: block; flex: none; position: relative; overflow: hidden; aspect-ratio: 4 / 5; width: 132px;
+  border: 2px solid var(--brand-agura); border-radius: var(--r-l);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--aura) 55%, var(--brand-mana)), var(--brand-mana) 78%);
+}
+.portrait--s { width: 48px; aspect-ratio: 1; border-radius: var(--r-m); }
+.portrait--l { width: 100%; }
+.portrait > svg, .portrait > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.portrait path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.portrait .pt-moon { fill: color-mix(in srgb, var(--aura-2) 72%, var(--on-cover)); }
+.portrait .pt-ring { stroke: var(--aura-2); stroke-width: 2; stroke-dasharray: 2 12; }
+.portrait .pt-cloak { fill: color-mix(in srgb, var(--aura) 32%, var(--brand-mana)); }
+.portrait .pt-hood { fill: color-mix(in srgb, var(--aura) 52%, var(--brand-mana)); }
+.portrait .pt-shade { fill: var(--brand-mana); opacity: .28; }
+.portrait .pt-ink { fill: var(--brand-mana); }
+.portrait .pt-eye { fill: var(--on-cover); }
+.portrait .pt-aura { fill: var(--aura); }
+.portrait .pt-light { fill: var(--aura-2); }
+.portrait .pt-gold { fill: var(--brand-agura); }
+.portrait .pt-white { fill: var(--on-cover); }
+.portrait .pt-steel { fill: color-mix(in srgb, var(--on-cover) 78%, var(--brand-manga)); }
+.portrait .pt-l-gold { stroke: var(--brand-agura); stroke-width: 5; }
+.portrait .pt-l-steel { stroke: color-mix(in srgb, var(--on-cover) 82%, var(--brand-manga)); stroke-width: 7; }
+.portrait .pt-l-wood { stroke: color-mix(in srgb, var(--brand-kura) 45%, var(--brand-mana)); stroke-width: 7; }
+.portrait .pt-l-white { stroke: var(--on-cover); stroke-width: 2; }
+.portrait .pt-l-ink { stroke: var(--brand-mana); stroke-width: 4; }
+.portrait .pt-l-aura { stroke: var(--aura); stroke-width: 4; }

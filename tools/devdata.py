@@ -64,7 +64,7 @@ def title_for(rng, used):
 def seed(profile, data_dir, seed_value=42):
     os.environ["DATA_DIR"] = str(data_dir)
     os.environ.setdefault("SCHEDULER_ENABLED", "false")
-    from app import config, db, ledger, library, purchases, reading, timeutil
+    from app import characters, config, db, ledger, library, purchases, reading, timeutil
     config.DATA_DIR = Path(data_dir)
     config.DB_PATH = config.DATA_DIR / "manakura.db"
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -185,6 +185,7 @@ def seed(profile, data_dir, seed_value=42):
         purchases.add_budget("annuel", 900)
         with db.session() as connection:
             db.set_setting(connection, "monthly_budget", 80)
+            characters.rename(connection, "Kaede la Brume")
     db.reset_for_tests()
     total = sum(len(c[1]) for c in created)
     return {"profile": profile, "series": len(created), "volumes": total, "data_dir": str(data_dir)}

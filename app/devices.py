@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from . import auth, backup, config, covers, db, migrations, mobile, records, registry, rejoin, runtime, timeutil, vitrine
+from . import auth, backup, characters, config, covers, db, migrations, mobile, records, registry, rejoin, runtime, timeutil, vitrine
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -275,7 +275,7 @@ def device_account(request: Request, device: dict = Device):
 @router.get("/api/appareils/vitrine")
 def device_showcase(device: dict = Device):
     with db.session() as connection:
-        return vitrine.full(connection)
+        return {**vitrine.full(connection), "character": characters.name_of(connection)}
 
 
 # ---- échange (jeton du téléphone) ----------------------------------------------------------------

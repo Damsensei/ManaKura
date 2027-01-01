@@ -373,6 +373,8 @@ def _title(connection, kind, key):
 def describe(connection, table, key, content):
     """« Fiche du tome · Naruto — tome 3 »."""
     content = content or {}
+    if (table, key) == ("settings", "character_name"):  # app/characters.py
+        return "Nom du personnage"
     kinds = {"series_id": "series", "edition_id": "edition", "volume_id": "volume", "box_id": "box"}
     subject = content.get("label") or content.get("name")
     if not subject and table == "overrides":

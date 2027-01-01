@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "caracteristiques": [
+    { "id": "force", "libelle": "Force", "familles": ["Combat"] },
+    { "id": "defense", "libelle": "Défense", "familles": ["Protection"] },
+    { "id": "coeur", "libelle": "Cœur", "familles": ["Soin", "Soutien"] },
+    { "id": "magie", "libelle": "Magie", "familles": ["Magie"] },
+    { "id": "agilite", "libelle": "Agilité", "familles": ["Agilité", "Exploration"] },
+    { "id": "savoir", "libelle": "Savoir", "familles": ["Tactique", "Savoir"] }
+  ]
+}

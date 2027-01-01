@@ -1,4 +1,4 @@
-"""Lecture › Mon parcours : les étapes (core/journey.js, évalué dans la page), puis l'écran et sa fiche.
+"""Personnage › Parcours : les étapes (core/journey.js, évalué dans la page), puis l'écran et sa fiche.
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_parcours -v
 """
@@ -99,15 +99,16 @@ class JourneyTests(ManaPage):
         context, page, _, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
-            self.go(page, "profil")
-            page.locator("#view").get_by_role("link", name="Mon parcours").click()
+            self.go(page, "personnage")
+            page.get_by_test_id("apercu-parcours").locator(".journey-line").first.wait_for()
+            page.get_by_role("link", name="Tout le parcours").click()
             self.settle(page)
             sheet = page.get_by_test_id("fiche-parcours")
             sheet.get_by_text("Voie libre").wait_for()
             stats = context.request.get("/api/reading").json()["stats"]
-            self.assertIn(f"Mana {stats['read_owned']} / {stats['owned_volumes']}", sheet.inner_text())
+            self.assertIn(f"{stats['read_owned']} XP · Butin {stats['owned_volumes']} tomes", sheet.inner_text())
             self.assertIn("L'aventure a commencé en", sheet.inner_text())
-            self.assertEqual(page.get_by_role("tab", name="Mon parcours").or_(page.get_by_role("link", name="Mon parcours")).count(), 1)
+            page.get_by_text("Le parcours est recalculé à chaque visite").wait_for()
             page.locator(".journey-line").first.wait_for()
             folded = page.locator(".journey-line details").first
             folded.locator("summary").click()
@@ -128,7 +129,8 @@ class JourneyTests(ManaPage):
                 done = context.request.post(f"/api/collections/{made}/{act}", headers=H, data={})
                 self.assertTrue(done.ok, done.text())
             page.goto("about:blank")
-            self.go(page, "lecture/parcours")
+            self.go(page, "lecture/parcours")  # ancienne adresse
+            page.wait_for_url("**/#/personnage/parcours")
             sheet.get_by_text("Parcours de la collection").wait_for()
             sheet.get_by_text("Salon").wait_for()
             sheet.get_by_text("Au repos").wait_for()

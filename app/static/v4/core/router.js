@@ -10,6 +10,7 @@ import { cancelRestore, restoreScroll, saveScroll } from "./state.js";
 /** Table des routes : motif → page + section de navigation (barre/rail) + titre par défaut. */
 export const ROUTES = [
   { pattern: /^\/$/, page: "accueil", nav: "accueil", title: "Accueil" },
+  { pattern: /^\/personnage(?:\/([\w-]+))?$/, page: "personnage", nav: "personnage", title: "Personnage", keys: ["tab"] },
   { pattern: /^\/collection(?:\/([\w-]+))?$/, page: "collection", nav: "collection", title: "Collection", keys: ["tab"] },
   { pattern: /^\/lecture(?:\/([\w-]+))?$/, page: "lecture", nav: "lecture", title: "Lecture", keys: ["tab"] },
   { pattern: /^\/serie\/([^/]+)\/tome\/([^/]+)$/, page: "serie", nav: "collection", title: "Série", keys: ["id", "volumeId"] },
@@ -24,6 +25,9 @@ export const ROUTES = [
   { pattern: /^\/magasin$/, page: "magasin", nav: "ajout", title: "Mode magasin" },
   { pattern: /^\/ajout$/, page: "ajout", nav: "ajout", title: "Ajouter" },
 ];
+
+/** Adresses déplacées : les anciens liens et favoris mènent au nouvel écran, sans entrée d'historique en plus. */
+const MOVED = new Map([["/lecture/parcours", "/personnage/parcours"]]);
 
 const routerState = { current: null, cleanup: null, module: null, fresh: false, token: 0, root: null, listeners: new Set() };
 
@@ -226,6 +230,8 @@ export async function redraw(change) {
 
 async function onChange({ again = false } = {}) {
   if (followAnchor()) return;
+  const moved = MOVED.get(resolve().path);
+  if (moved) history.replaceState(history.state, "", `#${moved}`);
   const next = resolve();
   next.page = pageOf(next);
   const previous = routerState.current;

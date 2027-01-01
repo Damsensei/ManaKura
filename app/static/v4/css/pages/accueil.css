@@ -25,9 +25,6 @@
 .widget-actions:empty { display: none; }
 .widget-actions .btn { white-space: normal; text-align: center; }
 .widget-figure { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); }
-.mana-up .mana-spark { display: inline-block; animation: mana-up 700ms var(--ease) 1; }
-@keyframes mana-up { 40% { scale: 1.6; } }
-@media (prefers-reduced-motion: reduce) { .mana-up .mana-spark { animation: none; } }
 .widget-sub { font-size: var(--fs-s); margin: 0; color: var(--muted); }
 
 .widget-list { margin: 0; padding: 0; list-style: none; }
@@ -58,6 +55,49 @@ a.widget-link:hover .list-row-main > span:first-child { text-decoration: underli
 .shelf-action .tag { white-space: normal; }
 
 .widget-aside { flex: none; display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-s); white-space: nowrap; }
+
+/* Mon personnage : portrait et identité, puis niveau et mana ; sur une ligne dès que la place le permet. */
+.home-char { display: grid; gap: var(--sp-3) var(--sp-4); grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.home-char p { margin: 0; }
+.home-char-portrait { display: block; border-radius: var(--r-l); }
+.home-char-who { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
+.home-char-name { max-width: 100%; font-size: var(--fs-xl); font-weight: var(--fw-bold); overflow-wrap: anywhere; }
+.home-char-name a { color: var(--text); text-decoration: none; }
+.home-char-name a:hover { text-decoration: underline; }
+.home-char-title { font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-semi); overflow-wrap: anywhere; }
+.home-char-collection { display: flex; align-items: center; gap: var(--sp-1); max-width: 100%; overflow-wrap: anywhere; }
+.home-char-collection .ico { color: var(--muted); }
+.home-char-link { display: inline-flex; align-items: center; min-height: var(--tap); }
+.home-char-stats { grid-column: 1 / -1; }
+.home-char-stats { display: grid; gap: var(--sp-4); align-items: start; }
+.home-char-stat { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.home-char-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--sp-3); }
+@media (max-width: 767px) {
+  .home-char-portrait .portrait { width: 108px; }
+  .widget[data-widget="mana"] .widget-actions .btn { padding-inline: var(--sp-3); }
+  .widget[data-widget="mana"] .widget-actions .ico { display: none; }
+}
+.home-char-level { font-family: var(--font-title); font-size: var(--fs-l); }
+.home-char-stat.is-up .home-char-level { display: inline-block; animation: home-char-up 700ms var(--ease) 1; }
+@keyframes home-char-up { 40% { scale: 1.25; } }
+@media (prefers-reduced-motion: reduce) { .home-char-stat.is-up .home-char-level { animation: none; } }
+.widget .chip[data-character] > .truncate { max-width: 180px; }
+.widget .chip[data-character] { flex: none; }
+.widget .chip[data-character][aria-busy="true"] { opacity: .6; }
+/* Hauteur proche du contenu final : les étagères du dessous ne sautent pas quand il arrive. */
+.widget[data-widget="mana"] .widget-body { min-height: 260px; }
+@media (min-width: 768px) {
+  .widget[data-widget="mana"] .widget-body { min-height: 166px; }
+  .home-char { column-gap: var(--sp-5); }
+  .home-char-name { font-size: var(--fs-2xl); }
+  .home-char-portrait { grid-row: span 2; }
+  .home-char-stats { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+}
+@media (min-width: 1280px) {
+  .home-char { grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr); gap: var(--sp-6); }
+  .home-char-portrait { grid-row: auto; }
+  .home-char-stats { grid-column: auto; gap: var(--sp-6); }
+}
 
 /* Premier lancement */
 .first-run { display: flex; flex-direction: column; gap: var(--sp-5); }

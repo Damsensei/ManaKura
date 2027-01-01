@@ -8,7 +8,7 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 GROUPS = [
-    ("Général", [("Apparence", "apparence"), ("Notifications", "notifications"), ("Mises à jour", "mises-a-jour")]),
+    ("Général", [("Profil, collections et comptes", "profil"), ("Apparence", "apparence"), ("Notifications", "notifications"), ("Mises à jour", "mises-a-jour")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
     ("Sources et prix", [("Services connectés", "connecteurs"), ("Prix et boutiques", "prix")]),
     ("Aide", [("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
@@ -81,7 +81,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
         for width, height in ((390, 844), (1440, 900)):
             context, page, _, errors = self.open(width, height)
             try:
-                for label, route in [row for _, rows in GROUPS for row in rows] + former:
+                for label, route in [row for _, rows in GROUPS for row in rows if row[1] != "profil"] + former:  # Profil est une page à part
                     with self.subTest(width=width, route=route):
                         self.visit(page, f"parametres/{route}")
                         page.locator(".settings-content > h2.sr-only").get_by_text(label, exact=True).wait_for(state="attached")
@@ -125,7 +125,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.set_viewport_size({"width": width, "height": height})
                     page.goto("about:blank")
                     self.visit(page)
-                    self.assertEqual(self.read(page), [("Général", [("Apparence", "apparence")])])
+                    self.assertEqual(self.read(page), [("Général", [("Profil, collections et comptes", "profil"), ("Apparence", "apparence")])])
                     self.visit(page, "parametres/connecteurs")  # adresse saisie à la main : la vitrine à la place
                     page.locator(".vitrine-list").wait_for()
         finally:

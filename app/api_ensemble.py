@@ -1,4 +1,4 @@
-"""Toutes les collections ensemble, et les personnages : lecture seule.
+"""Toutes les collections ensemble : lecture seule.
 
 Routes hors de toute collection (app/access.py, niveau SESSION) : la personne vient de la session, ses collections du
 registre ; aucun identifiant de collection inconnu n'est accepté, et « toutes » n'est jamais un identifiant."""
@@ -152,23 +152,3 @@ def together_match(values: MatchInput, request: Request):
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {"status": "ok"}
-
-
-@router.get("/api/personnages", dependencies=Auth)
-def characters(request: Request):
-    """Une entrée par collection visible, archivées comprises : ce qu'il faut pour sa carte et pour calculer sa classe.
-    La classe elle-même est calculée par l'interface (core/classes.js), comme le mana."""
-    scope = shelves.visible(auth.current_user(request))
-    gathered, _ = shelves.gather(scope)
-    known = {c["id"]: f for c, f in gathered}
-    result = []
-    for item in scope:
-        facts = known.get(item["id"])
-        if not facts:
-            result.append({**item, "unavailable": True, "owned": None, "read": None, "series": None})
-            continue
-        counts = ensemble.numbers(facts)
-        result.append({**item, "unavailable": False, "owned": counts["possessions"],
-                       "read": None if item["role"] == "lecteur" else counts["read"],
-                       "series": [{k: s[k] for k in ("id", "demographic", "genres")} for s in facts["series"].values() if s["owned"]]})
-    return result

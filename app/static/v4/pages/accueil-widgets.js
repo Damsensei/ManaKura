@@ -1,16 +1,16 @@
-/* Widgets de l'accueil. Trois étagères par défaut (derniers ajouts, dernières lectures, dernières sorties) ; tous les
+/* Widgets de l'accueil. Par défaut, le personnage de la collection puis trois étagères (derniers ajouts, dernières lectures, dernières sorties) ; tous les
    autres s'ajoutent à la demande (retour utilisateur du 29/12). Chacun répond à UNE question et mène à une action.
    Définition : { id, group, title, question, icon, byDefault?, wide?, render(src) → { body, actions, count? } }.
    `src` donne accès aux sources partagées (promesses mises en cache par la page) :
    budget (/api/budget/overview), plan (/api/plan), reading (/api/reading),
-   ledger (/api/ledger sur 30 jours), favorites (/api/lists?kind=favoris). Le reste vient du store.
+   ledger (/api/ledger sur 30 jours), favorites (/api/lists?kind=favoris), characters (core/characters.js). Le reste vient du store.
    Montants : « payé » = registre (jamais un prix estimé) ; « estimé » est toujours étiqueté. */
 
 import * as store from "../core/store.js";
-import { onScope, send } from "../core/api.js";
+import { send } from "../core/api.js";
 import { href } from "../core/router.js";
-import { Button, Cover, Meter, Notice, Tag, guard, h, icon, sparkle, toast } from "../core/ui.js";
-import { announce, totals } from "../core/mana.js";
+import { Button, Cover, Notice, Tag, guard, h, icon, toast } from "../core/ui.js";
+import { announce } from "../core/mana.js";
 import { addDays, date, eur, num, plural, ranges, relative, today as deviceToday } from "../core/format.js";
 import { Split, StatTile } from "../charts.js";
 import { CalendarToggle, MonthCalendar, calendarDate, releaseTone } from "../core/calendar.js";
@@ -370,22 +370,11 @@ async function pile(src) {
   return { body, actions: [Button({ label: "Choisir ma prochaine lecture", icon: "book-open", href: "#/lecture" }), Button({ label: "Rythme de lecture", icon: "chart", variant: "ghost", href: "#/stats/lecture" })] };
 }
 
-// ------------------------------------------------------------------ Mana
-let lastMana = null; // pour l'éclat : seulement quand le mana monte sous les yeux de l'utilisateur
-onScope(() => { lastMana = null; });
-/** Tomes possédés et lus sur tomes possédés. Des nombres, jamais un pourcentage : il baisserait à chaque achat. */
-function mana() {
-  const t = totals();
-  const actions = [Button({ label: "Mon parcours", icon: "book-open", variant: "ghost", href: "#/lecture/parcours" })];
-  if (!t.owned) return { body: [h("p", { class: "muted", text: "Votre réserve attend son premier tome." })] };
-  const rose = lastMana !== null && t.read > lastMana;
-  lastMana = t.read;
-  const left = t.owned - t.read;
-  return { body: [
-    h("p", { class: ["widget-figure", rose && "mana-up"] }, h("span", { class: "stat-value" }, sparkle("✦ "), h("span", { class: "num", dataset: { metric: "home-mana" }, text: `${num(t.read)} / ${num(t.owned)}` })), left ? null : h("span", { class: "muted", text: "Mana plein" })),
-    Meter({ value: t.read, max: t.owned, tone: "read", label: `Mana : ${num(t.read)} sur ${num(t.owned)}` }),
-    h("p", { class: "small muted", text: [left ? `Encore ${plural(left, "tome")} à lire` : null, t.skills ? plural(t.skills, "compétence acquise", "compétences acquises") : null].filter(Boolean).join(" · ") }),
-  ], actions };
+// ------------------------------------------------------------------ Mon personnage
+/** La collection affichée vue comme un personnage. Module à part : l'accueil n'attend ni lui, ni ses données. */
+async function personnage(src) {
+  const [{ characterWidget }, found] = await Promise.all([import("./accueil-personnage.js"), src.characters()]);
+  return characterWidget(found);
 }
 
 // ------------------------------------------------------------------ Rééditions
@@ -483,6 +472,7 @@ export const GROUPS = [
 
 /** Catalogue. `byDefault` : affiché sans rien régler ; `wide` : toute la largeur (étagères, chiffres). */
 export const WIDGETS = [
+  { id: "mana", group: "essentiel", byDefault: true, wide: true, title: "Mon personnage", question: "Qui est votre collection : son nom, son titre, son niveau et son mana.", icon: "character", render: personnage },
   { id: "ajouts", group: "essentiel", byDefault: true, wide: true, title: "Derniers ajouts", question: "Les tomes entrés dans votre collection.", icon: "plus", render: ajouts },
   { id: "lectures", group: "essentiel", byDefault: true, wide: true, title: "Dernières lectures", question: "Les tomes que vous venez de lire.", icon: "check", render: lectures },
   { id: "parutions", group: "essentiel", byDefault: true, wide: true, title: "Dernières sorties", question: "Les tomes parus récemment dans vos séries suivies.", icon: "calendar", render: parutions },
@@ -490,7 +480,6 @@ export const WIDGETS = [
   { id: "idee", group: "lire", title: "Que lire ?", question: "Une série non commencée, tirée au hasard.", icon: "shuffle", render: idee },
   { id: "lecture", group: "lire", wide: true, title: "Continuer ma lecture", question: "Quel est le prochain tome à lire dans mes séries en cours ?", icon: "book-open", render: lecture },
   { id: "pile", group: "lire", title: "Reste à lire", question: "Combien de tomes m'attendent, et pour combien de temps ?", icon: "books", render: pile },
-  { id: "mana", group: "lire", title: "Mana", question: "Vos tomes possédés et lus, sur tous ceux que vous possédez.", icon: "star", render: mana },
   { id: "budget", group: "budget", title: "Reste à dépenser ce mois", question: "Combien puis-je encore dépenser ce mois-ci ?", icon: "euro", render: budget },
   { id: "engage", group: "budget", title: "Engagé", question: "Qu'ai-je commandé ou précommandé sans l'avoir encore payé ?", icon: "package", render: engage },
   { id: "acheter", group: "budget", title: "Quoi acheter", question: "Quels tomes acheter en priorité avec mon budget ?", icon: "cart", render: acheter },

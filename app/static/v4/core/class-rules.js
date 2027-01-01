@@ -1,8 +1,9 @@
-/* Matrices des classes : lecture des quatre fichiers, une fois par ouverture. Chacun peut manquer sans arrêter les autres
+/* Matrices des classes : lecture des fichiers, une fois par ouverture. Chacun peut manquer sans arrêter les autres
    (core/classes.js décide de ce qui reste possible). Changer une règle = changer le fichier, pas le code. */
 
 import { COLLECTION_HEADER, collectionId, request } from "./api.js";
 import { prepare } from "./classes.js";
+import { prepareTraits } from "./traits.js";
 
 const FILES = { bases: "01-bases", genres: "02-genres", titles: "03-titres", bonus: "04-bonus" };
 let loading = null;
@@ -17,8 +18,10 @@ async function read(name) {
 export function classRules() {
   loading ??= (async () => {
     const names = Object.keys(FILES);
-    const raw = await Promise.all(names.map((n) => read(FILES[n])));
+    const [traits, ...raw] = await Promise.all([read("05-caracteristiques"), ...names.map((n) => read(FILES[n]))]);
     const rules = prepare(Object.fromEntries(names.map((n, i) => [n, raw[i]])));
+    rules.traits = prepareTraits(traits, rules);
+    if (!rules.traits) rules.problems.push("caractéristiques : absentes ou incohérentes");
     if (rules.problems.length) {
       console.warn(`Matrices des classes : ${rules.problems.join(" ; ")}`);
       loading = null;

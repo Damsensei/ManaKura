@@ -1,4 +1,4 @@
-/* Accueil simple par défaut : derniers ajouts, dernières lectures, dernières sorties, et rien d'autre (retour utilisateur
+/* Accueil simple par défaut : le personnage de la collection affichée, derniers ajouts, dernières lectures, dernières sorties, et rien d'autre (retour utilisateur
    du 29/12). Le bouton « Ajouter un widget » ouvre le catalogue (pages/accueil-widgets.js) : ajouter, retirer, ordonner.
    Choix gardé dans /api/preferences sous `home.shown` = [ids affichés, dans l'ordre] (repli localStorage,
    pages/accueil-prefs.js). L'ancienne disposition `home.widgets`, où tout était affiché, n'est plus lue.
@@ -63,7 +63,7 @@ function FirstRun() {
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },
     h("div", { class: "first-run-intro" }, h("span", { class: "brand-logo first-run-logo" }),
       h("h2", { id: "first-run-title", text: "Bienvenue ! Commençons votre collection" }),
-      h("p", { class: "muted", text: "Votre accueil se remplira ensuite tout seul : derniers ajouts, dernières lectures et dernières sorties." })),
+      h("p", { class: "muted", text: "Votre accueil se remplira ensuite tout seul : votre personnage, vos derniers ajouts, vos lectures et les dernières sorties." })),
     h("ol", { class: "first-run-steps" }, steps.map((s) => h("li", { class: "card first-run-step" },
       h("span", { class: "first-run-num", "aria-hidden": "true", text: String(s.n) }),
       h("div", { class: "stack-s" }, h("h3", { text: s.title }), h("p", { class: "small muted", text: s.text }), h("div", {}, s.action))))));
@@ -88,6 +88,7 @@ export async function render(root, params, ctx) {
     budget: () => get("/api/budget/overview"),
     plan: () => send("/api/plan", "POST", { strategy: "equilibre", include_shipping: false, cart: [] }, { noQueue: true, reads: true }),
     reading: () => get("/api/reading"),
+    characters: async () => (await import("../core/characters.js")).loadCharacters(),
     ledger: () => get(`/api/ledger?from=${addDays(today(), -30)}`),
     favorites: async () => {
       const lists = await get("/api/lists?kind=favoris");
@@ -215,7 +216,7 @@ export async function render(root, params, ctx) {
   let timer = null;
   const off = store.subscribe(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => { ["budget", "plan", "reading", "ledger"].forEach((k) => cache.delete(k)); refresh(); }, 400);
+    timer = setTimeout(() => { ["budget", "plan", "reading", "ledger", "characters"].forEach((k) => cache.delete(k)); refresh(); }, 400);
   });
   return () => { alive = false; off(); clearTimeout(timer); };
 }
