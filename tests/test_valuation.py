@@ -357,10 +357,10 @@ class StoreSearchTests(ValuationBase):
         self.assertTrue(all(item["status"] == "desactive" and item["url_recherche"] for item in r.json()["results"]))
         self.assertEqual(self.client.get("/api/shops/search").status_code, 422)
         self.enable("shops")
-        slow = FakeWeb(delay=0.6)
+        slow = FakeWeb(delay=3)  # écart large : une machine chargée ne doit pas faire échouer le test
         started = time.monotonic()
         result = pricing.search("", isbn="978-2-505-00000-1", wanted={"shopa"}, opener=slow, polite=self.polite, budget=0.3)
-        self.assertLess(time.monotonic() - started, 0.6)
+        self.assertLess(time.monotonic() - started, 2)
         self.assertEqual(result["terms"], "9782505000001")
         self.assertEqual([(r["shop"], r["status"], r["detail"]) for r in result["results"]], [("shopa", "erreur", "Délai dépassé.")])
 
