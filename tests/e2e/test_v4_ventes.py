@@ -545,6 +545,7 @@ class SalesBrowserTests(base.BrowserTests):
             page.get_by_text("Aucune collection pour le moment").wait_for()
             self.assertNotIn("Retrait Test", page.locator("body").inner_text())
             page.get_by_role("button", name="Se déconnecter").click()
+            page.get_by_role("dialog").get_by_role("button", name="Effacer").click()  # l'écriture refusée, gardée jusque-là
             page.locator("input[name=password]").wait_for()
         finally:
             admin.close()
