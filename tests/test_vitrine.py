@@ -165,7 +165,7 @@ class RoleTests(AccessBase):
         _, other = self.account("lea", role="admin")
         theirs = registry.visible(other)[0]["id"]
         self.assertEqual(create(collections=[theirs]), 404)  # un Admin ne donne pas celles d'un autre
-        self.assertEqual([a["username"] for a in self.admin.get("/api/comptes").json()], ["damien", "lea"])
+        self.assertCountEqual([a["username"] for a in self.admin.get("/api/comptes").json()], ["damien", "lea"])  # même seconde : ordre libre
 
     def test_role_and_collections_change_at_once(self):
         first, second = self.new_collection(self.admin, "Un"), self.new_collection(self.admin, "Deux")
