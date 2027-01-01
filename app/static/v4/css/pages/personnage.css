@@ -135,6 +135,8 @@
 .roster-item[aria-current] { border-color: var(--brand); background: var(--brand-soft); cursor: default; }
 .roster-item:disabled { opacity: .6; cursor: not-allowed; }
 .roster-item > .ico { flex: none; width: 18px; height: 18px; color: var(--brand); }
+.roster-more { border-style: dashed; background: transparent; }
+.roster-plus { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
 .roster-text { display: grid; min-width: 0; }
 .roster-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .roster-text small { color: var(--muted); font-size: var(--fs-xs); }

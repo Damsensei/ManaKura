@@ -21,6 +21,19 @@ filtres quand ils existent des deux côtés. La rangée reste visible quand la p
 - Avant une vente ou un import, l'écran rappelle dans quelle collection vous êtes.
 - Sans réseau, seules les collections déjà ouvertes sur l'appareil peuvent s'afficher.
 
+### Déplacer des séries
+
+Menu **⋯** d'une série, ou **Sélectionner** dans la Collection pour en prendre plusieurs, puis **Déplacer**. Choisissez la collection : la fenêtre
+dit ce qui part avant que vous confirmiez.
+
+- Tout suit la série : tomes, doubles, lectures, notes, prix payés, prêts, commandes, ventes, listes et couvertures choisies. Les dépenses quittent
+  le budget de l'une pour celui de l'autre, à la même date.
+- **Série déjà présente là-bas** : les deux se réunissent. Un tome possédé des deux côtés devient un double. Ce qui y était noté est gardé, et complété.
+- **Ce qui reste ici**, avec la raison : une série dont le même tome est commandé des deux côtés, ou le même coffret possédé des deux côtés.
+- Le nom et la voie du personnage restent avec leur collection ; son niveau suit les tomes.
+- Une série venue d'une source connectée est masquée dans la collection de départ : la source ne l'y remet pas.
+- Il faut pouvoir modifier les deux collections. Pour revenir en arrière, déplacez la série dans l'autre sens ; si deux séries ont été réunies, elles le restent.
+
 ### Toutes les collections
 
 **Toutes les collections** montre vos collections réunies : totaux, séries, tomes et statistiques. Sur la fiche d'une série, marquez un tome possédé

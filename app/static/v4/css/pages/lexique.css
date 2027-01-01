@@ -1,0 +1,9 @@
+/* Lexique (#/parametres/lexique) : recherche et thèmes, puis les mots de chaque thème. */
+.glossary, .glossary-tools { display: flex; flex-direction: column; gap: var(--sp-4); }
+.glossary-tools { gap: var(--sp-3); }
+.glossary-themes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.glossary-title { display: flex; align-items: center; gap: var(--sp-2); }
+.glossary-words { display: grid; gap: var(--sp-4) var(--sp-6); margin: 0; }
+.glossary-words dt { font-weight: var(--fw-bold); }
+.glossary-words dd { margin: var(--sp-1) 0 0; color: var(--muted); line-height: 1.5; }
+@media (min-width: 768px) { .glossary-words { grid-template-columns: 1fr 1fr; } }

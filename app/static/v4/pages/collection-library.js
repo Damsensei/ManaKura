@@ -22,6 +22,7 @@ import {
   addTodos, addToList, collectionEditions, createList, deleteList, isFavorite, listsNow, loadLists, onListsChange,
   runPool, seriesExtras,
 } from "./collection-shared.js";
+import { canMove, moveDialog } from "./serie-deplacer.js";
 
 const KEY = "collection";
 const CHUNK = { immersif: 36, grille: 60, compact: 80, liste: 60, tableau: 100 };
@@ -476,6 +477,7 @@ export function renderLibrary(container, params, ctx) {
       h("div", { class: "lib-selbar-actions" },
         Button({ label: n === rows.length ? "Aucun" : `Tout (${num(rows.length)})`, variant: "ghost", size: "small", onClick: () => { if (n === rows.length) selected.clear(); else rows.forEach((r) => selected.add(r.id)); repaintSelection(); } }),
         act("Possédé", "check", bulkOwned), act("Lu", "book-open", bulkRead), act("Liste d'achats", "cart", bulkTodo), act("Collection…", "star", bulkCollection),
+        view.unit !== "tomes" && canMove() ? act("Déplacer…", "arrow-out", bulkMove) : null,
         Button({ label: "Fermer la sélection", icon: "x", variant: "ghost", size: "small", iconOnly: true, onClick: () => setSelecting(false) })));
   }
 
@@ -532,6 +534,8 @@ export function renderLibrary(container, params, ctx) {
       toast(`${plural(added, "tome")} ajouté${added > 1 ? "s" : ""} à la liste d'achats${skipped ? ` (${skipped} déjà présent${skipped > 1 ? "s" : ""})` : ""}.`, { tone: "success", action: { label: "Voir la liste", onClick: () => { location.hash = "#/achats"; } } });
     });
   }
+
+  const bulkMove = () => moveDialog({ series: [...selected], title: selected.size === 1 ? chosenSeries()[0]?.title : null, onMoved: () => setSelecting(false) });
 
   async function bulkCollection(button) {
     const current = await guard(button, () => loadLists());

@@ -230,7 +230,7 @@ def pair(url, code, confirmed=None, name="Téléphone Android"):
         with db.session() as connection:
             _forget(connection)
             db.set_meta(connection, KEY, json.dumps({
-                "origin": origin, "ca": ca, "token": answer["token"], "collection": answer.get("collection"), "linked_at": timeutil.now_iso()}))
+                "origin": origin, "ca": ca, "token": answer["token"], "collection": answer.get("collection"), "id": answer.get("id"), "linked_at": timeutil.now_iso()}))
     trigger()
 
 
@@ -250,6 +250,21 @@ def _locals(origin, user_id):
             if link and link.get("id") and link["origin"] == origin:
                 found[link["id"]] = item["id"]
     return found
+
+
+def _recognise(origin, user_id):
+    """Association par code d'avant la 0.25.0 : elle ne disait pas à quelle collection du serveur. Le demander, sinon la même
+    serait proposée une seconde fois."""
+    for item in registry.visible(user_id):
+        with contextlib.suppress(*registry.DAMAGED), db.use(item["id"]):
+            link = current()
+            if not link or link.get("id") or link["origin"] != origin:
+                continue
+            found = _call(link, "GET", "/api/appareils/compte").get("id")
+            if not found:
+                raise LinkError("Mettez d'abord le serveur à jour, puis recommencez.")
+            with _run_lock(), db.session() as connection:
+                db.set_meta(connection, KEY, json.dumps({**link, "id": found}))
 
 
 def _attach(target, origin, ca, item, account, fresh):
@@ -294,6 +309,7 @@ def sign_in(url, confirmed, username, password, collection, user_id):
         raise LinkError("Confirmez d'abord l'empreinte du certificat.")
     if not info.get("accounts"):
         raise LinkError(f"Ce serveur est en version {info.get('version')} : mettez-le à jour pour vous y connecter avec un compte, ou utilisez un code.")
+    _recognise(origin, user_id)
     answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/connexion", {"username": username, "password": password})
     known = _locals(origin, user_id)
     usable = [c for c in answer["collections"] if config.PHONE or c["role"] != "lecteur"]
@@ -349,6 +365,7 @@ def join(url, code, confirmed=None, name="Téléphone Android", user_id=registry
     origin, _, ca = probe(url)
     if ca and fingerprint(ca) != confirmed:
         raise LinkError("Confirmez d'abord l'empreinte du certificat.")
+    _recognise(origin, user_id)
     answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/rejoindre", {"code": code, "name": name})
     if not answer["collections"]:
         raise LinkError("Aucune collection n'est ouverte à ce compte pour le moment.")

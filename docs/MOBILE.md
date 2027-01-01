@@ -58,6 +58,9 @@ Dans l'application, **Paramètres › Synchronisation** :
    - **La garder ici seulement**.
 4. Cochez les collections du serveur à recevoir. Chacune arrive à part.
 
+**Une seule collection sur le téléphone ?** Un code n'en relie qu'une. Dans la même page, **Recevoir d'autres collections** ajoute les autres, avec votre compte.
+Dès la deuxième, leurs noms apparaissent en haut de l'écran : touchez-en un pour changer de collection et de personnage.
+
 **Avec un code**, sans mot de passe : sur le serveur, **Paramètres › Synchronisation › Associer un appareil** affiche un code valable 10 minutes. Dans l'application, **J'ai un code ou une invitation**.
 
 <p align="center">
@@ -71,7 +74,7 @@ téléphone, et toutes les cinq minutes pour ce qui vient du serveur. Hors ligne
 
 - **Même information modifiée des deux côtés** : rien n'est écrasé, l'écart attend votre choix dans Paramètres › Synchronisation.
   Deux informations différentes d'un même tome sont réunies sans rien demander.
-- **Beaucoup d'éléments disparus d'un côté** (plus de 20 et plus de 10 %, par exemple après une restauration) : la synchronisation
+- **Beaucoup d'éléments disparus d'un côté** (plus de 20 et plus de 10 %, par exemple après une restauration ou un grand déplacement de séries) : la synchronisation
   s'arrête et demande s'il faut les garder ou les supprimer.
 - **Ce qui reste propre à chaque appareil** : mot de passe, clés des services, thème, organisation de l'accueil.
 - **Avant le premier échange** : une série créée à la main des deux côtés reste en double ; supprimez l'une des deux.

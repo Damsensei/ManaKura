@@ -87,6 +87,7 @@ _TABLE = {
         POST /api/collections/{collection_id}/activer
         POST /api/collections/{collection_id}/archiver
         POST /api/collections/{collection_id}/restaurer
+        POST /api/collections/{collection_id}/deplacer
         GET /api/collections/{collection_id}/suppression
         DELETE /api/collections/{collection_id}
         GET /api/collections/{collection_id}/membres

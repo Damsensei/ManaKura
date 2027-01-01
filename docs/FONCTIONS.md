@@ -4,7 +4,7 @@ Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment é
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.24.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.25.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -65,6 +65,7 @@ du réseau. Avec un réseau lent, l'écran n'attend pas l'envoi. Budget, plan, p
 | Ventes des doubles | oui | oui, écarts tranchés sur le téléphone | oui | Livré |
 | Créateurs suivis | application ouverte | par le serveur | oui | Livré |
 | Plusieurs collections | oui, par profils sans mot de passe | oui | oui, par comptes | Livré |
+| Déplacer des séries d'une collection à l'autre | oui | oui | oui | Livré |
 | Comptes Utilisateur et Viewer | non | oui, sur invitation | oui | Livré |
 | Lien public d'une collection, sans compte | non | depuis le serveur | oui | Livré |
 | Sauvegarde complète, chiffrée au choix | oui | oui | oui | Livré |

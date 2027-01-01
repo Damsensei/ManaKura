@@ -4,6 +4,15 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.25.0 — déplacer ses séries, et un lexique (bêta)
+
+- **Lexique** : Paramètres › Lexique explique en une phrase les mots du personnage, de la collection, de la lecture, des achats et du partage. Il se parcourt par thème, se cherche sans les accents et marche hors ligne.
+- Un bouton **Lexique** sur la fiche du personnage ouvre directement ses mots à lui.
+- **Déplacer des séries vers une autre collection**, depuis le menu ⋯ d'une série ou la sélection de la Collection : tomes, doubles, lectures, notes, prêts, commandes, achats et ventes partent avec elles. La fenêtre annonce ce qui part, et les deux collections sont copiées juste avant.
+- Une série déjà présente là-bas est réunie : un tome possédé des deux côtés devient un double, et chaque dépense reste comptée une fois.
+- **Téléphone relié à un serveur** : « Recevoir d'autres collections », dans Synchronisation, ajoute celles qui n'y étaient pas encore. Jusqu'ici, un téléphone associé par code ne pouvait en avoir qu'une, donc rien à changer. La collection déjà reliée est reconnue : elle n'arrive pas en double.
+- **Personnage** : « Autre personnage » crée une collection ou, sur téléphone, mène à celles du serveur.
+
 ## 0.24.0 — le personnage prend vie (bêta)
 
 - **Portraits** : vingt illustrations, une par famille de classe, en style masculin ou féminin. Le crayon près du nom change le style, qui suit la collection.

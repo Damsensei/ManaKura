@@ -15,6 +15,7 @@ import {
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
 import { card, form, isExpert, numberInput, saveSettings, setExpert, settingsGroup, settingsRow, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
+import { renderGlossary } from "./parametres-lexique.js";
 import { renderUpdates } from "./parametres-maj.js";
 import { renderSync } from "./parametres-synchro.js";
 import { renderTransfer } from "./parametres-transfert.js";
@@ -37,6 +38,7 @@ const SECTIONS = [
   { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec ManaKura.fr ou votre serveur" : "Téléphones, ManaKura.fr ou un autre serveur", icon: "sync", render: renderSync },
   { id: "connecteurs", label: "Connecteurs", hint: "Toutes les sources, ce qu'elles apportent", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
+  { id: "lexique", label: "Lexique", hint: "Les mots de l'application, expliqués simplement", icon: "book-open", render: renderGlossary },
   { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },
   { id: "avance", label: "Avancé", hint: "Jeton d'API, autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ];
@@ -45,7 +47,7 @@ const GROUPS = [
   { id: "general", label: "Général", sections: ["profil", "apparence", "notifications"] },
   { id: "donnees", label: "Mes données", sections: ["transfert", "sauvegardes", "synchro"] },
   { id: "sources", label: "Sources et prix", sections: ["connecteurs", "prix"] },
-  { id: "application", label: "Application", sections: ["aide", "mises-a-jour", "avance"] },
+  { id: "application", label: "Application", sections: ["lexique", "aide", "mises-a-jour", "avance"] },
 ];
 // Listé seulement quand un import est relié.
 const HIDDEN = [

@@ -7,7 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import auth, config, db, devices, erase, link, registry, timeutil, vault
+from . import auth, config, db, devices, erase, link, moves, registry, timeutil, vault
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -105,6 +105,28 @@ def collections_restore(collection_id: str, request: Request):
     with registry.session() as connection:
         connection.execute("UPDATE collections SET archived_at=NULL WHERE id=?", (collection_id,))
     return _one(request, collection_id)
+
+
+class MoveInput(BaseModel):
+    to: str = Field(min_length=1, max_length=80)
+    series: list[str] = Field(min_length=1, max_length=moves.MAX_SERIES)
+    check: Optional[str] = Field(default=None, max_length=40)  # celui de l'aperçu ; absent : l'aperçu seulement
+
+
+@router.post("/api/collections/{collection_id}/deplacer", dependencies=Auth)
+def collections_move(collection_id: str, values: MoveInput, request: Request):
+    """Séries déplacées vers une autre collection, avec tout ce qui leur est attaché (app/moves.py)."""
+    if values.to == collection_id:
+        raise HTTPException(status_code=422, detail="Choisissez une autre collection.")
+    for found in (_mine(request, i, owner=False)[1] for i in (collection_id, values.to)):
+        if found["role"] == "lecteur":
+            raise HTTPException(status_code=403, detail=f"« {found['name']} » est en consultation : rien ne peut y être déplacé.")
+        if found["archived_at"]:
+            raise HTTPException(status_code=423, detail=f"« {found['name']} » est archivée : restaurez-la d'abord.")
+    try:
+        return moves.move(collection_id, values.to, values.series, values.check)
+    except moves.Refused as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/api/collections/{collection_id}/suppression", dependencies=Auth)

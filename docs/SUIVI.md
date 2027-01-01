@@ -4,8 +4,9 @@
 
 ## État
 
+- 0.25.0 : lexique dans Paramètres (`pages/parametres-lexique.js`), à relire quand une règle ou un mot change ; déplacement de séries entre collections (`app/moves.py`, [guide](COLLECTIONS.md#déplacer-des-séries)) ; recevoir d'autres collections sur un téléphone déjà relié.
 - 0.24.0 : personnage préparé avec ChatGPT, sept matrices, niveau 100 et Ascendance, voie consacrée, hauts faits, vingt portraits ([règles](personnage/README.md)). Vingt scénarios dans `tests/fixtures/progression.json`.
-- Version du code : **0.24.0**, bêta. APK `versionCode` 2400, schéma **v22**. Branche `main`.
+- Version du code : **0.25.0**, bêta. APK `versionCode` 2500, schéma **v22**. Branche `main`.
 - 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
@@ -80,9 +81,14 @@
 - Profils fictifs de 642 et 4 401 tomes, 390 et 1 440 px, clair et sombre : fiche, grimoire, hauts faits, consécration, sans débordement ni erreur.
 - Émulateur Android : mise à jour de la 0.23.0 avec les données intactes, portraits affichés, style changé et conservé.
 
+## Preuves de la 0.25.0 (1er janvier 2027)
+
+- 904 tests serveur, sous Pydantic 2 et sous Pydantic 1, et 265 tests navigateur. Déplacement aller et retour : fiches identiques à l'état de départ ; dépenses des deux collections égales avant et après, y compris avec les mêmes tomes des deux côtés.
+- Émulateur Android : téléphone en 0.24.0 associé par code, donc avec une seule des deux collections du serveur ; mis à jour, données intactes ; l'autre collection reçue sans doublon, changement en un geste, série déplacée puis retrouvée dans la bonne collection du serveur. Serveur HTTPS local, données fictives. Pas d'essai sur un vrai téléphone.
+
 ## Prochaine action
 
-Essai de la 0.24.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Essai de la 0.25.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 

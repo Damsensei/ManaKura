@@ -32,15 +32,15 @@ export const lossLines = (n) => [[n.volumes, "tome possédé", "tomes possédés
 /** La coquille suit (rangée des collections), puis la page se redessine. */
 const follow = async (redraw, message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
 
-/** Nouvelle collection : un nom suffit. Elle s'ouvre aussitôt. */
-const createDialog = (redraw) => ask({ title: "Nouvelle collection", confirm: "Créer la collection",
+/** Nouvelle collection : un nom suffit. Elle s'ouvre aussitôt, sauf `open` faux. */
+export const createDialog = (redraw, { open = true } = {}) => ask({ title: "Nouvelle collection", confirm: "Créer la collection",
   fields: [h("p", { class: "small", text: "Chaque collection a ses tomes, achats, budget, prêts, ventes et réglages." }),
     nameField("Nom de la collection", "name", "", { placeholder: "Collectors, Maison, Prêt familial…" })],
   run: async (data) => {
     const made = await call("/api/collections", "POST", { name: text(data, "name") });
     return async () => {
       await follow(redraw, `« ${made.name} » créée : un nouveau personnage vous attend.`);
-      if (!isTogether()) await switchCollection(made.id);
+      if (open && !isTogether()) await switchCollection(made.id);
     };
   } });
 
@@ -61,7 +61,8 @@ export function renderCollections({ list, me, names, redraw }) {
   const here = isTogether() ? null : currentCollection();
   const changed = (message) => follow(redraw, message);
   return settingsGroup({ id: "collections", label: "Mes collections", rows: [...list.map(collectionRow),
-    me.role === "admin" ? settingsRow({ icon: "plus", label: "Nouvelle collection", hint: "Un nom suffit", onClick: () => createDialog(redraw), data: { key: "nouvelle-collection" } }) : null] });
+    me.role === "admin" ? settingsRow({ icon: "plus", label: "Nouvelle collection", hint: "Un nom suffit", onClick: () => createDialog(redraw), data: { key: "nouvelle-collection" } }) : null,
+    isApp ? settingsRow({ icon: "sync", label: "Récupérer celles de mon serveur", hint: "Avec votre compte : chacune arrive à part sur ce téléphone", href: "#/parametres/synchro", data: { key: "collections-serveur" } }) : null] });
 
   function collectionRow(c) {
     const shown = c.id === here?.id;

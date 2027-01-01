@@ -11,7 +11,7 @@ GROUPS = [
     ("Général", [("Profil et collections", "profil"), ("Apparence", "apparence"), ("Notifications", "notifications")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
     ("Sources et prix", [("Connecteurs", "connecteurs"), ("Prix et boutiques", "prix")]),
-    ("Application", [("Aide et diagnostic", "aide"), ("Mises à jour", "mises-a-jour"), ("Avancé", "avance")]),
+    ("Application", [("Lexique", "lexique"), ("Aide et diagnostic", "aide"), ("Mises à jour", "mises-a-jour"), ("Avancé", "avance")]),
 ]
 
 
@@ -114,6 +114,37 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
         finally:
             context.close()
 
+    def test_glossary(self):
+        """Lexique : ouvert depuis le personnage sur son thème, cherche partout sans les accents, et suit les règles du jeu."""
+        rules = base.json.loads((base.ROOT / "app/static/v4/classes/07-progression.json").read_text(encoding="utf-8"))
+        for width, height, scheme in ((390, 844, "light"), (1440, 900, "dark")):
+            context, page, _, errors = self.open(width, height)
+            try:
+                with self.subTest(width=width):
+                    page.emulate_media(color_scheme=scheme)
+                    self.visit(page, "personnage")
+                    page.get_by_test_id("invocations").get_by_role("link", name="Lexique").click()
+                    words = page.locator(".glossary-words")
+                    page.get_by_text("Ascendance", exact=True).wait_for()
+                    self.assertEqual(words.count(), 1)
+                    text = words.inner_text()
+                    self.assertIn(f"{rules['niveaux']['seuils'][-1]:,}".replace(",", " ") + " XP", text)
+                    for term in ("€", "budget", "prix", "dépens", "achat"):  # la fiche ne parle que de mana
+                        self.assertNotIn(term, text.lower())
+                    self.assert_no_overflow(page, f"lexique {width}")
+                    page.screenshot(path=str(base.SHOTS / f"lexique-{width}-{scheme}.png"), full_page=True)
+                    page.get_by_role("searchbox", name="Chercher un mot").fill("engage")
+                    self.assertEqual(page.locator(".glossary-words dt").all_inner_texts()[0], "Engagé")
+                    page.get_by_role("searchbox").fill("zzz")
+                    page.get_by_text("Aucun mot pour « zzz ».").wait_for()
+                    page.get_by_role("searchbox").fill("")
+                    page.get_by_role("button", name="Tout", exact=True).click()
+                    self.assertEqual(words.count(), 5)
+                    page.screenshot(path=str(base.SHOTS / f"lexique-tout-{width}-{scheme}.png"), full_page=True)
+                    self.assertEqual(errors, [])
+            finally:
+                context.close()
+
     def test_a_reader_sees_no_empty_group(self):
         context, page, _, _ = self.open(390, 844)
         try:
@@ -126,7 +157,10 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.set_viewport_size({"width": width, "height": height})
                     page.goto("about:blank")
                     self.visit(page)
-                    self.assertEqual(self.read(page), [("Général", [("Profil et collections", "profil"), ("Apparence", "apparence")])])
+                    self.assertEqual(self.read(page), [("Général", [("Profil et collections", "profil"), ("Apparence", "apparence")]), ("Application", [("Lexique", "lexique")])])
+                    self.visit(page, "parametres/lexique")
+                    page.get_by_text("Viewer", exact=True).wait_for()
+                    self.assertEqual(page.get_by_text("Mana", exact=True).count() + page.get_by_text("Engagé", exact=True).count(), 0)
                     self.visit(page, "parametres/connecteurs")  # adresse saisie à la main : la vitrine à la place
                     page.locator(".vitrine-list").wait_for()
         finally:

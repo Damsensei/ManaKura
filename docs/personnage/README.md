@@ -81,7 +81,8 @@ La fiche calcule les objectifs sur les tomes disponibles. Elle enregistre les me
 
 1. Modifier le fichier dans `app/static/v4/classes/`. Les sept fichiers portent le même numéro `version` ; un fichier incohérent est refusé en entier, jamais appliqué à moitié.
 2. Lancer `python tools/personnage.py` : ce dossier suit.
-3. Lancer `python -m unittest tests.test_personnage_docs`, puis `E2E=1 python -m unittest tests.e2e.test_v4_personnage tests.e2e.test_v4_collections`.
+3. Relire les mots du personnage dans `app/static/v4/pages/parametres-lexique.js`.
+4. Lancer `python -m unittest tests.test_personnage_docs`, puis `E2E=1 python -m unittest tests.e2e.test_v4_personnage tests.e2e.test_v4_collections`.
 
 | Fichier | Ce qu'il décide |
 | --- | --- |

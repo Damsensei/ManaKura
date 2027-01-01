@@ -9,7 +9,7 @@ import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { getView, setView } from "../core/state.js";
 import { isReadOnly } from "../core/collections.js";
-import { goBack, isLeaving, href, navigate } from "../core/router.js";
+import { goBack, isLeaving, href, navigate, onRoute } from "../core/router.js";
 import { Button, Cover, ErrorState, Field, Gauge, Legend, Menu, Notice, PageHead, Segmented, Sheet, Switch, Tabs, Tag, VolumeTile, confirmDialog, guard, h, icon, select, sparkle, toast } from "../core/ui.js";
 import { eur, plural } from "../core/format.js";
 import { announce, skill } from "../core/mana.js";
@@ -21,6 +21,7 @@ import { SeriesInfo, Synopsis, synopsisSource } from "./serie-infos.js";
 import { WishButton, followKnown, ownedDialog, purchaseDialog } from "./serie-actions.js";
 import { EditionTools, SeriesEditions, deleteLocalSeries, isLocalSeries } from "./serie-editions.js";
 import { VolumePanel } from "./serie-tome.js";
+import { canMove, moveDialog } from "./serie-deplacer.js";
 import { Description, ReferenceHead, SourcesBlock, WhereToBuy, buyTarget } from "./serie-reference.js";
 import { Casting, Universe, creatorLinks, rememberCreators } from "./serie-casting.js";
 
@@ -339,10 +340,15 @@ export function render(root, params, ctx) {
   // Actions destructives regroupées dans un menu ⋯ unique (jamais au niveau de Favori).
   const moreBtn = Button({ write: true, label: "Plus d'actions sur la série", icon: "more", variant: "ghost", iconOnly: true, attrs: { "aria-haspopup": "menu", "aria-expanded": "false" },
     onClick: (event) => Menu(event.currentTarget, [
+      canMove() ? { label: "Déplacer vers une autre collection", hint: "Avec ses tomes, lectures et achats", icon: "arrow-out",
+        onClick: () => moveDialog({ series: [s.id], title: s.title, onMoved: () => new Promise((done) => { // la fenêtre se retire d'abord de l'historique : attendre la vraie page suivante
+            const off = onRoute(() => { if (location.hash.startsWith("#/collection")) { off(); done(); } });
+            ctx.navigate("#/collection", { replace: true });
+          }) }) } : null,
       { label: owning ? "Retirer cette série" : "Ne plus suivre", hint: owning ? "La masquer de la collection (réversible)" : "Ni alertes, ni calendrier", icon: "x", danger: true, onClick: removeSeries },
       ...(isLocalSeries(s.id) ? [{ label: "Supprimer définitivement la série", hint: "Série créée ici : tout est effacé", icon: "trash", danger: true,
         onClick: () => deleteLocalSeries({ seriesId: s.id, title: s.title, button: moreBtn, onDeleted: async () => { await fresh(); ctx.navigate("#/collection", { replace: true }); } }) }] : []),
-    ]) });
+    ].filter(Boolean)) });
   async function removeSeries() {
     const button = moreBtn;
     const confirmed = await confirmDialog(owning ? {

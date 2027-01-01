@@ -3,6 +3,7 @@
    (core/mana-status.js), quêtes (core/mana.js), étapes (personnage-parcours.js). Rien n'est calculé ici, rien n'incite à dépenser.
    Viewer : portrait, nom, titre et caractéristiques seulement. Toutes les collections : la galerie, jamais un personnage fusionné. */
 
+import { isApp } from "../core/android.js";
 import { send } from "../core/api.js";
 import { displayName, loadCharacters } from "../core/characters.js";
 import { collectionLabel, collections, currentCollection, isTogether, isViewer, onCollections } from "../core/collections.js";
@@ -19,6 +20,8 @@ import * as store from "../core/store.js";
 import { genresText } from "../core/traits.js";
 import { Button, confirmDialog, Cover, EmptyState, ErrorState, PageHead, SectionHead, Tag, guard, h, icon, input, switchCollection, toast } from "../core/ui.js";
 import { useCss } from "./collection-shared.js";
+import { createDialog } from "./parametres-collections.js";
+import { actionSheet } from "./parametres-common.js";
 import { Journey, LastSteps, pathFacts } from "./personnage-parcours.js";
 
 const NAME_MAX = 40;
@@ -77,7 +80,9 @@ function sheetPage(page) {
 // ------------------------------------------------------------------ fiche
 function sheet(c, characters, redraw) {
   const mine = c.result;
-  return [scene(c, redraw), roster(characters, c), mine ? invocations(c) : null, mine ? achievements(c) : null, mine ? quests(c) : null,
+  // Un seul : la rangée des collections est masquée, l'invitation à en ajouter un passe devant. Sinon elle est déjà en haut de page.
+  const row = roster(characters, c, redraw);
+  return [...(characters.length < 2 ? [row, scene(c, redraw)] : [scene(c, redraw), row]), mine ? invocations(c) : null, mine ? achievements(c) : null, mine ? quests(c) : null,
     h("div", { class: "persona-pair" }, mine ? steps(c) : null, why(c))];
 }
 
@@ -224,16 +229,27 @@ function traitsBlock(c) {
 // ------------------------------------------------------------------ choix du personnage
 const open = (c) => () => { refocus = true; switchCollection(c.id).then((done) => { if (!done) refocus = false; }); };
 
-function roster(characters, here) {
-  if (characters.length < 2) return null;
-  return h("nav", { class: "roster", "aria-label": "Changer de personnage" }, characters.map((c) => {
+/** Un personnage de plus : une nouvelle collection ou, sur un téléphone, celles de son serveur. */
+function another(redraw) {
+  const create = () => createDialog(redraw);
+  if (!isApp) return create();
+  return actionSheet({ title: "Un autre personnage", intro: h("p", { class: "small", text: "Une collection, un personnage. Dès qu'il y en a deux, un geste suffit pour passer de l'un à l'autre." }), actions: [
+    { icon: "plus", label: "Nouvelle collection", hint: "Vide, sur ce téléphone", run: create },
+    { icon: "sync", label: "Récupérer celles de mon serveur", hint: "Avec votre compte", href: "#/parametres/synchro" }] });
+}
+
+function roster(characters, here, redraw) {
+  const more = store.status()?.me?.role === "admin" ? h("button", { class: "roster-item roster-more", type: "button", on: { click: () => another(redraw) } }, h("span", { class: "roster-plus" }, icon("plus")),
+    h("span", { class: "roster-text" }, h("strong", { text: "Autre personnage" }), h("small", { text: "Une collection de plus" }))) : null;
+  if (characters.length < 2 && !more) return null;
+  return h("nav", { class: "roster", "aria-label": "Changer de personnage" }, [...characters.map((c) => {
     const shown = c.id === here.id;
     return h("button", { class: "roster-item", type: "button", "aria-current": shown ? "true" : null, disabled: Boolean(c.unavailable), dataset: { character: c.id }, on: { click: shown ? null : open(c) } },
       Portrait({ character: c, size: "s" }),
       h("span", { class: "roster-text" }, h("strong", { text: c.character || labelOf(c) }),
         h("small", { text: c.unavailable ? "Illisible pour le moment" : [c.class.title, c.level ? `niv. ${num(c.level.level)}` : null, c.archived ? "au repos" : null].filter(Boolean).join(" · ") || "Classe indisponible" })),
       shown ? icon("check") : null);
-  }));
+  }), more]);
 }
 
 /** Tous les personnages, dans l'ordre des collections : aucun classement. */
@@ -257,7 +273,7 @@ function invocations(c) {
   const { all, members, resonance } = c.result;
   const counts = RANKS.map((rank) => [rank, all.filter((s) => s.rank === rank).length]).filter(([, n]) => n);
   return h("section", { class: "spirits", dataset: { testid: "invocations" } },
-    SectionHead({ title: "Invocations" }),
+    SectionHead({ title: "Invocations", action: Button({ label: "Lexique", icon: "info", variant: "ghost", size: "small", href: "#/parametres/lexique?theme=personnage" }) }),
     members.length ? [
       h("p", { class: "muted", text: "Chaque édition commencée éveille un esprit. Les cinq plus puissants forment le cercle." }),
       h("ul", { class: "spirit-team" }, members.map((s) => h("li", {}, spiritCard(s)))),

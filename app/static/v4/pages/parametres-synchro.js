@@ -11,7 +11,7 @@ import { Button, EmptyState, Field, Modal, Notice, Tag, confirmDialog, guard, h,
 import { dateTime, num, plural } from "../core/format.js";
 import { isViewer, loadCollections, openCollection } from "../core/collections.js";
 import { card, form, submit } from "./parametres-common.js";
-import { addressInput, checkServer, chooserCard, deviceName, hubCard } from "./parametres-synchro-choix.js";
+import { addressInput, checkServer, chooserCard, deviceName, hubCard, moreCard } from "./parametres-synchro-choix.js";
 
 const MOBILE_DOC = "https://github.com/Damsensei/ManaKura/blob/main/docs/MOBILE.md";
 const docLink = (text) => h("a", { href: MOBILE_DOC, target: "_blank", rel: "noopener noreferrer", text });
@@ -29,7 +29,7 @@ async function renderPhone(redraw) {
   }
   return [
     link?.code && !link.invitation ? Notice({ tone: "warn", text: `Ce téléphone est déjà associé à ${state.origin}. Dissociez-le d'abord pour changer de serveur.` }) : null,
-    ...await linkedCards(state, redraw), invitationCard(link, { open: Boolean(link?.invitation) }),
+    ...await linkedCards(state, redraw), moreCard({ state, confirmCertificate, redraw }), invitationCard(link, { open: Boolean(link?.invitation) }),
   ];
 }
 

@@ -5,7 +5,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from app import auth, config, db, link, main, registry
+from app import auth, config, db, link, main, moves, registry
 from tests.test_link import H, LinkBase, World
 
 PASSWORD = "un-long-mot-de-passe"
@@ -85,6 +85,33 @@ class PhoneAccountTests(AccountBase):
         self.assertEqual(self.titles(self.phone, first), ["Là-bas"])
         with self.phone:
             self.assertTrue(registry.collection(db.DEFAULT)["archived_at"])
+
+    def test_a_linked_phone_receives_the_others_then_a_moved_series_follows(self):
+        """Téléphone relié à une seule collection : il reçoit l'autre, puis un déplacement fait chez lui arrive sur le serveur."""
+        self.add(self.server, "Reste")
+        moved = self.add(self.server, "Voyageuse")
+        with self.server:
+            other = registry.create_collection(registry.OWNER, "Collectors")
+        self.pair()
+        self.sync()
+        with self.phone, db.session() as connection:  # association faite avant la 0.25.0 : sans l'identifiant
+            old = json.loads(db.get_meta(connection, link.KEY))
+            self.assertEqual(old.pop("id"), db.DEFAULT)
+            db.set_meta(connection, link.KEY, json.dumps(old))
+        found = self.sign_in(self.phone)
+        self.assertTrue(found["local"]["linked"])
+        self.assertEqual([c["name"] for c in found["collections"] if not c["here"]], ["Collectors"])
+        received = self.attach(self.phone, receive=[other])
+        self.run_sync(self.phone, received)
+        with self.phone:
+            series = next(r[0] for r in self.phone.sql("SELECT id FROM series WHERE title='Voyageuse'"))
+            seen = moves.move(db.DEFAULT, received, [series])
+            self.assertEqual((seen["volumes"], seen["blocked"]), (3, []), moved)
+            moves.move(db.DEFAULT, received, [series], seen["check"])
+        self.run_sync(self.phone)
+        self.run_sync(self.phone, received)
+        for world, second in ((self.phone, received), (self.server, other)):
+            self.assertEqual((self.titles(world), self.titles(world, second)), (["Reste"], ["Voyageuse"]))
 
     def test_wrong_password_and_used_ticket_open_nothing(self):
         with self.assertRaisesRegex(link.LinkError, "Identifiants incorrects"):

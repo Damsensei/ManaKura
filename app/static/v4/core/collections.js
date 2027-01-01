@@ -218,9 +218,9 @@ setLostListener(lost);
 // ------------------------------------------------------------------ pages de la vue d'ensemble
 /* Restent telles quelles : ce qui appartient au compte. Tout le reste montre une collection : pages/ensemble.js la
    remplace par un ensemble, ou demande laquelle ouvrir. */
-const ACCOUNT_SECTIONS = new Set([undefined, "profil", "compte", "collections", "apparence"]);
+const ACCOUNT_SECTIONS = new Set([undefined, "profil", "compte", "collections", "apparence", "lexique"]);
 /* Viewer : sa vitrine (pages/vitrine.js) partout, sauf son personnage, son profil et ce qui appartient à l'appareil. */
-const VIEWER_SECTIONS = new Set(["profil", "compte", "collections", "apparence", ...(isApp ? ["synchro", "mises-a-jour"] : [])]);
+const VIEWER_SECTIONS = new Set(["profil", "compte", "collections", "apparence", "lexique", ...(isApp ? ["synchro", "mises-a-jour"] : [])]);
 export const viewerSection = (id) => VIEWER_SECTIONS.has(id);
 /* Personnage : la page choisit elle-même ce qu'elle montre (galerie pour toutes les collections, fiche réduite pour un Viewer). */
 setGate((route) => {

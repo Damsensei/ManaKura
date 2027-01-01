@@ -221,7 +221,7 @@ def devices_pair(values: PairInput, request: Request):
         with db.session() as connection:
             connection.execute("INSERT INTO devices(id, name, token_hash, created_at) VALUES(?,?,?,?)",
                                (device_id, values.name.strip() or "Téléphone", _hash(token), timeutil.now_iso()))
-        return {"token": token, "device": device_id, **presentation()}
+        return {"token": token, "device": device_id, "id": collection, **presentation()}
 
 
 # ---- téléphone d'un Utilisateur ou d'un Viewer ------------------------------------------------------
@@ -352,7 +352,8 @@ def server_options_set(values: OptionsInput):
 def device_account(request: Request, device: dict = Device):
     """Droit actuel de ce téléphone : il a pu changer depuis l'invitation."""
     account = request.state.device_account
-    return {"role": account["role"] if account else "proprietaire", "name": registry.collection(db.COLLECTION.get())["name"]}
+    return {"role": account["role"] if account else "proprietaire", "name": registry.collection(db.COLLECTION.get())["name"],
+            "id": db.COLLECTION.get()}
 
 
 @router.get("/api/appareils/vitrine")

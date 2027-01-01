@@ -74,7 +74,7 @@ const CHAPTERS = [
 /** Les cinq mots : `color` = jeton identitaire, `build` = les lettres du nom qui le composent. */
 const WORDS = [
   { id: "mana", name: "Mana", build: "Mana, les quatre premières lettres", color: "var(--brand-mana)", title: "L'énergie des histoires",
-    text: ["Dans les récits fantastiques, le mana est l'énergie que l'on dépense pour agir. Ici, c'est ce que l'on a vraiment payé pour faire entrer une histoire chez soi.", "Il ne fait monter aucun niveau : c'est la lecture qui fait grandir un personnage."] },
+    text: ["Dans les récits fantastiques, le mana est l'énergie que l'on dépense pour agir. Ici, c'est la réserve du personnage : chaque nouvelle histoire en demande un peu, et elle se remplit chaque mois.", "Il ne fait monter aucun niveau : ce sont les tomes, et surtout leur lecture, qui font grandir un personnage."] },
   { id: "manga", name: "Manga", script: "漫画", build: "Man + g + a", color: "var(--brand-manga)", title: "Ce que l'on collectionne",
     text: ["Il ne manque qu'une lettre pour le lire. C'est le cœur de l'application."] },
   { id: "sakura", name: "Sakura", script: "桜", build: "S + akura", color: "var(--brand-sakura)", title: "Une collection qui fleurit",
@@ -144,7 +144,7 @@ export function render(root) {
     h("section", { class: "story-part" }, h("h2", { text: "Un personnage, sans course" }),
       h("p", { text: "ManaKura dit ce que fait l'application, et ce qu'il en reste quand on referme un tome." }),
       h("dl", { class: "story-terms" }, TERMS.map(([term, text]) => h("div", {}, h("dt", { text: term }), h("dd", { text })))),
-      h("p", { text: "Ni classement, ni récompense à l'achat, ni jours à enchaîner. Une pile à lire n'est pas un retard : des histoires vous attendent." })),
+      h("p", { text: "Ni classement, ni jours à enchaîner. Une pile à lire n'est pas un retard : des histoires vous attendent." })),
     h("section", { class: "story-close", "aria-label": "Pour finir" }, CLOSING.map((text) => h("p", { text })),
       h("p", { class: "story-sign", text: "Cultivez votre passion. Préservez vos histoires." })),
     h("div", { class: "story-end" }, Button({ label: "Retour à ma collection", icon: "books", variant: "primary", href: "#/collection" }))));

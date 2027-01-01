@@ -174,6 +174,8 @@ passé ce message, c'est définitif. Un tome prêté ou dont un exemplaire est v
 Un tome venu d'une source connectée ne se supprime pas. Avec l'application Android, le tome disparaît aussi de l'autre appareil au
 prochain échange ; si vous l'y avez modifié entre-temps, ManaKura vous demande lequel des deux choix garder.
 
+**Déplacer vers une autre collection** (menu ⋯) emporte la série avec tout ce que vous y avez noté ([détail](COLLECTIONS.md#déplacer-des-séries)).
+
 **Retirer une série** (menu ⋯) la masque, avec son retour possible. « Supprimer définitivement » n'existe que pour une série
 que vous avez créée.
 
@@ -329,7 +331,7 @@ qui règle une collection dit laquelle.
 - **Général** : Profil et collections, Apparence, Notifications ;
 - **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
 - **Sources et prix** : Connecteurs, Prix et boutiques, et Écarts entre sources si une collection est importée en ligne ;
-- **Application** : Aide et diagnostic, Mises à jour, Avancé.
+- **Application** : Lexique, Aide et diagnostic, Mises à jour, Avancé.
 
 ### Profil
 
@@ -340,6 +342,10 @@ Première ligne des Paramètres : collections, comptes, mot de passe et déconne
 - **Mon compte** : mot de passe et déconnexion.
 
  **Un Viewer et le lien public ne montrent jamais vos dépenses.** Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
+
+### Lexique
+
+Les mots de l'application, expliqués simplement : personnage, collection, lecture, achats, partage. Choisissez un thème ou cherchez un mot. Sur la fiche du personnage, **Lexique** ouvre ses mots à lui.
 
 ### Importer / Exporter
 

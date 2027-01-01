@@ -34,6 +34,7 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 | `GET /api/collections` | `[{id, name, role, owner, archived_at, active, volumes}]` |
 | `POST /api/collections` `{name}` · `PATCH /api/collections/{id}` `{name}` | créer (Admin), renommer |
 | `POST /api/collections/{id}/activer` · `/archiver` · `/restaurer` | choisir, archiver, restaurer |
+| `POST /api/collections/{id}/deplacer` `{to, series[], check?}` | séries vers une autre collection (`app/moves.py`). Sans `check` : aperçu `{series, volumes, copies, read, loans, orders, listed, purchases, sales, doubles, joined[], blocked[{id, title, reason}], check}`. Avec celui de l'aperçu : écrit, ou 409 si l'une a changé. Écriture permise des deux côtés (404, 403, 423) |
 | `GET·PUT·DELETE /api/collections/{id}/membres[/{user_id}]` | partage `{role}` |
 | `GET·POST /api/comptes`, `PATCH /api/comptes/{id}` | administration (serveur) ou profils (téléphone) |
 | `GET /api/comptes/{id}/suppression` | `{name, collections, counts{volumes,copies,read,purchases,sales,loans}, unreadable, members, devices}` : quantités seulement |

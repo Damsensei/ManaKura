@@ -43,7 +43,20 @@ export function chooserCard({ hub, codes, confirmCertificate, redraw }) {
   h("ul", { class: "list settings-actions" }, choices.map((c) => settingsRow({ icon: c.icon, label: c.label, hint: c.hint, onClick: c.run, data: { choice: c.key } })))), next);
 }
 
-function signInForm({ hub, server: ready, confirmCertificate, redraw, show }) {
+/** Appareil déjà relié : recevoir d'autres collections du même serveur, avec son compte. */
+export function moreCard({ state, confirmCertificate, redraw }) {
+  const next = h("div", { class: "stack", "aria-live": "polite" });
+  const place = state.origin === state.hub?.origin ? state.hub.name : new URL(state.origin).hostname;
+  const show = (node) => { next.replaceChildren(node); next.querySelector("input")?.focus({ preventScroll: true }); next.scrollIntoView({ block: "nearest" }); };
+  const open = async (e) => {
+    const server = await checkServer(state.origin, e.currentTarget, confirmCertificate);
+    if (server) show(signInForm({ hub: { name: place }, server, confirmCertificate, redraw, show, account: state.account }));
+  };
+  return h("div", { class: "stack" }, card("Vos autres collections", `Ce téléphone n'a que celles qu'il a reçues. Connectez-vous à ${place} pour choisir les autres : vous passerez ensuite de l'une à l'autre d'un geste.`,
+    h("div", { class: "btn-row" }, Button({ label: "Recevoir d'autres collections", icon: "download", onClick: open }))), next);
+}
+
+function signInForm({ hub, server: ready, confirmCertificate, redraw, show, account = "" }) {
   const url = hub ? null : addressInput();
   return card(hub ? `Se connecter à ${hub.name}` : "Se connecter à un serveur", "Le nom et le mot de passe que vous utilisez sur son site. Le mot de passe n'est pas enregistré ici.",
     form(async (data, button) => {
@@ -54,7 +67,7 @@ function signInForm({ hub, server: ready, confirmCertificate, redraw, show }) {
       if (found) show(pickForm({ found, place: hub?.name || new URL(server.origin).hostname, redraw }));
     },
     hub ? null : Field({ label: "Adresse du serveur", control: url, help: "La même que dans le navigateur." }),
-    Field({ label: "Nom de connexion", control: input({ name: "username", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: "100" }) }),
+    Field({ label: "Nom de connexion", control: input({ name: "username", value: account || "", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: "100" }) }),
     Field({ label: "Mot de passe", control: input({ name: "password", type: "password", autocomplete: "current-password", required: true, maxlength: "200" }) }),
     h("div", { class: "form-actions" }, submit("Continuer"))));
 }
