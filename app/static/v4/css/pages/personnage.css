@@ -26,6 +26,25 @@
 .persona-sky span:nth-child(9) { left: 54%; top: 44%; } .persona-sky span:nth-child(10) { left: 80%; top: 92%; }
 .persona-sky span:nth-child(11) { left: 2%; top: 20%; } .persona-sky span:nth-child(12) { left: 97%; top: 8%; }
 
+/* Un seul ornement par palier, derrière le portrait. */
+.persona[data-stage="1"] .persona-sky { display: none; }
+.persona[data-stage="3"] .persona-sky { opacity: .7; }
+.persona-orbit {
+  position: absolute; z-index: -1; pointer-events: none; width: 114%; aspect-ratio: 1;
+  left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%;
+  color: var(--aura-2); box-shadow: 0 0 14px var(--aura);
+}
+[data-stage="5"] .persona-orbit { box-shadow: 0 0 34px var(--aura); }
+[data-stage="10"] .persona-orbit { border: 1px solid; }
+[data-stage="15"] .persona-orbit { border: 4px dotted var(--aura); }
+[data-stage="20"] .persona-orbit { box-shadow: 8px 0 currentColor, -8px 0 currentColor; }
+[data-stage="30"] .persona-orbit { border: 6px double; }
+[data-stage="40"] .persona-orbit { border: 3px dotted; outline: 1px dashed var(--aura); outline-offset: 5px; }
+[data-stage="50"] .persona-orbit { border: 5px solid var(--brand-agura); box-shadow: 0 0 24px var(--brand-agura); }
+[data-stage="60"] .persona-orbit { background: repeating-conic-gradient(var(--brand-agura) 0deg 2deg, transparent 2deg 12deg); }
+[data-stage="75"] .persona-orbit { border: 6px dashed; outline: 2px dotted var(--brand-agura); outline-offset: 4px; }
+[data-stage="100"] .persona-orbit { border: 3px solid var(--on-cover); box-shadow: 0 0 8px var(--brand-agura), 0 0 36px var(--brand-agura), inset 0 0 22px var(--aura); }
+
 /* Portrait et niveau */
 .persona-frame { position: relative; display: block; justify-self: center; width: min(232px, 62vw); }
 .persona-frame .portrait { box-shadow: 0 0 0 5px color-mix(in srgb, var(--aura) 30%, transparent), 0 0 48px color-mix(in srgb, var(--aura) 60%, transparent); }
@@ -43,7 +62,8 @@
 .persona-name { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .persona-name h1 { font-size: clamp(2rem, 13cqi, 4rem); line-height: 1.02; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 .persona-rename { display: flex; flex-wrap: wrap; gap: var(--sp-2); width: 100%; }
-.persona-rename input { flex: 1 1 220px; min-width: 0; font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); }
+.persona-style { display: flex; align-items: center; gap: var(--sp-2); flex-basis: 100%; min-height: 44px; cursor: pointer; }
+.persona-rename > input { flex: 1 1 220px; min-width: 0; font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); }
 .persona-rename .persona-note { flex: 1 1 100%; }
 .persona-title { font-family: var(--font-title); font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-title); color: var(--brand-agura); overflow-wrap: anywhere; }
 .persona-role { color: var(--muted); }

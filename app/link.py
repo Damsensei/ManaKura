@@ -699,7 +699,10 @@ def _pass(link, answer=None, align=True):
         elif a is None or b is None:
             conflicts.append((table, key, [], a, b, None))
         else:
-            merged, clashes = records.merge(before.get((table, key)), a, b)
+            if (table, key) == ("settings", "character_progress"):
+                merged, clashes = records.merge_progress(a, b), []
+            else:
+                merged, clashes = records.merge(before.get((table, key)), a, b)
             if clashes:
                 conflicts.append((table, key, clashes, a, b, merged))
             else:

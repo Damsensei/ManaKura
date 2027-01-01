@@ -582,6 +582,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .portrait--s { width: 48px; aspect-ratio: 1; border-radius: var(--r-m); }
 .portrait--l { width: 100%; }
 .portrait > svg, .portrait > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.portrait > .portrait-cat { position: absolute; inset: 0; }
 .portrait path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .portrait .pt-moon { fill: color-mix(in srgb, var(--aura-2) 72%, var(--on-cover)); }
 .portrait .pt-ring { stroke: var(--aura-2); stroke-width: 2; stroke-dasharray: 2 12; }

@@ -1,12 +1,18 @@
-/* Niveau d'un personnage, calculé depuis son expérience (XP = tomes possédés et lus). Jamais depuis une dépense.
-   Atteindre le niveau n demande 5·n·(n−1)/2 XP : 5 pour le 2, 15 pour le 3, 50 pour le 5, 225 pour le 10. */
+// Repli hors connexion pour une ancienne copie sans matrice 07.
+const fallback = Array.from({ length: 100 }, (_, i) => 3 * i + Math.round(2703 * i * i / 9801));
+export const experience = (owned, read) => owned + 2 * read;
 
-const needed = (level) => (5 * level * (level - 1)) / 2;
-
-/** { level, xp, from, to, left } : `from` et `to` = XP de début et de fin du niveau, `left` = XP avant le suivant. */
-export function levelOf(xp) {
+export function levelOf(xp, progress) {
   const value = Math.max(0, Math.floor(Number(xp) || 0));
-  let level = 1;
-  while (needed(level + 1) <= value) level += 1;
-  return { level, xp: value, from: needed(level), to: needed(level + 1), left: needed(level + 1) - value };
+  const thresholds = progress?.niveaux.seuils || fallback;
+  const level = thresholds.filter((n) => n <= value).length;
+  const last = level === thresholds.length;
+  const ascendance = last ? Math.floor((value - thresholds.at(-1)) / 150) : 0;
+  const from = thresholds[level - 1] + ascendance * 150;
+  const to = last ? from + 150 : thresholds[level];
+  return { level, xp: value, from, to, left: to - value, ...(last ? { ascendance } : {}) };
 }
+
+export const nextLevel = ({ level, left, ascendance }) => ascendance == null
+  ? `Encore ${left} XP avant le niveau ${level + 1}`
+  : `Ascendance ${ascendance} · encore ${left} XP avant le rang suivant`;

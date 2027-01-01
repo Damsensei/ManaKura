@@ -1,6 +1,6 @@
 /* Portrait d'un personnage : une silhouette encapuchonnée dont la coiffe et l'objet disent la famille de sa classe (03-titres.json),
    et son compagnon quand un titre en plus en donne un. Dessin SVG coloré par les jetons (components.css, bloc « Personnage »).
-   Plus tard, une image prendra la place du dessin : `character.image`, même cadre ; absente ou en échec, le dessin reste. */
+   Le portrait local dépend de la famille et du style. En cas d’échec, le dessin reste visible. */
 
 import { h } from "./ui.js";
 
@@ -103,9 +103,18 @@ export function Portrait({ character = null, size = "m" } = {}) {
   const family = familyOf(character);
   const companion = character?.class?.bonus?.some((b) => b.companion === "Chat"); // seul compagnon dessiné ; les autres sont écrits
   const frame = h("span", { class: ["portrait", `portrait--${size}`], "aria-hidden": "true", dataset: { family } }, paint(family, companion, size));
-  if (character?.image) {
-    const img = h("img", { src: character.image, alt: "", decoding: "async" });
-    img.addEventListener("load", () => frame.replaceChildren(img), { once: true });
+  if (character) {
+    const style = character.feminine ? "feminin" : "masculin";
+    const src = character.image || `/assets/v4/portraits/${style}/${family}.webp`;
+    const img = h("img", { src, alt: "", decoding: "async" });
+    img.addEventListener("load", () => {
+      if (companion && size !== "s") {
+        const overlay = frame.firstElementChild;
+        for (const path of overlay.querySelectorAll("path:not([transform])")) path.remove();
+        overlay.classList.add("portrait-cat");
+        frame.prepend(img);
+      } else frame.replaceChildren(img);
+    }, { once: true });
   }
   return frame;
 }

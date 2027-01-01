@@ -109,8 +109,8 @@ function Words() {
 const TERMS = [
   ["Le personnage", "Une collection en est un. Ses séries lui donnent un titre, ses lectures des caractéristiques."],
   ["Le butin", "Les tomes possédés : autant d'histoires à découvrir."],
-  ["L'expérience", "Un tome possédé et lu rapporte 1 XP. Les niveaux viennent d'elle, et d'elle seule."],
-  ["Le mana", "La réserve du personnage. Invoquer un tome en consomme, en lire un en rend ; elle se remplit chaque mois."],
+  ["L'expérience", "Un tome possédé donne 1 XP et sa première lecture ajoute 2 XP. Au niveau 100 commence l’Ascendance."],
+  ["Le mana", "La réserve du personnage. Les invocations la consomment. Elle se remplit chaque mois."],
   ["Les chemins", "Chaque édition en est un. Le premier tome l'ouvre, le dernier paru le mène jusqu'au bout."],
   ["Les invocations", "Chaque série commencée en est une. Elle passe du rang E au rang S à mesure que ses tomes sont lus : en apprentissage tant qu'elle continue, expert quand elle est finie."],
 ];

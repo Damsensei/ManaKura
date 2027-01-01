@@ -200,35 +200,20 @@ Tout ce qui se lit, sans le reste de la collection.
 Chaque collection est un personnage. Sa fiche réunit son portrait, son nom, son titre, son niveau, son mana, ses caractéristiques, ses invocations, ses quêtes et son parcours.
 
 - **Nom** : le crayon donne au personnage un nom à lui, différent de celui de la collection. Sans nom, c'est celui de la collection qui s'affiche.
+- **Portrait** — Ouvrez le crayon près du nom, cochez « Style féminin » ou décochez cette case pour le style masculin, puis enregistrez. Ce choix suit la collection et reste valable si la classe change.
 - **Changer de personnage** : touchez-en un autre sous la scène. « Toutes les collections » les montre tous.
 - **Portrait** : un dessin selon la famille de la classe.
 - **Titre** : la classe, déduite des démographies et des genres des séries. « Pourquoi ce titre ? » l'explique.
 
-Tout est recalculé d'après vos tomes, vos achats et vos dates de lecture ; seul le nom est enregistré.
+Chaque tome possédé apporte **1 XP**. Sa première lecture ajoute **2 XP**. Une relecture ne change rien. Le niveau 100 commence à **3 000 XP**. Ensuite, chaque tranche de 150 XP ajoute un rang d’Ascendance, sans limite.
 
-| Mot | Sens |
-| --- | --- |
-| **XP** | tomes possédés et lus |
-| **Niveau** | monte avec l'XP : 5 tomes lus pour le niveau 2, 50 pour le 5, 225 pour le 10. Il n'y a pas de maximum |
-| **Mana** | la réserve du personnage, pleine au début du mois. Ajouter un tome en consomme, en lire un en rend |
-| **Potion de mana** | prise quand la réserve ne suffit plus ; le parcours le note |
-| **Butin** | tomes possédés |
-| **Caractéristiques** | Force, Défense, Cœur, Magie, Agilité et Savoir, selon les genres des tomes lus |
-| **Chemin ouvert** | tous les tomes parus d'une édition sont possédés, il en reste à lire |
-| **Invocation** | l'esprit d'une série, dès son premier tome lu. Les cinq plus puissants forment l'équipe |
+Les séries façonnent la voie du personnage. Après un import, la fiche tient compte de toute la collection. Au niveau 100, « Consacrer cette voie » fixe le titre, la classe et la famille du portrait. « Renaissance » permet de prévisualiser puis de confirmer une nouvelle voie en conservant les chapitres précédents, les lectures et les distinctions.
 
-La fiche ne parle jamais d'argent : dépenses et budget restent dans Achats.
+Les invocations consomment du mana. La lecture donne de l’expérience et laisse la jauge inchangée. À zéro, chaque tranche supplémentaire de 50 % entamée correspond à une potion. Le mana revient le premier jour du mois. Le parcours signale le repos uniquement après un mois actif.
 
-Une invocation change de rang avec les tomes lus. Le rang s'affiche aussi sur la fiche de la série :
+La première lecture d’un tome possédé éveille un esprit par édition. Les rangs E, D, C, B et A commencent respectivement à 1, 2, 3, 6 et 11 tomes lus. Une édition terminée ou arrêtée, entièrement possédée et lue, atteint directement S, même en trois tomes.
 
-| Rang | Part des tomes parus, possédés et lus |
-| --- | --- |
-| E | un premier tome |
-| D | un quart |
-| C | la moitié |
-| B | les trois quarts |
-| A, en apprentissage | tous ; la série continue, est arrêtée, ou sa fin n'est pas connue avec certitude |
-| S, expert | tous, et la série est terminée |
+Les cinq esprits les plus avancés forment l’équipe. Trois, quatre ou cinq esprits de la même famille créent une résonance d’intensité croissante. Le grimoire regroupe les techniques communes. La fiche propose jusqu’à trois quêtes et suit trente hauts faits.
 
 Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome possédé et lu, la série n'a pas de rang. Toutes les règles, les tables et les illustrations :
 [le personnage en détail](personnage/README.md).

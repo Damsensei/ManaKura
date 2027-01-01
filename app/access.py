@@ -277,6 +277,8 @@ _TABLE = {
         POST /api/outbox/{item_id}/done
         PUT /api/settings
         PUT /api/personnage
+        POST /api/personnage/records
+        POST /api/personnage/voie
         PUT /api/connectors/{connector_id}
         PUT /api/sources/mangacollec
         POST /api/sources/mangacollec/adopt

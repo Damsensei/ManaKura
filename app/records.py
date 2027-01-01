@@ -328,6 +328,18 @@ def adopt_twins(connection, remote):
                 connection.execute(f"UPDATE {table} SET uid=? WHERE rowid=?", (twin, number))  # noqa: S608
 
 
+def merge_progress(mine, theirs):
+    """Deux appareils peuvent éveiller des esprits différents hors connexion."""
+    left, right = (json.loads(row["value"]) for row in (mine, theirs))
+    awards = dict(left["awards"])
+    ranks = dict(left["ranks"])
+    for key, day in right["awards"].items():
+        awards[key] = min(day, awards.get(key, day))
+    for edition, rank in right["ranks"].items():
+        ranks[edition] = max(rank, ranks.get(edition, rank), key="EDCBAS".index)
+    return {**mine, "value": json.dumps({"awards": awards, "ranks": ranks}, sort_keys=True)}
+
+
 def merge(base, mine, theirs):
     """Fusion champ par champ. → (contenu, champs modifiés différemment des deux côtés).
     Un champ vide d'un seul côté, sans état commun connu, est complété par l'autre."""
@@ -375,6 +387,10 @@ def describe(connection, table, key, content):
     content = content or {}
     if (table, key) == ("settings", "character_name"):  # app/characters.py
         return "Nom du personnage"
+    if (table, key) == ("settings", "character_feminine"):
+        return "Style du portrait"
+    if table == "settings" and key in ("character_progress", "character_path"):
+        return "Records du personnage" if key == "character_progress" else "Voie consacrée"
     kinds = {"series_id": "series", "edition_id": "edition", "volume_id": "volume", "box_id": "box"}
     subject = content.get("label") or content.get("name")
     if not subject and table == "overrides":

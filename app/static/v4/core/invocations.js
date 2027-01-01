@@ -1,7 +1,6 @@
 /* Invocations : chaque édition commencée est un esprit, qui change de rang à mesure qu'on lit ses tomes. Fonctions pures, rien n'est
    enregistré. L'élément et le pouvoir viennent des genres de la série et des matrices des classes (02-genres.json, 03-titres.json).
-   Rang, sur les tomes parus : E dès le premier tome lu, D au quart, C à la moitié, B aux trois quarts, A quand tout est lu,
-   S quand la série est en plus terminée et possédée en entier (docs/personnage/README.md). */
+   Rang E à A selon les seuils communs ; S pour une édition achevée intégralement possédée et lue (docs/personnage/README.md). */
 
 import { shares } from "./classes.js";
 import { isFinished, nextRank, skill } from "./mana.js";
@@ -16,7 +15,7 @@ export function elements(series, rules) {
   return new Map((series || []).flatMap((s) => {
     const [best] = shares(s, rules.genres).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const found = best && rules.archetypes.get(best[0]);
-    return found ? [[s.id, { label: found.libelle, family: found.famille, power: found.role }]] : [];
+    return found ? [[s.id, { id: found.id, techniques: rules.techniques?.get(found.id), label: found.libelle, family: found.famille, power: found.role }]] : [];
   }));
 }
 
@@ -26,9 +25,9 @@ export function spirits({ editions, volumesOf, today, known = new Map() }) {
     const volumes = volumesOf(edition.id);
     const found = skill(edition, volumes, today);
     if (!found) return [];
-    const next = found.read < found.total ? nextRank(found.read, found.total, isFinished(edition, volumes, today) ? "S" : "A") : null;
+    const next = found.rank !== "S" ? nextRank(found.read, found.total, isFinished(edition, volumes, today) ? "S" : "A") : null;
     return [{ edition, ...found, next, element: known.get(edition.series_id) || null }];
-  }).sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || b.read - a.read || a.edition.series.localeCompare(b.edition.series, "fr"));
+  }).sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || b.read - a.read || a.edition.series.localeCompare(b.edition.series, "fr") || a.edition.id.localeCompare(b.edition.id));
 }
 
 /** L'équipe : les plus puissants, et la famille en résonance quand au moins trois la partagent. */

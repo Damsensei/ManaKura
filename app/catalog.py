@@ -115,8 +115,12 @@ class Catalog:
         self.reading.update((r["edition_id"], r["upto"]) for r in q(
             "SELECT v.edition_id, MAX(v.number) AS upto FROM reads r JOIN volumes v ON v.id=r.volume_id "
             "WHERE v.number IS NOT NULL GROUP BY v.edition_id"))
+        imported = db.get_setting(connection, "character_imports") or {}
+        self.imported_reads = set()
         self.reads, self.reads_noted = {}, {}
         for r in q("SELECT volume_id, read_at, created_at FROM reads"):
+            if r["volume_id"] in imported and imported[r["volume_id"]] == r["created_at"]:
+                self.imported_reads.add(r["volume_id"])
             self.reads[r["volume_id"]], self.reads_noted[r["volume_id"]] = r["read_at"], (r["created_at"] or "")[:10] or None
         self.dismissed = {(r["kind"], r["ref_id"]) for r in q("SELECT * FROM dismissed")}
         self.todo_refs = {(r["kind"], r["ref_id"]) for r in q("SELECT kind, ref_id FROM todos WHERE ref_id IS NOT NULL")}
@@ -576,6 +580,7 @@ class Catalog:
             # Lecture indépendante de la possession (tome emprunté, lu en bibliothèque…).
             "read": volume["id"] in self.reads,
             "read_at": self.reads.get(volume["id"]),
+            **({"imported_read": True} if volume["id"] in self.imported_reads else {}),
             "read_on": self.reads_noted.get(volume["id"]),  # jour du geste, pas de la lecture
         }
 
@@ -784,6 +789,7 @@ def payload(connection):
         # Sources actives : l'interface n'affiche MangaCollec (liens, popularité, synchro) que s'il est actif.
         "sources": {"mangacollec": connectors.is_enabled("mangacollec", connection)},
         "settings": catalog.settings,
+        "character_identity": (db.get_setting(connection, "character_path") or [None])[-1],
         "editions": sorted(editions.values(), key=lambda e: (normalize(e["series"]), e["edition"])),
         "volumes": volumes,
         "suggestions": catalog.suggestions(),

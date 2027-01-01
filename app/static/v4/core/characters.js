@@ -1,13 +1,14 @@
-/* Personnages : une collection = un personnage. Classe, niveau et caractéristiques sont calculés depuis ses séries ; seul son nom
-   est enregistré. Réunit des modules qui s'ignorent : la liste (GET /api/personnages), les règles (class-rules.js) et les
+/* Personnages : une collection = un personnage. Classe, niveau et caractéristiques sont calculés depuis ses séries ; son nom et le style
+   du portrait sont enregistrés. Réunit des modules qui s'ignorent : la liste (GET /api/personnages), les règles (class-rules.js) et les
    calculs (classes.js, traits.js, level.js). */
 
-import { get } from "./api.js";
+import { get, send, collectionId } from "./api.js";
 import { classRules } from "./class-rules.js";
 import { classify } from "./classes.js";
-import { collections, currentCollection } from "./collections.js";
+import { collections, currentCollection, isReadOnly, isTogether } from "./collections.js";
+import { evaluate } from "./progression.js";
 import { elements } from "./invocations.js";
-import { levelOf } from "./level.js";
+import { experience, levelOf } from "./level.js";
 import { hasXp } from "./mana.js";
 import * as offline from "./offline.js";
 import * as store from "./store.js";
@@ -47,7 +48,7 @@ export async function loadCharacters() {
   let found;
   try {
     const list = await get("/api/personnages", { noQueue: true });
-    offline.keep("personnages", list);
+    // Garder une seule copie après la fusion des records.
     found = { list, at: null };
   } catch (error) {
     if (!error.network) throw error;
@@ -56,9 +57,31 @@ export async function loadCharacters() {
   const rules = await classRules().catch(() => null);
   const characters = found.list.map(({ series, ...c }) => ({
     character: null, mana: null, ...c,
-    class: series ? classify(series, rules) : { available: false, bonus: [] },
+    progress: rules?.progress,
+    candidate: series ? classify(series, rules) : { available: false, bonus: [] },
     traits: traits(series, rules), genres: topGenres(series, rules), elements: elements(series, rules),
-    level: c.read === null || c.read === undefined ? null : levelOf(c.read),
+    level: c.read === null || c.read === undefined ? null : levelOf(experience(c.owned, c.read), rules?.progress),
   }));
+  for (const c of characters) {
+    c.class = c.identity ? { ...c.candidate, ...c.identity, available: true } : c.candidate;
+  }
+  const here = characters.find((c) => c.id === currentCollection()?.id);
+  if (here?.level && !isTogether() && store.data() && !store.data().showcase) {
+    here.source = { editions: store.editions(), volumesOf: store.volumesOf, today: store.data().today, known: here.elements };
+    here.result = evaluate(here.source, here.progress, here.records);
+    const { changes } = here.result;
+    if (!found.at && !isReadOnly() && here.id === collectionId() && (changes.awards.length || Object.keys(changes.ranks).length)) {
+      try {
+        here.records = await send("/api/personnage/records", "POST", changes, { noQueue: true });
+        const saved = found.list.find((c) => c.id === here.id);
+        saved.records = here.records;
+
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        here.pendingRecords = true;
+      }
+    }
+  }
+  if (!found.at) offline.keep("personnages", found.list);
   return { characters, at: found.at };
 }

@@ -20,7 +20,7 @@ async function compute() {
   let next = null;
   try {
     const rules = await classRules();
-    if (store.data() && !store.data().showcase && !isTogether()) next = classify(shownSeries(), rules).title;
+    if (store.data() && !store.data().showcase && !isTogether()) next = store.data().character_identity?.title || classify(shownSeries(), rules).title;
   } catch { /* règles illisibles : pas de classe */ }
   if (next === title) return;
   title = next;

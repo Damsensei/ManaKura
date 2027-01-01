@@ -73,7 +73,7 @@ class ManaTests(ManaPage):
                 "emprunté lu": (edition(), [tome(1, state="manquant"), tome(2, **MISSING)], None),
                 "terminée, tout lu": (edition(), full, "acquise"),
                 "en cours, tout lu": (edition("en_cours"), full, "a-jour"),
-                "arrêtée": (edition("arret"), full, "a-jour"),
+                "arrêtée": (edition("arret"), full, "acquise"),
                 "inachevée": (edition("inachevee"), full, "a-jour"),
                 "terminée, un tome annoncé": (edition(total=4, last=4), [*full, soon], "a-jour"),
                 "terminée, tomes inconnus": (edition(total=5, last=5), full, "a-jour"),
@@ -89,9 +89,9 @@ class ManaTests(ManaPage):
                 with self.subTest(name):
                     found = self.call(page, "mana.skill", e, volumes, TODAY)
                     self.assertEqual(found and found["state"], expected)
-            self.assertEqual(self.call(page, "mana.skill", *cases["tout possédé"][:2], TODAY)["label"], "Invocation de rang D · encore 2 tomes à lire")
-            self.assertEqual(self.call(page, "mana.skill", *cases["il en manque"][:2], TODAY)["label"], "Invocation de rang D · 1 / 3")
-            self.assertEqual(self.call(page, "mana.skill", *cases["tome paru depuis"][:2], TODAY)["label"], "Invocation de rang B · nouveau tome 4")
+            self.assertEqual(self.call(page, "mana.skill", *cases["tout possédé"][:2], TODAY)["label"], "Invocation de rang E · encore 2 tomes à lire")
+            self.assertEqual(self.call(page, "mana.skill", *cases["il en manque"][:2], TODAY)["label"], "Invocation de rang E · 1 / 3")
+            self.assertEqual(self.call(page, "mana.skill", *cases["tome paru depuis"][:2], TODAY)["label"], "Invocation de rang C · nouveau tome 4")
         finally:
             context.close()
 
@@ -101,23 +101,23 @@ class ManaTests(ManaPage):
             e = edition()
             unread = {"read": False}
             cases = {
-                "un tome lu": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2, **unread), tome(3, **unread)], "✦ +1 XP"),
-                "deux tomes lus": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2), tome(3, **unread)], "✦ +2 XP"),
+                "un tome lu": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2, **unread), tome(3, **unread)], "✦ +2 XP"),
+                "deux tomes lus": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2), tome(3, **unread)], "✦ +4 XP"),
                 "relecture": ([tome(1), tome(2, **unread)], [tome(1, read_at=TODAY), tome(2, **unread)], ""),
                 "emprunté lu": ([tome(1, **MISSING)], [tome(1, state="manquant")], ""),
                 "dernier tome lu": ([tome(1), tome(2), tome(3, **unread)], [tome(1), tome(2), tome(3)], "✦ Expert de la compétence Lame"),
-                "tome acheté": ([tome(1, **MISSING), tome(2, **MISSING)], [tome(1, **unread), tome(2, **MISSING)], "✦ Butin +1"),
-                "déjà lu, puis possédé": ([tome(1), tome(2), tome(3, state="manquant")], [tome(1), tome(2), tome(3)], "✦ +1 XP"),
-                "chemin ouvert": ([tome(1), tome(2), tome(3, **MISSING)], [tome(1), tome(2), tome(3, **unread)], "Le chemin de Lame est ouvert jusqu'au bout"),
+                "tome acheté": ([tome(1, **MISSING), tome(2, **MISSING)], [tome(1, **unread), tome(2, **MISSING)], "✦ Butin +1 · ✦ +1 XP"),
+                "déjà lu, puis possédé": ([tome(1), tome(2), tome(3, state="manquant")], [tome(1), tome(2), tome(3)], "✦ +3 XP"),
+                "chemin ouvert": ([tome(1), tome(2), tome(3, **MISSING)], [tome(1), tome(2), tome(3, **unread)], "Le chemin de Lame est ouvert jusqu'au bout · ✦ +1 XP"),
                 "vente d'un tome lu": ([tome(1), tome(2)], [tome(1), tome(2, state="manquant")], ""),
                 "coffret, un tome déjà lu": ([tome(1, state="manquant"), tome(2, **MISSING), tome(3, **MISSING), tome(4, **MISSING)],
-                                             [tome(1), tome(2, **unread), tome(3, **unread), tome(4, **MISSING)], "✦ Butin +2 · ✦ +1 XP"),
+                                             [tome(1), tome(2, **unread), tome(3, **unread), tome(4, **MISSING)], "✦ Butin +2 · ✦ +5 XP"),
             }
             for name, (before, after, expected) in cases.items():
                 with self.subTest(name):
                     self.assertEqual(self.call(page, "mana.gainText", [{"edition": e, "before": before, "after": after}], TODAY), expected)
             going = [{"edition": edition("en_cours", series="Akira"), "before": [tome(1), tome(2, **MISSING)], "after": [tome(1), tome(2, **unread)]}]
-            self.assertEqual(self.call(page, "mana.gainText", going, TODAY), "Le chemin d'Akira est ouvert jusqu'au tome 2")
+            self.assertEqual(self.call(page, "mana.gainText", going, TODAY), "Le chemin d'Akira est ouvert jusqu'au tome 2 · ✦ +1 XP")
         finally:
             context.close()
 
@@ -134,17 +134,18 @@ class ManaTests(ManaPage):
             page.get_by_role("button", name="Terminé").click()
             widget = page.locator("[data-widget=mana]")
             xp = lambda n: widget.locator("[data-metric=home-xp]").get_by_text(f"{n} XP", exact=True).wait_for()
-            read = context.request.get("/api/reading").json()["stats"]["read_owned"]
+            stats = context.request.get("/api/reading").json()["stats"]
+            read = stats["owned_volumes"] + 2 * stats["read_owned"]
             xp(read)
 
             # Fiche : lire, posséder, terminer.
             self.go(page, f"serie/{series}/tome/{volumes[0]['id']}")
             self.assertEqual(page.locator(".serie-skill").count(), 0)
             page.get_by_role("button", name="Marquer lu", exact=True).click()
-            self.assertEqual(self.said(page), "Tome 1 marqué lu. ✦ +1 XP")
+            self.assertEqual(self.said(page), "Tome 1 marqué lu. ✦ +2 XP")
             self.assertEqual(page.locator(".toast .mana-spark").last.get_attribute("aria-hidden"), "true")
             self.go(page, f"serie/{series}")
-            page.locator("[data-skill=apprentissage]").get_by_text("Invocation de rang D · 1 / 3").wait_for()
+            page.locator("[data-skill=apprentissage]").get_by_text("Invocation de rang E · 1 / 3").wait_for()
             self.go(page, f"serie/{series}/tome/{volumes[2]['id']}")
             page.get_by_role("button", name="Marquer possédé", exact=True).click()
             page.get_by_text("Tome 3 marqué possédé. Le chemin de Forge Lame est ouvert jusqu'au bout").wait_for()
@@ -160,15 +161,15 @@ class ManaTests(ManaPage):
             page.screenshot(path=str(base.SHOTS / "mana-fiche-390.png"))
 
             self.go(page, "")
-            xp(read + 3)
+            xp(read + 7)
             page.screenshot(path=str(base.SHOTS / "mana-accueil-390.png"))
             # Accueil : lire puis annuler, l'XP suit.
             page.locator("[data-widget=lecture]").get_by_role("button", name="Marquer").first.wait_for(state="attached")
             page.locator("[data-widget=lecture]").get_by_role("button", name="Marquer").first.click()
-            page.get_by_text("✦ +1 XP").last.wait_for(state="attached")
-            xp(read + 4)
+            page.get_by_text("✦ +2 XP").last.wait_for(state="attached")
+            xp(read + 9)
             page.locator(".toast").last.get_by_role("button", name="Annuler").click()
-            xp(read + 3)
+            xp(read + 7)
             self.assertEqual(errors, [])
         finally:
             context.close()
@@ -229,7 +230,7 @@ class ManaTests(ManaPage):
             self.go(page, "lecture/a-commencer")
             context.set_offline(True)
             page.get_by_role("button", name="Lu : t.1, Horizon Rônin").click()
-            page.get_by_text("tome 1 marqué lu. ✦ +1 XP").wait_for()
+            page.get_by_text("tome 1 marqué lu. ✦ +2 XP").wait_for()
             context.set_offline(False)
         finally:
             context.close()

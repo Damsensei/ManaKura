@@ -30,7 +30,7 @@ PUBLIC_ASSETS = {"style.css", "login.js", "join.js", "setup.js", "theme.js", "ma
 V4_STATIC = STATIC / "v4"
 V4_PUBLIC = re.compile(r"css/(pages/)?[a-z0-9-]{1,40}\.css")
 V4_FONTS = {f"fonts/{name}-{part}.woff2" for name in ("inter", "nunito") for part in ("latin", "latin-ext")}
-V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js|classes/[a-z0-9-]{1,40}\.json")
+V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js|classes/[a-z0-9-]{1,40}\.json|portraits/(masculin|feminin)/[a-z]{1,20}\.webp")
 
 
 def _asset_version():
@@ -298,7 +298,8 @@ def asset(filename: str):
         raise HTTPException(status_code=404)
     # « no-cache » = revalidation à chaque chargement (ETag / Last-Modified) : une nouvelle
     # version (couleurs, scripts) s'affiche dès le déploiement, sans vider le cache.
-    return FileResponse(STATIC / filename, headers={"Cache-Control": "no-cache"})
+    media_type = "image/webp" if filename.endswith(".webp") else None
+    return FileResponse(STATIC / filename, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/assets/v4/{path:path}")
@@ -314,7 +315,13 @@ def asset_v4(path: str, request: Request):
     if not target.is_file():
         raise HTTPException(status_code=404)
     # Type MIME imposé : un module ES servi en text/plain est refusé par le navigateur.
-    media_type = "font/woff2" if is_font else "text/css" if public else "application/json" if path.endswith(".json") else "text/javascript"
+    media_type = {
+        ".woff2": "font/woff2",
+        ".webp": "image/webp",
+        ".css": "text/css",
+        ".json": "application/json",
+        ".js": "text/javascript",
+    }[target.suffix]
     return FileResponse(target, media_type=media_type, headers={"Cache-Control": "no-cache"})
 
 

@@ -41,7 +41,7 @@ def table(head, rows):
 
 
 def needed(level):
-    return 5 * level * (level - 1) // 2
+    return json.loads(matrices()["07-progression.json"])["niveaux"]["seuils"][level - 1]
 
 
 def tables():
@@ -52,7 +52,7 @@ def tables():
     thousands = lambda n: f"{n:,}".replace(",", " ")
     parts = [
         "# Tableaux du personnage", "Fichier produit par `python tools/personnage.py` : ne pas le modifier. Règles et explications : [README](README.md).",
-        "## Niveaux", table(["Niveau", "XP à atteindre", "XP pour le suivant", "Réserve de mana"], [[n, thousands(needed(n)), thousands(needed(n + 1) - needed(n)), thousands(100 + 10 * (n - 1))] for n in LEVELS]),
+        "## Niveaux", table(["Niveau", "XP à atteindre", "XP pour le suivant", "Réserve de mana"], [[n, thousands(needed(n)), thousands(needed(n + 1) - needed(n)) if n < 100 else "Ascendance · 150", thousands(100 + 10 * (n - 1))] for n in LEVELS]),
         "## Démographie → classe de base", f"Appliquée à partir de {raw['01']['seuil']} séries.", table(["Démographie", "Classe de base"], [[b["libelle"], b["classe"]] for b in bases]),
         "## Genre → archétype", table(["Genre", "Archétype", "Poids"], [[g["genre"], label.get(g["archetype"], "aucun"), g["poids"]] for g in sorted(raw["02"]["genres"], key=lambda g: (label.get(g["archetype"], "~"), -g["poids"], g["genre"]))]),
         "## Archétype et démographie → titre", table(["Famille", "Archétype", *(b["libelle"] for b in bases)], [[c["famille"], c["libelle"], *(c["titres"][b["code"]] for b in bases)] for c in classes]),

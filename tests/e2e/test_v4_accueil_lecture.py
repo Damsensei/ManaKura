@@ -78,7 +78,7 @@ class HomeAndReadingTests(unittest.TestCase):
             widget.get_by_role("link", name="Kaede").wait_for()
             self.assertTrue(widget.locator(".home-char-title").inner_text().strip())
             known = next(c for c in api.get("/api/personnages").json() if c["character"] == "Kaede")
-            self.assertEqual(widget.locator("[data-metric=home-xp]").inner_text(), f"{known['read']} XP")
+            self.assertEqual(widget.locator("[data-metric=home-xp]").inner_text(), f"{known['owned'] + 2 * known['read']} XP")
             self.assertEqual(widget.get_by_role("meter").count(), 2)  # niveau et mana
             self.assertRegex(widget.locator("[data-metric=home-mana]").inner_text(), r"^\d+ / \d+$")
             for word in ("€", "budget", "prix"):

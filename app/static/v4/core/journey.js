@@ -17,17 +17,6 @@ const days = (volumes, field) => volumes.map((v) => (v[field] || "").slice(0, 10
 /** Jour du dernier geste qui a rendu un tome possédé et lu ; "" si l'un des deux est inconnu. */
 const doneOn = (v) => (v.read_on && v.acquired_at ? [v.read_on, v.acquired_at].map((d) => d.slice(0, 10)).sort().pop() : "");
 
-/** Premier jour où tout ce qui était paru était possédé et lu, ou null. Un tome sorti depuis n'efface pas cette étape. */
-function caughtUp(out) {
-  const done = out.filter(hasXp).map((v) => ({ v, day: doneOn(v) }));
-  if (done.length === out.length && done.some((d) => !d.day)) return "";
-  for (const day of [...new Set(done.map((d) => d.day))].filter(Boolean).sort()) {
-    const then = out.filter((v) => !v.release_date || v.release_date <= day || (hasXp(v) && doneOn(v) <= day));
-    if (then.every((v) => hasXp(v) && doneOn(v) && doneOn(v) <= day)) return day;
-  }
-  return null;
-}
-
 /** Étapes d'une édition : [{ kind, day }], day = "" si la date est inconnue. */
 export function steps(edition, volumes, today) {
   const out = volumes.filter((v) => isOut(v, today));
@@ -37,10 +26,10 @@ export function steps(edition, volumes, today) {
   const found = [{ kind: "open", day: added[0] }];
   if (pathOpen(volumes, today)) found.push({ kind: "path", day: added.at(-1) });
   if (read.length) found.push({ kind: "start", day: read[0] });
-  const half = Math.ceil(out.length / 2);
-  if (out.length > 2 && read.length >= half) found.push({ kind: "half", day: read[half - 1] });
+  const half = 3;
+  if (read.length >= half && !(read.length === half && skill(edition, volumes, today)?.rank === "S")) found.push({ kind: "half", day: read[half - 1] });
   const expert = skill(edition, volumes, today)?.state === "acquise";
-  const learned = caughtUp(out);
+  const learned = read[10] ?? null;
   const done = expert ? days(out.map((v) => ({ day: doneOn(v) })), "day") : [];
   const last = done[0] ? done.at(-1) : "";
   if (learned !== null && !(expert && learned === last)) found.push({ kind: "learn", day: learned });

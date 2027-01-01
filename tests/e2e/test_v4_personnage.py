@@ -3,7 +3,9 @@
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_personnage -v
 """
 import json
+import re
 import unittest
+from pathlib import Path
 
 from tests.e2e import test_e2e as base
 from tests.e2e.test_v4_mana import H, ManaPage
@@ -23,6 +25,44 @@ TRAITS = """async (series) => {
 
 @unittest.skipUnless(base.os.getenv("E2E") == "1" and base.sync_playwright, "E2E=1 et Playwright requis")
 class CharacterTests(ManaPage):
+    def test_progression_examples(self):
+        cases = json.loads((Path(__file__).parents[1] / "fixtures/progression.json").read_text(encoding="utf8"))["cas"]
+        context, page, _, _ = self.open(390, 844)
+        try:
+            results = page.evaluate("""async cases => {
+              const core = name => import('/assets/v4/core/' + name + '.js');
+              const rules = await (await core('class-rules')).classRules();
+              const { evaluate } = await core('progression');
+              const { elements } = await core('invocations');
+              const { experience, levelOf } = await core('level');
+              const { reserve } = await core('mana-status');
+              const today = "2026-03-02";
+              return cases.map(({entree:e}) => {
+                const editions = Array.from({length:e.editions}, (_, i) => {
+                  const genre = e.genres[i % e.genres.length];
+                  return {id:String(i), series_id:String(i), series:String(i), kinds:genre ? [genre] : [], authors:genre ? [genre] : [],
+                    total:e.parus_par_edition, last_number:e.statut === "terminée" ? e.parus_par_edition : null,
+                    status:({"terminée":"terminee","arrêtée":"arret"})[e.statut] || "en_cours"};
+                });
+                const volumes = Array.from({length:e.parus_par_edition}, (_, i) => ({
+                  number:i+1, state:i < e.possedes_par_edition ? "possede" : "absent", release_date:today,
+                  read:i < e.lus_par_edition, read_on:today, read_at:today, imported_read:e.import_historique
+                }));
+                const known = elements(editions.map(s => ({id:s.id, genres:s.kinds.map(label => ({label}))})), rules);
+                const result = evaluate({editions,volumesOf:()=>volumes,today,known}, rules.progress,
+                  {awards:Object.fromEntries(e.deja_acquis.map(id => [id,today]))});
+                const xp = experience(e.editions*e.possedes_par_edition,e.editions*e.lus_par_edition);
+                const l = levelOf(xp,rules.progress);
+                return {xp,niveau:l.level,ascendance:l.ascendance || 0,reserve:reserve(l.level),
+                  rang:result.all[0]?.rank || null,hauts_faits:result.achievements.filter(a=>a.earned).map(a=>a.id)};
+              });
+            }""", cases)
+            for case, actual in zip(cases, results, strict=True):
+                with self.subTest(case["nom"]):
+                    self.assertEqual(actual, {k: case["attendu"][k] for k in actual})
+        finally:
+            context.close()
+
     def collection(self, context, name, *titles):
         made = context.request.post("/api/collections", headers=H, data={"name": name}).json()["id"]
         for title in titles:
@@ -33,7 +73,7 @@ class CharacterTests(ManaPage):
     def money(self, place):
         """Mots d'argent visibles : une fiche de personnage ne parle qu'en mana."""
         text = place.inner_text().lower()
-        return [word for word in ("€", "eur", "budget", "prix", "dépens", "achat") if word in text]
+        return [word for word in ("€", "eur", "budget", "prix", "dépens", "achat") if (re.search(r"\beur\b", text) if word == "eur" else word in text)]
 
     def test_the_exported_drawings_are_those_of_the_application(self):
         from tools import personnage as tool
@@ -50,7 +90,7 @@ class CharacterTests(ManaPage):
     def test_rules(self):
         context, page, _, _ = self.open(390, 844)
         try:
-            for xp, level, start, end in ((0, 1, 0, 5), (4, 1, 0, 5), (5, 2, 5, 15), (15, 3, 15, 30), (50, 5, 50, 75), (224, 9, 180, 225), (225, 10, 225, 275)):
+            for xp, level, start, end in ((0, 1, 0, 3), (3, 2, 3, 7), (7, 3, 7, 11), (50, 10, 49, 58), (2999, 99, 2943, 3000)):
                 with self.subTest(xp=xp):
                     self.assertEqual(self.call(page, "level.levelOf", xp), {"level": level, "xp": xp, "from": start, "to": end, "left": end - xp})
             genre = lambda *labels: [{"label": label} for label in labels]
@@ -68,12 +108,12 @@ class CharacterTests(ManaPage):
             self.assertEqual([full["text"], full["value"], full["max"]], ["100 / 100", 100, 100])
             self.assertIn("Réserve pleine", full["note"])
             self.assertEqual(shown({"charge": 50, "gain": 5, "potions": 0}, 11)["text"], "100 / 200")
-            self.assertIn("rend 10 mana", shown({"charge": 50, "gain": 5, "potions": 0}, 11)["note"])
+            self.assertIn("premier jour du mois", shown({"charge": 50, "gain": 5, "potions": 0}, 11)["note"])
             self.assertIn("2 potions ce mois-ci", shown({"charge": 50, "gain": 5, "potions": 2}, 1)["note"])
             history = {"history": [{"on": "2026-03-01", "potions": 1}, {"on": "2026-03-02", "potions": 2}, {"on": "2026-03-03", "potions": 9}]}
             self.assertEqual([line["text"] for line in self.call(page, "mana-status.potionLines", history, "Kaede")],
-                             ["Kaede a pris une potion de mana", "Kaede a pris 2 potions de mana", "Kaede a vidé sa réserve de potions de mana"])
-            for read, total, rank, coming in ((1, 12, "E", ["D", 2]), (3, 12, "D", ["C", 3]), (6, 12, "C", ["B", 3]), (9, 12, "B", ["S", 3]), (1, 2, "C", ["S", 1])):
+                             ["Kaede a pris 1 potion de mana", "Kaede a pris 2 potions de mana", "Kaede a pris Plus de 3 potions de mana"])
+            for read, total, rank, coming in ((1, 12, "E", ["D", 1]), (3, 12, "C", ["B", 3]), (6, 12, "B", ["A", 5]), (11, 12, "A", ["S", 1]), (1, 2, "E", ["S", 1])):
                 with self.subTest(read=read, total=total):
                     self.assertEqual(self.call(page, "mana.rankOf", read, total), rank)
                     self.assertEqual(list(self.call(page, "mana.nextRank", read, total, "S").values()), coming)
@@ -98,8 +138,8 @@ class CharacterTests(ManaPage):
             self.go(page, "personnage")
             sheet = page.get_by_test_id("fiche-personnage")
             sheet.get_by_role("heading", level=1, name=here["name"]).wait_for()
-            read = context.request.get("/api/reading").json()["stats"]["read_owned"]
-            page.get_by_test_id("xp").get_by_text(f"{read} XP", exact=True).wait_for()
+            stats = context.request.get("/api/reading").json()["stats"]
+            page.get_by_test_id("xp").get_by_text(f"{stats['owned_volumes'] + 2 * stats['read_owned']} XP", exact=True).wait_for()
             page.get_by_test_id("mana").wait_for()
             self.assertEqual(self.money(page.locator("#view")), [])
             team = page.get_by_test_id("invocations")
@@ -117,9 +157,11 @@ class CharacterTests(ManaPage):
             self.assertTrue(pencil.evaluate("(el) => el === document.activeElement"))
             pencil.click()
             self.assertEqual(field.get_attribute("maxlength"), "40")
+            sheet.get_by_label("Style féminin").check()
             field.fill("Kaede")
             page.keyboard.press("Enter")
             sheet.get_by_role("heading", level=1, name="Kaede").wait_for()
+            sheet.locator('.portrait--l img[src*="/feminin/"]').wait_for()
             sheet.locator(".persona-home", has_text=here["name"]).wait_for()
             self.assertEqual(context.request.get("/api/personnages").json()[0]["character"], "Kaede")
             sheet.get_by_role("button", name="Changer le nom du personnage").click()
@@ -139,7 +181,7 @@ class CharacterTests(ManaPage):
             sheet.get_by_text("Apprenti", exact=True).wait_for()
             page.locator(".roster-item", has_text="Étagère vide").click()
             sheet.get_by_role("link", name="Ajouter une série").wait_for()
-            self.assertEqual(page.get_by_test_id("xp").count(), 0)
+            page.get_by_test_id("xp").get_by_text("0 XP", exact=True).wait_for()
 
             # Toutes les collections : la galerie, puis celui que l'on choisit.
             page.get_by_role("button", name="Toutes les collections").click()
@@ -162,7 +204,7 @@ class CharacterTests(ManaPage):
             try:
                 for path in ("personnage", "personnage/parcours"):
                     self.go(page, path)
-                    page.locator(".journey-line[data-kind=potion]").first.get_by_text("Kaede a vidé sa réserve de potions de mana").wait_for()
+                    page.locator(".journey-line[data-kind=potion]").first.get_by_text("Kaede utilise plusieurs potions au cours de ses invocations.").wait_for()
                     self.assertEqual(self.money(page.locator("#view")), [])
                     page.screenshot(path=str(base.SHOTS / f"potion-{path.replace('/', '-')}-390.png"), full_page=True)
             finally:

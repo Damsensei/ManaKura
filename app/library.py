@@ -709,6 +709,10 @@ def _apply_extras(connection, volume_id, extras, label, counts, conflicts, previ
         counts["read"] += 1
         if not preview:
             connection.execute("INSERT INTO reads(volume_id, read_at, created_at) VALUES(?,?,?)", (volume_id, extras["read"], now))
+            if extras["read"] == now[:10]:
+                imported = db.get_setting(connection, "character_imports") or {}
+                imported[volume_id] = now
+                db.set_setting(connection, "character_imports", imported)
             edition = connection.execute("SELECT edition_id FROM volumes WHERE id=?", (volume_id,)).fetchone()
             if edition:
                 reading._sync_upto(connection, edition[0])

@@ -113,7 +113,7 @@
       "id": "805f36d4-88bb-42af-b586-1b9764d54208",
       "genre": "Surnaturel",
       "archetype": "a11",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "820abc9c-f616-437f-9f7e-d0f9a387072c",
@@ -173,7 +173,7 @@
       "id": "a856158d-13b3-404a-8b4f-9c1e74695e3b",
       "genre": "Compétition",
       "archetype": "a22",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "75d333db-5e37-4cf8-979c-7d3dcf808e14",
@@ -221,7 +221,7 @@
       "id": "ffa2e42e-0b8e-48f9-a20d-2d876c6278cd",
       "genre": "Vie Scolaire",
       "archetype": "a08",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "3d6414ff-b4b9-4d9b-92a3-5ffa1d1e823d",
@@ -244,7 +244,7 @@
     {
       "id": "1dc65199-088e-4a98-b9a7-5eeb416d0d4c",
       "genre": "Samouraï",
-      "archetype": "a02",
+      "archetype": "a01",
       "poids": 2
     },
     {
@@ -281,7 +281,7 @@
       "id": "0063c975-8321-4827-9661-0bfff734ea55",
       "genre": "Extra-terrestre",
       "archetype": "a19",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "b5668175-849c-47ef-98d9-2961f99a88f4",
@@ -347,7 +347,7 @@
       "id": "5faba927-085f-4fbd-a468-4456352ba872",
       "genre": "Psychologique",
       "archetype": "a18",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "4e48969d-a4cb-4474-9111-73a46dfe75b4",
@@ -359,7 +359,7 @@
       "id": "da7d1d11-799b-44af-b4d8-39e1bceaf2d1",
       "genre": "Sensei",
       "archetype": "a02",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "929a2f4f-36ab-4859-b760-7a57e8ea6af5",
@@ -371,7 +371,7 @@
       "id": "e0919979-ca6f-4025-ba1d-9897d5f075d4",
       "genre": "Thriller",
       "archetype": "a18",
-      "poids": 2
+      "poids": 1
     },
     {
       "id": "1014e80b-7c23-4f8e-9df5-fdad0eb1acbe",

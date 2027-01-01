@@ -46,7 +46,7 @@ dans **Déjà décidé**. Deux séries aux titres différents se réunissent dep
 ### Personnages et classes
 
 Chaque collection est un personnage. La page **Personnage** montre sa classe, déduite des
-démographies et des genres de ses séries ; « Pourquoi ce titre ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte. Son niveau vient des tomes lus, jamais des dépenses. C'est un simple habillage : aucun classement, aucun effet sur vos
+démographies et des genres de ses séries ; « Pourquoi ce titre ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte. Son niveau vient des tomes possédés et surtout lus, jamais des montants. C'est un simple habillage : aucun classement, aucun effet sur vos
 chiffres ([utilisation](utilisation.md#personnage), [règles complètes](personnage/README.md)). Dans une collection partagée, la classe est celle de la collection, pas d'une personne.
 
 ### Archiver

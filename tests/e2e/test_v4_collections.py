@@ -710,8 +710,8 @@ class ClassTests(CollectionsBase):
                 sansBonus: title({ bonus: null }), manuelles: title({}, ['l1', 'l2', 'l3'].map((id) => ({ id: 'local-' + id, demographic: null, genres: [] }))),
                 generique: title({}, three.map((s) => ({ ...s, demographic: 'autre' }))),
                 chats: [bonus(cats), bonus([...cats, ...three.slice(0, 2)]), bonus([...cats, ...three]), bonus(cats.slice(0, 2)), bonus(cats, { bonus: null })] }; }""")
-        self.assertEqual(found, {"normal": "Champion", "titre": "Autre titre", "sansTitres": "Guerrier", "sansGenres": "Guerrier", "poids": "Guerrier", "lien": "Guerrier", "double": "Guerrier",
-                                 "version": "Guerrier", "sansBases": "indisponible", "basesFausses": "indisponible", "sansBonus": "Champion", "manuelles": "Aventurier", "generique": "Guerrier",
+        self.assertEqual(found, {"normal": "Lame de l’aube", "titre": "Autre titre", "sansTitres": "Guerrier", "sansGenres": "Guerrier", "poids": "Guerrier", "lien": "Guerrier", "double": "Guerrier",
+                                 "version": "Guerrier", "sansBases": "indisponible", "basesFausses": "indisponible", "sansBonus": "Lame de l’aube", "manuelles": "Aventurier", "generique": "Guerrier",
                                  "chats": [1, 1, 0, 0, 0]})  # 3/3, 3/5 = 60 %, 3/6, 2 séries, matrice absente
 
     def test_a_weight_changes_only_the_archetype(self):

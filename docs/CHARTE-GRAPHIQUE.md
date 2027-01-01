@@ -456,7 +456,7 @@ Chaque collection est un personnage, avec sa page : une fiche de jeu aux couleur
 - **Mana** : une réserve de jeu, consommée par les tomes ajoutés, rendue par la lecture. Jamais d'argent, de prix ni de budget dans la fiche.
 - **Potion** : un événement du parcours, raconté sans reproche.
 - **Invocations** : les séries lues, de rang E à S.
-- **Expérience (XP) et niveau** : les tomes possédés et lus.
+- **Expérience (XP) et niveau** : les tomes possédés, et surtout les tomes lus.
 - **Butin** : les tomes possédés.
 
 ### Règles
@@ -464,7 +464,7 @@ Chaque collection est un personnage, avec sa page : une fiche de jeu aux couleur
 - La scène est prune foncé dans les deux thèmes ; l'ambiance change avec la famille de la classe.
 - XP en orange et ambre, mana en orchidée et rose. Le vert reste réservé aux tomes lus.
 - Une jauge a toujours son chiffre écrit à côté.
-- Aucun niveau, aucune récompense ni félicitation liés à une dépense.
+- Aucun niveau, aucune récompense ni félicitation liés au montant d'une dépense.
 - Aucun classement.
 - Aucune pénalité liée au temps.
 - Aucun effet culpabilisant.

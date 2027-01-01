@@ -24,7 +24,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 - ✍️ **Commencez comme vous voulez** : ajoutez une série à la main, scannez un code-barres, saisissez un ISBN ou importez un
   fichier CSV ou Excel.
 - 🔎 **Recherche naturelle** : tapez « Boruto tome 4 », un ISBN ou `editeur:kana lu:non`.
-- 🎮 **Chaque collection est un personnage** : ses lectures le font monter de niveau, ses genres lui donnent un titre et des
+- 🎮 **Chaque collection est un personnage** : ses tomes et ses lectures le font monter de niveau, ses genres lui donnent un titre et des
   caractéristiques, chaque série devient un esprit à ses côtés ([règles et illustrations](docs/personnage/README.md)).
 - 💶 **Budget réel** : ce que vous avez payé, ce qui est engagé, ce qu'il reste ce mois-ci et
   quoi acheter en priorité.
@@ -104,7 +104,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.23.0, bêta) | collection, lecture, personnage et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections réunies ou séparées, classes, partage, import avec colonnes à associer ou format décrit, connecteurs par catégorie, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.24.0, bêta) | collection, lecture, personnage et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections réunies ou séparées, classes, partage, import avec colonnes à associer ou format décrit, connecteurs par catégorie, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, ouverture de ManaKura.fr |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.

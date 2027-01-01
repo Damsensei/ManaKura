@@ -33,17 +33,17 @@ class JourneyTests(ManaPage):
             with self.subTest("terminée : expert"):
                 self.assertEqual(lines(series("Akira", whole)), [
                     ("2025-04-02", "✦ Kaede est expert de la compétence Akira"), ("2025-03-01", "Kaede réunit tous les tomes parus d'Akira, jusqu'au tome 3"),
-                    ("2025-02-05", "Akira passe au rang C"), ("2025-01-05", "Kaede lit son premier tome d'Akira"), ("2025-01-01", "Kaede emprunte la voie d'Akira")])
+                    ("2025-01-05", "Kaede lit son premier tome d'Akira"), ("2025-01-01", "Kaede emprunte la voie d'Akira")])
             with self.subTest("tout lu, série en cours : apprentissage"):
-                self.assertEqual(lines(series("Lame", whole, "en_cours"))[0], ("2025-04-02", "Kaede est en apprentissage de la compétence Lame"))
+                self.assertEqual(lines(series("Lame", whole, "en_cours"))[0], ("2025-04-02", "Lame passe au rang C"))
             with self.subTest("nouveau tome paru : l'apprentissage reste à sa date"):
                 more = series("Lame", [*whole, tome(4, out="2026-06-01", **MISSING)], "en_cours")
-                self.assertEqual(lines(more)[0], ("2025-04-02", "Kaede est en apprentissage de la compétence Lame"))
+                self.assertEqual(lines(more)[0], ("2025-04-02", "Lame passe au rang C"))
                 self.assertFalse([t for t in texts(more) if "réunit" in t])
             with self.subTest("apprentissage, puis expert quand le dernier tome est lu"):
                 end = series("Lame", [*whole, tome(4, out="2026-06-01", got="2026-06-02", read_at="2026-06-09")], last=4)
                 self.assertEqual([line for line in lines(end) if "compétence" in line[1]],
-                                 [("2026-06-09", "✦ Kaede est expert de la compétence Lame"), ("2025-04-02", "Kaede est en apprentissage de la compétence Lame")])
+                                 [("2026-06-09", "✦ Kaede est expert de la compétence Lame")])
             with self.subTest("lue avant d'être possédée : datée du dernier geste"):
                 late = [*whole[:2], tome(3, got="2025-06-01", read_at="2025-04-02")]
                 self.assertEqual(lines(series("Lame", late))[0], ("2025-06-01", "✦ Kaede est expert de la compétence Lame"))
@@ -51,7 +51,7 @@ class JourneyTests(ManaPage):
                 old = [tome(n, got="2025-01-01", read_at="2019-08-01", noted=TODAY) for n in (1, 2, 3)]
                 self.assertEqual([day for day, _ in lines(series("Lame", old))], [TODAY, "2025-01-01"])
             with self.subTest("retrait d'un tome"):
-                self.assertEqual(texts(series("Lame", [*whole[:2], tome(3, state="manquant")])), ["Lame passe au rang C", "Kaede lit son premier tome de Lame", "Kaede emprunte la voie de Lame"])
+                self.assertEqual(texts(series("Lame", [*whole[:2], tome(3, state="manquant")])), ["Kaede lit son premier tome de Lame", "Kaede emprunte la voie de Lame"])
             with self.subTest("édition courte"):
                 short = [tome(1, got="2025-01-01", read_at="2025-02-01"), tome(2, got="2025-01-02", read=False)]
                 self.assertEqual(texts(series("Duo", short, last=2)), ["Kaede lit son premier tome de Duo", "Kaede réunit tous les tomes parus de Duo, jusqu'au tome 2", "Kaede emprunte la voie de Duo"])
@@ -105,7 +105,7 @@ class JourneyTests(ManaPage):
             sheet = page.get_by_test_id("fiche-parcours")
             sheet.get_by_text("Voie libre").wait_for()
             stats = context.request.get("/api/reading").json()["stats"]
-            self.assertIn(f"{stats['read_owned']} XP · Butin {stats['owned_volumes']} tomes", sheet.inner_text())
+            self.assertIn(f"{stats['owned_volumes'] + 2 * stats['read_owned']} XP · Butin {stats['owned_volumes']} tomes", sheet.inner_text())
             self.assertIn("L'aventure a commencé en", sheet.inner_text())
             page.get_by_text("Le parcours est recalculé à chaque visite").wait_for()
             page.locator(".journey-line").first.wait_for()

@@ -39,7 +39,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Guerrier",
-      "titre": "Champion",
+      "titre": "Lame de l’aube",
       "bonus": null
     }
   },
@@ -127,7 +127,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Guerrier",
-      "titre": "Invocateur de lames",
+      "titre": "Danse des lames",
       "bonus": null
     }
   },
@@ -271,7 +271,6 @@
         "demographie": "shonen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -280,7 +279,6 @@
         "demographie": "shonen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -289,7 +287,6 @@
         "demographie": "shonen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       }
@@ -309,7 +306,6 @@
         "demographie": "seinen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -318,7 +314,6 @@
         "demographie": "seinen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -327,7 +322,6 @@
         "demographie": "seinen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       }
@@ -347,7 +341,6 @@
         "demographie": "shojo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -356,7 +349,6 @@
         "demographie": "shojo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -365,7 +357,6 @@
         "demographie": "shojo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       }
@@ -373,7 +364,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Moine",
-      "titre": "Invocateur du tigre",
+      "titre": "Griffe du tigre",
       "bonus": null
     }
   },
@@ -385,7 +376,6 @@
         "demographie": "josei",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -394,7 +384,6 @@
         "demographie": "josei",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -403,7 +392,6 @@
         "demographie": "josei",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       }
@@ -423,7 +411,6 @@
         "demographie": "kodomo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -432,7 +419,6 @@
         "demographie": "kodomo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -441,7 +427,6 @@
         "demographie": "kodomo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       }
@@ -461,7 +446,6 @@
         "demographie": "shonen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -470,7 +454,6 @@
         "demographie": "seinen",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       },
@@ -479,7 +462,6 @@
         "demographie": "shojo",
         "genres": [
           "Arts martiaux",
-          "Samouraï",
           "Sensei"
         ]
       }
@@ -825,7 +807,7 @@
     "attendu": {
       "base": "Sage",
       "archetype": "Sentinelle",
-      "titre": "Stratège défensif",
+      "titre": "Bastion éternel",
       "bonus": null
     }
   },
@@ -1017,7 +999,7 @@
     "attendu": {
       "base": "Sage",
       "archetype": "Prêtre",
-      "titre": "Grand prêtre",
+      "titre": "Oracle de l’aurore",
       "bonus": null
     }
   },
@@ -1241,7 +1223,7 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Druide",
-      "titre": "Ami des animaux",
+      "titre": "Cœur des bois",
       "bonus": null
     }
   },
@@ -1387,7 +1369,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Barde",
-      "titre": "Invocateur de mélodies",
+      "titre": "Voix des étoiles",
       "bonus": null
     }
   },
@@ -1501,7 +1483,7 @@
     "attendu": {
       "base": "Voyageur",
       "archetype": "Barde",
-      "titre": "Ménestrel",
+      "titre": "Écho des chemins",
       "bonus": null
     }
   },
@@ -1542,7 +1524,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Enchanteur",
-      "titre": "Porte-étendard",
+      "titre": "Flamme des liens",
       "bonus": null
     }
   },
@@ -1706,7 +1688,7 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Enchanteur",
-      "titre": "Tisseur de rêves",
+      "titre": "Étincelle de joie",
       "bonus": null
     }
   },
@@ -1788,7 +1770,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Mage",
-      "titre": "Guerrier mage",
+      "titre": "Tempête arcanique",
       "bonus": null
     }
   },
@@ -1870,7 +1852,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Mage",
-      "titre": "Invocateur des éléments",
+      "titre": "Âme des éléments",
       "bonus": null
     }
   },
@@ -2203,7 +2185,7 @@
     "attendu": {
       "base": "Voyageur",
       "archetype": "Invocateur",
-      "titre": "Dompteur nomade",
+      "titre": "Voix des chimères",
       "bonus": null
     }
   },
@@ -2241,7 +2223,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Exorciste",
-      "titre": "Pourfendeur de démons",
+      "titre": "Brise-maléfices",
       "bonus": null
     }
   },
@@ -2317,7 +2299,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Exorciste",
-      "titre": "Invocateur de sceaux",
+      "titre": "Sceau de lune",
       "bonus": null
     }
   },
@@ -2495,7 +2477,7 @@
     "attendu": {
       "base": "Rōnin",
       "archetype": "Nécromancien",
-      "titre": "Faucheur",
+      "titre": "Dernier souffle",
       "bonus": null
     }
   },
@@ -2655,7 +2637,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Chasseur",
-      "titre": "Chasseur de titans",
+      "titre": "Croc des sommets",
       "bonus": null
     }
   },
@@ -2853,7 +2835,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Explorateur",
-      "titre": "Pionnier",
+      "titre": "Boussole de feu",
       "bonus": null
     }
   },
@@ -2929,7 +2911,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Explorateur",
-      "titre": "Invocateur de portails",
+      "titre": "Clé des horizons",
       "bonus": null
     }
   },
@@ -3253,7 +3235,7 @@
     "attendu": {
       "base": "Voyageur",
       "archetype": "Voleur",
-      "titre": "Cambrioleur itinérant",
+      "titre": "Main de brume",
       "bonus": null
     }
   },
@@ -3288,7 +3270,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Assassin",
-      "titre": "Shinobi",
+      "titre": "Éclair furtif",
       "bonus": null
     }
   },
@@ -3358,7 +3340,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Assassin",
-      "titre": "Invocateur de brume",
+      "titre": "Ombre de soie",
       "bonus": null
     }
   },
@@ -3498,7 +3480,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Détective",
-      "titre": "Enquêteur de terrain",
+      "titre": "Œil du lynx",
       "bonus": null
     }
   },
@@ -3638,7 +3620,7 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Détective",
-      "titre": "Petit détective",
+      "titre": "Flair de renard",
       "bonus": null
     }
   },
@@ -3908,7 +3890,7 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Stratège",
-      "titre": "Maître des puzzles",
+      "titre": "As des énigmes",
       "bonus": null
     }
   },
@@ -3999,7 +3981,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Artificier",
-      "titre": "Pilote de mecha",
+      "titre": "Cœur d’acier",
       "bonus": null
     }
   },
@@ -4342,7 +4324,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Chroniqueur",
-      "titre": "Invocateur du passé",
+      "titre": "Mémoire des lunes",
       "bonus": null
     }
   },
@@ -4497,7 +4479,7 @@
     "attendu": {
       "base": "Guerrier",
       "archetype": "Alchimiste",
-      "titre": "Forgeron",
+      "titre": "Flamme du creuset",
       "bonus": null
     }
   },
@@ -4561,7 +4543,7 @@
     "attendu": {
       "base": "Invocateur",
       "archetype": "Alchimiste",
-      "titre": "Invocateur de saveurs",
+      "titre": "Alchimie des saveurs",
       "bonus": null
     }
   },
@@ -4739,7 +4721,7 @@
     "attendu": {
       "base": "Rōnin",
       "archetype": "Athlète",
-      "titre": "Challenger solitaire",
+      "titre": "Souffle indomptable",
       "bonus": null
     }
   },
@@ -4821,7 +4803,7 @@
     "attendu": {
       "base": "Sage",
       "archetype": "Athlète",
-      "titre": "Maître de la discipline",
+      "titre": "Volonté de fer",
       "bonus": null
     }
   },
@@ -4991,8 +4973,8 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Druide",
-      "titre": "Ami des animaux",
-      "bonus": "Gardienne des félins"
+      "titre": "Cœur des bois",
+      "bonus": "Âme des félins"
     }
   },
   {
@@ -5078,8 +5060,8 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Druide",
-      "titre": "Ami des animaux",
-      "bonus": "Gardienne des félins"
+      "titre": "Cœur des bois",
+      "bonus": "Âme des félins"
     }
   },
   {
@@ -5127,7 +5109,7 @@
     "attendu": {
       "base": "Rêveur",
       "archetype": "Druide",
-      "titre": "Ami des animaux",
+      "titre": "Cœur des bois",
       "bonus": null
     }
   },
@@ -5171,7 +5153,7 @@
       "base": "Rêveur",
       "archetype": "Égalité",
       "titre": "Rêveur",
-      "bonus": "Gardienne des félins"
+      "bonus": "Âme des félins"
     }
   },
   {

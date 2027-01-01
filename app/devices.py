@@ -358,7 +358,8 @@ def device_account(request: Request, device: dict = Device):
 @router.get("/api/appareils/vitrine")
 def device_showcase(device: dict = Device):
     with db.session() as connection:
-        return {**vitrine.full(connection), "character": characters.name_of(connection)}
+        return {**vitrine.full(connection), "character": characters.name_of(connection), "feminine": characters.feminine_of(connection),
+                "identity": (db.get_setting(connection, characters.PATH) or [None])[-1]}
 
 
 # ---- échange (jeton du téléphone) ----------------------------------------------------------------

@@ -22,8 +22,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // À augmenter ensemble à chaque APK publié : Android refuse un code égal ou inférieur.
-        versionCode = 2300
-        versionName = "0.23.0"
+        versionCode = 2400
+        versionName = "0.24.0"
         // Téléphones actuels. -Pabi=x86_64 pour un émulateur de PC (développement seulement).
         manifestPlaceholders["schema"] = schema
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a").split(",") }

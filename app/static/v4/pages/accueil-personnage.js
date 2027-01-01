@@ -5,6 +5,7 @@
 import { onScope } from "../core/api.js";
 import { displayName } from "../core/characters.js";
 import { collectionLabel, collections, currentCollection, hasSeveral, isReadOnly } from "../core/collections.js";
+import { nextLevel } from "../core/level.js";
 import { manaStatus } from "../core/mana-status.js";
 import { Portrait } from "../core/portrait.js";
 import * as store from "../core/store.js";
@@ -19,14 +20,14 @@ const collectionName = (c) => collectionLabel(collections().find((x) => x.id ===
 
 function levelBlock(c) {
   if (c.read === null || c.read === undefined || !c.level) return null;
-  const { level, xp, from, to, left } = c.level;
+  const { level, xp, from, to } = c.level;
   const rose = lastXp !== null && xp > lastXp;
   lastXp = xp;
   return h("div", { class: ["home-char-stat", rose && "is-up"] },
     h("p", { class: "home-char-line" }, h("strong", { class: "home-char-level", dataset: { metric: "home-level" }, text: `Niveau ${num(level)}` }),
       h("span", { class: "num", dataset: { metric: "home-xp" }, text: `${num(xp)} XP` })),
     Meter({ value: xp - from, max: to - from, tone: "xp", label: `Niveau ${num(level)} : ${num(xp - from)} XP sur ${num(to - from)}` }),
-    h("p", { class: "small muted", text: xp ? `Encore ${plural(left, "tome")} à lire avant le niveau ${num(level + 1)}` : "Chaque tome possédé et lu rapporte 1 XP" }));
+    h("p", { class: "small muted", text: xp ? nextLevel(c.level) : "Possession +1 XP · Première lecture +2 XP" }));
 }
 
 /** `at` : date de la dernière réponse du serveur quand on est hors ligne (le mana vient alors d'elle). */

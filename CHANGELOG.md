@@ -4,6 +4,15 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.24.0 — le personnage prend vie (bêta)
+
+- **Portraits** : vingt illustrations, une par famille de classe, en style masculin ou féminin. Le crayon près du nom change le style, qui suit la collection.
+- **Expérience** : un tome possédé donne 1 XP, sa première lecture 2 XP de plus. Le niveau 100 se gagne à 3 000 XP ; ensuite, un rang d'Ascendance tous les 150 XP, sans limite. Le niveau affiché change donc dès la mise à jour.
+- **Voie** : au niveau 100, « Consacrer cette voie » fixe titre et portrait. « Renaissance » en choisit une autre sans rien perdre.
+- **Invocations** : rangs selon les tomes lus (1, 2, 3, 6 et 11), S quand la série est finie et entièrement lue. Chaque rang a sa technique, réunie dans le grimoire.
+- **Hauts faits** : trente distinctions, datées dans le parcours et conservées. Jusqu'à trois quêtes, avec des tomes déjà possédés.
+- **Mana** : il revient en début de mois. Lire n'en rend plus ; au-delà de la réserve, des potions prennent le relais.
+
 ## 0.23.0 — synchroniser avec ManaKura.fr ou son serveur (bêta)
 
 - **Synchroniser avec** : ManaKura.fr, ou votre serveur par son adresse IP ou son nom. Le choix est le même sur le téléphone et sur un serveur Docker. ManaKura.fr n'est pas encore ouvert : l'application le dit, sans demander de mot de passe.

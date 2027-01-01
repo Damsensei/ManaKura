@@ -1,7 +1,7 @@
 /* Expérience, butin, rangs des invocations et chemins : une seule règle pour l'accueil, la fiche série, les messages et la page Personnage.
    Tout est calculé depuis le store, donc aussi hors ligne ; rien n'est enregistré (docs/DECISIONS.md, 01/01/2027).
    Le mana et les potions : core/mana-status.js ; l'équipe et les éléments des invocations : core/invocations.js.
-   - butin = tomes possédés ; expérience (XP) = tomes possédés et lus ;
+   - butin = tomes possédés ; expérience = possession + deux fois les lectures possédées ;
    - chemin = les tomes d'une édition que l'on possède ; invocation = une édition commencée ; son rang (E à S) suit ses tomes lus.
    Les calculs prennent (édition, tomes, aujourd'hui) en paramètres : ils se vérifient sans données réelles. */
 
@@ -17,11 +17,12 @@ export const isOut = (v, today) => !v.not_sold && (owned(v) || v.release_known =
 /** Dernier numéro paru (null : tome unique sans numéro). */
 export const lastNumber = (volumes) => volumes.reduce((max, v) => (v.number != null && (max === null || v.number > max) ? v.number : max), null);
 
-/** Édition terminée ET entièrement connue. Au moindre doute (tome annoncé, tome absent de la liste, arrêt), non. */
+/** Édition terminée ET entièrement connue. Au moindre doute (tome annoncé, tome absent de la liste), non. */
 export function isFinished(edition, volumes, today) {
-  if (edition.status !== "terminee" || edition.last_number == null) return false;
+  const end = edition.status === "arret" ? edition.total || edition.last_number : edition.last_number;
+  if (!["terminee", "arret"].includes(edition.status) || end == null) return false;
   const known = lastNumber(volumes) ?? volumes.length;
-  return known >= edition.last_number && volumes.length >= (edition.total || 0) && volumes.every((v) => v.not_sold || isOut(v, today));
+  return known >= end && volumes.length >= (edition.total || 0) && volumes.every((v) => v.not_sold || isOut(v, today));
 }
 
 /** Tous les tomes parus sont possédés. */
@@ -39,14 +40,13 @@ function improvement(out) {
   return rest.every((v) => v.release_date > upToDate) ? rest.reduce((first, v) => ((v.number ?? 0) < (first.number ?? 0) ? v : first)) : null;
 }
 
-/** Rangs d'après la part lue des tomes parus. Le A demande tout ce qui est paru, le S une édition terminée en plus. */
-const RANK_STEPS = [["D", .25], ["C", .5], ["B", .75]];
-export const rankOf = (read, total) => RANK_STEPS.reduce((rank, [name, part]) => (read >= total * part ? name : rank), "E");
+const RANK_STEPS = [["D", 2], ["C", 3], ["B", 6], ["A", 11]];
+export const rankOf = (read) => RANK_STEPS.reduce((rank, [name, need]) => read >= need ? name : rank, "E");
 
-/** Prochain rang : { rank, left }. Dans une courte série, un tome peut en valoir plusieurs : on annonce celui qu'il donne. */
 export function nextRank(read, total, last) {
-  const [rank, need] = RANK_STEPS.map(([name, part]) => [name, Math.ceil(total * part)]).find(([, n]) => n > read && n < total) || [last, total];
-  return { rank, left: need - read };
+  const step = RANK_STEPS.find(([, n]) => n > read);
+  if (last === "S" && read < total && (!step || total <= step[1])) return { rank: "S", left: total - read };
+  return step ? { rank: step[0], left: step[1] - read } : null;
 }
 
 /** État d'une invocation : { state, rank, read, total, label, left?, volume? }, ou null si aucun tome possédé n'est lu. */
@@ -55,8 +55,8 @@ export function skill(edition, volumes, today) {
   const known = out.filter(hasXp).length;
   if (!known) return null;
   const at = (state, rank, detail, more) => ({ state, rank, read: known, total: out.length, label: `Invocation de rang ${rank}${detail ? ` · ${detail}` : ""}`, ...more });
-  if (known === out.length) return isFinished(edition, volumes, today) ? at("acquise", "S", "expert") : at("a-jour", "A", "en apprentissage");
-  const rank = rankOf(known, out.length);
+  const rank = rankOf(known);
+  if (known === out.length) return isFinished(edition, volumes, today) ? at("acquise", "S", "expert") : at("a-jour", rank, rank === "A" ? "en apprentissage" : "à jour");
   const next = improvement(out);
   if (next) return at("amelioration", rank, `nouveau tome ${next.number ?? "?"}`, { volume: next });
   if (out.every(owned)) return at("a-portee", rank, `encore ${plural(out.length - known, "tome")} à lire`, { left: out.length - known });
@@ -99,8 +99,9 @@ export function gainText(changes, today) {
     let added = 0;
     for (const v of after) {
       const was = old.get(v.id) || {};
+      if (owned(v) && !owned(was)) xp += 1;
       if (hasXp(v) && !hasXp(was)) {
-        xp += 1;
+        xp += 2;
         read ||= !was.read;
       } else if (owned(v) && !owned(was)) added += 1;
     }

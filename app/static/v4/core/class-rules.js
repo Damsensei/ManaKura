@@ -18,8 +18,16 @@ async function read(name) {
 export function classRules() {
   loading ??= (async () => {
     const names = Object.keys(FILES);
-    const [traits, ...raw] = await Promise.all([read("05-caracteristiques"), ...names.map((n) => read(FILES[n]))]);
+    const [traits, skills, progress, ...raw] = await Promise.all([read("05-caracteristiques"), read("06-competences"), read("07-progression"), ...names.map((n) => read(FILES[n]))]);
     const rules = prepare(Object.fromEntries(names.map((n, i) => [n, raw[i]])));
+    if (skills?.version === 2 && Array.isArray(skills.competences) && skills.competences.length === rules.archetypes?.size &&
+        new Set(skills.competences.map((s) => s?.archetype)).size === skills.competences.length &&
+        skills.competences.every((s) => rules.archetypes.has(s?.archetype) && [..."EDCBAS"].every((r) => s.techniques?.[r]?.nom && s.techniques[r].effet))) {
+      rules.techniques = new Map(skills.competences.map((s) => [s.archetype, s.techniques]));
+    } else rules.problems.push("compétences indisponibles");
+    if (progress?.version === 2 && progress.niveaux?.seuils?.length === 100 && progress.niveaux.seuils.every((n, i, a) => Number.isInteger(n) && (i ? n > a[i - 1] : n === 0)) &&
+        Array.isArray(progress.niveaux.paliers) && Array.isArray(progress.hauts_faits) && Array.isArray(progress.messages)) rules.progress = progress;
+    else rules.problems.push("progression indisponible");
     rules.traits = prepareTraits(traits, rules);
     if (!rules.traits) rules.problems.push("caractéristiques : absentes ou incohérentes");
     if (rules.problems.length) {

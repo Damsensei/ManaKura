@@ -29,6 +29,16 @@ class MobileApiTests(Base):
         for url in main.shell_urls():
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
+    def test_portrait_styles_are_precached(self):
+        for style in ("masculin", "feminin"):
+            for family in ("combat", "protection", "soin", "soutien", "magie", "exploration", "agilite", "tactique", "savoir", "aucune"):
+                url = f"/assets/v4/portraits/{style}/{family}.webp"
+                self.assertIn(url, main.shell_urls())
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["content-type"], "image/webp")
+                self.assertEqual(response.content[8:12], b"WEBP")
+
     def test_brand_assets_are_public_and_precached(self):
         anonymous = TestClient(main.app)
         self.assertIn('class="brand-house" src="/assets/brand-house.webp"', (Path(main.__file__).parent / "static" / "index.html").read_text(encoding="utf-8"))

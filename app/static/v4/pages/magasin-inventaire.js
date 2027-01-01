@@ -90,7 +90,7 @@ export function Inventory({ onToggle }) {
     else if (found?.ordered) entry.kind = "commande";
     else if (found) {
       const mine = store.volume(found.v.id);
-      entry.gain = mine ? announce("", [mine], { owned: true }) : found.v.read ? " ✦ +1 XP" : " ✦ Butin +1"; // édition pas encore dans la collection
+      entry.gain = mine ? announce("", [mine], { owned: true }) : found.v.read ? " ✦ +3 XP" : " ✦ Butin +1 · ✦ +1 XP"; // édition pas encore dans la collection
       entry.collection = collectionId();
       entry.result = await send(`/api/volumes/${encodeURIComponent(found.v.id)}/owned`, "PUT", { owned: true });
       entry.kind = "ajoute";

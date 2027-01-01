@@ -9,7 +9,7 @@ import hashlib
 import re
 from collections import Counter
 
-from . import catalog as catalog_module, ledger, library, migrations, reading, sales, timeutil, transfer_csv as fmt
+from . import catalog as catalog_module, db, ledger, library, migrations, reading, sales, timeutil, transfer_csv as fmt
 
 NEW, SKIP = "nouvelle", "ignorer"
 _SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
@@ -57,6 +57,7 @@ class Import:
         self.claimed = {}           # édition d'ici -> identifiant d'édition du fichier qui l'a prise
         self.volumes = {}           # clé de tome du fichier -> identifiant ici
         self.seen = Counter()       # exemplaires sans identifiant déjà vus, par tome
+        self.imported_reads = {}
         self.owned_now = set()      # possessions ajoutées par cet import
         self.new_editions, self.reads_changed = set(), set()
         self.personal = Counter()   # détail affiché des fiches complétées
@@ -318,6 +319,8 @@ class Import:
                 except Skip as reason:
                     if str(reason):
                         self.unmatched.append((row["_line"], str(reason)))
+        if self.imported_reads:
+            db.set_setting(self.c, "character_imports", {**(db.get_setting(self.c, "character_imports") or {}), **self.imported_reads})
         self._finish()
         return self.report()
 
@@ -421,6 +424,7 @@ class Import:
             self.fill(row, "reads", ("volume_id", volume_id), {"read_at": self.cat.reads[volume_id]}, {"read_at": day})
             return
         self.c.execute("INSERT INTO reads(volume_id, read_at, created_at) VALUES(?,?,?)", (volume_id, day, self.now))
+        self.imported_reads[volume_id] = self.now
         self.cat.reads[volume_id] = day
         self.reads_changed.add(self.cat.volumes[volume_id]["edition_id"])
         self.counts["reads"] += 1

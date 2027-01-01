@@ -1,6 +1,7 @@
 """Personnages : nom, droits, mana sans euro ni budget, échange avec un téléphone et sauvegardes. Données fictives."""
 import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from app import backup, characters, db, library, link, migrations, purchases, timeutil
@@ -9,6 +10,18 @@ from tests.test_link import LinkBase
 
 URL, SHEETS = "/api/personnage", "/api/personnages"
 MONEY_WORDS = ("spent", "charge", "potions", "budget", "left", "unknown", "paid", "price")
+
+
+class ProgressTests(unittest.TestCase):
+    def test_months(self):
+        for case in json.loads((Path(__file__).parent / "fixtures/progression.json").read_text(encoding="utf8"))["cas"]:
+            with self.subTest(case["nom"]):
+                entry, expected = case["entree"], case["attendu"]
+                costs = {"2026-03-01": entry["consommation_pct"], "2026-02-01": int(entry["mois_precedent_actif"])}
+                result = characters._mana_days("2026-03-02", costs, {})
+                self.assertEqual(result["charge"], expected["mana_pct"])
+                self.assertEqual(result["potions"], expected["potions"])
+                self.assertEqual(any(h["potions"] == 0 for h in result["history"]), expected["repos"])
 
 
 class CharacterBase(AccessBase):
@@ -24,6 +37,23 @@ class CharacterBase(AccessBase):
         self.call("PUT", f"/api/volumes/{volume_id}/personal", {"paid_price": price, "purchase_date": day or timeutil.today()}, collection)
 
 
+class PathTests(CharacterBase):
+    def test_confirm_checks_collection_and_revision(self):
+        facts = {"series": {i: {"demographic": None, "genres": [{"label": "Action"}]} for i in range(3)},
+                 "editions": {i: {"series_id": i} for i in range(3)},
+                 "volumes": [{"edition_id": i % 3, "state": "possede", "read": True} for i in range(1000)]}
+        classes = json.loads((characters.MATRICES / "03-titres.json").read_text(encoding="utf8"))["classes"]
+        def confirm(item, revision=0):
+            return self.admin.post(URL + "/voie", headers=on(db.DEFAULT), json={
+                "revision": revision, "archetype": item["id"], "title": item["libelle"], "base": "Aventurier"})
+        with mock.patch.object(characters.shelves, "facts", return_value=facts):
+            self.assertEqual(confirm(classes[1]).status_code, 409)
+            self.assertEqual(confirm(classes[0]).status_code, 200)
+            self.assertEqual(confirm(classes[0]).status_code, 409)
+            facts["volumes"].pop()
+            self.assertEqual(confirm(classes[0], 1).status_code, 422)
+
+
 class NameTests(CharacterBase):
     def test_a_name_is_cleaned_replaced_and_erased(self):
         self.assertIsNone(self.sheet(self.admin)["character"])
@@ -31,6 +61,14 @@ class NameTests(CharacterBase):
             with self.subTest(typed):
                 self.assertEqual(self.call("PUT", URL, {"name": typed}), {"character": kept})
                 self.assertEqual(self.sheet(self.admin)["character"], kept)
+
+    def test_portrait_style_survives_rename(self):
+        self.assertFalse(self.sheet(self.admin)["feminine"])
+        self.call("PUT", URL, {"name": None, "feminine": True})
+        self.call("PUT", URL, {"name": "Ren"})
+        self.assertTrue(self.sheet(self.admin)["feminine"])
+        self.call("PUT", URL, {"name": "Ren", "feminine": False})
+        self.assertFalse(self.sheet(self.admin)["feminine"])
 
     def test_refused_names_change_nothing(self):
         self.call("PUT", URL, {"name": "Ren"})
@@ -68,7 +106,7 @@ class NameTests(CharacterBase):
                     connection.execute("INSERT INTO ledger(kind, amount, booked_on, source, source_id, created_at, updated_at) VALUES('achat', 40, ?, 'manuel', 'x', ?, 'a')", (timeutil.today(), timeutil.now_iso()))
                 db.close(other)
         found = self.sheet(self.admin, other)
-        self.assertEqual((found["character"], found["mana"]), (None, {"charge": 60, "gain": 5, "potions": 0, "history": []}))
+        self.assertEqual((found["character"], found["mana"]), (None, {"charge": 60, "gain": 0, "potions": 0, "history": []}))
         self.assertEqual(self.call("PUT", URL, {"name": "Ren"}, other), {"character": "Ren"})
 
 
@@ -103,7 +141,7 @@ class RightsTests(CharacterBase):
         self.call("PUT", "/api/settings", {"monthly_budget": 83}, shared)
         self.call("POST", f"/api/volumes/{ids[0]}/read", {"read": True}, shared)
         full = self.sheet(self.admin, shared)
-        self.assertEqual((full["read"], full["series"][0]["read"], full["mana"]["charge"]), (1, 1, 19))
+        self.assertEqual((full["read"], full["series"][0]["read"], full["mana"]["charge"]), (1, 1, 14))
         viewer, _ = self.linked("camille", "viewer", shared)
         with mock.patch.object(characters, "mana", side_effect=AssertionError("jamais calculé pour un Viewer")):
             answer = viewer.get(SHEETS)
@@ -130,7 +168,7 @@ class RightsTests(CharacterBase):
 
 
 class ManaTests(CharacterBase):
-    """Réserve pleine en début de mois, tomes qui coûtent, lectures qui rendent, potions. Jour fixe : 20 mars 2026."""
+    """Réserve pleine en début de mois, tomes qui coûtent, lectures sans recharge, potions. Jour fixe : 20 mars 2026."""
     def setUp(self):
         super().setUp()
         patched = mock.patch.object(timeutil, "today", return_value="2026-03-20")
@@ -178,32 +216,32 @@ class ManaTests(CharacterBase):
         self.budget(80)
         self.spend(80, "2026-03-02")
         self.spend(20, "2026-03-09")
-        self.assertEqual(self.state(), (25, 1, [("2026-03-09", 1)]))
+        self.assertEqual(self.state(), (0, 1, [("2026-03-09", 1)]))
         self.spend(100, "2026-03-10")
         self.assertEqual(self.state(), (0, 3, [("2026-03-09", 1), ("2026-03-10", 2)]))
 
-    def test_reading_gives_mana_back_and_can_avoid_a_potion(self):
+    def test_reading_never_refills_the_reserve(self):
         self.budget(100)
         self.spend(50, "2026-03-02")
         self.read("2026-03-03", 4)
-        self.assertEqual(self.state(), (70, 0, []))
+        self.assertEqual(self.state(), (50, 0, []))
         self.spend(60, "2026-03-04")  # 110 sur 100, mais quatre tomes lus entre-temps
-        self.assertEqual(self.state(), (10, 0, []))
+        self.assertEqual(self.state(), (0, 1, [("2026-03-04", 1)]))
         self.read("2026-03-05", 30)
-        self.assertEqual(self.state()[0], 100)  # jamais au-delà de la réserve
+        self.assertEqual(self.state()[0], 0)  # aucune recharge
 
     def test_the_same_day_purchases_come_first(self):
         self.budget(100)
         self.read("2026-03-04", 2)
         self.spend(105, "2026-03-04")
-        self.assertEqual(self.state(), (55, 1, [("2026-03-04", 1)]))
+        self.assertEqual(self.state(), (0, 1, [("2026-03-04", 1)]))
 
     def test_every_month_starts_full_and_keeps_its_potions(self):
         self.budget(50)
         self.spend(60, "2026-02-27")
-        self.assertEqual(self.state(), (100, 0, [("2026-02-27", 1)]))
+        self.assertEqual(self.state(), (100, 0, [("2026-02-27", 1), ("2026-03-01", 0)]))
         self.spend(10, "2026-03-01")
-        self.assertEqual(self.state(), (80, 0, [("2026-02-27", 1)]))
+        self.assertEqual(self.state(), (80, 0, [("2026-02-27", 1), ("2026-03-01", 0)]))
 
     def test_carried_over_exceptional_and_missing_budget(self):
         self.spend(40, "2026-03-02")
@@ -225,11 +263,11 @@ class ManaTests(CharacterBase):
         self.spend(500, "2025-11-04", noted="2026-03-10")  # vieil achat saisi aujourd'hui, ou importé
         self.assertEqual(self.state(), (100, 0, []))
         self.spend(60, "2026-03-02", noted="2026-03-11")
-        self.assertEqual(self.state(), (30, 1, [("2026-03-11", 1)]))  # daté du geste
+        self.assertEqual(self.state(), (0, 1, [("2026-03-11", 1)]))  # daté du geste
         self.read("2025-12-01", 4, noted="2026-03-12")
-        self.assertEqual(self.state()[0], 30)
+        self.assertEqual(self.state()[0], 0)
         self.read("2026-03-05", 4, noted="2026-03-12")
-        self.assertEqual(self.state()[0], 50)
+        self.assertEqual(self.state()[0], 0)
 
     def test_the_day_of_the_gesture_is_kept_apart_from_the_reading_date(self):
         ids = self.fill(db.DEFAULT)
@@ -267,6 +305,28 @@ class ExchangeTests(LinkBase):
         self.rename(self.phone, None)
         self.sync()
         self.assertIsNone(self.name(self.server))
+        self.assert_same()
+
+    def test_progress_merges_without_losing_the_stronger_rank(self):
+        self.pair()
+        for world, rank, key in [(self.phone, "S", "hf_01"), (self.server, "C", "hf_02")]:
+            with world, db.session() as connection:
+                db.set_setting(connection, characters.PROGRESS, {"awards": {key: "2026-03-01"}, "ranks": {"e": rank}})
+        self.sync()
+        for world in (self.phone, self.server):
+            with world, db.session() as connection:
+                data = db.get_setting(connection, characters.PROGRESS)
+                self.assertEqual(data["ranks"], {"e": "S"})
+                self.assertEqual(set(data["awards"]), {"hf_01", "hf_02"})
+
+    def test_portrait_style_travels_both_ways(self):
+        self.pair()
+        for source, target, style in [(self.phone, self.server, True), (self.server, self.phone, False)]:
+            with source, db.session() as connection:
+                db.set_setting(connection, characters.FEMININE, style)
+            self.sync()
+            with target, db.session() as connection:
+                self.assertIs(characters.feminine_of(connection), style)
         self.assert_same()
 
     def test_two_names_are_asked_never_chosen(self):

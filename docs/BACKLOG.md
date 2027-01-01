@@ -1,5 +1,9 @@
 # Backlog (priorisé)
 
+- [x] Niveau 100, Ascendance, grimoire, hauts faits et repos mensuel sur la fiche du personnage.
+
+- [x] Portrait par collection — le crayon propose « Style féminin ». Les dix familles disposent de deux variantes, conservées après renommage et synchronisation.
+
 Légende : P0 bloquant · P1 important · P2 confort. Chaque élément a un critère vérifiable.
 
 > **Demandes 4.1 (30/11/2026)**  : (prix et valeur, envies par priorité, démographie, fiche façon BetaSeries, couvertures par tome, sources externes) et l'étude `docs/RECHERCHE-SOURCES-4.1.md`.

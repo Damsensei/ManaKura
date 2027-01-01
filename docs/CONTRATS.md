@@ -88,19 +88,23 @@ Mana, expérience, parcours et classe appartiennent à une collection : la vue d
 
 Une collection = un personnage. Son nom est facultatif ; classe, niveau et caractéristiques sont calculés par l'interface.
 
+- `POST /api/personnage/records` accepte `{ranks, awards}` pour la collection active. Conserve le meilleur rang par édition et la première date de chaque distinction. Les constats viennent du client.
+- `POST /api/personnage/voie` accepte `{archetype, title, base, revision}`. La révision correspond au nombre de chapitres. Le serveur vérifie le niveau, la voie et la révision. Un conflit renvoie 409. Les deux écritures suivent les droits de modification du personnage.
 - `GET /api/personnages` (session) : une entrée par collection visible, archivées comprises :
-  `{id, name, role, owner, archived, shared, unavailable, character, owned, read, series: [{id, demographic, genres, owned, read}], mana}`.
+  `{id, name, role, owner, archived, shared, unavailable, character, feminine, identity, owned, read, series: [{id, demographic, genres, owned, read}], mana}`.
+  Les gestionnaires reçoivent aussi `chapters` et `records`.
   `owned` et `read` sont des nombres de tomes ; seules les séries avec un tome possédé y figurent. Collection illisible : `unavailable`, tout le reste à `null`,
   les autres répondent.
 - `mana` : `{charge, gain, potions, history: [{on, potions}]}`. Tout est en **pour cent de la réserve** : aucun montant ni budget n'en sort. `charge` : ce qui reste aujourd'hui.
-  `gain` : ce que rend un tome lu. `potions` : celles du mois. `history` : toutes, par jour. Une réserve vaut le budget du mois (`purchases.month_budgets`), ou 100 € sans budget.
+  `gain` : zéro. Une entrée de repos porte `potions: 0`. `potions` : celles du mois. `history` : toutes, par jour. Une réserve vaut le budget du mois (`purchases.month_budgets`), ou 100 € sans budget.
   Lignes `achat`, `port` et `remboursement` du registre, à leur date ; une ligne sans date, à venir ou notée un autre mois que le sien ne compte pas ; le jour retenu est celui de la saisie. L'interface en fait des points selon le niveau.
   Règles et exemples : [personnage](personnage/README.md#mana).
 - **Viewer** : `read` et `mana` à `null`, à tous les niveaux, sans être calculés. Son téléphone lit la dernière vitrine reçue (qui porte `character` et `demographic`), jamais
   l'ancienne base d'un droit retiré. Le lien public ne montre ni nom de personnage, ni dépense, ni lecture.
-- `PUT /api/personnage` `{name}` → `{character}` : écriture (Admin et Utilisateur ; Viewer → 403, archivée → 423). Espaces réunis, 40 caractères au plus (422) ; `null` ou vide
+- Le booléen `feminine` des fiches disponibles sélectionne le portrait féminin. Par défaut, le style est masculin. Une écriture sans ce champ conserve le choix précédent.
+- `PUT /api/personnage` `{name, feminine?}` → `{character}` : écriture (Admin et Utilisateur ; Viewer → 403, archivée → 423). Espaces réunis, 40 caractères au plus (422) ; `null` ou vide
   efface. Rejouée, elle n'écrit rien.
-- **Rangement** : fiche `character_name` de la table `settings`, sans migration. Un téléphone et un serveur de schémas différents n'échangent plus (409) : une table de plus
+- **Rangement** : fiches `character_name` et `character_feminine` de la table `settings`, sans migration. Un téléphone et un serveur de schémas différents n'échangent plus (409) : une table de plus
   aurait arrêté la synchronisation avec la 0.20 jusqu'à la mise à jour des deux. Ici, la 0.20 garde la fiche, la transmet et la sauvegarde sans la lire. Deux noms donnés de chaque
   côté : un écart à trancher.
 
