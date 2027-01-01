@@ -9,6 +9,7 @@ Ne circulent pas : compte, sessions, clés, jetons, préférences d'affichage, j
 import contextlib
 import hashlib
 import json
+import math
 import sqlite3
 from dataclasses import dataclass
 
@@ -212,6 +213,9 @@ def _check(connection, table, key, content):
         raise ValueError(f"Fiche illisible ({table}).")
     if any(isinstance(v, (dict, list)) for v in content.values()):
         raise ValueError(f"Fiche illisible ({table}).")
+    number = content.get("number") if table == "volumes" else None
+    if number is not None and (isinstance(number, bool) or not isinstance(number, (int, float)) or not math.isfinite(number)):
+        raise ValueError("Numéro de tome illisible.")  # SQLite garderait le texte tel quel, jusque dans les pages
     spec = TABLES[table]
     if spec.key and "|".join(str(content.get(c)) for c in spec.key) != key:
         raise ValueError(f"Fiche mal désignée ({table}).")

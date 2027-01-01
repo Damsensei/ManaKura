@@ -6,7 +6,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import auth, connectors, db, exports, link, net, notify, pricing, registry, runtime, sync
+from . import auth, connectors, db, devices, exports, link, net, notify, pricing, registry, runtime, sync
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -100,6 +100,7 @@ class PasswordInput(BaseModel):
 
 
 def _changed(user_id, values):
+    devices.forget_codes(user_id)  # un code ou une invitation demandés avec l'ancien mot de passe ne valent plus
     return {"status": "ok", **({"revoked": auth.revoke_accesses(user_id)} if values.revoke_accesses else {})}
 
 

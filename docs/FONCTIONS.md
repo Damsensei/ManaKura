@@ -1,10 +1,10 @@
 # Ce que fait ManaKura, selon votre installation
 
-Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 31/12/2026.
+Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment été essayé. État du code au 01/01/2027.
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.19.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.20.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -65,7 +65,8 @@ du réseau. Avec un réseau lent, l'écran n'attend pas l'envoi. Budget, plan, p
 | Ventes des doubles | oui | oui, écarts tranchés sur le téléphone | oui | Livré |
 | Créateurs suivis | application ouverte | par le serveur | oui | Livré |
 | Plusieurs collections | oui, par profils sans mot de passe | oui | oui, par comptes | Livré |
-| Partage entre comptes | non | depuis le serveur | oui | Livré |
+| Comptes Utilisateur et Viewer | non | oui, sur invitation | oui | Livré |
+| Lien public d'une collection, sans compte | non | depuis le serveur | oui | Livré |
 | Sauvegarde complète, chiffrée au choix | oui | oui | oui | Livré |
 | Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, chiffrée si une phrase est définie | Livré |
 | Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Livré |

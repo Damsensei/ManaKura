@@ -10,8 +10,7 @@ utilisées sont dans `app/static/v4/css/tokens.css`, les composants dans [DESIGN
 | --- | --- | --- |
 | Logo complet, partout à partir de 768 px, connexion et première installation | `app/static/brand-full.webp` | 208 px de large au moins (240 dans la barre latérale) |
 | Le même, thème sombre | `app/static/brand-full-dark.webp` | tiré du kit par `tools/logo_sombre.py` |
-| Maison, page Histoire | `app/static/brand-house.webp` | 96 px au moins |
-| Fleur, en-tête du téléphone | `app/static/brand-sakura.png` | en dessous |
+| Maison, page Histoire et en-tête du téléphone | `app/static/brand-house.webp` | 96 px au moins sur la page Histoire ; 40 px dans l'en-tête |
 | Maison, onglet du navigateur | `app/static/favicon.ico` | copie de `Charte graphique/ICO/ManaKura-Maison.ico` |
 | Paysage de l'accueil, jour et nuit | `app/static/hero-day.webp`, `hero-night.webp` | décor : aucun texte dans l'image |
 | Icônes PWA et Android | `app/static/icon-*.png`, `android/app/src/main/res/drawable-nodpi/` | fond blanc, zone de sécurité respectée |

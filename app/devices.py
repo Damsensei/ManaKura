@@ -121,6 +121,20 @@ def new_invitation(user_id):
     return code
 
 
+def detach(user_id, collection_id):
+    """Ce compte n'ouvre plus cette collection : ses téléphones non plus, même si elle lui est rendue un jour."""
+    digests = registry.account_devices(user_id)
+    if not digests:
+        return
+    try:
+        with db.use(collection_id), db.session() as connection:
+            gone = [d for d in digests if connection.execute("DELETE FROM devices WHERE token_hash=?", (d,)).rowcount]
+    except registry.DAMAGED as error:
+        registry.mark_damaged(collection_id, error)
+        return
+    registry.unbind_devices(gone)
+
+
 def forget_account(user_id):
     """Téléphones rattachés à ce compte : retirés partout, leurs jetons n'ouvrent plus rien. → leur nombre."""
     digests = registry.account_devices(user_id)
@@ -232,7 +246,7 @@ def devices_join(values: JoinInput, request: Request):
     except TooManyTries:
         raise HTTPException(status_code=429, detail="Trop de codes erronés : réessayez dans 10 minutes.") from None
     row = registry.user(user_id) if user_id else None
-    if not row or row["disabled_at"]:
+    if not row or row["disabled_at"] or row["role"] not in registry.LINKED:
         raise HTTPException(status_code=403, detail="Invitation inconnue, expirée ou déjà utilisée : demandez-en une nouvelle.")
     given = []
     for item in registry.visible(user_id):
@@ -261,7 +275,7 @@ def device_account(request: Request, device: dict = Device):
 @router.get("/api/appareils/vitrine")
 def device_showcase(device: dict = Device):
     with db.session() as connection:
-        return {**vitrine.build(connection), "summaries": vitrine.summaries(connection)}
+        return vitrine.full(connection)
 
 
 # ---- échange (jeton du téléphone) ----------------------------------------------------------------

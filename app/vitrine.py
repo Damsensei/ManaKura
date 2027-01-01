@@ -58,11 +58,20 @@ def build(connection):
     return {"today": timeutil.today(), "series": sorted(series.values(), key=lambda s: s["title"].casefold())}
 
 
-def summaries(connection):
-    """{série: {text, source, url}} : descriptifs déjà en cache, dans la langue choisie pour la collection."""
+def full(connection):
+    """La vitrine et les descriptifs de ses séries."""
+    data = build(connection)
+    return {**data, "summaries": _summaries(connection, {s["id"] for s in data["series"]})}
+
+
+def _summaries(connection, wanted):
+    """{série: {text, source, url}} : descriptifs déjà en cache, dans la langue choisie pour la collection. Le cache
+    connaît aussi des séries retirées ou jamais ajoutées : elles ne sortent pas."""
     language = enrich.content_language(connection)
     found = {}
     for row in connection.execute("SELECT series_id, anilist_json, wiki_json FROM series_info"):
+        if row["series_id"] not in wanted:
+            continue
         chosen = enrich.synopsis(json.loads(row["wiki_json"]) if row["wiki_json"] else None, json.loads(row["anilist_json"]) if row["anilist_json"] else None, language)
         if chosen["text"]:
             found[row["series_id"]] = {k: chosen[k] for k in ("text", "source", "url")}

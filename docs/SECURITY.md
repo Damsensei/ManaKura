@@ -44,24 +44,32 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
 | appareil | jeton d'un téléphone associé | échange avec la collection de ce jeton |
 | session | personne connectée, hors collection | ses collections, leur partage, son mot de passe |
 | admin | administrateur du serveur | comptes, version de l'application |
-| lecture | lecteur et au-dessus | consulter, chercher, exporter la collection en CSV ou Excel |
-| écriture | contributeur et au-dessus | tomes, achats, ventes, prêts, imports |
-| propriétaire | propriétaire seulement | réglages, clés, connecteurs, sauvegardes, appareils, jetons, envois |
+| vitrine | Viewer (`lecteur`) et au-dessus | séries, éditions, descriptif, tomes possédés et manquants (`app/vitrine.py`), ses préférences |
+| lecture | Utilisateur (`contributeur`) et au-dessus | consulter, chercher, exporter la collection en CSV ou Excel |
+| écriture | Utilisateur (`contributeur`) et au-dessus | tomes, achats, ventes, prêts, imports, réglages de la collection |
+| propriétaire | propriétaire seulement | clés, envois, lien public, sauvegardes, appareils, jetons |
 
 - **Collection** : en-tête `X-ManaKura-Collection`, sinon `?collection=`, sinon la dernière choisie. L'en-tête ne donne aucun droit :
   collection inconnue ou fermée → 404 identique ; rôle insuffisant → 403 ; archivée → 423 en écriture.
 - **Isolation** : un fichier SQLite par collection. Une route qui oublie un filtre ne peut pas lire celle d'un autre.
-- **Second verrou** : pour un lecteur ou une collection archivée, SQLite refuse les écritures et les connecteurs restent muets.
+- **Second verrou** : pour un Viewer ou une collection archivée, SQLite refuse les écritures et les connecteurs restent muets.
 - **Secrets du déploiement** (Discord, clés, jeton GitHub…) : collection par défaut seulement (`runtime.deployed`).
 - **Administrateur** : gère les comptes, n'ouvre pas les collections d'autrui. Il a toutefois accès aux fichiers du serveur.
 - **Sessions** : révoquées par compte (déconnexion, mot de passe changé, compte désactivé). Désactiver un compte ferme aussi les jetons,
   téléphones et adresses secrètes de ses collections. Les anciens cookies du compte historique restent valides.
-- **Nouveau mot de passe** : ferme les sessions, pas les accès sans mot de passe (jeton d'API, calendrier, liste cadeaux, téléphones associés).
+- **Nouveau mot de passe** : ferme les sessions, pas les accès sans mot de passe (jeton d'API, calendrier, liste cadeaux, lien public, téléphones associés).
   La case « Révoquer aussi ces accès » les coupe dans toutes les collections du compte ; l'écran dit ce qui reste ouvert sans elle.
 - **Collection illisible** : ignorée par les recherches de jeton et les tâches, journalisée une fois (identifiant et type d'erreur), signalée
   dans la liste ; 503 si on l'ouvre. Son fichier n'est ni modifié ni recréé vide. Les autres comptes ne sont pas touchés.
 - **Compte désactivé** : ses tâches de fond s'arrêtent, et reprennent à la réactivation.
-- **Partage** : un lecteur voit aussi dépenses, budget, prêts et notes ; l'écran le dit avant de partager.
+- **Viewer et lien public** : la réponse est une liste fermée de champs, construite côté serveur ; jamais de prix, d'achat, de budget, de prêt, de lecture,
+  de note ni de date d'ajout. Toute autre lecture répond 403. Le test parcourt toutes les routes déclarées (`tests/test_vitrine.py`).
+- **Lien public** : 192 bits aléatoires, `noindex`, sans cookie ni script, `Referrer-Policy: no-referrer`. Fermé si on le coupe, le remplace, archive la collection,
+  désactive le propriétaire ou révoque ses accès. Qui a l'adresse voit la vitrine : c'est son but.
+- **Invitation** : 16 caractères parmi 31, 7 jours, un seul usage, une par compte ; seule son empreinte est gardée. Le code est dans le fragment de l'adresse, que le
+  serveur ne reçoit pas. Mêmes limites d'essais que l'association. Elle meurt avec un nouveau mot de passe ou la désactivation du compte.
+- **Téléphone invité** : son droit est celui du compte, relu à chaque échange ; rôle changé, collection retirée ou compte désactivé comptent aussitôt.
+- **Boutiques** : leurs adresses sont visitées par le serveur ; dans la collection d'un Admin, un Utilisateur ne les change pas, ni à l'écran ni par son téléphone.
 - **Navigateur** : base hors ligne par compte, instantané par collection. Au changement de compte, les lectures sont effacées ; les écritures en
   attente restent sur l'appareil, rangées par compte et par collection, et ne partent qu'au retour de leur auteur. Chaque page annonce
   son compte (`X-ManaKura-Account`) : 412 si la session est celle d'un autre. À la déconnexion, l'écran propose de les envoyer, garder ou effacer.

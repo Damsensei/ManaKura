@@ -268,17 +268,18 @@ def create_user(username, hash_=None, kind="compte", role="membre", color=None):
 
 def link(user_id, owner_id, role, wanted):
     """Associe ce compte aux collections `wanted` de `owner_id`, et à elles seules ; les liens vers celles d'autres
-    propriétaires ne bougent pas."""
+    propriétaires ne bougent pas. → collections que ce compte n'ouvre plus."""
     with session() as connection:
         mine = {r[0] for r in connection.execute("SELECT id FROM collections WHERE owner_id=?", (owner_id,))}
         if not set(wanted) <= mine:
             raise LookupError("Collection introuvable.")
-        for collection_id in mine - set(wanted):
-            connection.execute("DELETE FROM members WHERE collection_id=? AND user_id=?", (collection_id, user_id))
+        removed = [c for c in sorted(mine - set(wanted))
+                   if connection.execute("DELETE FROM members WHERE collection_id=? AND user_id=?", (c, user_id)).rowcount]
         for collection_id in wanted:
             connection.execute("""INSERT INTO members(collection_id, user_id, role, added_at) VALUES(?,?,?,?)
                                   ON CONFLICT(collection_id, user_id) DO UPDATE SET role=excluded.role""",
                                (collection_id, user_id, LINKED[role], timeutil.now_iso()))
+    return removed
 
 
 # ---- téléphones rattachés à un compte (app/devices.py) ---------------------------------------------------
@@ -335,12 +336,19 @@ def view_only(collection_id, on):
             connection.execute("INSERT INTO meta(key, value) VALUES(?, '1')", (VIEWED + collection_id,))
 
 
-def set_role(user_id, role):
-    """Un seul rôle par compte : ses droits dans les collections associées suivent."""
+def set_role(user_id, role, by):
+    """Nouveau rôle donné par l'administrateur `by`. Un Viewer perd partout le droit d'écrire ; un Utilisateur ne le gagne
+    que dans les collections de `by` : personne n'ouvre à un tiers la collection d'un autre. L'invitation en attente,
+    faite pour l'ancien rôle, tombe."""
     with session() as connection:
-        connection.execute("UPDATE users SET role=? WHERE id=?", (role, user_id))
-        if role in LINKED:
-            connection.execute("UPDATE members SET role=? WHERE user_id=?", (LINKED[role], user_id))
+        if not connection.execute("UPDATE users SET role=? WHERE id=? AND role<>?", (role, user_id, role)).rowcount:
+            return
+        connection.execute("DELETE FROM meta WHERE key=?", (_INVITE + user_id,))
+        if role == "viewer":
+            connection.execute("UPDATE members SET role='lecteur' WHERE user_id=?", (user_id,))
+        elif role in LINKED:
+            connection.execute("""UPDATE members SET role=? WHERE user_id=?
+                                  AND collection_id IN (SELECT id FROM collections WHERE owner_id=?)""", (LINKED[role], user_id, by))
 
 
 def find(accept, archived=False):

@@ -68,7 +68,7 @@ reste visible, marquée « Vente annulée ».
 
 ## Avec plusieurs personnes ou appareils
 
-- Dans une collection partagée, un contributeur peut vendre ; un lecteur voit les ventes sans pouvoir agir ([droits](COLLECTIONS.md#partager-une-collection)).
+- Un Utilisateur peut vendre dans ses collections ; un Viewer ne voit pas les ventes ([droits](COLLECTIONS.md#donner-un-compte-à-quelquun)).
 - Mettre en vente, vendre, modifier et annuler demandent une connexion au serveur. Dans l'application Android, tout se fait sur le téléphone.
 
 - Vente modifiée sur le téléphone et sur le serveur : les champs différents sont réunis. Si c'est le même champ, vous choisissez dans

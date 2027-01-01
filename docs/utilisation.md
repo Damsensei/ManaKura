@@ -225,7 +225,7 @@ Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome 
 - plusieurs séries arrivées le même jour, après un import par exemple, tiennent sur une ligne ; la toucher montre leurs noms ;
 - une étape dont la date est inconnue est rangée tout en bas, « Avant le début du parcours » ;
 - une date corrigée, une vente ou un nouveau tome paru peut changer le parcours ;
-- dans une collection partagée, il s'appelle « Parcours de la collection » : les lectures sont celles de la collection, pas d'une personne.
+- dans une collection que plusieurs comptes gèrent, les lectures sont celles de la collection, pas d'une personne.
 
 ## Mode magasin
 
@@ -325,15 +325,17 @@ complétion). Violet = collection, vert = lecture, ambre = argent.
 
 Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règle dans la rubrique où il sert.
 
-- **Général** : Profil et comptes (« Profils » dans l'application Android), Collections, Apparence, Notifications, Mises à jour ;
+- **Général** : Apparence, Notifications, Mises à jour ;
 - **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
 - **Sources et prix** : Services connectés, Prix et boutiques ;
 - **Aide** : Aide et diagnostic, Avancé.
 
-### Profil, comptes et collections
+Collections, comptes, mot de passe et déconnexion sont dans **Profil**, pas ici.
 
-Plusieurs collections séparées, comptes du serveur (créer, renommer, désactiver, supprimer), partage en lecture ou en modification. **Un lecteur voit aussi vos dépenses, votre budget
-et vos prêts.** « Mes personnages » montre la classe de chaque collection. Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
+### Profil
+
+Dans le menu de gauche, ou en haut de l'écran sur téléphone. « Mes personnages » montre la classe de chaque collection. Dessous : créer et nommer une collection, lui donner un lien
+public, ouvrir un compte Utilisateur ou Viewer et l'inviter dans l'application, changer son mot de passe et le thème. **Un Viewer et le lien public ne montrent jamais vos dépenses.** Dans l'application Android sans serveur : des profils, sans mot de passe. Guide : [Comptes, collections et partage](COLLECTIONS.md).
 
 ### Importer / Exporter
 
@@ -386,7 +388,7 @@ d'e-mail se règlent sur le même écran.
 ### Apparence, compte, options avancées
 
 - **Apparence** : thème automatique, clair ou sombre ; langue des résumés.
-- **Mon compte**, dans Profil et comptes : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
+- **Mon compte**, dans Profil : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
   S'il reste des modifications faites hors ligne, la déconnexion demande quoi en faire : **Envoyer** les transmet d'abord, et vous laisse
   connecté si l'envoi échoue ; **Garder** les laisse dans ce navigateur jusqu'à votre prochaine connexion ; **Effacer** les perd.
   Changer le mot de passe laisse ouverts le jeton d'API, le calendrier, la liste cadeaux et les téléphones, sauf si vous cochez « Révoquer aussi

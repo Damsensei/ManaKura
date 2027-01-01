@@ -16,11 +16,12 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 
 - En-tête `X-ManaKura-Collection: <id>` posé par `core/api.js` sur chaque appel : la destination est celle affichée au moment du geste.
   `?collection=<id>` pour une adresse ouverte sans script (image, téléchargement). À défaut, la collection active de l'utilisateur.
-- Contrôle central, avant toute route : collection inconnue ou interdite → 404 (existence non révélée) ; écriture par un lecteur → 403 ;
+- Contrôle central, avant toute route : collection inconnue ou interdite → 404 (existence non révélée) ; un lecteur n'obtient que la vitrine, le reste → 403 ;
   collection archivée → lecture seule (423).
 - `auth.current_user(request)` → `{id, username, role, kind}` ; `auth.collection_role(user_id, collection_id)` →
-  `proprietaire` | `contributeur` | `lecteur` | `None`.
-- `require_owner` : réglages, clés, connecteurs, sauvegardes, restauration, appareils, jetons, partage. `require_admin` : comptes et sauvegarde
+  `proprietaire` | `contributeur` | `lecteur` | `None`. À l'écran : Admin, Utilisateur, Viewer. Le rôle du compte (`users.role` : `admin`, `membre`, `viewer`) fixe celui
+  de toutes ses collections associées (`registry.LINKED`).
+- `require_owner` : clés, envois, sauvegardes, restauration, appareils, jetons, lien public, partage. `require_admin` : comptes et sauvegarde
   complète du serveur.
 - Les secrets du déploiement (Discord, SMTP, GitHub, Google Books…) ne valent que pour la collection par défaut : une autre
   collection n'écrit jamais dans le salon Discord de l'administrateur.
@@ -31,7 +32,7 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 | Route | Effet |
 | --- | --- |
 | `GET /api/collections` | `[{id, name, role, owner, archived_at, active, volumes}]` |
-| `POST /api/collections` `{name}` · `PATCH /api/collections/{id}` `{name}` | créer, renommer |
+| `POST /api/collections` `{name}` · `PATCH /api/collections/{id}` `{name}` | créer (Admin), renommer |
 | `POST /api/collections/{id}/activer` · `/archiver` · `/restaurer` | choisir, archiver, restaurer |
 | `GET·PUT·DELETE /api/collections/{id}/membres[/{user_id}]` | partage `{role}` |
 | `GET·POST /api/comptes`, `PATCH /api/comptes/{id}` | administration (serveur) ou profils (téléphone) |

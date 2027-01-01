@@ -15,13 +15,13 @@ Tout ce qui suit, sauf « Comptes et collections », décrit une collection. Cha
 ## Comptes et collections (`comptes.db`)
 | Table | Rôle |
 | --- | --- |
-| `users` | `kind` : `historique` (identifiants dans la collection par défaut ou le déploiement), `compte` (serveur, mot de passe scrypt), `local` (profil d'un téléphone, sans mot de passe) ; `role` : `admin` \| `membre` ; `disabled_at`, `session_version`, `active_collection` |
+| `users` | `kind` : `historique` (identifiants dans la collection par défaut ou le déploiement), `compte` (serveur, mot de passe scrypt), `local` (profil d'un téléphone, sans mot de passe) ; `role` : `admin` \| `membre` \| `viewer` (Admin, Utilisateur, Viewer) ; `disabled_at`, `session_version`, `active_collection` |
 | `collections` | nom, propriétaire, `archived_at` (lecture seule) |
-| `members` | partage : `contributeur` \| `lecteur`. Le propriétaire est dans `collections.owner_id` |
+| `members` | collections associées : `contributeur` (Utilisateur) \| `lecteur` (Viewer). Le propriétaire est dans `collections.owner_id` |
 | `creator_follows`, `creator_works`, `creator_alerts` | suivi de créateurs, par personne |
 
 Version : `PRAGMA user_version` = nombre d'entrées de `registry.MIGRATIONS` appliquées. Ajouter une entrée, ne jamais en modifier une.
-Un nouveau compte reçoit une collection vide. 50 collections au plus par personne. Archiver ne supprime rien. Supprimer (app/erase.py) demande une collection archivée et laisse dans `meta` une trace `supprimee:<id>` : date et empreintes des téléphones associés.
+Un nouveau compte Admin reçoit une collection vide ; un Utilisateur ou un Viewer, celles qu'on lui associe. `meta` garde aussi `invitation:<compte>` (empreinte et échéance), `appareil:<empreinte du jeton>` (compte d'un téléphone invité) et, sur un téléphone, `consultation:<collection>`. 50 collections au plus par personne. Archiver ne supprime rien. Supprimer (app/erase.py) demande une collection archivée et laisse dans `meta` une trace `supprimee:<id>` : date et empreintes des téléphones associés.
 
 ## Identifiants
 - Entités d'une source externe : identifiant de la source (UUID MangaCollec), conservé tel quel.

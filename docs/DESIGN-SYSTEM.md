@@ -146,7 +146,7 @@ Les fiches s'ouvrent en pleine page. Détail d'un tome (≥ 768 px) : carte `.to
 sous la grille de son édition, case du tome encadrée (`.is-current`) ; < 768 px : `Sheet` du bas.
 (Un volet latéral de fiche a été essayé puis retiré le 26/12/2026 à la demande de l'utilisateur.)
 
-**Sélecteur de collection** (`CollectionSwitch`) : dans l'en-tête, et au-dessus de « Ajouter » dans la barre latérale ; invisible tant
+**Rangée de collections** (`CollectionRow`) : seul sélecteur, en haut de chaque page et fixe au défilement ; un geste change de collection. Invisible tant
 qu'il n'existe qu'une collection. Avant un scan, un import ou une vente, `CollectionTarget` rappelle la collection visée, avec
 « Lecture seule » le cas échéant.
 
@@ -218,7 +218,7 @@ et sur leur `-soft` (min. clair 5,3:1, sombre 6,2:1) ; aplats d'état : clair `#
 sombre `#1f0f1c` ≥ 7,7:1 ; contours de champs et pistes ≥ 3:1. Contrôle automatique : `tests/test_brand_contrast.py`.
 
 ## 10. Déclinaison web, PWA et Android
-- Logo complet (maison et nom) à partir de 768 px, fleur au téléphone ; en sombre, version aux lettres éclaircies, sans cartouche.
+- Logo complet (maison et nom) à partir de 768 px, maison seule au téléphone ; en sombre, version aux lettres éclaircies, sans cartouche.
 - Icône PWA (192, 512 et maskable), `favicon.ico` (la maison, 16 à 256), `apple-touch-icon.png` (180, fond opaque), icône adaptative Android et splash natif.
 - Les accents `--brand-coral`, `--brand-petal`, `--brand-peach`, `--brand-hero` et
   `--brand-hero-end` sont réservés à l’identité, non aux états métier.

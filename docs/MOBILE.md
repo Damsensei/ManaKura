@@ -37,6 +37,12 @@ mise à jour intégrée de l'ancienne ne peut pas l'installer. **Ne supprimez pa
 À refaire dans ManaKura : le dossier des sauvegardes programmées, les autorisations d'Android et, si vous avez un serveur, l'association par code (mettez le serveur à jour d'abord ;
 révoquez ensuite l'ancien téléphone). Les versions suivantes se mettront à jour normalement.
 
+## Rejoindre le serveur de quelqu'un
+
+L'administrateur du serveur vous envoie un [lien d'invitation](COLLECTIONS.md#linviter-dans-lapplication-android). Ouvrez-le sur le téléphone et suivez les deux étapes, ou collez-le dans
+**Paramètres › Synchronisation**. Vous retrouvez les collections de votre compte, et elles seules ; un compte Viewer les consulte sans pouvoir les modifier. Une collection vide déjà présente sur
+le téléphone est archivée, jamais supprimée.
+
 ## Synchroniser avec votre serveur (facultatif)
 
 Le serveur et l'application doivent être à la même version, et le téléphone doit joindre le serveur (même Wi-Fi ou VPN).

@@ -34,16 +34,26 @@ Toutes les routes : session requise ; écritures avec `X-Requested-With: fetch`.
 ## Collections, partage et comptes (app/api_collections.py)
 
 - `GET /api/collections` → `[{id, name, role: proprietaire|contributeur|lecteur, owner, archived_at, active, volumes, unavailable, shared}]` (`shared` : ouverte à au moins une autre personne ; `unavailable` : fichier illisible, `volumes` null).
-- `POST /api/collections {name}` → **201** (ne change pas la collection affichée ; 409 au-delà de 50) ; `PATCH /api/collections/{id} {name}`.
+- `POST /api/collections {name}` → **201** (Admin seulement, sinon 403 ; ne change pas la collection affichée ; 409 au-delà de 50) ; `PATCH /api/collections/{id} {name}`.
 - `POST /api/collections/{id}/activer|archiver|restaurer` → la collection ; 409 en archivant sa dernière collection ouverte.
 - `GET /api/collections/{id}/membres` → `[{id, username, role, added_at}]` ; `PUT …/membres/{identifiant ou nom exact} {role: contributeur|lecteur}` ;
   `DELETE …/membres/{user_id}` (retrait par le propriétaire, ou départ du membre).
-- `GET /api/comptes` ; `POST /api/comptes {username, password (10 min.), role: admin|membre, color?}` → **201** ;
-  `PATCH /api/comptes/{id} {username?, password?, role?, disabled?, color?}`. Administrateur seulement. Mot de passe changé ou compte désactivé :
+- `GET /api/comptes` → avec `collections [{id, name}]` associées par vous et `others` (combien d'autres) ;
+  `POST /api/comptes {username, password (10 min.), role: admin|membre|viewer, collections?, color?}` → **201** ;
+  `PATCH /api/comptes/{id} {username?, password?, role?, collections?, disabled?, color?}`. Administrateur seulement. `membre` et `viewer` demandent au moins une collection (422). Mot de passe changé ou compte désactivé :
   sessions fermées. 409 : nom pris, ses propres droits, compte principal.
 - `revoke_accesses: true`, avec `password` ci-dessus ou dans `POST /api/account/password {current, new, revoke_accesses?}` : coupe aussi jeton d'API,
-  calendrier, liste cadeaux et téléphones du compte → `revoked {api_token, calendar, gift, devices, unreadable}`. Faux par défaut.
+  calendrier, liste cadeaux, lien public et téléphones du compte → `revoked {api_token, calendar, gift, showcase, devices, unreadable}`. Faux par défaut.
+- `POST /api/comptes/{id}/invitation` → **201** `{code, days}` (Admin) : rattache un téléphone à ce compte, un seul usage ; remplace la précédente.
+- `POST /api/appareils/rejoindre {code, name}` (public, invitation valide) → **201** `{account, collections [{id, name, role, token}]}` ; 403 invitation sans valeur, 429 trop
+  d'essais. Côté téléphone : `POST /api/liaison/rejoindre {url, code, name, fingerprint?}`. Jeton du téléphone : `GET /api/appareils/compte`, `GET /api/appareils/vitrine`.
 - Téléphone : mêmes routes pour les profils, sans mot de passe ; `POST /api/profils/{id}/ouvrir` change de profil (404 sur un serveur).
+
+## Vitrine (app/vitrine.py, app/api_vitrine.py)
+
+- `GET /api/vitrine` → `{today, series [{id, title, type, authors, genres, publishers, cover, owned, missing, upcoming, missing_numbers, editions [{…, volumes [{id, number, title,
+  state, release_date, isbn, image}]}]}], summaries {série: {text, source, url}}}` ; `ETag`. Seule lecture ouverte à un Viewer, avec `/api/status` (réduit), ses préférences et les couvertures.
+- `GET /api/vitrine/lien` → `{token}` ; `POST /api/vitrine/lien {action: create|disable}` : propriétaire seulement. Page publique : `GET /vitrine/{token}?q=&manquants=`, 404 si fermée.
 
 ## Toutes les collections et personnages (app/api_ensemble.py)
 

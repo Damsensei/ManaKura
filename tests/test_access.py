@@ -314,7 +314,7 @@ class IsolationTests(AccessBase):
         self.assertEqual(self.admin.put(f"{path}/LEA", json={"role": "contributeur"}).json()[0]["role"], "contributeur")
         volume = self.ids[self.second][0]
         self.assertEqual(self.other.post("/api/copies", headers=on(self.second), json={"volume_id": volume}).status_code, 201)
-        for method, url in (("PUT", "/api/settings"), ("GET", "/api/calendar"), ("GET", "/api/backup/personal.json"), ("POST", "/api/appareils/code")):
+        for method, url in (("POST", "/api/vitrine/lien"), ("GET", "/api/calendar"), ("GET", "/api/backup/personal.json"), ("POST", "/api/appareils/code")):
             self.assertEqual(self.other.request(method, url, headers=on(self.second), json={}).status_code, 403)
         self.assertEqual(self.other.put(f"{path}/{self.other_id}", json={"role": "contributeur"}).status_code, 403)
         # Préférences : chacun les siennes, sans toucher à celles du propriétaire.
@@ -406,38 +406,39 @@ class AccountTests(AccessBase):
         """Un accès de chaque sorte dans la collection de ce compte. → fonction qui rend leurs codes HTTP."""
         api = client.post("/api/account/api-token", json={}).json()["token"]
         calendar, gift = (client.post(path, json={}).json()["token"] for path in ("/api/calendar", "/api/gift"))
+        showcase = client.post("/api/vitrine/lien", json={"action": "create"}).json()["token"]
         code = client.post("/api/appareils/code", json={}).json()["code"]
         phone = self.connect().post("/api/appareils/associer", json={"code": code, "name": "Tél"}).json()["token"]
         anonymous = self.connect()
         body = {"schema_version": migrations.LATEST, "version": "x", "digests": {}}
         return lambda: [anonymous.get("/api/data", headers={"Authorization": f"Bearer {api}"}).status_code,
-                        anonymous.get(f"/calendar/{calendar}.ics").status_code, anonymous.get(f"/gift/{gift}").status_code,
+                        anonymous.get(f"/calendar/{calendar}.ics").status_code, anonymous.get(f"/gift/{gift}").status_code, anonymous.get(f"/vitrine/{showcase}").status_code,
                         anonymous.post("/api/appareils/echange/comparer", headers={"Authorization": f"Bearer {phone}"}, json=body).status_code]
 
     def test_password_change_can_also_revoke_other_accesses(self):
         client, user_id = self.account("lea")
         other, codes = self.opened(self.admin), self.opened(client)
-        self.assertEqual(codes(), [200] * 4)
+        self.assertEqual(codes(), [200] * 5)
         changed = client.post("/api/account/password", json={"current": PASSWORD, "new": "x" * 12})
         self.assertNotIn("revoked", changed.json())
-        self.assertEqual(codes(), [200] * 4)  # case non cochée : ils restent ouverts, l'écran le dit
+        self.assertEqual(codes(), [200] * 5)  # case non cochée : ils restent ouverts, l'écran le dit
         pending = client.post("/api/appareils/code", json={}).json()["code"]
-        everything = {"api_token": 1, "calendar": 1, "gift": 1, "devices": 1, "unreadable": 0}
+        everything = {"api_token": 1, "calendar": 1, "gift": 1, "showcase": 1, "devices": 1, "unreadable": 0}
         changed = client.post("/api/account/password", json={"current": "x" * 12, "new": "y" * 12, "revoke_accesses": True})
         self.assertEqual(changed.json()["revoked"], everything)
-        self.assertEqual(codes(), [401, 404, 404, 401])
+        self.assertEqual(codes(), [401, 404, 404, 404, 401])
         self.assertEqual(self.connect().post("/api/appareils/associer", json={"code": pending, "name": "T"}).status_code, 403)
         codes = self.opened(client)
         reset = self.admin.patch(f"/api/comptes/{user_id}", json={"password": "z" * 12, "revoke_accesses": True})
         self.assertEqual(reset.json()["revoked"], everything)
-        self.assertEqual(codes(), [401, 404, 404, 401])
-        self.assertEqual(other(), [200] * 4)  # ceux des autres comptes ne bougent pas
+        self.assertEqual(codes(), [401, 404, 404, 404, 401])
+        self.assertEqual(other(), [200] * 5)  # ceux des autres comptes ne bougent pas
         # Compte historique, avec une collection illisible : elle est signalée, pas passée sous silence.
         second = self.new_collection(self.admin, "Deux")
         self.damage(second)
         changed = self.admin.post("/api/account/password", json={"current": PASSWORD, "new": "x" * 12, "revoke_accesses": True})
         self.assertEqual(changed.json()["revoked"], {**everything, "unreadable": 1})
-        self.assertEqual(other(), [401, 404, 404, 503])  # téléphone : 503 et non 401 tant qu'une base est illisible
+        self.assertEqual(other(), [401, 404, 404, 404, 503])  # téléphone : 503 et non 401 tant qu'une base est illisible
 
     def damage(self, collection, content=b"abime" * 2000):
         db.close(collection)
@@ -456,7 +457,7 @@ class AccountTests(AccessBase):
                 registry.damaged.clear()
                 with self.assertLogs("manakura.registry", "ERROR") as logs:
                     path = self.damage(second, content)
-                    self.assertEqual(codes(), [200] * 4)
+                    self.assertEqual(codes(), [200] * 5)
                     self.assertEqual(self.connect().get("/calendar/inconnu.ics").status_code, 404)
                 self.assertEqual(len(logs.output), 1)  # une ligne par panne
                 listed = {c["id"]: (c["unavailable"], c["volumes"]) for c in self.admin.get("/api/collections").json()}

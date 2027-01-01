@@ -32,7 +32,7 @@ def showcase(request: Request):
         if config.PHONE and registry.role_of(auth.current_user(request)["id"], db.COLLECTION.get()) == "lecteur":  # Viewer : dernière vitrine reçue
             body = {"today": timeutil.today(), "series": [], "summaries": {}, **json.loads(db.get_meta(connection, link.COPY) or '{"waiting": true}')}
         else:
-            body = {**vitrine.build(connection), "summaries": vitrine.summaries(connection)}
+            body = vitrine.full(connection)
     return JSONResponse(body, headers=headers)
 
 
@@ -88,7 +88,7 @@ def _card(item, summary, image):
     missing = " ; ".join((f'{esc(m["edition"])} : ' if several else "") + esc(m["numbers"]) for m in item["missing_numbers"])
     editions = "".join(
         f"""<h3>{esc(e["title"])} <span class="muted">{esc(e["publisher"])} · {esc(e["status_label"])}</span></h3>
-        <ul class="vitrine-tomes">{"".join(f'<li data-state="{v["state"]}">Tome {v["number"] if v["number"] is not None else "?"} : {STATES[v["state"]]}{" le " + esc(v["release_date"]) if v["state"] == "a_paraitre" and v["release_date"] else ""}{" · ISBN " + esc(v["isbn"]) if v["state"] == "manquant" and v["isbn"] else ""}</li>' for v in e["volumes"])}</ul>"""
+        <ul class="vitrine-tomes">{"".join(f'<li data-state="{v["state"]}">Tome {esc(str(v["number"])) if v["number"] is not None else "?"} : {STATES[v["state"]]}{" le " + esc(v["release_date"]) if v["state"] == "a_paraitre" and v["release_date"] else ""}{" · ISBN " + esc(v["isbn"]) if v["state"] == "manquant" and v["isbn"] else ""}</li>' for v in e["volumes"])}</ul>"""
         for e in item["editions"])
     about = f'<p>{esc(summary["text"])}</p><p class="muted small">Source : {esc(summary["source"] or "")}</p>' if summary else ""
     people = " · ".join(filter(None, [", ".join(item["authors"]), ", ".join(item["publishers"])]))
@@ -103,7 +103,7 @@ def public_page(token: str, q: str = Query(default="", max_length=100), manquant
     from .features import main_asset_version
     collection = _opened(token)
     with shelves.reading(collection), db.session() as connection:
-        data, texts = vitrine.build(connection), vitrine.summaries(connection)
+        data = vitrine.full(connection)
     words = q.casefold().split()
     shown = [s for s in data["series"] if (not manquants or s["missing"])
              and all(w in " ".join([s["title"], *s["authors"], *s["publishers"]]).casefold() for w in words)]
@@ -114,7 +114,7 @@ def public_page(token: str, q: str = Query(default="", max_length=100), manquant
         return address if re.match(r"https?://", address or "") else None
     esc = html.escape
     name = registry.collection(collection)["name"]
-    cards = "".join(_card(s, texts.get(s["id"]), image) for s in shown) or '<p class="empty">Aucune série ne correspond.</p>'
+    cards = "".join(_card(s, data["summaries"].get(s["id"]), image) for s in shown) or '<p class="empty">Aucune série ne correspond.</p>'
     page = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>{esc(name)}</title><link rel="icon" href="/assets/favicon.ico">
 {"".join(f'<link rel="stylesheet" href="/assets/{sheet}?v={main_asset_version()}">' for sheet in ("v4/css/fonts.css", "v4/css/tokens.css", "style.css"))}</head>

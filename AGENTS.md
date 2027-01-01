@@ -26,7 +26,7 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
   exigent un serveur (partage, comptes, adresses publiées).
 - Clair, sombre et système ; 390, 768, 1440 et 1920 px ; cibles tactiles de 44 px ; clavier et focus visibles.
 - Polices et images locales, CSP stricte, aucun CDN. Logo : fichiers de `Charte graphique/` seulement (référence, à ne pas modifier), ni redessinés, ni recolorés, ni étirés ;
-  le logo complet avec la maison partout, la maison dans l'onglet du navigateur, la fleur seulement dans l'en-tête du téléphone ; version sombre dédiée, jamais de cartouche blanc.
+  le logo complet avec la maison partout, la maison seule dans l'onglet du navigateur et l'en-tête du téléphone ; version sombre dédiée, jamais de cartouche blanc.
 
 ## Données et droits
 
@@ -42,8 +42,7 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 
 ## Travailler
 
-- Travailler sur la branche `dev` ; `main` ne porte que les versions publiées (version GitHub, APK, déploiement). Dépôt public : `dev` reste locale,
-  ne pas l'envoyer sans demande ; passer `dev` dans `main` vaut publication, donc sur demande aussi. Examiner `git status --short --branch` et le diff avant de commencer ; ne jamais écraser, annuler ou remiser le travail
+- Branche `main`, unique. Examiner `git status --short --branch` et le diff avant de commencer ; ne jamais écraser, annuler ou remiser le travail
   d'un autre. **Commit, push, version GitHub, APK et déploiement : seulement sur demande de l'utilisateur.** Semaphore est une opération distincte.
 - Ne jamais toucher à `data/`, aux secrets ni à la clé de signature (hors du dépôt, voir `android/README.md`). `DATA_DIR` temporaire, données fictives
   (`tools/devserver.py`), port local, connecteurs coupés.

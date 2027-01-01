@@ -183,6 +183,7 @@ def members_delete(collection_id: str, user_id: str, request: Request):
     with registry.session() as connection:
         if not connection.execute("DELETE FROM members WHERE collection_id=? AND user_id=?", (collection_id, user_id)).rowcount:
             raise HTTPException(status_code=404, detail="Cette personne n'a pas accès à la collection.")
+    devices.detach(user_id, collection_id)
     return {"status": "ok"}
 
 
@@ -302,9 +303,10 @@ def accounts_update(user_id: str, values: AccountPatch, request: Request):
     except sqlite3.IntegrityError as error:
         raise HTTPException(status_code=409, detail="Ce nom est déjà pris.") from error
     if sent.get("role") and row["kind"] == "compte":
-        registry.set_role(user_id, role)
+        registry.set_role(user_id, role, me)
     if sent.get("collections") is not None:
-        registry.link(user_id, me, role, sent["collections"])
+        for collection_id in registry.link(user_id, me, role, sent["collections"]):
+            devices.detach(user_id, collection_id)
     if {"hash", "disabled_at"} & set(changes) and row["kind"] == "compte":
         auth.revoke_sessions(user_id)  # mot de passe remplacé ou accès retiré : appareils connectés compris
         devices.forget_codes(user_id)

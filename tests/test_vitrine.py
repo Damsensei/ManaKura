@@ -6,7 +6,7 @@ import unittest.mock
 
 from fastapi.testclient import TestClient
 
-from app import access, auth, config, db, devices, link, main, registry, runtime
+from app import access, auth, config, db, devices, link, main, records, registry, runtime
 from tests.test_access import H, PASSWORD, AccessBase, on
 from tests.test_link import LinkBase
 
@@ -316,6 +316,104 @@ class InvitationTests(LinkBase):
             self.assertEqual(page.status_code, 200)
             self.assertEqual(TestClient(main.app).get("/assets/join.js").status_code, 200)
             self.assertEqual(config.PHONE, False)
+
+
+class BorderTests(AccessBase):
+    """Ce qu'un compte associé, son téléphone ou un autre administrateur ne doivent pas pouvoir obtenir."""
+    def setUp(self):
+        super().setUp()
+        devices._failures.clear()
+        self.addCleanup(devices._failures.clear)
+        self.shared = self.new_collection(self.admin, "Salon")
+
+    def join(self, user_id, code=None):
+        if not code:
+            code = self.admin.post(f"/api/comptes/{user_id}/invitation", json={}).json()["code"]
+        return self.connect().post("/api/appareils/rejoindre", json={"code": code, "name": "Téléphone d'essai"})
+
+    def phone(self, user_id):
+        client = self.connect()
+        client.headers["Authorization"] = "Bearer " + self.join(user_id).json()["collections"][0]["token"]
+        return client
+
+    def test_an_admin_never_opens_the_collection_of_another(self):
+        lea, lea_id = self.account("lea", role="admin")
+        private = registry.visible(lea_id)[0]["id"]
+        for role in ("viewer", "membre"):
+            with self.subTest(role):
+                zoe, zoe_id = self.linked(f"zoe-{role}", role, self.shared)
+                lea.put(f"/api/collections/{private}/membres/{zoe_id}", json={"role": "lecteur"})
+                self.assertEqual(self.admin.patch(f"/api/comptes/{zoe_id}", json={"role": "membre", "collections": [self.shared]}).status_code, 200)
+                self.assertEqual(zoe.get("/api/data", headers=on(self.shared)).status_code, 200)
+                self.assertEqual(zoe.get("/api/data", headers=on(private)).status_code, 403)
+                self.assertEqual(zoe.get("/api/vitrine", headers=on(private)).status_code, 200)
+        # Dans l'autre sens, un Viewer perd partout le droit d'écrire.
+        lea.put(f"/api/collections/{private}/membres/{zoe_id}", json={"role": "contributeur"})
+        self.admin.patch(f"/api/comptes/{zoe_id}", json={"role": "viewer"})
+        self.assertEqual(zoe.get("/api/data", headers=on(private)).status_code, 403)
+
+    def test_a_phone_cannot_write_markup_in_the_public_page(self):
+        fill_with_secrets(self.admin, self.shared)
+        _, zoe_id = self.linked("zoe", "membre", self.shared)
+        phone = self.phone(zoe_id)
+        with db.use(self.shared), db.session() as connection:
+            key, kept = next(iter(records.read(connection, {"volumes": list(records.build(connection)["volumes"])})["volumes"].items()))
+        for number in ('<meta http-equiv="refresh" content="0">', True, [1]):
+            with self.subTest(number=number):
+                body = {"changes": {"volumes": {key: {**kept, "number": number}}}, "expected": {"volumes": {key: records.fingerprint(kept)}}}
+                self.assertEqual(phone.post("/api/appareils/echange/ecrire", json=body).status_code, 422)
+        token = self.admin.post("/api/vitrine/lien", headers=on(self.shared), json={"action": "create"}).json()["token"]
+        self.assertEqual(self.connect().get(f"/vitrine/{token}").status_code, 200)
+
+    def test_an_invitation_dies_with_the_password_and_the_role(self):
+        zoe, zoe_id = self.linked("zoe", "viewer", self.shared)
+        invite = lambda: self.admin.post(f"/api/comptes/{zoe_id}/invitation", json={}).json()["code"]  # noqa: E731
+        code = invite()
+        self.assertEqual(zoe.post("/api/account/password", json={"current": PASSWORD, "new": "un-autre-mot-de-passe"}).status_code, 200)
+        self.assertEqual(self.join(zoe_id, code).status_code, 403)
+        for role in ("membre", "admin"):
+            code = invite()
+            self.assertEqual(self.admin.patch(f"/api/comptes/{zoe_id}", json={"role": role}).status_code, 200)
+            self.assertEqual(self.join(zoe_id, code).status_code, 403)
+
+    def test_a_removed_phone_does_not_come_back(self):
+        other = self.new_collection(self.admin, "Autre")
+        _, zoe_id = self.linked("zoe", "membre", self.shared)
+
+        def by_account():
+            self.admin.patch(f"/api/comptes/{zoe_id}", json={"collections": [other]})
+
+        def by_sharing():
+            self.admin.delete(f"/api/collections/{self.shared}/membres/{zoe_id}")
+        for remove in (by_account, by_sharing):
+            with self.subTest(remove.__name__):
+                phone = self.phone(zoe_id)
+                seen = lambda: phone.get("/api/appareils/compte").status_code  # noqa: B023, E731
+                self.assertEqual(seen(), 200)
+                remove()
+                self.assertEqual(seen(), 401)
+                self.admin.patch(f"/api/comptes/{zoe_id}", json={"collections": [self.shared]})
+                self.assertEqual(seen(), 401)
+
+    def test_removed_series_stay_hidden(self):
+        """Ni par les descriptifs en cache, ni par la fiche d'un créateur lue depuis une autre collection."""
+        fill_with_secrets(self.admin, self.shared)
+        fill_with_secrets(self.admin, self.shared, "Série retirée")
+        with db.use(self.shared), db.session() as connection:
+            series = {r["title"]: r["id"] for r in connection.execute("SELECT id, title FROM series")}
+            for title, series_id in series.items():
+                connection.execute("INSERT INTO series_info(series_id, wiki_json) VALUES(?,?)", (series_id, json.dumps({"extract": f"Résumé de {title}", "url": "https://exemple.invalid"})))
+        self.admin.post(f"/api/series/{series['Série retirée']}/remove", headers=on(self.shared), json={})
+        mine = self.new_collection(self.admin, "À Zoé")
+        zoe, zoe_id = self.linked("zoe", "membre", mine)
+        self.admin.put(f"/api/collections/{self.shared}/membres/{zoe_id}", json={"role": "lecteur"})
+        shown = zoe.get("/api/vitrine", headers=on(self.shared)).json()
+        self.assertEqual(set(shown["summaries"]), {series["Série fictive"]})
+        found = zoe.get("/api/createurs/recherche", params={"q": "autrice"}, headers=on(mine))
+        self.assertEqual(found.status_code, 200, found.text)
+        self.assertNotIn("Série", found.text)
+        for person in found.json():
+            self.assertNotIn("Série", zoe.get(f"/api/createurs/fiche/{person['key']}", headers=on(mine)).text)
 
 
 if __name__ == "__main__":

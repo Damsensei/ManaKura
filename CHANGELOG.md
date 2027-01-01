@@ -4,6 +4,18 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.20.0 — comptes, vitrine et invitations (bêta)
+
+- **Profil dans le menu de gauche** : personnages, collections, comptes, mot de passe, thème et déconnexion au même endroit. Sur téléphone, il s'ouvre en haut de l'écran.
+- **Créer une collection** depuis Profil : un nom suffit, son personnage et sa classe apparaissent aussitôt.
+- **Trois rôles** : Admin, Utilisateur (gère les collections que vous lui associez) et Viewer (les consulte). Vous choisissez les collections en créant le compte.
+- **Un Viewer ne voit plus aucune dépense** : séries, descriptif, tomes possédés et manquants, rien d'autre. Un partage « en lecture » existant suit cette règle.
+- **Lien public** : montrez une collection à quelqu'un sans compte, avec recherche et tomes manquants. Il se remplace ou se coupe d'un geste.
+- **Invitation** : un lien, par e-mail ou copié, relie l'application Android d'une personne à son compte.
+- **Changer de collection** : la rangée de noms reste à l'écran quand la page défile et remplace l'ancien sélecteur.
+- **Logo** : la maison remplace la fleur en haut de l'écran du téléphone.
+- Corrigé : un compte sans collection restait bloqué sur la dernière copie, sans pouvoir se déconnecter.
+
 ## 0.19.0 — toutes vos collections, d'un geste (bêta)
 
 - **Changer de collection** : une rangée de noms en haut de l'écran. La page reste la même, seuls les chiffres changent.

@@ -24,7 +24,7 @@ diagnostics.install()  # derniers messages en mémoire, pour le diagnostic tél�
 STATIC = Path(__file__).parent / "static"
 PUBLIC_ASSETS = {"style.css", "login.js", "join.js", "setup.js", "theme.js", "manifest.webmanifest",
                  "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
-                 "brand-sakura.png", "brand-full.webp", "brand-full-dark.webp", "brand-house.webp", "hero-day.webp", "hero-night.webp"}
+                 "brand-full.webp", "brand-full-dark.webp", "brand-house.webp", "hero-day.webp", "hero-night.webp"}
 # Front 4.0 (modules ES natifs, sans build) : liste blanche par motif, jamais de chemin libre.
 # Feuilles de style publiques (utilisables avant connexion) ; scripts réservés à une session.
 V4_STATIC = STATIC / "v4"

@@ -3,18 +3,18 @@
 Séparer plusieurs collections, donner un compte à quelqu'un, partager sans tout donner. Avec une seule collection, rien de tout cela
 n'apparaît hors des réglages.
 
-Les collections se règlent dans **Paramètres › Collections**, les personnes dans **Paramètres › Profil et comptes** (« Profils » dans
-l'application Android). Le bouton de profil, en haut à droite, mène aux deux, change le thème et déconnecte.
+Tout est dans **Profil** : dans le menu de gauche sur ordinateur, en haut de l'écran sur téléphone. On y trouve les collections et leur classe, les comptes,
+son mot de passe, le thème et la déconnexion.
 
 ## Plusieurs collections
 
-Chaque collection a ses propres tomes, achats, budget, prêts, ventes et réglages. Une nouvelle collection est vide et privée.
+Chaque collection a ses propres tomes, achats, budget, prêts, ventes et réglages. Une nouvelle collection est vide et privée. Sur un serveur, seul un Admin en crée.
 
-1. **Nouvelle collection** : donnez un nom, puis **Créer la collection**.
+1. Dans **Profil**, **Nouvelle collection** : donnez un nom, puis **Créer la collection**. Son personnage apparaît aussitôt, avec sa classe.
 2. **Ouvrir** l'affiche.
 
 Dès la deuxième, une rangée de noms apparaît en haut de chaque écran : un geste suffit pour changer de collection, sur la même page et avec les mêmes
-filtres quand ils existent des deux côtés. Le même choix est dans le sélecteur, en haut de l'écran sur téléphone et tablette, au-dessus de « Ajouter » sur ordinateur.
+filtres quand ils existent des deux côtés. La rangée reste visible quand la page défile.
 
 - Une série absente de l'autre collection laisse place à sa liste, avec l'explication.
 - « Annuler » agit toujours dans la collection où le geste a été fait, même après un changement.
@@ -45,8 +45,8 @@ dans **Déjà décidé**. Deux séries aux titres différents se réunissent dep
 
 ### Personnages et classes
 
-Chaque collection est un personnage. **Paramètres › Profil et comptes** (« Profils » dans l'application) les montre côte à côte avec leur classe, déduite des
-démographies et des genres de leurs séries ; « Pourquoi cette classe ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte, et dans le menu du profil. C'est un simple habillage : ni niveau, ni classement, aucun effet sur vos
+Chaque collection est un personnage. **Profil** les montre côte à côte avec leur classe, déduite des
+démographies et des genres de leurs séries ; « Pourquoi cette classe ? » l'explique. La classe est rappelée en haut de l'écran, à côté du nom de la collection ouverte. C'est un simple habillage : ni niveau, ni classement, aucun effet sur vos
 chiffres. Dans une collection partagée, la classe est celle de la collection, pas d'une personne.
 
 ### Archiver
@@ -80,13 +80,33 @@ perdu, qui perd l'accès et quels téléphones sont associés, et propose d'enre
 
 ## Donner un compte à quelqu'un
 
-Sur un serveur, un administrateur ajoute un compte : nom sans espace, mot de passe provisoire d'au moins 10 caractères, rôle. La
-personne change ensuite son mot de passe dans Paramètres › Profil et comptes. Son compte commence avec une collection vide, qu'elle seule voit.
+Sur un serveur, un Admin ajoute un compte dans **Profil** : nom sans espace, mot de passe provisoire d'au moins 10 caractères, rôle, puis les collections à
+ouvrir, ou le nom d'une nouvelle. La personne change ensuite son mot de passe dans **Profil › Mon compte**.
 
-| Rôle sur le serveur | Peut |
-| --- | --- |
-| Membre | gérer ses collections et les partager |
-| Administrateur | en plus, gérer les comptes et les sauvegardes du serveur |
+| | Viewer | Utilisateur | Admin |
+| --- | --- | --- | --- |
+| Collections ouvertes | celles qu'on lui associe | celles qu'on lui associe | les siennes |
+| Voir les séries, le descriptif, les tomes possédés et manquants | oui | oui | oui |
+| **Voir les prix, dépenses, budget, prêts, lectures et notes** | **non** | oui | oui |
+| Ajouter et retirer des tomes, noter achats, ventes et prêts, importer, régler la collection | non | oui | oui |
+| Exporter la liste des tomes (CSV, Excel) | non | oui | oui |
+| Créer, renommer, archiver ou supprimer une collection | non | non | oui |
+| Clés, envois, boutiques, lien public, sauvegardes, téléphones associés par code, comptes | non | non | oui |
+
+Le premier compte du serveur est Admin. **Modifier** change le rôle ou les collections d'un compte à tout moment ; l'effet est immédiat, téléphones compris.
+Un compte qui possède déjà ses propres collections ne peut pas devenir Viewer.
+
+### L'inviter dans l'application Android
+
+1. Sur la ligne du compte, **Inviter** : copiez le lien, ou envoyez-le par e-mail depuis votre messagerie.
+2. La personne ouvre ce lien sur son téléphone, installe l'application, puis ouvre l'invitation. Si rien ne s'ouvre, elle colle le lien dans
+   **Paramètres › Synchronisation**.
+
+Ses collections arrivent, et elles seules. Un Viewer garde la dernière vitrine reçue, consultable sans réseau. Le lien sert **une seule fois**, pendant
+7 jours ; un nouveau lien annule le précédent. Le téléphone doit joindre le serveur (même Wi-Fi ou VPN). Une collection associée après l'invitation
+demande un nouveau lien.
+
+### Droits de l'administrateur
 
 **Un administrateur n'ouvre pas les collections des autres dans l'application. Il a toutefois accès aux fichiers du serveur**, donc à leur
 contenu : n'ouvrez un compte que chez quelqu'un de confiance.
@@ -99,36 +119,35 @@ collections ; il faut ensuite saisir le nom du compte. Le compte et **toutes ses
 **C'est définitif** : faites d'abord une sauvegarde complète du serveur si vous voulez en garder une trace. Votre propre compte et le premier
 compte du serveur ne se suppriment pas.
 
-## Partager une collection
+## Montrer une collection
 
-**Partager**, puis le nom exact d'un compte du même serveur et un droit. Seul le propriétaire partage ; il change le droit ou retire l'accès
-quand il veut.
+Deux façons, qui montrent exactement la même chose : titres, auteurs, éditeurs, éditions, descriptif, tomes possédés et manquants. **Jamais un prix, une dépense, un
+prêt, une lecture ni une note.**
 
-| | Lecteur | Contributeur | Propriétaire |
-| --- | --- | --- | --- |
-| Voir les tomes et chercher | oui | oui | oui |
-| **Voir les dépenses, prix payés, budget, prêts et notes** | **oui** | oui | oui |
-| **Exporter la liste des tomes (CSV, Excel)** | **oui** | oui | oui |
-| Modifier : tomes, achats, prêts, ventes, imports | non | oui | oui |
-| Réglages, clés, sauvegardes, téléphones, partage | non | non | oui |
+- **À quelqu'un qui a un compte** : donnez-lui le rôle Viewer.
+- **À n'importe qui, sans compte** : dans **Profil**, menu de la collection, **Lien public**, puis **Créer le lien public**. Toute personne qui a l'adresse peut ouvrir la page, chercher
+  une série et filtrer celles qui ont des manquants. Elle n'est pas proposée aux moteurs de recherche. **Remplacer le lien** change l'adresse, **Couper le lien** la ferme ; archiver la
+  collection la ferme aussi. Le lien ne fonctionne que pour qui peut joindre votre serveur.
 
-**Il n'existe pas de partage qui cache les dépenses.** Pour montrer seulement ce que vous aimeriez recevoir, utilisez plutôt la
-[liste cadeaux](utilisation.md#envies).
+Pour montrer seulement ce que vous aimeriez recevoir, utilisez plutôt la [liste cadeaux](utilisation.md#envies).
 
-La personne retrouve la collection dans son sélecteur, avec votre nom. **Quitter** la retire de sa liste sans rien modifier.
+La personne retrouve la collection dans sa rangée, avec votre nom. **Quitter** la retire de sa liste sans rien modifier.
 
-En lecture seule (partage en lecture ou collection archivée), un bandeau l'indique et les boutons qui modifient n'apparaissent pas.
-Un lecteur garde l'export, la disposition de son accueil et ses créateurs suivis. Rien n'est demandé aux sites extérieurs en son nom : il voit
-les informations déjà enregistrées par le propriétaire.
+### Venant de la 0.19.0 ou d'une version antérieure
+
+- Un partage « en lecture » suit la nouvelle règle : la personne ne voit plus que la vitrine, sans dépenses ni export.
+- Un partage « en modification » devient celui d'un Utilisateur : il règle aussi la collection, sauf ce qui reste à l'Admin.
+- Un compte déjà créé garde les collections qu'il possède, mais n'en crée plus de nouvelles.
 
 ## Changer un mot de passe
 
-Paramètres › Profil et comptes. Vos autres navigateurs sont déconnectés, mais **quatre accès restent ouverts**, car ils n'utilisent pas le mot de
+Profil › Mon compte. Vos autres navigateurs sont déconnectés, mais **cinq accès restent ouverts**, car ils n'utilisent pas le mot de
 passe :
 
 - le jeton d'API ;
 - l'adresse du calendrier ;
 - l'adresse de la liste cadeaux ;
+- le lien public ;
 - les téléphones associés.
 
 Si vous pensez que quelqu'un a eu accès à votre compte, cochez **Révoquer aussi ces accès** : ils sont coupés dans toutes vos

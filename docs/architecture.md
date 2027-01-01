@@ -29,6 +29,7 @@ sans capacités Linux, utilisateur non root `10001`.
 | `vault.py`, `sealed.py`, `api_vault.py` | archive complète, aperçu, restauration et points de retour ; chiffrement ; routes ([guide](SAUVEGARDES.md)) |
 | `releases.py`, `apkfile.py`, `api_releases.py` | versions de l'application Android ; lecture et signature d'un APK ; routes ([guide](MISES-A-JOUR.md)) |
 | `catalog.py` | vue métier : statut, complétion, prix (`price_info`), manquants, suggestions |
+| `vitrine.py`, `api_vitrine.py` | ce que voient un Viewer et le lien public : liste fermée de champs ; routes |
 | `shelves.py`, `ensemble.py`, `matches.py`, `api_ensemble.py` | toutes les collections réunies : lecture, calcul pur, décisions de la personne, routes ([contrat](CONTRATS.md#vue-densemble)) |
 | `ledger.py`, `purchases.py`, `wishlist.py` | dépenses ; exemplaires, commandes, budget, plan d'achat ; envies |
 | `reading.py`, `stats.py`, `sheet.py`, `library.py` | lecture ; statistiques ; fiche série ; créations et imports locaux |
@@ -36,7 +37,7 @@ sans capacités Linux, utilisateur non root `10001`.
 | `enrich.py`, `mangaupdates.py`, `references.py`, `demographics.py`, `covers.py` | AniList et Wikipédia ; MangaUpdates ; notes et liens ; démographie ; couvertures |
 | `connectors.py`, `overrides.py` | registre des connecteurs ; corrections manuelles verrouillées |
 | `notify.py`, `exports.py`, `ics_feed.py`, `scheduler.py`, `updates.py`, `diagnostics.py` | Discord ; Excel et SMTP ; agenda ; tâches périodiques ; versions ; journal expurgé |
-| `static/` | `v4/` : interface (modules ES, voir `static/v4/README.md`) ; `login.js`, `setup.js`, `theme.js`, `style.css` : connexion, installation, liste cadeaux ; `sw.js` : service worker |
+| `static/` | `v4/` : interface (modules ES, voir `static/v4/README.md`) ; `login.js`, `setup.js`, `join.js`, `theme.js`, `style.css` : connexion, installation, invitation, liste cadeaux, vitrine publique ; `sw.js` : service worker |
 
 ## Principe : la base locale fait foi
 

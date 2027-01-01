@@ -1,5 +1,5 @@
-/* Pages servies hors de l'interface : connexion, première installation (+ v4/css/auth.css) et liste
-   cadeaux publique (app/features.py). L'interface elle-même n'utilise que v4/css.
+/* Pages servies hors de l'interface : connexion, première installation, invitation (+ v4/css/auth.css), liste cadeaux
+   (app/features.py) et vitrine publiques (app/api_vitrine.py). L'interface elle-même n'utilise que v4/css.
    Couleurs, rayons et polices : v4/css/tokens.css et fonts.css, chargées par ces pages. */
 
 *, *::before, *::after { box-sizing: border-box; }

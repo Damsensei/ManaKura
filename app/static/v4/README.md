@@ -146,8 +146,7 @@ Un ISBN seul est reconnu. **Ne pas réimplémenter de filtre texte dans une page
 | `Picker` | `Picker({ label, options: [{ value, label }], value, onChange, icon, prefix })` : choix exclusif replié en un bouton |
 | `Segmented` | `Segmented({ options: [{ value, label, icon, iconOnly }], value, onChange, label })` |
 | `Menu` | `Menu(ancre, [{ label, hint, icon, href, onClick, danger, current, write } \| "sep"])` ; `current` : choix en cours |
-| `CollectionSwitch` | `CollectionSwitch()` — sélecteur de la coquille, masqué s'il n'y a qu'une collection |
-| `CollectionRow` | `CollectionRow()` — rangée de la coquille : une puce par collection et « Toutes les collections » |
+| `CollectionRow` | `CollectionRow()` — seul sélecteur, rangée fixe de la coquille : une puce par collection et « Toutes les collections » ; masquée s'il n'y en a qu'une |
 | `CollectionTarget` | `CollectionTarget({ label, collection })` — « Collection : X », à placer avant une écriture |
 | `Field` | `Field({ label, control, help, error, full })` + `input()`, `select(attrs, [[v, l]])`, `textarea()` |
 | `Switch` / `Check` | `Switch({ label, checked, name, onChange })`, `Check({ label, checked, name, onChange })` |
@@ -167,7 +166,7 @@ Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})
 - **Lecture seule** : toute action qui modifie la collection porte `write: true` (Button, Chip, entrée de Menu) ou `"data-write": true`
   (`h()`). `main.js` pose `is-readonly` sur `<html>`, `base.css` masque ; aucun test de rôle dans les pages. `write: "prefs"` pour une préférence
   du compte, figée seulement dans sa propre collection archivée. Formulaire à laisser lisible : `readableForm(form)`.
-- **Sélecteur et rangée** : déjà placés par `main.js`, ne pas en ajouter dans une page. Depuis une page, `switchCollection(id)` (`ui.js`) : la collection est lue
+- **Rangée** : déjà placée par `main.js`, ne pas en ajouter dans une page. Depuis une page, `switchCollection(id)` (`ui.js`) : la collection est lue
   avant d'être affichée, la page et ses filtres sont gardés, rien n'est rechargé.
 - **Cache d'une page** : le vider par `onScope(fn)` (`api.js`), sinon il survivrait au changement.
 - **Toutes les collections** : `pages/ensemble.js` remplace les pages d'une collection (`setGate`). Aucune écriture n'en part ; celle qui le doit nomme sa collection.
@@ -175,8 +174,9 @@ Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})
   `CollectionTarget({ label: "Importer dans" })`. Par défaut, la collection ouverte ; passer `collection` si l'action en vise une
   autre. Invisible avec une seule collection : le placer sans condition. Il est lu une fois, à la création.
 - **Lecture seule** : `isReadOnly(currentCollection())` pour masquer une action d'écriture. Le serveur refuse de toute façon.
-- **Après avoir créé, renommé, archivé ou partagé** une collection : `window.dispatchEvent(new Event("mt4:collections"))` met le
-  sélecteur à jour.
+- **Après avoir créé, renommé, archivé ou partagé** une collection : `window.dispatchEvent(new Event("mt4:collections"))` met la
+  rangée à jour.
+- **Viewer** : `isViewer()`. Il n'a que `pages/vitrine.js` (`setGate`) et Profil ; `store.js` lit `/api/vitrine` au lieu de `/api/data`. Une page ajoutée ne s'ouvre pas pour lui.
 
 ## Règles CSP
 

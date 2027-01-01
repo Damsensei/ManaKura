@@ -197,8 +197,9 @@ def unfollow(user_id, key):
 
 # ---- fiche --------------------------------------------------------------------------------------
 def _accessible(user_id):
-    """Ni archivées, ni illisibles : une base abîmée ne coupe pas le suivi des autres."""
-    return [c for c in registry.visible(user_id) if not c["archived_at"] and registry.readable(c["id"])]
+    """Ni archivées, ni illisibles : une base abîmée ne coupe pas le suivi des autres. Ni seulement consultées : de
+    celles-là, on ne voit que la vitrine."""
+    return [c for c in registry.visible(user_id) if c["role"] != "lecteur" and not c["archived_at"] and registry.readable(c["id"])]
 
 
 def _staff(connection):
