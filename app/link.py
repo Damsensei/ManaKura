@@ -13,6 +13,7 @@ import hashlib
 import http.client
 import json
 import logging
+import re
 import ssl
 import threading
 import time
@@ -21,7 +22,7 @@ import urllib.parse
 import urllib.request
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import auth, backup, config, covers, db, migrations, net, records, registry, rejoin, runtime, sales, timeutil, updates
 from .schemas import BaseModel, Field
@@ -31,6 +32,7 @@ KEY = "server_link"
 BATCH = 2000
 CHECK_SECONDS = 300
 MAX_REPLY = 200_000_000
+_COVER = re.compile(r"/api/covers/([0-9a-f]{32}\.(?:png|jpg|webp))")
 # Au-delà, une vague de suppressions ressemble plus à une base restaurée qu'à un tri : confirmation demandée.
 MASS_COUNT, MASS_SHARE = 20, 0.10
 # Chaque collection du téléphone a sa propre association : même serveur ou non, elles ne se mélangent jamais.
@@ -197,6 +199,98 @@ def pair(url, code, confirmed=None, name="Téléphone Android"):
             db.set_meta(connection, KEY, json.dumps({
                 "origin": origin, "ca": ca, "token": answer["token"], "collection": answer.get("collection"), "linked_at": timeutil.now_iso()}))
     trigger()
+
+
+def _pristine(collection_id):
+    """Collection jamais utilisée : vide, sans achat ni serveur. Le premier lancement en crée une."""
+    with db.use(collection_id), db.session() as connection:
+        used = any(connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() for table in ("series", "volumes", "todos", "ledger", "lists"))  # noqa: S608
+        return not used and not db.get_meta(connection, KEY)
+
+
+def _locals(origin, user_id):
+    """{collection du serveur: celle de ce téléphone} déjà rattachées à ce serveur par une invitation."""
+    found = {}
+    for item in registry.visible(user_id):
+        with contextlib.suppress(*registry.DAMAGED), db.use(item["id"]):
+            link = current()
+            if link and link.get("id") and link["origin"] == origin:
+                found[link["id"]] = item["id"]
+    return found
+
+
+def join(url, code, confirmed=None, name="Téléphone Android", user_id=registry.OWNER):
+    """Invitation d'un compte : chaque collection de ce compte arrive dans une collection de ce téléphone. → la première."""
+    origin, _, ca = probe(url)
+    if ca and fingerprint(ca) != confirmed:
+        raise LinkError("Confirmez d'abord l'empreinte du certificat.")
+    answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/rejoindre", {"code": code, "name": name})
+    if not answer["collections"]:
+        raise LinkError("Aucune collection n'est ouverte à ce compte pour le moment.")
+    known = _locals(origin, user_id)
+    empty = [c["id"] for c in registry.visible(user_id) if not c["archived_at"] and c["role"] == "proprietaire" and _pristine(c["id"])]
+    first = None
+    for item in answer["collections"]:
+        target = known.get(item["id"]) or registry.create_collection(user_id, item["name"])
+        with db.use(target):
+            with _run_lock(), db.session() as connection:
+                if item["id"] not in known:
+                    _forget(connection)
+                db.set_meta(connection, KEY, json.dumps({
+                    "origin": origin, "ca": ca, "token": item["token"], "collection": item["name"], "id": item["id"], "account": answer["account"],
+                    "role": item["role"], "linked_at": timeutil.now_iso()}))
+            registry.view_only(target, item["role"] == "lecteur")
+            trigger()
+        first = first or target
+    with registry.session() as connection:  # la collection vide du premier lancement gênerait : rangée, restaurable
+        connection.executemany("UPDATE collections SET archived_at=? WHERE id=?", [(timeutil.now_iso(), c) for c in empty])
+    registry.update_user(user_id, active_collection=first)
+    return first
+
+
+def quit_viewed(collection_id, user_id):
+    """Retire de ce téléphone une collection seulement consultée. La dernière partie, une collection à soi est rouverte."""
+    from . import erase  # erase importe ce module
+    registry.view_only(collection_id, False)
+    others = [c for c in registry.visible(user_id) if c["id"] != collection_id]
+    with registry.session() as connection:
+        if others and all(c["archived_at"] for c in others):
+            connection.execute("UPDATE collections SET archived_at=NULL WHERE id=?", (others[0]["id"],))
+        connection.execute("UPDATE collections SET archived_at=? WHERE id=?", (timeutil.now_iso(), collection_id))
+    found = registry.collection(collection_id)
+    erase.erase(found, found["name"])
+
+
+COPY = "showcase_copy"  # dernière vitrine reçue du serveur (JSON), sur le téléphone d'un Viewer
+
+
+def _viewing(link):
+    """Téléphone rattaché à un compte : son droit sur le serveur a pu changer. → True s'il consulte seulement."""
+    if not link.get("account"):
+        return False
+    state_now = _call(link, "GET", "/api/appareils/compte")
+    if state_now["role"] != link["role"]:
+        link["role"] = state_now["role"]
+        with db.session() as connection:
+            db.set_meta(connection, KEY, json.dumps(link))
+        registry.view_only(db.COLLECTION.get(), link["role"] == "lecteur")
+    return link["role"] == "lecteur"
+
+
+def _pull_showcase(link):
+    """Vitrine d'un Viewer, telle que le serveur la donne. → True si elle a changé."""
+    body = json.dumps(_call(link, "GET", "/api/appareils/vitrine"), ensure_ascii=False)
+    with db.session() as connection:
+        changed = db.get_meta(connection, COPY) != body
+        if changed:
+            db.set_meta(connection, COPY, body)
+    for name in {n for n in _COVER.findall(body) if not covers.path_of(n)}:
+        try:
+            with _open(link["origin"], f"/api/appareils/echange/couverture/{name}", link.get("ca"), link["token"]) as response:
+                covers.receive(name, _body(response))
+        except (urllib.error.HTTPError, ValueError):
+            log.info("Couverture %s absente du serveur", name)
+    return changed
 
 
 def leave():
@@ -569,7 +663,10 @@ def run(answer=None):
     state.update(running=True, sent=0, received=0)
     try:
         moved, tries = 0, 0
-        for turn in range(8):
+        viewing = _viewing(link)
+        if viewing:
+            moved = _pull_showcase(link)
+        for turn in range(0 if viewing else 8):
             try:
                 count = _pass(link, answer, align=turn < 4)  # réunion impossible d'un côté : échanger quand même
             except records.Stale:  # quelqu'un a écrit entre-temps : comparer de nouveau
@@ -580,7 +677,7 @@ def run(answer=None):
             moved += count
             if not count:
                 break
-        if moved or not _last["covers"]:
+        if not viewing and (moved or not _last["covers"]):
             _exchange_covers(link)
             _last["covers"] = True
         now = time.monotonic()
@@ -740,7 +837,7 @@ def link_state():
         count = connection.execute("SELECT COUNT(*) FROM sync_conflicts").fetchone()[0]
         saved = db.get_meta(connection, "server_link_ok")
     apk = state["apk"]
-    return {"linked": bool(link), "origin": link and link["origin"], "server_collection": link and link.get("collection"), "conflicts": count, "version": config.APP_VERSION,
+    return {"linked": bool(link), "origin": link and link["origin"], "server_collection": link and link.get("collection"), "account": link and link.get("account"), "conflicts": count, "version": config.APP_VERSION,
             **{k: state[k] for k in ("running", "error", "sent", "received", "blocked", "outdated", "revision")},
             "last_ok": (state["last_ok"] or saved) if link else None,
             "update": apk["version"] if apk and updates.is_newer(apk["version"], config.APP_VERSION) else None}
@@ -766,6 +863,15 @@ class PairInput(ProbeInput):
 def link_pair(values: PairInput):
     _guard(pair, values.url, values.code, values.fingerprint, values.name)
     return {"status": "ok"}
+
+
+class JoinInput(PairInput):
+    code: str = Field(min_length=16, max_length=30)
+
+
+@router.post("/rejoindre", status_code=201)
+def link_join(values: JoinInput, request: Request):
+    return {"collection": _guard(join, values.url, values.code, values.fingerprint, values.name, auth.current_user(request)["id"])}
 
 
 @router.delete("")

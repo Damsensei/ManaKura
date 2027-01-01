@@ -36,8 +36,12 @@ export function currentCollection() {
   return list.find((c) => c.id === id) || (id ? null : list.find((c) => c.active)) || null; // jamais le nom d'une autre
 }
 export const pendingCollection = () => pending;
+/** Collections à réunir : celles qu'on gère. Une collection seulement consultée (Viewer) n'en donne pas les chiffres. */
+export const canGather = () => list.filter((c) => c.role !== "lecteur").length > 1;
 /** Vue d'ensemble affichée ? Elle n'a de sens qu'avec plusieurs collections. */
-export const isTogether = () => together && hasSeveral();
+export const isTogether = () => together && canGather();
+/** Collection affichée en vitrine : séries et tomes seulement (app/vitrine.py). */
+export const isViewer = () => Boolean(store.data()?.showcase);
 /** Onglet rechargé sur la vue d'ensemble : la liste est nécessaire avant le premier écran. */
 export const wantsTogether = () => together;
 
@@ -105,6 +109,7 @@ function landing(target) {
   if (target) return { target, push: true };
   const { page, params } = currentRoute()?.route ? { page: currentRoute().route.page, params: currentRoute().params } : {};
   if (page !== "serie") return {};
+  if (store.data()?.showcase) return store.data().series.some((s) => s.id === params.id) ? {} : { target: "/collection", why: "Cette série n'y figure pas : voici la collection." };
   if (!store.series(params.id)) return { target: "/collection", why: "Cette série n'y figure pas : voici la collection." };
   if (params.volumeId && !store.volume(params.volumeId)) return { target: `/serie/${encodeURIComponent(params.id)}`, why: "Ce tome n'y figure pas : voici la série." };
   return {};
@@ -212,8 +217,12 @@ setLostListener(lost);
 /* Restent telles quelles : ce qui appartient au compte. Tout le reste montre une collection : pages/ensemble.js la
    remplace par un ensemble, ou demande laquelle ouvrir. */
 const ACCOUNT_SECTIONS = new Set([undefined, "profil", "compte", "collections", "apparence"]);
+/* Viewer : sa vitrine (pages/vitrine.js) partout, sauf son profil et ce qui appartient à l'appareil. */
+const VIEWER_SECTIONS = new Set(["apparence", "synchro", "mises-a-jour"]);
 setGate((route) => {
-  if (!isTogether() || !route.route || route.route.page === "histoire") return null;
+  if (!route.route || ["histoire", "profil"].includes(route.route.page)) return null;
+  if (isViewer()) return route.route.page === "parametres" && VIEWER_SECTIONS.has(route.params.section) ? null : "vitrine";
+  if (!isTogether()) return null;
   return route.route.page === "parametres" && ACCOUNT_SECTIONS.has(route.params.section) ? null : "ensemble";
 });
 

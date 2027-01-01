@@ -6,11 +6,11 @@ import { Button, guard, h, input, toast } from "../core/ui.js";
 import { plural } from "../core/format.js";
 
 /** Changement de mot de passe : ce que coupe la case « Révoquer aussi ces accès », et ce qui reste ouvert sans elle. */
-export const REVOKED_ACCESSES = "Jeton d'API, adresse du calendrier, adresse de la liste cadeaux et téléphones associés, dans toutes les collections de ce compte. Sans cette case, ils restent ouverts malgré le nouveau mot de passe.";
+export const REVOKED_ACCESSES = "Jeton d'API, adresse du calendrier, adresse de la liste cadeaux, lien public et téléphones associés, dans toutes les collections de ce compte. Sans cette case, ils restent ouverts malgré le nouveau mot de passe.";
 export function revokedText(done) {
   if (!done) return "";
   const cut = [done.api_token && plural(done.api_token, "jeton d'API", "jetons d'API"), done.calendar && plural(done.calendar, "adresse de calendrier", "adresses de calendrier"),
-    done.gift && plural(done.gift, "liste cadeaux", "listes cadeaux"), done.devices && plural(done.devices, "téléphone")].filter(Boolean);
+    done.gift && plural(done.gift, "liste cadeaux", "listes cadeaux"), done.showcase && plural(done.showcase, "lien public", "liens publics"), done.devices && plural(done.devices, "téléphone")].filter(Boolean);
   const left = done.unreadable ? ` ${plural(done.unreadable, "collection illisible non traitée", "collections illisibles non traitées")}.` : "";
   return ` ${cut.length ? `Accès révoqués : ${cut.join(", ")}.` : "Aucun autre accès n'était ouvert."}${left}`;
 }

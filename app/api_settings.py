@@ -77,7 +77,12 @@ def get_settings():
 
 
 @router.put("/api/settings", dependencies=Auth)
-def put_settings(values: SettingsInput):
+def put_settings(values: SettingsInput, request: Request):
+    if values.shops is not None and auth.current_user(request)["role"] != "admin" and registry.owned_by_admin(db.COLLECTION.get()):
+        with db.session() as connection:
+            known = db.get_setting(connection, "shops") or []
+        if [s.model_dump() for s in values.shops] != [ShopInput(**s).model_dump() for s in known]:  # adresses visitées par le serveur
+            raise HTTPException(status_code=403, detail="Seul l'administrateur modifie les boutiques.")
     odd = [s.name for s in values.shops or [] if any(u and net.odd_port(u) for u in (s.url, s.buy_url, s.search_url))]
     if odd and not registry.owned_by_admin(db.COLLECTION.get()):
         raise HTTPException(status_code=422, detail=f"{odd[0]} : port inhabituel dans l'adresse. Seul un administrateur peut régler une telle boutique.")

@@ -7,7 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import auth, config, db, devices, erase, registry, timeutil, vault
+from . import auth, config, db, devices, erase, link, registry, timeutil, vault
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -41,7 +41,7 @@ def collections_list(request: Request):
             volumes = None
         owner = user["username"] if item["owner_id"] == user["id"] else auth.public_user(registry.user(item["owner_id"]))["username"]
         result.append({"id": item["id"], "name": item["name"], "role": item["role"], "owner": owner,
-                       "archived_at": item["archived_at"], "active": item["id"] == active["id"], "volumes": volumes,
+                       "archived_at": item["archived_at"], "active": bool(active) and item["id"] == active["id"], "volumes": volumes,
                        "unavailable": volumes is None, "shared": bool(item["shared"])})
     return result
 
@@ -65,6 +65,8 @@ def _one(request, collection_id):
 def collections_create(values: NameInput, request: Request):
     """Nouvelle collection, vide et privée. Elle ne devient pas la collection affichée : c'est un geste à part."""
     user = auth.current_user(request)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Seul l'administrateur crée des collections.")
     if sum(c["role"] == "proprietaire" for c in registry.visible(user["id"])) >= registry.MAX_COLLECTIONS:
         raise HTTPException(status_code=409, detail=f"{registry.MAX_COLLECTIONS} collections au maximum.")
     return _one(request, registry.create_collection(user["id"], values.name))
@@ -162,6 +164,8 @@ def members_put(collection_id: str, user_id: str, values: MemberInput, request: 
     target = _target(request, user_id)
     if target["id"] == user["id"]:
         raise HTTPException(status_code=409, detail="Vous êtes déjà propriétaire de cette collection.")
+    if target["role"] == "viewer" and values.role != "lecteur":
+        raise HTTPException(status_code=409, detail="Ce compte est un Viewer : il consulte seulement.")
     with registry.session() as connection:
         connection.execute("""INSERT INTO members(collection_id, user_id, role, added_at) VALUES(?,?,?,?)
                               ON CONFLICT(collection_id, user_id) DO UPDATE SET role=excluded.role""",
@@ -171,8 +175,11 @@ def members_put(collection_id: str, user_id: str, values: MemberInput, request: 
 
 @router.delete("/api/collections/{collection_id}/membres/{user_id}", dependencies=Auth)
 def members_delete(collection_id: str, user_id: str, request: Request):
-    """Retrait par le propriétaire, ou départ d'un membre."""
-    _mine(request, collection_id, owner=user_id != auth.current_user(request)["id"])
+    """Retrait par le propriétaire, ou départ d'un membre. Sur un téléphone : ne plus consulter cette collection ici."""
+    user, found = _mine(request, collection_id, owner=user_id != auth.current_user(request)["id"])
+    if config.PHONE and found["role"] == "lecteur":
+        _erasing(link.quit_viewed, collection_id, user["id"])
+        return {"status": "ok"}
     with registry.session() as connection:
         if not connection.execute("DELETE FROM members WHERE collection_id=? AND user_id=?", (collection_id, user_id)).rowcount:
             raise HTTPException(status_code=404, detail="Cette personne n'a pas accès à la collection.")
@@ -181,8 +188,11 @@ def members_delete(collection_id: str, user_id: str, request: Request):
 
 # ---- comptes (serveur) ou profils (téléphone) ---------------------------------------------------------
 def _account(row, me):
+    """`collections` : seulement celles de la personne qui demande ; `others` : combien d'autres, sans les nommer."""
+    seen = registry.visible(row["id"])
+    linked = [{"id": c["id"], "name": c["name"]} for c in seen if c["owner_id"] == me and c["role"] != "proprietaire"]
     return {**auth.public_user(row), "color": row["color"], "created_at": row["created_at"], "disabled_at": row["disabled_at"],
-            "me": row["id"] == me}
+            "me": row["id"] == me, "collections": linked, "others": 0 if row["id"] == me else len(seen) - len(linked)}
 
 
 @router.get("/api/comptes", dependencies=Auth)
@@ -194,19 +204,23 @@ def accounts_list(request: Request):
 
 
 _COLOR = r"^#[0-9a-fA-F]{6}$"
+Role = Literal["admin", "membre", "viewer"]  # à l'écran : Admin, Utilisateur, Viewer
+NO_LINK = "Choisissez au moins une collection pour ce compte."
 
 
 class AccountInput(BaseModel):
     username: str = Field(min_length=1, max_length=60)
     password: Optional[str] = Field(default=None, min_length=10, max_length=200)
-    role: Literal["admin", "membre"] = "membre"
+    role: Role = "membre"
     color: Optional[str] = Field(default=None, pattern=_COLOR)
+    collections: list[str] = Field(default=[], max_length=200)  # Utilisateur ou Viewer : celles de l'administrateur qu'il ouvre
 
 
 class AccountPatch(BaseModel):
     username: Optional[str] = Field(default=None, min_length=1, max_length=60)
     password: Optional[str] = Field(default=None, min_length=10, max_length=200)
-    role: Optional[Literal["admin", "membre"]] = None
+    role: Optional[Role] = None
+    collections: Optional[list[str]] = Field(default=None, max_length=200)
     disabled: Optional[bool] = None
     revoke_accesses: bool = False  # avec un nouveau mot de passe : ferme aussi auth.revoke_accesses
     color: Optional[str] = Field(default=None, pattern=_COLOR)
@@ -232,11 +246,26 @@ def accounts_create(values: AccountInput, request: Request):
         raise HTTPException(status_code=422, detail="Mot de passe : 10 caractères au minimum.")
     else:
         kind, role, hash_ = "compte", values.role, auth.hash_password(values.password)
+    me, name = auth.current_user(request)["id"], _name(values.username)
+    if role in registry.LINKED:
+        if registry.user_named(name):
+            raise HTTPException(status_code=409, detail="Ce nom est déjà pris.")
+        _check_links(me, values.collections)
     try:
-        user_id = registry.create_user(_name(values.username), hash_, kind, role, values.color)
+        user_id = registry.create_user(name, hash_, kind, role, values.color)
     except sqlite3.IntegrityError as error:
         raise HTTPException(status_code=409, detail="Ce nom est déjà pris.") from error
-    return _account(registry.user(user_id), auth.current_user(request)["id"])
+    if role in registry.LINKED:
+        registry.link(user_id, me, role, values.collections)
+    return _account(registry.user(user_id), me)
+
+
+def _check_links(me, wanted):
+    """Avant toute écriture : au moins une collection, toutes à l'administrateur qui fait la demande."""
+    if not wanted:
+        raise HTTPException(status_code=422, detail=NO_LINK)
+    if not set(wanted) <= {c["id"] for c in registry.visible(me) if c["owner_id"] == me}:
+        raise HTTPException(status_code=404, detail="Collection introuvable.")
 
 
 @router.patch("/api/comptes/{user_id}", dependencies=Auth)
@@ -247,16 +276,22 @@ def accounts_update(user_id: str, values: AccountPatch, request: Request):
     sent = values.model_dump(exclude_unset=True)
     if user_id == registry.OWNER and (set(sent) - {"color"} - ({"username"} if config.PHONE else set())):
         raise HTTPException(status_code=409, detail="Compte principal : son nom et son mot de passe se changent dans Paramètres › Compte.")
-    if user_id == me and (sent.get("disabled") or sent.get("role") == "membre"):
+    if user_id == me and (sent.get("disabled") or sent.get("role") in registry.LINKED):
         raise HTTPException(status_code=409, detail="Vous ne pouvez pas retirer vos propres droits.")
+    role = sent.get("role") or row["role"]
+    if role == "viewer" and row["role"] != "viewer" and any(c["role"] == "proprietaire" for c in registry.visible(user_id)):
+        raise HTTPException(status_code=409, detail="Ce compte possède ses propres collections : il ne peut pas devenir Viewer.")
+    if sent.get("collections") is not None:
+        if role not in registry.LINKED or row["kind"] != "compte":
+            raise HTTPException(status_code=409, detail="Seuls un Utilisateur et un Viewer sont associés à des collections.")
+        if sent["collections"] or not any(c["owner_id"] != me for c in registry.visible(user_id)):
+            _check_links(me, sent["collections"])
     changes = {}
     if sent.get("username") and " ".join(sent["username"].split()) != row["username"]:
         changes["username"] = _name(sent["username"])
     if "color" in sent:
         changes["color"] = sent["color"]
     if row["kind"] == "compte":
-        if sent.get("role"):
-            changes["role"] = sent["role"]
         if sent.get("password"):
             changes["hash"] = auth.hash_password(sent["password"])
     if sent.get("disabled") is not None:
@@ -266,6 +301,10 @@ def accounts_update(user_id: str, values: AccountPatch, request: Request):
             registry.update_user(user_id, **changes)
     except sqlite3.IntegrityError as error:
         raise HTTPException(status_code=409, detail="Ce nom est déjà pris.") from error
+    if sent.get("role") and row["kind"] == "compte":
+        registry.set_role(user_id, role)
+    if sent.get("collections") is not None:
+        registry.link(user_id, me, role, sent["collections"])
     if {"hash", "disabled_at"} & set(changes) and row["kind"] == "compte":
         auth.revoke_sessions(user_id)  # mot de passe remplacé ou accès retiré : appareils connectés compris
         devices.forget_codes(user_id)

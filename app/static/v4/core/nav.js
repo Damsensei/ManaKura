@@ -1,5 +1,5 @@
 /* Navigation « ordinateur » : barre latérale complète, rubriques et sous-écrans visibles en
-   permanence, groupes repliables ; Mode magasin et Écarts entre sources en bas. Paramètres n'y figure
+   permanence, groupes repliables ; Mode magasin, Écarts entre sources et Profil en bas. Paramètres n'y figure
    pas : c'est une page à part, ouverte par la roue de l'en-tête (pages/parametres.js).
 
    Mode ordinateur = grand écran ET souris (isDesktop) : une tablette de 1280 px ou plus, au doigt,
@@ -58,6 +58,7 @@ export const TREE = [
   "sep",
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
+  { id: "profil", label: "Profil", icon: "user", path: "/profil" },
 ];
 
 const OPEN_KEY = "mt4:nav-ouverts";
@@ -74,7 +75,7 @@ const groupOf = (item, route) => item.id === route?.route?.nav
 let diffs = { available: false, count: 0 };
 export const diffState = () => diffs;
 
-export function buildSidebar(nav) {
+export function buildSidebar(nav, { viewer = () => false } = {}) {
   const open = readOpen();
   const badges = {};
   const groups = [];
@@ -83,7 +84,7 @@ export function buildSidebar(nav) {
     if (item === "sep") { tree.append(h("hr", { class: "nav-sep" })); continue; }
     const badge = item.badge ? h("span", { class: "nav-badge", hidden: true }) : null;
     if (badge) badges[item.badge] = badge;
-    const link = h("a", { class: "nav-tree-link", href: `#${item.path}` }, icon(item.icon), h("span", { class: "grow", text: item.label }), badge);
+    const link = h("a", { class: "nav-tree-link", href: `#${item.path}`, dataset: { tree: item.id } }, icon(item.icon), h("span", { class: "grow", text: item.label }), badge);
     // Écarts : entrée affichée seulement si une source synchronisée est disponible (audit 2026-12, R2).
     if (item.id === "ecarts") link.hidden = true;
     if (!item.children) { tree.append(link); groups.push({ item, link }); continue; }
@@ -97,7 +98,7 @@ export function buildSidebar(nav) {
         setExpanded(expanded);
       } } }, icon("chevron-down"));
     const setExpanded = (expanded) => { toggle.setAttribute("aria-expanded", String(expanded)); list.hidden = !expanded; };
-    tree.append(h("div", { class: "nav-tree-group" }, h("div", { class: "nav-tree-head" }, link, toggle), list));
+    tree.append(h("div", { class: "nav-tree-group", dataset: { tree: item.id } }, h("div", { class: "nav-tree-head" }, link, toggle), list));
     groups.push({ item, link, list, setExpanded });
   }
   nav.append(tree);
@@ -126,6 +127,7 @@ export function buildSidebar(nav) {
 
   /** Écarts à arbitrer (GET /api/sources/diff) : entrée latérale, pastille et état partagé. */
   async function refreshBadges() {
+    if (viewer()) return;
     const from = scopeId();
     try {
       const data = await get("/api/sources/diff", { noQueue: true });

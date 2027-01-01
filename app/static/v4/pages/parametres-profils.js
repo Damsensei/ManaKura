@@ -1,35 +1,31 @@
-/* Paramètres › Profil et comptes (serveur) ou Profils (téléphone).
-   Serveur : mon compte, mot de passe, déconnexion ; comptes du serveur pour l'administrateur.
+/* Profil › Comptes (serveur) ou Profils (téléphone).
+   Trois rôles : Admin (tout), Utilisateur (gère les collections associées), Viewer (les consulte). Un compte se crée avec ses
+   collections ; « Inviter » donne un lien qui rattache l'application Android à ce compte.
    Application Android : profils locaux, sans compte ni serveur. Un profil n'est pas une protection.
-   Contrats : /api/comptes…, GET /api/comptes/{id}/suppression, DELETE /api/comptes/{id}, POST /api/profils/{id}/ouvrir, POST /api/account/password. */
+   Contrats : /api/comptes…, POST /api/comptes/{id}/invitation, GET /api/comptes/{id}/suppression, DELETE /api/comptes/{id},
+   POST /api/profils/{id}/ouvrir, POST /api/account/password. */
 import { isApp, vault } from "../core/android.js";
 import { get, send } from "../core/api.js";
-import { currentCollection, loadCollections } from "../core/collections.js";
+import { currentCollection } from "../core/collections.js";
 import { plural } from "../core/format.js";
 import { forgetSnapshot } from "../core/offline.js";
-import { logOut } from "../core/session.js";
-import * as store from "../core/store.js";
 import { Button, Check, Field, Modal, Notice, Tag, guard, h, input, select, toast } from "../core/ui.js";
 import { ask, call, enc, lossLines, nameField, text } from "./parametres-collections.js";
-import { CharactersCard } from "./personnages.js";
-import { REVOKED_ACCESSES, card, form, revokedText, submit } from "./parametres-common.js";
+import { REVOKED_ACCESSES, card, copyField, form, revokedText, submit } from "./parametres-common.js";
 
 const FIRST = "proprietaire"; // compte ou profil d'origine : jamais supprimable
+export const ROLES = { admin: "Admin", membre: "Utilisateur", viewer: "Viewer" };
+const ROLE_CHOICES = [["membre", "Utilisateur : gère les collections choisies"], ["viewer", "Viewer : les consulte, sans les prix"], ["admin", "Admin : tout, comme vous"]];
+const names = (list) => list.map((c) => c.name).join(", ");
 
-/** « 2 collections, 1 partagée avec moi » */
-function owned(list) {
-  const mine = list.filter((c) => c.role === "proprietaire").length;
-  const others = list.length - mine;
-  return [plural(mine, "collection"), others ? plural(others, "partagée avec moi", "partagées avec moi") : null].filter(Boolean).join(", ");
-}
-
-export async function renderProfile(redraw) {
-  const [list, status] = await Promise.all([loadCollections(), store.loadStatus().catch(() => ({}))]);
+/** Blocs de la page Profil : comptes ou profils, puis mon compte. `list` : GET /api/collections, `status` : GET /api/status. */
+export async function renderAccounts({ list, status, redraw }) {
   const admin = status.me?.role === "admin";
   const accounts = admin || isApp ? await get("/api/comptes", { noQueue: true }) : [];
+  const mine = list.filter((c) => c.role === "proprietaire");
   const changed = async (message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
-  if (isApp) return [CharactersCard(), profilesCard()];
-  return [CharactersCard(), ...await renderAccount(list), admin ? accountsCard() : null];
+  if (isApp) return [profilesCard()];
+  return [admin ? accountsCard() : null, myAccount(list, status)];
 
   // ------------------------------------------------------------------ suppression
   function eraseButton(a) {
@@ -90,20 +86,64 @@ export async function renderProfile(redraw) {
   }
 
   // ------------------------------------------------------------------ comptes (serveur)
+  /** Rôle et collections d'un compte : les miennes à cocher, ou une nouvelle à nommer. `read(data)` donne ce qui s'envoie. */
+  function rights({ role = "membre", linked = [] } = {}) {
+    const boxes = h("div", { class: "stack-s" }, mine.map((c) => Check({ label: c.name, name: "collection", checked: linked.includes(c.id) })));
+    boxes.querySelectorAll("input").forEach((box, i) => { box.value = mine[i].id; });
+    const fresh = input({ name: "fresh", maxlength: "60", autocomplete: "off", placeholder: "Son nom, si elle n'existe pas encore" });
+    const which = h("fieldset", { class: "stack-s", dataset: { testid: "collections-du-compte" } }, h("legend", { class: "field-label", text: "Collections de ce compte" }), boxes,
+      Field({ label: "Ou une nouvelle collection", control: fresh }));
+    const choice = select({ name: "role", value: role }, ROLE_CHOICES);
+    const show = () => { which.hidden = choice.value === "admin"; };
+    choice.addEventListener("change", show);
+    show();
+    return { nodes: [Field({ label: "Rôle", control: choice }), which], read: async () => {
+      if (choice.value === "admin") return { role: "admin" };
+      const name = fresh.value.trim();
+      if (name) { // créée une seule fois, même si l'enregistrement du compte est refusé ensuite
+        const made = await call("/api/collections", "POST", { name });
+        mine.push(made);
+        const box = Check({ label: made.name, name: "collection", checked: true });
+        box.querySelector("input").value = made.id;
+        boxes.append(box);
+        fresh.value = "";
+      }
+      const collections = [...boxes.querySelectorAll("input:checked")].map((box) => box.value);
+      if (!collections.length) throw new Error("Choisissez au moins une collection, ou nommez-en une nouvelle.");
+      return { role: choice.value, collections };
+    } };
+  }
+
+  function editDialog(a) {
+    const access = rights({ role: a.role, linked: a.collections.map((c) => c.id) });
+    ask({ title: `Modifier ${a.username}`, confirm: "Enregistrer",
+      fields: [Field({ label: "Nom de connexion", control: input({ name: "username", value: a.username, maxlength: "60", required: true, autocomplete: "off" }) }), ...access.nodes],
+      run: async (data) => { await call(`/api/comptes/${enc(a.id)}`, "PATCH", { username: text(data, "username"), ...await access.read() }); await changed("Compte modifié."); } });
+  }
+
+  /** Lien à usage unique : ouvre l'application Android avec les collections de ce compte. */
+  async function inviteDialog(a) {
+    const { code, days } = await call(`/api/comptes/${enc(a.id)}/invitation`);
+    const link = `${location.origin}/rejoindre#${code}`;
+    const message = `Voici votre invitation ManaKura, valable ${days} jours, pour un seul téléphone Android :\n\n${link}\n\nOuvrez ce lien sur le téléphone et suivez les deux étapes.`;
+    Modal({ title: `Inviter ${a.username}`, content: h("div", { class: "stack" },
+      h("p", { class: "small", text: `Ce lien ouvre l'application Android avec ${a.collections.length > 1 ? "ses collections" : "sa collection"} : ${names(a.collections) || "celles de ce compte"}. Il sert une fois et expire dans ${days} jours ; en créer un autre annule celui-ci.` }),
+      copyField(link, "Lien d'invitation", "Lien copié."),
+      h("div", { class: "btn-row" }, Button({ label: "Envoyer par e-mail", icon: "mail", variant: "primary", href: `mailto:?subject=${enc("Invitation ManaKura")}&body=${enc(message)}` }),
+        navigator.share ? Button({ label: "Partager…", icon: "share", onClick: () => navigator.share({ title: "Invitation ManaKura", text: message }).catch(() => {}) }) : null),
+      h("p", { class: "muted small", text: "Le téléphone doit pouvoir joindre l'adresse de ce serveur : même réseau, ou accès à distance. Sur un ordinateur ou un iPhone, la personne se connecte au site avec son nom et son mot de passe." })) });
+  }
+
   function accountRow(a) {
     const patch = (values, message) => async () => { const done = await call(`/api/comptes/${enc(a.id)}`, "PATCH", values); await changed(`${message}${revokedText(done.revoked)}`); };
-    const first = a.id === FIRST;
+    const scope = a.role === "admin" ? "toutes ses collections" : [names(a.collections), a.others ? plural(a.others, "autre collection", "autres collections") : null].filter(Boolean).join(", ") || "aucune collection";
     return h("li", { class: "list-row settings-people", dataset: { account: a.username } },
-      h("div", { class: "list-row-main" }, h("strong", { text: a.username }), h("small", { text: a.role === "admin" ? "Administrateur" : "Membre" })),
+      h("div", { class: "list-row-main" }, h("strong", { text: a.username }), h("small", { text: `${ROLES[a.role]} · ${scope}` })),
       a.me ? Tag("Vous", { tone: "owned", icon: "user" }) : null,
       a.disabled_at ? Tag("Désactivé", { tone: "unreleased", icon: "x" }) : null,
-      a.me || first ? null : h("div", { class: "btn-row" },
-        Button({ label: "Renommer", size: "small", variant: "ghost", attrs: { "aria-label": `Renommer ${a.username}` }, onClick: () => ask({
-          title: `Renommer ${a.username}`, confirm: "Renommer",
-          fields: [Field({ label: "Nom de connexion", control: input({ name: "username", value: a.username, maxlength: "60", required: true, autocomplete: "off" }), help: "La personne se connectera avec ce nom. Son mot de passe et ses collections ne changent pas." })],
-          run: async (data) => patch({ username: text(data, "username") }, "Compte renommé.")() }) }),
-        Button({ label: a.role === "admin" ? "Retirer l'administration" : "Rendre administrateur", size: "small", variant: "ghost",
-          onClick: (e) => guard(e.currentTarget, patch({ role: a.role === "admin" ? "membre" : "admin" }, "Rôle modifié.")) }),
+      a.me || a.id === FIRST ? null : h("div", { class: "btn-row" },
+        a.role === "admin" || a.disabled_at ? null : Button({ label: "Inviter", icon: "mail", size: "small", attrs: { "aria-label": `Inviter ${a.username}` }, onClick: (e) => guard(e.currentTarget, () => inviteDialog(a)) }),
+        Button({ label: "Modifier", size: "small", variant: "ghost", attrs: { "aria-label": `Modifier ${a.username}` }, onClick: () => editDialog(a) }),
         Button({ label: "Nouveau mot de passe", size: "small", variant: "ghost", onClick: () => ask({
           title: `Mot de passe de ${a.username}`, confirm: "Remplacer",
           fields: [Field({ label: "Nouveau mot de passe", control: input({ name: "password", type: "password", minlength: "10", required: true, autocomplete: "new-password" }), help: "10 caractères minimum. Ses navigateurs connectés seront déconnectés." }),
@@ -115,28 +155,27 @@ export async function renderProfile(redraw) {
   }
 
   function accountsCard() {
-    return card("Comptes du serveur", "Chaque compte reçoit une collection vide et privée. L'administrateur gère les comptes et les sauvegardes du serveur ; l'application ne lui ouvre pas les collections des autres. Un compte désactivé garde ses collections, et peut alors être supprimé.",
+    const access = rights();
+    return card("Comptes", "Un Utilisateur ajoute et retire des tomes dans ses collections. Un Viewer les consulte, sans voir ni prix ni dépenses. Vous seul créez les collections.",
       h("ul", { class: "list" }, accounts.map(accountRow)),
-      form((data, button) => guard(button, async () => {
-        await call("/api/comptes", "POST", { username: text(data, "username"), password: String(data.get("password")), role: data.get("role") });
-        await changed("Compte créé.");
-      }), h("h4", { text: "Ajouter un compte" }),
-      h("div", { class: "form-grid" },
-        nameField("Nom de connexion", "username"),
-        Field({ label: "Mot de passe provisoire", control: input({ name: "password", type: "password", minlength: "10", maxlength: "200", required: true, autocomplete: "new-password" }), help: "10 caractères minimum ; la personne le change dans Paramètres › Profil et comptes." }),
-        Field({ label: "Rôle", control: select({ name: "role", value: "membre" }, [["membre", "Membre"], ["admin", "Administrateur"]]) })),
-      h("div", { class: "form-actions" }, submit("Créer le compte"))));
+      h("details", { class: "disclosure" }, h("summary", { text: "Ajouter un compte" }),
+        form((data, button) => guard(button, async () => {
+          await call("/api/comptes", "POST", { username: text(data, "username"), password: String(data.get("password")), ...await access.read() });
+          await changed("Compte créé. « Inviter » lui ouvre l'application.");
+        }),
+        h("div", { class: "form-grid" }, nameField("Nom de connexion", "username"),
+          Field({ label: "Mot de passe provisoire", control: input({ name: "password", type: "password", minlength: "10", maxlength: "200", required: true, autocomplete: "new-password" }), help: "10 caractères minimum ; la personne le change dans son profil." })),
+        ...access.nodes, h("div", { class: "form-actions" }, submit("Créer le compte")))));
   }
 }
 
 // ------------------------------------------------------------------ mon compte (serveur)
-async function renderAccount(list) {
-  const status = await store.loadStatus().catch(() => ({}));
+function myAccount(list, status) {
   const acc = status.account || {};
-  const account = card("Mon compte", null,
+  return card("Mon compte", null,
     h("dl", { class: "kv" }, h("dt", { text: "Connecté en tant que" }), h("dd", {}, h("strong", { text: acc.username || "—" })),
-      h("dt", { text: "Rôle" }), h("dd", { text: status.me?.role === "admin" ? "Administrateur du serveur" : "Membre" }),
-      h("dt", { text: "Collections" }), h("dd", {}, h("a", { href: "#/parametres/collections", text: owned(list) }))),
+      h("dt", { text: "Rôle" }), h("dd", { text: ROLES[status.me?.role] || "—" }),
+      h("dt", { text: "Collections" }), h("dd", { text: names(list) || "Aucune pour le moment" })),
     ["assistant", "compte"].includes(acc.source)
       ? form(async (data, button, el) => {
         await guard(button, async () => {
@@ -151,8 +190,4 @@ async function renderAccount(list) {
       Check({ label: "Révoquer aussi ces accès", name: "revoke" }), h("p", { class: "field-help", text: REVOKED_ACCESSES }),
       h("div", { class: "form-actions" }, submit("Changer le mot de passe")))
       : Notice({ text: "Le mot de passe est défini par le déploiement (variable d'environnement) : il se change côté serveur." }));
-
-  const logout = card("Session", "La déconnexion efface aussi la copie hors ligne enregistrée sur cet appareil.",
-    h("div", {}, Button({ label: "Se déconnecter", icon: "logout", variant: "danger", onClick: (e) => guard(e.currentTarget, logOut) })));
-  return [account, logout];
 }

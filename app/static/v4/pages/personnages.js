@@ -1,4 +1,4 @@
-/* Mes personnages (Paramètres › Profil) : une carte par collection, dans l'ordre de la liste, sans classement.
+/* Mes personnages (Profil) : une carte par collection, dans l'ordre de la liste, sans classement.
    Une carte s'ouvre même si ses chiffres ou les règles des classes manquent. */
 
 import { collectionLabel, collections, currentCollection, isTogether, onCollections } from "../core/collections.js";
@@ -40,14 +40,15 @@ function classBlock(c) {
 function characterCard(c) {
   const shown = !isTogether() && c.id === currentCollection()?.id;
   // Compétences : leur règle vit dans core/mana.js et demande tous les tomes ; seulement pour la collection ouverte.
-  const skills = shown ? totals().skills : null;
-  const facts = c.owned === null || c.owned === undefined ? null : [`✦ Mana ${num(c.read)} / ${num(c.owned)}`, skills ? plural(skills, "compétence") : null].filter(Boolean).join(" · ");
+  const viewed = c.read === null || c.read === undefined; // Viewer : ce qui est lu ne le regarde pas
+  const skills = shown && !viewed ? totals().skills : null;
+  const facts = c.owned === null || c.owned === undefined ? null : viewed ? plural(c.owned, "tome possédé", "tomes possédés") : [`✦ Mana ${num(c.read)} / ${num(c.owned)}`, skills ? plural(skills, "compétence") : null].filter(Boolean).join(" · ");
   const id = `personnage-${c.id}`;
   return h("li", { class: ["hero", shown && "is-shown"], dataset: { character: c.id } },
     h("div", { class: "row-between" }, h("h4", { id, text: collectionLabel(collections().find((x) => x.id === c.id) || c) }),
       shown ? Tag("Affiché", { tone: "owned", icon: "check" }) : null),
     ...classBlock(c),
-    facts ? h("p", { class: "small", title: "Tomes lus sur tomes possédés" }, sparkle(facts)) : null,
+    facts ? h("p", { class: "small", title: viewed ? null : "Tomes lus sur tomes possédés" }, sparkle(facts)) : null,
     c.role !== "proprietaire" || c.archived || c.shared ? h("p", { class: "row" },
       c.role !== "proprietaire" ? Tag(`Partagé par ${c.owner}`, { icon: "user" }) : c.shared ? Tag("Partagé", { icon: "share" }) : null,
       c.archived ? Tag("Archivé", { tone: "unreleased", icon: "package" }) : null,
@@ -56,12 +57,12 @@ function characterCard(c) {
     shown || c.unavailable ? null : Button({ label: "Ouvrir", size: "small", attrs: { "aria-describedby": id }, onClick: () => switchCollection(c.id) }));
 }
 
-/** Bloc « Mes personnages ». Se remplit seul ; un échec s'affiche ici et n'arrête pas la page. */
-export function CharactersCard() {
+/** Bloc « Mes personnages ». Se remplit seul ; un échec s'affiche ici et n'arrête pas la page. `footer` : sous les cartes. */
+export function CharactersCard({ footer = null } = {}) {
   const body = h("div", { class: "stack-s", "aria-live": "off" }, Skeleton({ kind: "lines", count: 3 }));
   const el = h("section", { class: "card stack", dataset: { testid: "personnages" } },
     h("div", { class: "stack-s" }, h("h3", { text: "Mes personnages" }),
-      h("p", { class: "muted small", text: "Chaque collection est un personnage. Sa classe vient des séries qu'elle possède et se recalcule quand elles changent." })), body);
+      h("p", { class: "muted small", text: "Chaque collection est un personnage. Sa classe vient des séries qu'elle possède et se recalcule quand elles changent." })), body, footer);
   let seq = 0;
   async function draw() {
     const mine = ++seq;

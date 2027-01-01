@@ -113,6 +113,7 @@
   --control-h: 44px;             /* boutons et champs (mobile) */
   --control-h-s: 36px;           /* variante dense (desktop uniquement) */
   --header-h: 68px;
+  --row-h: 0px; /* rangée des collections, quand il y en a plusieurs (base.css) */
   --bottombar-h: 68px;
   --rail-w: 88px;
   --sidebar-w: 264px;

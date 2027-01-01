@@ -15,14 +15,14 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import (access, api_calendar, api_collections, api_creators, api_ensemble, api_exports, api_prices, api_releases, api_sales, api_settings,
-               api_sources, api_todos, api_transfer, api_v4, api_vault, auth, backup, catalog, config, connectors, db, devices, diagnostics, erase, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
+               api_sources, api_todos, api_transfer, api_v4, api_vault, api_vitrine, auth, backup, catalog, config, connectors, db, devices, diagnostics, erase, exports, features, link, mangacollec, migrations, mobile, notify, registry, reports, runtime, scheduler, schemas, shops, standalone,
                sync, timeutil, vault)
 from .schemas import BaseModel, Field
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 diagnostics.install()  # derniers messages en mémoire, pour le diagnostic téléchargeable (expurgé)
 STATIC = Path(__file__).parent / "static"
-PUBLIC_ASSETS = {"style.css", "login.js", "setup.js", "theme.js", "manifest.webmanifest",
+PUBLIC_ASSETS = {"style.css", "login.js", "join.js", "setup.js", "theme.js", "manifest.webmanifest",
                  "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
                  "brand-sakura.png", "brand-full.webp", "brand-full-dark.webp", "brand-house.webp", "hero-day.webp", "hero-night.webp"}
 # Front 4.0 (modules ES natifs, sans build) : liste blanche par motif, jamais de chemin libre.
@@ -83,7 +83,7 @@ app.include_router(api_v4.router)  # 4.0 : registre, achat direct, fiche série,
 app.include_router(api_sources.router)  # 4.1 : notes, casting, liens, écarts
 app.include_router(reports.router)  # rapports de bug et idées (Paramètres › Aide et diagnostic)
 for _module in (api_prices, api_calendar, api_todos, api_settings, api_exports, devices, link, api_collections, api_sales,
-                api_transfer, api_creators, api_vault, api_releases, api_ensemble):
+                api_transfer, api_creators, api_vault, api_releases, api_ensemble, api_vitrine):
     app.include_router(_module.router)
 
 
@@ -155,6 +155,12 @@ Auth = Depends(auth.require_user)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/rejoindre")
+def join_page():
+    """Invitation d'un compte à utiliser l'application : le code est dans le fragment, que le serveur ne reçoit pas."""
+    return page("join.html")
 
 
 @app.get("/login")
@@ -341,12 +347,15 @@ def data(request: Request):
 @app.get("/api/status", dependencies=[Auth])
 def status(request: Request):
     user, collection = auth.current_user(request), request.state.collection
-    owner = collection["role"] == "proprietaire"
+    owner, viewer = collection["role"] == "proprietaire", collection["role"] == "lecteur"
     with db.session() as connection:
         log = [dict(r) for r in connection.execute("SELECT * FROM sync_log ORDER BY id DESC LIMIT 10")]
     found = (user["username"], None, "compte") if user["kind"] == "compte" else auth.credentials()
-    return {"me": user, "collection": {"id": collection["id"], "name": collection["name"], "role": collection["role"],
-                                       "archived": bool(collection["archived_at"])},
+    known = {"me": user, "collection": {"id": collection["id"], "name": collection["name"], "role": collection["role"],
+                                        "archived": bool(collection["archived_at"])}}
+    if viewer:  # rien des services, journaux et réglages de la collection
+        return {**known, "account": {"username": found[0] if found else None, "source": found[2] if found else None}}
+    return {**known,
             "sync": dict(sync.state), "log": log, "user": runtime.mangacollec_user(),
             "source_changed": bool(connectors.is_enabled("mangacollec") and mangacollec.changed()),
             "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"] if owner else "",

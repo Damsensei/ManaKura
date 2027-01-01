@@ -9,11 +9,10 @@ import * as store from "./core/store.js";
 import { href, navigate, onRoute, start } from "./core/router.js";
 import { buildSidebar } from "./core/nav.js";
 import { currentClass, onClass } from "./core/class-tag.js";
-import { currentCollection, hasSeveral, isArchive, isReadOnly, isTogether, loadCollections, onCollections, wantsTogether } from "./core/collections.js";
+import { currentCollection, hasSeveral, isArchive, isReadOnly, isTogether, isViewer, loadCollections, onCollections, wantsTogether } from "./core/collections.js";
 import { globalSearch, parse, unknownFieldsMessage } from "./core/search.js";
 import { pageScope, setSuggesting } from "./core/page-search.js";
-import { logOut } from "./core/session.js";
-import { CollectionRow, CollectionSwitch, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
+import { CollectionRow, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
 import { serverNotices } from "./pages/maj.js";
@@ -25,15 +24,17 @@ followTheme();
 // ------------------------------------------------------------------ navigation : élément actif
 const navItems = [...document.querySelectorAll("[data-nav]")];
 onRoute((route) => {
-  const section = route.route?.nav;
+  const section = isViewer() && route.route?.nav === "accueil" ? "collection" : route.route?.nav;
   for (const el of navItems) {
     if (el.tagName === "A") {
       if (el.dataset.nav === section) el.setAttribute("aria-current", "page");
       else el.removeAttribute("aria-current");
     }
   }
-  const settings = document.getElementById("settings-link");
-  if (section === "parametres") settings.setAttribute("aria-current", "page"); else settings.removeAttribute("aria-current");
+  for (const [id, nav] of [["settings-link", "parametres"], ["profile-link", "profil"]]) {
+    const link = document.getElementById(id);
+    if (section === nav) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  }
   closeResults();
   closeMenu(); // menu ＋ (ou ⋯) resté ouvert après un Retour navigateur ou un changement de fragment
 });
@@ -43,30 +44,9 @@ onRoute((route) => {
 const collectionRow = CollectionRow();
 document.getElementById("view").before(collectionRow);
 window.addEventListener("mt4:acces-perdu", (e) => toast(`Vous n'avez plus accès à « ${e.detail.name} ». Voici « ${e.detail.next} ».`, { duration: 9000 }));
-// Un seul des deux est visible : barre latérale sur grand écran, en-tête sinon (css/base.css).
-document.querySelector(".app-header .header-actions")?.prepend(CollectionSwitch());
-document.querySelector(".nav-add-wrap")?.before(CollectionSwitch());
-
-// Profil : qui je suis, thème et sortie, à portée de main. Même menu à toutes les tailles et dans l'application Android.
-const THEMES = [["auto", "Automatique"], ["light", "Clair"], ["dark", "Sombre"]];
-const themeMenu = () => Menu(profileButton, THEMES.map(([mode, label]) => {
-  const current = window.Theme?.get?.() === mode;
-  return { label, hint: mode === "auto" ? "Suit le réglage de l'appareil" : null, icon: current ? "check" : "palette", current, onClick: () => window.Theme?.set?.(mode) };
-}));
-const profileButton = h("button", { class: "btn btn--ghost btn--icon", id: "profile-btn", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", title: isApp ? "Profils" : "Mon profil",
-  on: { click: () => {
-    if (profileButton.getAttribute("aria-expanded") === "true") return;
-    Menu(profileButton, [
-      { label: isApp ? "Profils" : "Mon profil", hint: [store.status()?.me?.username, currentClass()].filter(Boolean).join(" · "), icon: "user", href: "#/parametres/profil" },
-      { label: "Gérer les collections", hint: isTogether() ? "Toutes les collections" : currentCollection()?.name, icon: "books", href: "#/parametres/collections" },
-      { label: "Thème", hint: THEMES.find(([mode]) => mode === window.Theme?.get?.())?.[1], icon: "palette", onClick: themeMenu },
-      ...(isApp ? [] : ["sep", { label: "Se déconnecter", icon: "logout", onClick: () => logOut() }]),
-    ]);
-  } } }, icon("user"), h("span", { class: "sr-only", text: isApp ? "Profils" : "Mon profil" }));
-document.getElementById("settings-link").before(profileButton);
-// Une seule collection : pas de rangée pour porter la classe. Sur petit écran, elle se lit dans le menu du profil.
-const classBadge = h("a", { class: "chip class-badge", href: "#/parametres/profil", title: "Classe de votre collection", hidden: true });
-profileButton.before(classBadge);
+// Une seule collection : pas de rangée pour porter la classe ; elle se lit alors dans l'en-tête, sur grand écran.
+const classBadge = h("a", { class: "chip class-badge", href: "#/profil", title: "Classe de votre collection", hidden: true });
+document.getElementById("profile-link").before(classBadge);
 const drawBadge = () => { classBadge.hidden = !currentClass() || hasSeveral(); classBadge.textContent = currentClass() || ""; };
 onClass(drawBadge);
 onCollections(drawBadge);
@@ -74,7 +54,7 @@ onCollections(drawBadge);
 // Lecture seule : les actions d'écriture disparaissent partout (css/base.css) et un bandeau dit pourquoi, une seule fois.
 const readonlyBanner = h("p", { class: "readonly-banner", role: "status", hidden: true });
 document.getElementById("view").before(readonlyBanner);
-onCollections(() => {
+function drawRights() {
   const all = isTogether();
   const here = all ? null : currentCollection();
   const archived = Boolean(here?.archived_at);
@@ -82,13 +62,16 @@ onCollections(() => {
   root.toggle("is-readonly", isReadOnly(here));
   root.toggle("is-archived", isArchive(here));
   root.toggle("is-together", all);
-  readonlyBanner.hidden = !isReadOnly(here);
+  root.toggle("is-viewer", isViewer());
+  readonlyBanner.hidden = !isReadOnly(here) || isViewer(); // la vitrine se présente elle-même
   if (readonlyBanner.hidden) return;
-  const text = archived ? "Collection archivée : lecture seule. Restaurez-la pour la modifier." : "Lecture seule : collection partagée avec vous.";
+  const text = archived ? "Collection archivée : lecture seule. Restaurez-la pour la modifier." : "Lecture seule.";
   if (readonlyBanner.dataset.text === text) return; // rien à relire à un lecteur d'écran
   readonlyBanner.dataset.text = text;
   readonlyBanner.replaceChildren(icon("info"), h("span", { text }));
-});
+}
+onCollections(drawRights);
+store.subscribe(drawRights, "data");
 
 // ------------------------------------------------------------------ menu ＋
 const addBtn = document.getElementById("add-btn");
@@ -165,7 +148,7 @@ function renderResults() {
   catalogRequest?.abort();
   const query = input.value.trim().slice(0, 200);
   shownQuery = query;
-  if (!query || !store.data() || isTogether()) { /* vue d'ensemble : Entrée cherche dans toutes les collections */ closeResults(); return; }
+  if (!query || !store.data() || isTogether() || isViewer()) { /* vue d'ensemble : Entrée cherche dans toutes les collections */ closeResults(); return; }
   const controller = new AbortController();
   catalogRequest = controller;
   const res = globalSearch(query, { limit: 7 });
@@ -329,7 +312,7 @@ input.addEventListener("keydown", (e) => {
   else if (e.key === "Enter") {
     e.preventDefault();
     clearTimeout(searchTimer);
-    if (isTogether()) { navigate(href("/collection", { q: input.value.trim().slice(0, 200) })); return; }
+    if (isTogether() || isViewer()) { navigate(href("/collection", { q: input.value.trim().slice(0, 200) })); return; }
     if (shownQuery !== input.value.trim().slice(0, 200)) renderResults();
     const list = options();
     const target = list[activeIndex] || list[0];
@@ -354,7 +337,7 @@ const outboxLink = h("a", { class: "btn btn--ghost btn--small", id: "outbox-link
 document.querySelector(".header-actions")?.prepend(outboxLink);
 let outboxTimer = null;
 async function refreshOutbox() {
-  if (!expertMode() || store.isOffline() || isTogether()) { outboxLink.hidden = true; return; }
+  if (!expertMode() || store.isOffline() || isTogether() || isViewer()) { outboxLink.hidden = true; return; }
   const items = await get("/api/outbox", { noQueue: true }).catch(() => null);
   if (!items) return;
   const n = items.length;
@@ -402,6 +385,7 @@ if (isApp) {
   let told = 0;
   onScope(() => { revision = null; });
   const follow = async () => {
+    if (isViewer()) { if (document.visibilityState === "visible") store.revalidate({ delay: 0 }); return; } // dernière vitrine reçue du serveur
     const link = document.visibilityState === "visible" ? await get("/api/liaison").catch(() => null) : null;
     if (!link?.linked) return;
     if (revision !== null && link.revision !== revision) store.revalidate({ delay: 0 });
@@ -421,7 +405,7 @@ if (isApp) {
 // ------------------------------------------------------------------ mode ordinateur : barre latérale complète
 // Rubriques et sous-écrans (core/nav.js), visible seulement en mode ordinateur (CSS). Les fiches
 // (série, tome) s'ouvrent en pleine page : pas de panneau latéral (retour utilisateur du 26/12).
-const updateSidebar = buildSidebar(document.querySelector(".app-nav"));
+const updateSidebar = buildSidebar(document.querySelector(".app-nav"), { viewer: isViewer });
 onRoute((route) => updateSidebar(route));
 
 // ------------------------------------------------------------------ démarrage
@@ -451,7 +435,7 @@ async function boot() {
 async function announceUpdate() {
   const SEEN = "mt4:maj-annoncee";
   try {
-    if (isApp || !serverNotices.on()) return;
+    if (isApp || isViewer() || !serverNotices.on()) return;
     const state = await get("/api/system/update", { noQueue: true });
     const version = state?.latest?.version;
     if (!state?.update_available || !version || localStorage.getItem(SEEN) === version) return;

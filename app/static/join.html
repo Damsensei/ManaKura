@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#faf5f8">
+  <title>Invitation · ManaKura</title>
+  <link rel="icon" href="/assets/favicon.ico" sizes="16x16 32x32 48x48">
+  <script src="/assets/theme.js"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/v4/css/fonts.css">
+  <link rel="stylesheet" href="/assets/v4/css/tokens.css">
+  <link rel="stylesheet" href="/assets/v4/css/auth.css">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <span class="login-logo" role="img" aria-label="ManaKura"></span>
+    <h1>Votre invitation</h1>
+    <p class="muted">Ouvrez vos collections dans l'application ManaKura de votre téléphone Android.</p>
+    <div class="join-steps" id="join" hidden>
+      <p>1. <a class="btn" href="/telecharger/ManaKura.apk" download>Installer l'application</a></p>
+      <p>2. <a class="btn primary" id="join-open">Ouvrir l'invitation</a></p>
+      <p class="muted">Rien ne s'ouvre ? Copiez le lien, puis collez-le dans l'application : Paramètres › Synchronisation.</p>
+      <p><button class="btn" type="button" id="join-copy">Copier le lien</button> <span role="status" id="join-copied"></span></p>
+    </div>
+    <p class="error" role="alert" id="join-error"></p>
+    <p><a href="/login">Utiliser plutôt le site, avec mon nom et mon mot de passe</a></p>
+  </main>
+  <script src="/assets/join.js"></script>
+</body>
+</html>

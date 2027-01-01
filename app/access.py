@@ -22,7 +22,7 @@ from . import auth, db, legacy, registry
 HEADER = "x-manakura-collection"
 ACCOUNT_HEADER = "x-manakura-account"  # facultatif : compte pour lequel la page a été ouverte
 
-# Sans session. Celles qui portent un secret dans leur adresse (`/calendar`, `/gift`) le vérifient elles-mêmes.
+# Sans session. Celles qui portent un secret dans leur adresse (`/calendar`, `/gift`, `/vitrine`) le vérifient elles-mêmes.
 PUBLIC = "public"
 # Jeton d'un téléphone associé : il désigne la collection.
 DEVICE = "appareil"
@@ -30,9 +30,13 @@ DEVICE = "appareil"
 SESSION = "session"
 # Administrateur du serveur, hors de toute collection.
 ADMIN = "admin"
-# Dans une collection : (rôle minimal, écrit). Un contributeur gère les tomes ; réglages, clés, connecteurs, envois,
-# partage, sauvegardes et appareils sont au propriétaire.
-READ = ("lecteur", False)
+# Dans une collection : (rôle minimal, écrit). Trois comptes possibles (docs/COLLECTIONS.md) :
+# - Viewer (« lecteur ») : la vitrine, et rien d'autre (app/vitrine.py). Aucune autre lecture ne lui est ouverte ;
+# - Utilisateur (« contributeur ») : gère sa collection, tomes, achats et réglages ;
+# - Admin (« proprietaire ») : en plus, ce qui est secret, sort du serveur ou survit à une session (clés, envois, liens
+#   publics, jetons, téléphones, sauvegardes).
+VIEW = ("lecteur", False)
+READ = ("contributeur", False)
 WRITE = ("contributeur", True)
 OWNER_READ = ("proprietaire", False)
 OWNER = ("proprietaire", True)
@@ -55,7 +59,11 @@ _TABLE = {
         GET /assets/v4/{path:path}
         GET /calendar/{token}.ics
         GET /gift/{token}
+        GET /vitrine/{token}
+        GET /vitrine/{token}/couverture/{name}
         POST /api/appareils/associer
+        GET /rejoindre
+        POST /api/appareils/rejoindre
     """,
     DEVICE: """
         POST /api/appareils/echange/comparer
@@ -65,6 +73,8 @@ _TABLE = {
         GET /api/appareils/echange/couverture/{name}
         PUT /api/appareils/echange/couverture/{name}
         DELETE /api/appareils/echange/moi
+        GET /api/appareils/compte
+        GET /api/appareils/vitrine
     """,
     # Collections et partage : chaque route vérifie le droit sur la collection nommée dans l'adresse.
     SESSION: """
@@ -88,6 +98,8 @@ _TABLE = {
         GET /api/ensemble/rapprochements
         PUT /api/ensemble/rapprochements
         GET /api/personnages
+        POST /api/liaison/verifier
+        POST /api/liaison/rejoindre
     """,
     ADMIN: """
         GET /api/comptes
@@ -95,21 +107,26 @@ _TABLE = {
         PATCH /api/comptes/{user_id}
         GET /api/comptes/{user_id}/suppression
         DELETE /api/comptes/{user_id}
+        POST /api/comptes/{user_id}/invitation
         PUT /api/versions/application
         POST /api/versions/application/verifier
         POST /api/versions/application/telecharger
         POST /api/coffre/nuit/phrase
         POST /api/coffre/nuit/verifier
     """,
+    VIEW: """
+        GET /api/status
+        GET /api/vitrine
+        GET /api/covers/{name}
+        GET /api/preferences
+        PUT /api/preferences
+    """,
     READ: """
         GET /api/data
-        GET /api/status
         GET /api/settings
         GET /api/connectors
         GET /api/system/schema
         GET /api/system/update
-        GET /api/preferences
-        PUT /api/preferences
         GET /api/todos
         GET /api/ledger
         GET /api/ventes
@@ -133,7 +150,6 @@ _TABLE = {
         GET /api/volumes/{volume_id}/personal
         GET /api/volumes/{volume_id}/copies
         GET /api/volumes/{volume_id}/suppression
-        GET /api/covers/{name}
         GET /api/loans
         GET /api/isbn/{isbn}
         GET /api/isbn/{isbn}/identify
@@ -251,10 +267,15 @@ _TABLE = {
         DELETE /api/transfert/profils
         POST /api/createurs/fiche/{key}/actualiser
         POST /api/outbox/{item_id}/done
+        PUT /api/settings
+        PUT /api/connectors/{connector_id}
+        PUT /api/sources/mangacollec
+        POST /api/sources/mangacollec/adopt
     """,
     OWNER_READ: """
         GET /api/calendar
         GET /api/gift
+        GET /api/vitrine/lien
         GET /api/account/smtp
         GET /api/reports
         GET /api/reports/context
@@ -271,8 +292,7 @@ _TABLE = {
         GET /api/versions/application
     """,
     OWNER: """
-        PUT /api/settings
-        PUT /api/connectors/{connector_id}
+        POST /api/vitrine/lien
         PUT /api/account/integrations
         PUT /api/account/smtp
         DELETE /api/account/smtp
@@ -284,8 +304,6 @@ _TABLE = {
         POST /api/gift/mail
         POST /api/mail
         POST /api/notify/{action}
-        PUT /api/sources/mangacollec
-        POST /api/sources/mangacollec/adopt
         POST /api/system/update/check
         POST /api/reports
         PATCH /api/reports/{report_id}
@@ -297,7 +315,6 @@ _TABLE = {
         DELETE /api/appareils/{device_id}
         POST /api/liaison
         DELETE /api/liaison
-        POST /api/liaison/verifier
         POST /api/liaison/echanger
         POST /api/liaison/conflits
         POST /api/coffre/depot
@@ -315,6 +332,8 @@ ERASED = ("Cette collection a été supprimée du serveur. Celle de ce télépho
 UNAVAILABLE = "Cette collection est illisible pour le moment. Son fichier n'a pas été modifié ; vos autres collections restent ouvertes."
 OTHER_ACCOUNT = "Un autre compte est maintenant connecté dans ce navigateur : rechargez la page."
 READER = "Vous pouvez consulter cette collection, pas la modifier."
+ADMINS = "Réservé à l'administrateur."
+NO_COLLECTION = "Aucune collection ne vous est encore ouverte. Demandez à l'administrateur de vous en associer une."
 
 
 def level_of(request):
@@ -335,6 +354,26 @@ def _digest(request):
 def _device_collection(request):
     digest = _digest(request)
     return registry.find(lambda c: c.execute("SELECT 1 FROM devices WHERE token_hash=?", (digest,)).fetchone(), archived=True)
+
+
+# Téléphone d'un Viewer : la vitrine, ses images, et se retirer.
+VIEWER_DEVICE = {"/api/appareils/compte", "/api/appareils/vitrine", "/api/appareils/echange/couverture/{name}", "/api/appareils/echange/moi"}
+
+
+def _device_role(request, collection):
+    """Téléphone rattaché à un compte (invitation) : son droit est celui du compte, relu à chaque appel. Compte désactivé, supprimé
+    ou collection retirée : refusé. Le jeton le dit lui-même (`ma_`) : sans rattachement connu, il n'ouvre rien."""
+    token = _bearer(request)
+    request.state.device_account = None
+    if not token.startswith(registry.ACCOUNT_TOKEN):
+        return
+    user = registry.user(registry.device_account(_digest(request)) or "")
+    role = registry.role_of(user["id"], collection) if user and not user["disabled_at"] else None
+    if not role:
+        raise HTTPException(status_code=401, detail="Téléphone inconnu ou révoqué.")
+    if role == "lecteur" and (request.scope["route"].path not in VIEWER_DEVICE or request.method == "PUT"):
+        raise HTTPException(status_code=403, detail=READER)
+    request.state.device_account = {"id": user["id"], "role": role, "admin": user["role"] == "admin"}
 
 
 def _by_token(request):
@@ -360,6 +399,7 @@ def _resolve(request, level):
             raise HTTPException(status_code=401, detail="Téléphone inconnu ou révoqué.")
         if registry.collection(found)["archived_at"]:
             raise HTTPException(status_code=423, detail="Cette collection est archivée sur le serveur.")
+        _device_role(request, found)
         return found, False
     user = auth.current_user(request)
     if not user:
@@ -378,10 +418,10 @@ def _resolve(request, level):
     else:
         found = registry.current_collection(registry.user(user["id"]))
     if not found:  # même réponse pour « inconnue » et « interdite » : l'existence n'est pas révélée
-        raise HTTPException(status_code=404, detail="Collection introuvable.")
+        raise HTTPException(status_code=404, detail="Collection introuvable." if wanted or registry.visible(user["id"]) else NO_COLLECTION)
     role, writes = level
     if registry.ROLES[found["role"]] < registry.ROLES[role]:
-        raise HTTPException(status_code=403, detail=READER if role == "contributeur" else "Réservé au propriétaire de la collection.")
+        raise HTTPException(status_code=403, detail=READER if role == "contributeur" else ADMINS)
     if writes and found["archived_at"]:
         raise HTTPException(status_code=423, detail=ARCHIVED)
     request.state.collection = found
@@ -413,7 +453,7 @@ def refused_write(request, error: sqlite3.OperationalError):
 
 
 def find_secret(key, token):
-    """Collection dont l'adresse secrète (calendrier, liste cadeaux) est `token`, ou None."""
+    """Collection dont l'adresse secrète (calendrier, liste cadeaux, vitrine) est `token`, ou None."""
     def accept(connection):
         expected = db.get_meta(connection, key)
         return bool(expected) and hmac.compare_digest(token.encode(), expected.encode())

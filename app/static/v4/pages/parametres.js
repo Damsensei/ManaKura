@@ -1,6 +1,6 @@
 /* Paramètres — chaque réglage existe à un seul endroit, dans la rubrique où il sert.
    Quatre groupes, le quotidien d'abord (GROUPS) ; une rubrique par fichier dès qu'elle est
-   longue : parametres-profils, -collections, -transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -maj, -aide.
+   longue : parametres-transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -maj, -aide.
    « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les anciennes adresses
    mènent à la rubrique qui les a reprises (ALIASES).
    Routes : #/parametres (toutes les rubriques, à toutes les tailles), #/parametres/<rubrique>. Aucun menu dans la barre latérale. */
@@ -17,8 +17,6 @@ import { card, form, isExpert, numberInput, saveSettings, setExpert, submit } fr
 import { renderHelp } from "./parametres-aide.js";
 import { renderUpdates } from "./parametres-maj.js";
 import { renderSync } from "./parametres-synchro.js";
-import { renderCollections } from "./parametres-collections.js";
-import { renderProfile } from "./parametres-profils.js";
 import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
 import { apiTokenCard, renderConnectors, servicesCard } from "./parametres-services.js";
@@ -29,8 +27,6 @@ import { diffState } from "../core/nav.js";
 export { isExpert };
 
 const SECTIONS = [
-  { id: "profil", label: isApp ? "Profils" : "Profil et comptes", hint: isApp ? "Qui utilise ce téléphone" : "Mon compte, mot de passe, déconnexion", icon: "user", render: renderProfile },
-  { id: "collections", label: "Collections", hint: isApp ? "Créer, ouvrir, archiver" : "Créer, ouvrir, partager, archiver", icon: "books", render: renderCollections },
   { id: "apparence", label: "Apparence", hint: "Thème clair ou sombre, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail, rappels de sortie", icon: "bell", render: renderNotifications },
   { id: "mises-a-jour", label: "Mises à jour", hint: `Version ${document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || ""}`, icon: "refresh", render: renderUpdates },
@@ -44,7 +40,7 @@ const SECTIONS = [
 ];
 // Groupes et ordre d'affichage.
 const GROUPS = [
-  { id: "general", label: "Général", sections: ["profil", "collections", "apparence", "notifications", "mises-a-jour"] },
+  { id: "general", label: "Général", sections: ["apparence", "notifications", "mises-a-jour"] },
   { id: "donnees", label: "Mes données", sections: ["transfert", "sauvegardes", "synchro"] },
   { id: "sources", label: "Sources et prix", sections: ["connecteurs", "prix"] },
   { id: "aide", label: "Aide", sections: ["aide", "avance"] },
@@ -54,7 +50,8 @@ const GROUPS = [
 const HIDDEN = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
 ];
-const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes", compte: "profil" };
+const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes" };
+const MOVED = new Set(["profil", "compte", "collections"]); // page à part : pages/profil.js
 const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
 
 // Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
@@ -63,6 +60,7 @@ const OWNED = new Set(["prix", "connecteurs", "notifications", "avance", "ecarts
 let token = 0;
 
 export function render(root, params, ctx) {
+  if (MOVED.has(params.section)) { setTimeout(() => ctx.navigate("/profil", { replace: true }), 0); return null; }
   const section = findSection(params.section);
   if (!section) return renderIndex(root);
   ctx.setTitle(`${section.label} · Paramètres`);

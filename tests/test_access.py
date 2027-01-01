@@ -60,14 +60,28 @@ class AccessBase(unittest.TestCase):
         return client
 
     def account(self, name, role="membre"):
-        """Nouveau compte, connecté par la vraie page de connexion. → (client, identifiant)."""
-        made = self.admin.post("/api/comptes", json={"username": name, "password": PASSWORD, "role": role})
+        """Compte avec sa propre collection (comptes d'avant la 0.20.0, ou administrateur), connecté par la vraie page de
+        connexion. → (client, identifiant)."""
+        user_id = registry.create_user(name, auth.hash_password(PASSWORD), role=role)
+        if role != "admin":
+            registry.create_collection(user_id, "Ma collection")
+        return self.login(name), user_id
+
+    def linked(self, name, role, *collections):
+        """Utilisateur ou Viewer associé à ces collections de l'administrateur. → (client, identifiant)."""
+        made = self.admin.post("/api/comptes", json={"username": name, "password": PASSWORD, "role": role, "collections": list(collections)})
         self.assertEqual(made.status_code, 201, made.text)
+        return self.login(name), made.json()["id"]
+
+    def login(self, name):
         client = self.connect()
         self.assertEqual(client.post("/api/login", json={"username": name, "password": PASSWORD}).status_code, 200)
-        return client, made.json()["id"]
+        return client
 
     def new_collection(self, client, name):
+        status = client.get("/api/status").json()["me"]
+        if status["role"] != "admin":  # compte d'avant la 0.20.0 qui en avait créé plusieurs
+            return registry.create_collection(status["id"], name)
         made = client.post("/api/collections", json={"name": name})
         self.assertEqual(made.status_code, 201, made.text)
         return made.json()["id"]

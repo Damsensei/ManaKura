@@ -22,6 +22,7 @@ SECRETS = {
     "session_version": {"env": None, "label": "Version de session", "editable": False},
     "calendar_token": {"env": None, "label": "Adresse secrète du calendrier", "editable": False},
     "gift_token": {"env": None, "label": "Adresse secrète de la liste cadeaux", "editable": False},
+    "showcase_token": {"env": None, "label": "Lien public de la vitrine", "editable": False},
     # Empreinte SHA-256 et date de création (JSON) ; le jeton lui-même n'est gardé nulle part (app/auth.py).
     "api_token": {"env": None, "label": "Jeton d'API personnel", "editable": False},
     # Application Android : adresse, jeton et certificat du serveur associé (JSON, app/link.py).

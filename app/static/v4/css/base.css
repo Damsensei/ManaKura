@@ -2,7 +2,7 @@
    Aucune couleur littérale : uniquement les jetons de tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--sp-4)); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + var(--row-h) + var(--sp-4)); }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -83,8 +83,8 @@ small { font-size: max(.83em, var(--fs-xs)); }
   min-height: var(--tap);
 }
 .brand:hover { color: var(--text); }
-/* Charte : la fleur au téléphone, le logo complet au-delà ; jamais retapé en texte. */
-.brand-flower { width: 40px; height: 40px; flex: none; }
+/* Charte : la maison au téléphone, comme l'icône de l'application ; le logo complet au-delà, jamais retapé en texte. */
+.brand-house { width: 40px; height: 40px; flex: none; }
 .brand-logo { display: block; aspect-ratio: 800 / 217; background: var(--logo) center / contain no-repeat; }
 .nav-brand, .app-header .brand-logo { display: none; }
 @media (min-width: 375px) and (max-width: 767px) {
@@ -124,6 +124,9 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .nav-add:hover { background: var(--brand-hover); }
 .nav-add .ico { width: 28px; height: 28px; }
 .nav-add-label { display: none; }
+/* Profil : dans la navigation de gauche dès qu'elle existe, dans l'en-tête sur téléphone. */
+@media (max-width: 767px) { .nav-profile { display: none; } }
+@media (min-width: 768px) { #profile-link { display: none; } }
 
 .app-main {
   width: 100%; max-width: var(--content-max); margin: 0 auto;
@@ -140,7 +143,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
     background: linear-gradient(90deg, var(--surface) 0 var(--rail-w), var(--border) var(--rail-w) calc(var(--rail-w) + 1px), transparent 0);
   }
   .app-header { grid-column: 2; padding: 0 var(--sp-5); }
-  .app-header .brand-flower { display: none; }
+  .app-header .brand-house { display: none; }
   .app-header .brand-logo { display: block; width: 208px; }
   .app-nav {
     grid-column: 1; grid-row: 1 / -1;
@@ -178,25 +181,17 @@ small { font-size: max(.83em, var(--fs-xs)); }
   .app-main { padding: var(--sp-6) var(--sp-6) var(--sp-7); }
 }
 
-/* ------------------------------------------------------------------ collection affichée
-   En-tête jusqu'à 1279 px, barre latérale au-delà. Sur téléphone, son nom prend la place de celui du site. */
-.collection-switch { gap: var(--sp-2); max-width: 220px; padding: 0 var(--sp-2); border-color: var(--border); }
-.app-nav .collection-switch { display: none; }
+/* ------------------------------------------------------------------ collection affichée */
 .collection-target { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-s); }
 .collection-target > .ico { color: var(--muted); }
-@media (max-width: 767px) {
-  .has-collections .app-header .brand { display: none; } /* place au sélecteur ; Accueil reste dans la barre du bas */
-  .app-header .collection-switch { max-width: 124px; gap: var(--sp-1); }
-  .app-header .collection-switch > .ico:first-child { display: none; }
-}
-@media (min-width: 1280px) {
-  .app-header .collection-switch { display: none; }
-  .app-nav .collection-switch { display: flex; order: -2; max-width: none; width: 100%; min-height: var(--tap); flex: none; }
-  .app-nav .collection-switch > .truncate { flex: 1 1 auto; text-align: left; }
-}
 
 /* Un geste par collection ; un nom long est tronqué (entier dans l'infobulle et pour un lecteur d'écran). */
-.collection-row { min-width: 0; padding: var(--sp-2) var(--sp-4) 0; }
+.collection-row {
+  position: sticky; top: var(--header-h); z-index: 25; min-width: 0; height: var(--row-h); padding: 0 var(--sp-4); align-content: center;
+  background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+}
+.has-collections { --row-h: 60px; }
+@media (max-height: 500px) { .collection-row { position: static; } .has-collections { --row-h: 0px; } .collection-row { height: auto; padding-block: var(--sp-2); } } /* téléphone couché : la place va au contenu */
 .collection-row .chip { flex: none; }
 .collection-row .chip > .truncate { max-width: 180px; }
 .collection-row .chip[aria-busy="true"] { opacity: .6; }
@@ -355,7 +350,7 @@ small { font-size: max(.83em, var(--fs-xs)); }
 
 /* Fiche série : détail du tome sous la grille de son édition (tablette, ordinateur). */
 .serie-grids { min-width: 0; }
-.tome-inline { max-width: 1100px; border: 2px solid var(--brand); background: var(--surface); scroll-margin-top: calc(var(--header-h) + var(--sp-3)); }
+.tome-inline { max-width: 1100px; border: 2px solid var(--brand); background: var(--surface); scroll-margin-top: calc(var(--header-h) + var(--row-h) + var(--sp-3)); }
 .tome-inline-title { margin: 0; font-size: var(--fs-l); }
 .vol-grid .is-current { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: var(--r-s); }
 
@@ -368,3 +363,12 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .header-badge { position: absolute; top: -4px; right: -6px; min-width: 18px; line-height: 18px; padding: 0 4px; }
 .header-badge[hidden] { display: none; }
 .nav-tree-link[hidden] { display: none; }
+
+/* Viewer : une vitrine, son profil, et rien qui mène à un écran fermé pour lui. */
+.is-viewer .app-nav > .nav-link:not([data-nav="collection"], [data-nav="profil"]), .is-viewer .nav-add-wrap,
+.is-viewer [data-tree]:not([data-tree="collection"], [data-tree="profil"]), .is-viewer .nav-tree :is(.nav-tree-sub, .nav-tree-toggle, .nav-sep) { display: none; }
+@media (max-width: 767px) {
+  .is-viewer .app-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .is-viewer .nav-profile { display: flex; }
+  .is-viewer #profile-link { display: none; }
+}

@@ -3,10 +3,12 @@
 Une collection = un fichier SQLite (app/db.py). La base historique `manakura.db` reste à sa place : c'est
 la collection par défaut, rattachée au propriétaire existant. Ici, seulement ce qui appartient à une
 personne ou relie personnes et collections ; aucune donnée de collection."""
+import hmac
 import json
 import logging
 import secrets
 import sqlite3
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -171,6 +173,8 @@ def readable(collection_id):
 
 # ---- comptes et droits ---------------------------------------------------------------------------
 ROLES = {"lecteur": 1, "contributeur": 2, "proprietaire": 3}
+# Rôle d'un compte (users.role) → son droit dans les collections que l'administrateur lui associe.
+LINKED = {"membre": "contributeur", "viewer": "lecteur"}
 MAX_COLLECTIONS = 50  # par personne : chaque collection est un fichier
 
 
@@ -221,7 +225,8 @@ def collection(collection_id):
 def visible(user_id):
     """Collections ouvertes à cette personne, avec son rôle : les siennes d'abord."""
     with session() as connection:
-        return [dict(r) for r in connection.execute(
+        viewed = {r[0][len(VIEWED):] for r in connection.execute("SELECT key FROM meta WHERE key LIKE ?", (VIEWED + "%",))} if config.PHONE else ()
+        return [{**dict(r), "role": "lecteur"} if r["id"] in viewed else dict(r) for r in connection.execute(
             """SELECT c.*, CASE WHEN c.owner_id=? THEN 'proprietaire' ELSE m.role END AS role,
                       EXISTS(SELECT 1 FROM members other WHERE other.collection_id=c.id) AS shared
                FROM collections c LEFT JOIN members m ON m.collection_id=c.id AND m.user_id=?
@@ -251,13 +256,91 @@ def create_collection(owner_id, name):
 
 
 def create_user(username, hash_=None, kind="compte", role="membre", color=None):
-    """Compte et sa première collection, vide : personne ne reçoit celle d'un autre."""
+    """Compte ou profil. Un administrateur reçoit une première collection, vide ; les autres, celles qu'on leur associe."""
     user_id = secrets.token_hex(8)
     with session() as connection:
         connection.execute("INSERT INTO users(id, username, hash, kind, role, color, created_at) VALUES(?,?,?,?,?,?,?)",
                            (user_id, username, hash_, kind, role, color, timeutil.now_iso()))
-    create_collection(user_id, "Ma collection")
+    if role == "admin":
+        create_collection(user_id, "Ma collection")
     return user_id
+
+
+def link(user_id, owner_id, role, wanted):
+    """Associe ce compte aux collections `wanted` de `owner_id`, et à elles seules ; les liens vers celles d'autres
+    propriétaires ne bougent pas."""
+    with session() as connection:
+        mine = {r[0] for r in connection.execute("SELECT id FROM collections WHERE owner_id=?", (owner_id,))}
+        if not set(wanted) <= mine:
+            raise LookupError("Collection introuvable.")
+        for collection_id in mine - set(wanted):
+            connection.execute("DELETE FROM members WHERE collection_id=? AND user_id=?", (collection_id, user_id))
+        for collection_id in wanted:
+            connection.execute("""INSERT INTO members(collection_id, user_id, role, added_at) VALUES(?,?,?,?)
+                                  ON CONFLICT(collection_id, user_id) DO UPDATE SET role=excluded.role""",
+                               (collection_id, user_id, LINKED[role], timeutil.now_iso()))
+
+
+# ---- téléphones rattachés à un compte (app/devices.py) ---------------------------------------------------
+ACCOUNT_TOKEN = "ma_"  # début du jeton d'un tel téléphone
+_DEVICE, _INVITE = "appareil:", "invitation:"  # meta : empreinte du jeton → compte ; compte → {hash, expires}
+VIEWED = "consultation:"  # meta, sur un téléphone : collection seulement consultée (app/link.py)
+
+
+def device_account(digest):
+    return get_meta(_DEVICE + digest)
+
+
+def bind_device(digest, user_id):
+    set_meta(_DEVICE + digest, user_id)
+
+
+def account_devices(user_id):
+    with session() as connection:
+        return [r[0][len(_DEVICE):] for r in connection.execute("SELECT key FROM meta WHERE key LIKE ? AND value=?", (_DEVICE + "%", user_id))]
+
+
+def unbind_devices(digests):
+    with session() as connection:
+        connection.executemany("DELETE FROM meta WHERE key=?", [(_DEVICE + d,) for d in digests])
+
+
+def invite(user_id, digest=None, expires=None):
+    """Une invitation par compte : la nouvelle remplace l'ancienne ; sans `digest`, elle est retirée."""
+    with session() as connection:
+        connection.execute("DELETE FROM meta WHERE key=?", (_INVITE + user_id,))
+        if digest:
+            connection.execute("INSERT INTO meta(key, value) VALUES(?,?)", (_INVITE + user_id, json.dumps({"hash": digest, "expires": expires})))
+
+
+def take_invitation(digest):
+    """Compte que cette invitation désigne, et elle ne servira plus ; None si aucune ne correspond. D'un seul tenant."""
+    with session() as connection:
+        for row in connection.execute("SELECT key, value FROM meta WHERE key LIKE ?", (_INVITE + "%",)).fetchall():
+            known = json.loads(row["value"])
+            late = time.time() > known["expires"]
+            good = hmac.compare_digest(digest, known["hash"])
+            if late or good:
+                connection.execute("DELETE FROM meta WHERE key=?", (row["key"],))
+            if good and not late:
+                return row["key"][len(_INVITE):]
+    return None
+
+
+def view_only(collection_id, on):
+    """Téléphone : cette collection est seulement consultée (compte Viewer sur le serveur), ou elle ne l'est plus."""
+    with session() as connection:
+        connection.execute("DELETE FROM meta WHERE key=?", (VIEWED + collection_id,))
+        if on:
+            connection.execute("INSERT INTO meta(key, value) VALUES(?, '1')", (VIEWED + collection_id,))
+
+
+def set_role(user_id, role):
+    """Un seul rôle par compte : ses droits dans les collections associées suivent."""
+    with session() as connection:
+        connection.execute("UPDATE users SET role=? WHERE id=?", (role, user_id))
+        if role in LINKED:
+            connection.execute("UPDATE members SET role=? WHERE user_id=?", (LINKED[role], user_id))
 
 
 def find(accept, archived=False):

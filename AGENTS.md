@@ -42,7 +42,8 @@ et dans l'application Android (Chaquopy et WebView). Répondre et documenter en 
 
 ## Travailler
 
-- Branche `main`, unique. Examiner `git status --short --branch` et le diff avant de commencer ; ne jamais écraser, annuler ou remiser le travail
+- Travailler sur la branche `dev` ; `main` ne porte que les versions publiées (version GitHub, APK, déploiement). Dépôt public : `dev` reste locale,
+  ne pas l'envoyer sans demande ; passer `dev` dans `main` vaut publication, donc sur demande aussi. Examiner `git status --short --branch` et le diff avant de commencer ; ne jamais écraser, annuler ou remiser le travail
   d'un autre. **Commit, push, version GitHub, APK et déploiement : seulement sur demande de l'utilisateur.** Semaphore est une opération distincte.
 - Ne jamais toucher à `data/`, aux secrets ni à la clé de signature (hors du dépôt, voir `android/README.md`). `DATA_DIR` temporaire, données fictives
   (`tools/devserver.py`), port local, connecteurs coupés.

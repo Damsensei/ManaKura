@@ -143,12 +143,20 @@ export function byIsbn(isbn) {
 export const seriesOfVolume = (v) => (v ? series(edition(v.edition_id)?.series_id) : null);
 
 // ------------------------------------------------------------------ chargement
+/* Viewer : le serveur ne lui donne que la vitrine (GET /api/vitrine). Elle prend la place des données de la collection, listes
+   vides comprises : un écran qui attend des tomes n'en trouve pas, au lieu d'échouer. */
+const viewing = (status) => status?.collection?.role === "lecteur";
+const DATA = "/api/data";
+const SHOWCASE = "/api/vitrine";
+const asShowcase = (body) => ({ ...body, showcase: true, editions: [], volumes: [], settings: {} });
+
 async function fetchData() {
-  const headers = state.etag ? { "If-None-Match": state.etag } : {};
+  const showcase = viewing(state.status);
+  const headers = state.etag && Boolean(state.data?.showcase) === showcase ? { "If-None-Match": state.etag } : {};
   const from = scopeId();
-  const response = await request("/api/data", { headers });
+  const response = await request(showcase ? SHOWCASE : DATA, { headers });
   if (response.status === 304) return null;
-  const body = await response.json();
+  const body = showcase ? asShowcase(await response.json()) : await response.json();
   if (from === scopeId()) state.etag = response.headers.get("ETag");
   return body;
 }
@@ -164,7 +172,12 @@ export function load({ force = false } = {}) {
       // La collection d'abord : tout ce qui suit, et toute écriture de cette page, la nomme.
       if (!state.status) await loadStatus().catch((error) => { if (error.network) throw error; });
       const asked = performance.now();
-      const [fresh, todoList] = await Promise.all([fetchData(), get("/api/todos").catch(() => state.todos)]);
+      const both = () => Promise.all([fetchData(), viewing(state.status) ? [] : get("/api/todos").catch(() => state.todos)]);
+      const [fresh, todoList] = await both().catch(async (error) => { // droit changé depuis l'ouverture de la page
+        if (error.status !== 403 || !current()) throw error;
+        await loadStatus({ force: true });
+        return both();
+      });
       if (!current()) return state;
       const writes = await offline.localWrites(collectionId(), asked);
       if (!current()) return state;
@@ -204,9 +217,12 @@ export function load({ force = false } = {}) {
 export async function fetchCollection(id, header) {
   const headers = { [header]: id };
   const asked = performance.now();
-  const [status, response, todoList] = await Promise.all([
-    get("/api/status", { headers, noQueue: true }), request("/api/data", { headers, noQueue: true }), get("/api/todos", { headers, noQueue: true })]);
-  const found = { id, status, data: await response.json(), etag: response.headers.get("ETag"), todos: Array.isArray(todoList) ? todoList : [] };
+  const status = await get("/api/status", { headers, noQueue: true });
+  const showcase = viewing(status);
+  const [response, todoList] = await Promise.all([
+    request(showcase ? SHOWCASE : DATA, { headers, noQueue: true }), showcase ? [] : get("/api/todos", { headers, noQueue: true })]);
+  const body = await response.json();
+  const found = { id, status, data: showcase ? asShowcase(body) : body, etag: response.headers.get("ETag"), todos: Array.isArray(todoList) ? todoList : [] };
   (await offline.localWrites(id, asked)).forEach((item) => applyWrite(found, item));
   return found;
 }

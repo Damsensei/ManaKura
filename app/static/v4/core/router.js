@@ -20,6 +20,7 @@ export const ROUTES = [
   { pattern: /^\/achats(?:\/([\w-]+))?$/, page: "achats", nav: "achats", title: "Achats", keys: ["tab"] },
   { pattern: /^\/stats(?:\/([\w-]+))?$/, page: "stats", nav: "stats", title: "Statistiques", keys: ["section"] },
   { pattern: /^\/parametres(?:\/([\w-]+))?$/, page: "parametres", nav: "parametres", title: "Paramètres", keys: ["section"] },
+  { pattern: /^\/profil$/, page: "profil", nav: "profil", title: "Profil" },
   { pattern: /^\/magasin$/, page: "magasin", nav: "ajout", title: "Mode magasin" },
   { pattern: /^\/ajout$/, page: "ajout", nav: "ajout", title: "Ajouter" },
 ];

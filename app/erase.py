@@ -179,7 +179,10 @@ def preview_account(user_id, me):
 def erase_account(user_id, name, me):
     """Supprime le compte et toutes ses collections, ou rien : une seule transaction pour l'ensemble."""
     with vault._alone():
+        phones = registry.account_devices(user_id)
         servers = _erase_account(user_id, name, me)
+        registry.unbind_devices(phones)
+        registry.invite(user_id)
         recover()
     for server in servers:
         db.spawn(link.farewell, "dissociation", collections=False, server=server)

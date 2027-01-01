@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from . import auth, backup, config, covers, db, migrations, mobile, records, registry, rejoin, runtime, timeutil
+from . import auth, backup, config, covers, db, migrations, mobile, records, registry, rejoin, runtime, timeutil, vitrine
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -49,7 +49,8 @@ def forget_code(collection):
 
 
 def forget_codes(user_id):
-    """Compte désactivé ou mot de passe remplacé : ses codes en attente meurent, même s'il est réactivé ensuite."""
+    """Compte désactivé ou mot de passe remplacé : ses codes et son invitation en attente meurent, même s'il est réactivé ensuite."""
+    registry.invite(user_id)
     owned = {c["id"] for c in registry.visible(user_id) if c["role"] == "proprietaire"}
     with _lock:
         for collection in owned:
@@ -71,14 +72,34 @@ def _source(address):
     return str(ip.version == 6 and ip.ipv4_mapped or ip)
 
 
+def _clean(text):
+    return "".join(c for c in text.upper() if c.isalnum())
+
+
+def _check_tries(source):
+    while _failures and _failures[0][0] <= time.time() - CODE_SECONDS:
+        _failures.popleft()
+    if len(_failures) >= MAX_TRIES_ALL or sum(1 for _, s in _failures if s == source) >= MAX_TRIES:
+        raise TooManyTries
+
+
+def _use_invitation(text, address):
+    """Compte invité, une seule fois ; None si l'invitation ne vaut rien. Mêmes limites d'essais que les codes."""
+    source = _source(address)
+    with _lock:
+        _check_tries(source)
+    user_id = registry.take_invitation(_hash(_clean(text)))  # hors de `_lock` : le registre a le sien
+    if not user_id:
+        with _lock:
+            _failures.append((time.time(), source))
+    return user_id
+
+
 def _use_code(text, address):
     """Collection visée, une seule fois ; None si le code ne vaut rien. TooManyTries avant même de le comparer."""
-    typed, source = "".join(c for c in text.upper() if c.isalnum()), _source(address)
+    typed, source = _clean(text), _source(address)
     with _lock:
-        while _failures and _failures[0][0] <= time.time() - CODE_SECONDS:
-            _failures.popleft()
-        if len(_failures) >= MAX_TRIES_ALL or sum(1 for _, s in _failures if s == source) >= MAX_TRIES:
-            raise TooManyTries
+        _check_tries(source)
         for collection, code in list(_codes.items()):
             if time.time() > code["expires"]:
                 del _codes[collection]
@@ -87,6 +108,31 @@ def _use_code(text, address):
                 return collection
         _failures.append((time.time(), source))
     return None
+
+
+INVITE_LENGTH = 16
+INVITE_DAYS = 7
+
+
+def new_invitation(user_id):
+    """Code à usage unique qui rattache un téléphone à ce compte. Seule son empreinte est gardée ; il survit à un redémarrage."""
+    code = "".join(secrets.choice(ALPHABET) for _ in range(INVITE_LENGTH))
+    registry.invite(user_id, _hash(code), time.time() + INVITE_DAYS * 86400)
+    return code
+
+
+def forget_account(user_id):
+    """Téléphones rattachés à ce compte : retirés partout, leurs jetons n'ouvrent plus rien. → leur nombre."""
+    digests = registry.account_devices(user_id)
+    for collection in registry.visible(user_id) if digests else ():
+        try:
+            with db.use(collection["id"]), db.session() as connection:
+                connection.executemany("DELETE FROM devices WHERE token_hash=?", [(d,) for d in digests])
+        except registry.DAMAGED as error:
+            registry.mark_damaged(collection["id"], error)
+    registry.unbind_devices(digests)
+    registry.invite(user_id)
+    return len(digests)
 
 
 def _hash(token):
@@ -129,8 +175,11 @@ def devices_code():
 @router.delete("/api/appareils/{device_id}", dependencies=Auth)
 def devices_revoke(device_id: str):
     with db.session() as connection:
-        if not connection.execute("DELETE FROM devices WHERE id=?", (device_id,)).rowcount:
+        row = connection.execute("SELECT token_hash FROM devices WHERE id=?", (device_id,)).fetchone()
+        if not row:
             raise HTTPException(status_code=404, detail="Téléphone inconnu.")
+        connection.execute("DELETE FROM devices WHERE id=?", (device_id,))
+    registry.unbind_devices([row["token_hash"]])
     return {"status": "ok"}
 
 
@@ -154,6 +203,65 @@ def devices_pair(values: PairInput, request: Request):
             connection.execute("INSERT INTO devices(id, name, token_hash, created_at) VALUES(?,?,?,?)",
                                (device_id, values.name.strip() or "Téléphone", _hash(token), timeutil.now_iso()))
         return {"token": token, "device": device_id, **presentation()}
+
+
+# ---- téléphone d'un Utilisateur ou d'un Viewer ------------------------------------------------------
+@router.post("/api/comptes/{user_id}/invitation", dependencies=Auth, status_code=201)
+def devices_invite(user_id: str):
+    """Invitation à envoyer à la personne. Une seule est valable à la fois ; elle sert pour un téléphone."""
+    row = registry.user(user_id)
+    if not row or row["kind"] != "compte":
+        raise HTTPException(status_code=404, detail="Compte inconnu.")
+    if row["disabled_at"]:
+        raise HTTPException(status_code=409, detail="Ce compte est désactivé.")
+    if row["role"] not in registry.LINKED or not registry.visible(user_id):
+        raise HTTPException(status_code=409, detail="Associez d'abord une collection à ce compte.")
+    return {"code": new_invitation(user_id), "days": INVITE_DAYS}
+
+
+class JoinInput(BaseModel):
+    code: str = Field(min_length=INVITE_LENGTH, max_length=30)
+    name: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/api/appareils/rejoindre", status_code=201)
+def devices_join(values: JoinInput, request: Request):
+    """Public : seule une invitation valide donne des jetons, un par collection du compte."""
+    try:
+        user_id = _use_invitation(values.code, request.client.host if request.client else "?")
+    except TooManyTries:
+        raise HTTPException(status_code=429, detail="Trop de codes erronés : réessayez dans 10 minutes.") from None
+    row = registry.user(user_id) if user_id else None
+    if not row or row["disabled_at"]:
+        raise HTTPException(status_code=403, detail="Invitation inconnue, expirée ou déjà utilisée : demandez-en une nouvelle.")
+    given = []
+    for item in registry.visible(user_id):
+        if item["archived_at"]:
+            continue
+        token = registry.ACCOUNT_TOKEN + secrets.token_urlsafe(32)
+        try:
+            with db.use(item["id"]), db.session() as connection:
+                connection.execute("INSERT INTO devices(id, name, token_hash, created_at) VALUES(?,?,?,?)", (
+                    secrets.token_hex(8), f"{values.name.strip() or 'Téléphone'} ({row['username']})"[:120], _hash(token), timeutil.now_iso()))
+        except registry.DAMAGED as error:
+            registry.mark_damaged(item["id"], error)
+            continue
+        registry.bind_device(_hash(token), user_id)
+        given.append({"id": item["id"], "name": item["name"], "role": item["role"], "token": token})
+    return {"app": "ManaKura", "version": config.APP_VERSION, "account": row["username"], "collections": given}
+
+
+@router.get("/api/appareils/compte")
+def device_account(request: Request, device: dict = Device):
+    """Droit actuel de ce téléphone : il a pu changer depuis l'invitation."""
+    account = request.state.device_account
+    return {"role": account["role"] if account else "proprietaire", "name": registry.collection(db.COLLECTION.get())["name"]}
+
+
+@router.get("/api/appareils/vitrine")
+def device_showcase(device: dict = Device):
+    with db.session() as connection:
+        return {**vitrine.build(connection), "summaries": vitrine.summaries(connection)}
 
 
 # ---- échange (jeton du téléphone) ----------------------------------------------------------------
@@ -195,7 +303,11 @@ class WriteInput(BaseModel):
 
 
 @router.post("/api/appareils/echange/ecrire")
-def exchange_write(values: WriteInput, device: dict = Device):
+def exchange_write(values: WriteInput, request: Request, device: dict = Device):
+    account, kept = request.state.device_account, []
+    if account and not account["admin"] and "shops" in values.changes.get("settings", {}) and registry.owned_by_admin(db.COLLECTION.get()):
+        del values.changes["settings"]["shops"]  # adresses visitées par le serveur : à l'administrateur (app/api_settings.py)
+        kept = [("settings", "shops")]
     if device["snapshot_day"] != timeutil.today():
         backup.snapshot("pre-synchro")  # une copie par jour et par téléphone, avant sa première écriture
     try:
@@ -203,7 +315,7 @@ def exchange_write(values: WriteInput, device: dict = Device):
             connection.execute("UPDATE devices SET snapshot_day=? WHERE id=?", (timeutil.today(), device["id"]))
             skipped = records.apply(connection, values.changes, values.expected)
         rejoin.run()  # tome ajouté sur le téléphone que la source d'ici connaît
-        return {"skipped": skipped}
+        return {"skipped": [*skipped, *kept]}
     except records.Stale as error:
         raise HTTPException(status_code=412, detail="La collection a changé pendant l'échange.") from error
     except ValueError as error:

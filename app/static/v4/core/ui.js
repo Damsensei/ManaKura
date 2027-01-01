@@ -5,7 +5,7 @@
 
 import { collectionId, onScope, soften, withCollection } from "./api.js";
 import { STATE_LABELS, volumeState } from "./store.js";
-import { collectionLabel, collections, currentCollection, hasSeveral, isReadOnly, isTogether, onCollections, openCollection, openCollections, openTogether, pendingCollection } from "./collections.js";
+import { canGather, collectionLabel, collections, currentCollection, hasSeveral, isReadOnly, isTogether, onCollections, openCollection, openCollections, openTogether, pendingCollection } from "./collections.js";
 import { currentClass, onClass } from "./class-tag.js";
 import { trackWindow } from "./router.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
@@ -542,8 +542,8 @@ onScope(() => {
 });
 
 /**
- * Collections en rangée, sous l'en-tête : le nom affiché est toujours visible et un geste ouvre l'une des autres, ou
- * toutes ensemble. Masquée s'il n'y en a qu'une.
+ * Collections en rangée, collée sous l'en-tête même quand la page défile : un geste ouvre l'une des autres, ou toutes
+ * ensemble. Masquée s'il n'y en a qu'une.
  */
 export function CollectionRow() {
   const row = h("div", { class: "chip-row", role: "group", "aria-label": "Changer de collection" });
@@ -566,10 +566,11 @@ export function CollectionRow() {
   const draw = () => {
     const here = currentCollection();
     el.hidden = !hasSeveral() || !here;
+    document.documentElement.classList.toggle("has-collections", !el.hidden);
     if (el.hidden) return;
     const items = [...openCollections().map((c) => ({ id: c.id, label: collectionLabel(c), on: !isTogether() && c.id === here.id,
       hint: c.archived_at ? "Archivée · lecture seule" : c.role === "lecteur" ? "Lecture seule" : null, go: () => switchCollection(c.id) })),
-    { id: ALL, label: "Toutes les collections", on: isTogether(), go: () => openTogether() }];
+    ...(canGather() ? [{ id: ALL, label: "Toutes les collections", on: isTogether(), go: () => openTogether() }] : [])];
     const nodes = items.map(({ id, label, on, hint, go }) => {
       const b = chip(id, go);
       b.setAttribute("aria-pressed", String(on));
@@ -592,39 +593,6 @@ export function CollectionRow() {
   onCollections(draw);
   onClass(draw);
   return el;
-}
-
-const ROLE_HINT = { proprietaire: "Votre collection", contributeur: "Partagée avec vous", lecteur: "Partagée · lecture seule" };
-
-/** Sélecteur de collection de la coquille (en-tête, barre latérale) ; masqué s'il n'y en a qu'une. */
-export function CollectionSwitch() {
-  const name = h("span", { class: "truncate" });
-  const button = h("button", { class: "btn btn--ghost collection-switch", type: "button", "aria-haspopup": "menu", "aria-expanded": "false", hidden: true,
-    on: { click: () => {
-      if (button.getAttribute("aria-expanded") === "true") return;
-      const here = currentCollection();
-      const all = isTogether();
-      const shown = (c) => !all && c.id === here?.id;
-      Menu(button, [
-        ...openCollections().map((c) => ({ label: collectionLabel(c), icon: shown(c) ? "check" : "books", current: shown(c),
-          hint: c.archived_at ? "Archivée · lecture seule" : [c.owner && c.role !== "proprietaire" ? `De ${c.owner}` : null, ROLE_HINT[c.role]].filter(Boolean).join(" · "),
-          onClick: () => { switchCollection(c.id); } })),
-        { label: "Toutes les collections", icon: all ? "check" : "grid", current: all, hint: "Vue d'ensemble, en lecture", onClick: () => { openTogether(); } },
-        "sep",
-        { label: "Gérer les collections", icon: "settings", href: "#/parametres/collections" },
-      ]);
-    } } }, icon("books"), h("span", { class: "sr-only", text: "Collection affichée :" }), name, icon("chevron-down", "ico-s"));
-  const draw = () => {
-    const here = currentCollection();
-    button.hidden = !hasSeveral() || !here;
-    document.documentElement.classList.toggle("has-collections", !button.hidden);
-    const label = isTogether() ? "Toutes les collections" : here ? collectionLabel(here) : "";
-    name.textContent = label;
-    button.title = label ? `Collection affichée : ${label}` : "";
-  };
-  draw();
-  onCollections(draw);
-  return button;
 }
 
 /**

@@ -77,7 +77,7 @@
   <a class="skip-link" href="#view">Aller au contenu</a>
   <div class="app" id="app">
     <header class="app-header">
-      <a class="brand" href="#/" aria-label="ManaKura, accueil"><img class="brand-flower" src="/assets/brand-sakura.png" alt="" width="40" height="40"><span class="brand-logo"></span></a>
+      <a class="brand" href="#/" aria-label="ManaKura, accueil"><img class="brand-house" src="/assets/brand-house.webp" alt="" width="40" height="40"><span class="brand-logo"></span></a>
       <div class="global-search" role="search">
         <svg class="ico search-ico" aria-hidden="true"><use href="#i-search"></use></svg>
         <label class="sr-only" for="global-search">Rechercher partout</label>
@@ -86,6 +86,7 @@
         <div class="search-results" id="search-results" role="listbox" aria-label="Résultats" hidden></div>
       </div>
       <div class="header-actions">
+        <a class="btn btn--ghost btn--icon" href="#/profil" id="profile-link" title="Profil"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg><span class="sr-only">Profil</span></a>
         <a class="btn btn--ghost btn--icon" href="#/parametres" id="settings-link" title="Paramètres"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg><span class="sr-only">Paramètres</span></a>
       </div>
     </header>
@@ -102,6 +103,7 @@
       </div>
       <a class="nav-link" href="#/achats" data-nav="achats"><span class="nav-ico-wrap"><svg class="ico" aria-hidden="true"><use href="#i-cart"></use></svg></span><span>Achats</span></a>
       <a class="nav-link" href="#/stats" data-nav="stats"><span class="nav-ico-wrap"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg></span><span>Stats</span></a>
+      <a class="nav-link nav-profile" href="#/profil" data-nav="profil"><span class="nav-ico-wrap"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></span><span>Profil</span></a>
     </nav>
 
     <main class="app-main" id="view" tabindex="-1" aria-live="off"></main>

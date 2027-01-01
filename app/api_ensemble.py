@@ -15,14 +15,19 @@ Auth = [Depends(auth.require_user)]
 
 
 def _scope(request, archives=False, only=None):
-    """Collections demandées parmi celles de cette personne. Archivées : seulement si on les demande."""
-    mine = shelves.visible(auth.current_user(request))
+    """Collections demandées parmi celles que cette personne gère. Archivées : seulement si on les demande. Celles qu'elle ne
+    fait que consulter n'y sont jamais : ces chiffres comprennent dépenses, prêts et lectures."""
+    mine = _managed(request)
     if only:
         wanted = [c for c in mine if c["id"] in only]
         if len(wanted) != len(set(only)):
             raise HTTPException(status_code=404, detail="Collection inconnue ou fermée.")
         return wanted
     return [c for c in mine if archives or not c["archived"]]
+
+
+def _managed(request):
+    return [c for c in shelves.visible(auth.current_user(request)) if c["role"] != "lecteur"]
 
 
 def _coverage(gathered, broken):
@@ -49,7 +54,7 @@ def _purchases(collection_id):
 def together(request: Request, archives: bool = False):
     """Synthèse : totaux réunis et chiffres de chaque collection."""
     gathered, broken = _gather(request, _scope(request, archives))
-    return {**_coverage(gathered, broken), "archived": sum(c["archived"] for c in shelves.visible(auth.current_user(request))),
+    return {**_coverage(gathered, broken), "archived": sum(c["archived"] for c in _managed(request)),
             "totals": ensemble.combine(gathered), "each": {c["id"]: ensemble.numbers(f) for c, f in gathered}}
 
 
@@ -163,6 +168,7 @@ def characters(request: Request):
             result.append({**item, "unavailable": True, "owned": None, "read": None, "series": None})
             continue
         counts = ensemble.numbers(facts)
-        result.append({**item, "unavailable": False, "owned": counts["possessions"], "read": counts["read"],
+        result.append({**item, "unavailable": False, "owned": counts["possessions"],
+                       "read": None if item["role"] == "lecteur" else counts["read"],
                        "series": [{k: s[k] for k in ("id", "demographic", "genres")} for s in facts["series"].values() if s["owned"]]})
     return result

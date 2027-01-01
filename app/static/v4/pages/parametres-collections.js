@@ -1,19 +1,17 @@
-/* Paramètres › Collections : créer, renommer, ouvrir, archiver, restaurer, supprimer ; partage par collection sur un serveur.
-   Comptes et profils : parametres-profils.js.
-   Contrats : /api/collections…, GET /api/collections/{id}/suppression, DELETE /api/collections/{id}, /api/collections/{id}/membres…. */
+/* Profil › Collections : créer, renommer, ouvrir, archiver, restaurer, supprimer ; lien public par collection sur un serveur.
+   Comptes et profils, avec leurs collections : parametres-profils.js.
+   Contrats : /api/collections…, GET /api/collections/{id}/suppression, DELETE /api/collections/{id}, /api/collections/{id}/membres…, /api/vitrine/lien. */
 import { isApp, vault } from "../core/android.js";
 import { COLLECTION_HEADER, download, get, send } from "../core/api.js";
-import { currentCollection, isTogether, loadCollections } from "../core/collections.js";
+import { currentCollection, isTogether } from "../core/collections.js";
 import { forgetSnapshot } from "../core/offline.js";
-import * as store from "../core/store.js";
-import { Button, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, select, switchCollection, toast } from "../core/ui.js";
+import { Button, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, switchCollection, toast } from "../core/ui.js";
 import { plural } from "../core/format.js";
-import { card, form, submit } from "./parametres-common.js";
+import { card, copyField, form, submit } from "./parametres-common.js";
 
 export const enc = encodeURIComponent;
-const ROLE = { proprietaire: "Propriétaire", contributeur: "Contributeur", lecteur: "Lecteur" };
+const ROLE = { proprietaire: "Admin", contributeur: "Utilisateur", lecteur: "Viewer" };
 const FIRST = "principale"; // porte aussi le compte et les réglages du serveur : jamais supprimable
-const SHARE = [["lecteur", "Lecteur : voir seulement"], ["contributeur", "Contributeur : voir et modifier"]];
 export const call = (path, method = "POST", body = {}) => send(path, method, body, { noQueue: true });
 
 /** Petit formulaire dans une fenêtre ; `run(FormData)` lève en cas de refus, la fenêtre reste alors ouverte. */
@@ -30,19 +28,29 @@ export const text = (data, name) => String(data.get(name) || "").trim();
 export const lossLines = (n) => [[n.volumes, "tome possédé", "tomes possédés"], [n.copies, "double", "doubles"], [n.read, "tome lu", "tomes lus"], [n.purchases, "achat", "achats"],
   [n.sales, "vente", "ventes"], [n.loans, "prêt en cours", "prêts en cours"]].filter(([count]) => count).map(([count, one, many]) => plural(count, one, many));
 
-export async function renderCollections(redraw) {
-  // Collection affichée illisible : l'état ne répond pas, la liste doit rester ouverte pour en choisir une autre.
-  const [list, status] = await Promise.all([loadCollections(), store.loadStatus().catch(() => ({}))]);
-  const me = status.me || {};
+/** La coquille suit (rangée des collections), puis la page se redessine. */
+const follow = async (redraw, message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
+
+/** Nouvelle collection : un nom suffit. */
+export function createForm(redraw) {
+  return form((data, button, el) => guard(button, async () => {
+    const made = await call("/api/collections", "POST", { name: text(data, "name") });
+    el.reset();
+    await follow(redraw, `« ${made.name} » créée : un nouveau personnage vous attend.`);
+    if (!isTogether()) await switchCollection(made.id);
+  }), nameField("Nouvelle collection", "name", "", { placeholder: "Collectors, Maison, Prêt familial…" }), h("div", { class: "form-actions" }, submit("Créer la collection")));
+}
+
+/** Liste des collections et ce qu'on peut en faire ; `list` : GET /api/collections, `me` : compte connecté. */
+export function renderCollections({ list, me, redraw }) {
   const here = isTogether() ? null : currentCollection();
-  /** Le sélecteur de la coquille suit (core/collections.js). */
-  const changed = async (message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
+  const changed = (message) => follow(redraw, message);
 
   // ------------------------------------------------------------------ collections
   function collectionRow(c) {
     const mine = c.role === "proprietaire";
     const shown = c.id === here?.id;
-    const others = mine ? null : `partagée par ${c.owner}`;
+    const others = mine || isApp ? null : `de ${c.owner}`;
     return h("li", { class: "list-row settings-people", dataset: { collection: c.id } },
       h("div", { class: "list-row-main" }, h("strong", { text: c.name }), h("small", { text: [c.unavailable ? "Fichier illisible, laissé tel quel. À restaurer depuis une sauvegarde." : plural(c.volumes, "tome"), others].filter(Boolean).join(" · ") })),
       shown ? Tag("Affichée", { tone: "owned", icon: "check" }) : null,
@@ -54,8 +62,8 @@ export async function renderCollections(redraw) {
         mine ? Button({ label: "Renommer", size: "small", variant: "ghost", attrs: { "aria-label": `Renommer ${c.name}` }, onClick: () => ask({
           title: "Renommer la collection", confirm: "Renommer", fields: [nameField("Nom", "name", c.name)],
           run: async (data) => { await call(`/api/collections/${enc(c.id)}`, "PATCH", { name: text(data, "name") }); await changed("Collection renommée."); } }) }) : null,
-        mine && !isApp ? Button({ label: "Partager", icon: "share", size: "small", variant: "ghost", attrs: { "aria-label": `Partager ${c.name}` }, onClick: () => shareDialog(c) }) : null,
-        !mine ? Button({ label: "Quitter", size: "small", variant: "ghost", attrs: { "aria-label": `Quitter ${c.name}` }, onClick: (e) => leave(c, shown, e.currentTarget) }) : null,
+        mine && !isApp && !c.archived_at ? Button({ label: "Lien public", icon: "share", size: "small", variant: "ghost", attrs: { "aria-label": `Lien public de ${c.name}` }, onClick: (e) => guard(e.currentTarget, () => publicDialog(c)) }) : null,
+        !mine && (isApp || me.role === "admin") ? Button({ label: isApp ? "Retirer de ce téléphone" : "Quitter", size: "small", variant: "ghost", attrs: { "aria-label": `${isApp ? "Retirer" : "Quitter"} ${c.name}` }, onClick: (e) => leave(c, shown, e.currentTarget) }) : null,
         mine && !c.archived_at ? Button({ label: "Archiver", size: "small", variant: "ghost", attrs: { "aria-label": `Archiver ${c.name}` }, onClick: (e) => archive(c, shown, e.currentTarget) }) : null,
         mine && c.archived_at ? Button({ label: "Restaurer", size: "small", attrs: { "aria-label": `Restaurer ${c.name}` }, onClick: (e) => guard(e.currentTarget, async () => {
           await call(`/api/collections/${enc(c.id)}/restaurer`);
@@ -93,7 +101,7 @@ export async function renderCollections(redraw) {
       await call(path, "DELETE", { name: typed.value });
       await forgetSnapshot(c.id);
       modal.close(true);
-      if (shown) { history.replaceState(null, "", "#/parametres/collections"); location.reload(); } else await changed(`« ${c.name} » supprimée.`);
+      if (shown) { history.replaceState(null, "", "#/profil"); location.reload(); } else await changed(`« ${c.name} » supprimée.`);
     });
     const row = (label, items) => (items.length ? [h("dt", { text: label }), h("dd", { text: items.join(", ") })] : null);
     const modal = Modal({ title: `Supprimer « ${c.name} » ?`, content: form(erase,
@@ -108,45 +116,37 @@ export async function renderCollections(redraw) {
   }
 
   async function leave(c, shown, button) {
-    if (!await confirmDialog({ title: `Quitter « ${c.name} » ?`, confirmLabel: "Quitter", text: `${c.owner} devra la partager de nouveau pour vous la rouvrir. La collection n'est pas modifiée.` })) return;
+    if (!await confirmDialog(isApp
+      ? { title: `Retirer « ${c.name} » de ce téléphone ?`, confirmLabel: "Retirer", text: "La collection du serveur n'est pas modifiée. Il faudra une nouvelle invitation pour la rouvrir ici." }
+      : { title: `Quitter « ${c.name} » ?`, confirmLabel: "Quitter", text: `${c.owner} devra vous l'associer de nouveau pour vous la rouvrir. La collection n'est pas modifiée.` })) return;
     await guard(button, async () => {
       await call(`/api/collections/${enc(c.id)}/membres/${enc(me.id)}`, "DELETE");
       if (shown) location.reload(); else await changed("Collection quittée.");
     });
   }
 
-  async function shareDialog(c) {
+  /** Page publique, sans compte : créée, remplacée ou coupée ici. Ce qu'elle montre : app/vitrine.py. */
+  async function publicDialog(c) {
+    const options = { noQueue: true, headers: { [COLLECTION_HEADER]: c.id } };
     const body = h("div", { class: "stack" });
-    const path = `/api/collections/${enc(c.id)}/membres`;
-    const draw = (members) => {
-      body.replaceChildren(
-        h("p", { class: "small", text: "Privée par défaut : seules les personnes ajoutées ici la voient. Les réglages, clés et sauvegardes restent au propriétaire." }),
-        members.length ? h("ul", { class: "list" }, members.map((m) => h("li", { class: "list-row settings-people", dataset: { member: m.username } },
-          h("div", { class: "list-row-main" }, h("strong", { text: m.username })),
-          select({ value: m.role, "aria-label": `Droit de ${m.username}`, on: { change: (e) => guard(e.target, async () => draw(await call(`${path}/${enc(m.id)}`, "PUT", { role: e.target.value })), { success: "Droit modifié." }) } }, SHARE.map(([id]) => [id, ROLE[id]])),
-          Button({ label: `Retirer ${m.username}`, icon: "x", iconOnly: true, variant: "ghost", onClick: (e) => guard(e.currentTarget, async () => {
-            await call(`${path}/${enc(m.id)}`, "DELETE");
-            draw(await get(path, { noQueue: true }));
-          }, { success: "Accès retiré." }) })))) : h("p", { class: "muted small", text: "Partagée avec personne." }),
-        form(async (data, button) => guard(button, async () => draw(await call(`${path}/${enc(text(data, "username"))}`, "PUT", { role: data.get("role") })), { success: "Collection partagée." }),
-          h("div", { class: "form-grid" },
-            Field({ label: "Nom du compte", control: input({ name: "username", required: true, maxlength: "60", autocomplete: "off" }), help: "Nom exact d'un compte de ce serveur." }),
-            Field({ label: "Droit", control: select({ name: "role", value: "lecteur" }, SHARE) })),
-          Notice({ tone: "warn", text: "Même un simple lecteur voit aussi vos dépenses, vos prix payés, votre budget, vos prêts et vos notes, et peut exporter la liste des tomes." }),
-          h("div", { class: "form-actions" }, submit("Partager"))));
+    const act = (action, done) => async (e) => {
+      const button = e.currentTarget;
+      if (action === "create" && body.querySelector("input") && !await confirmDialog({ title: "Remplacer le lien ?", confirmLabel: "Remplacer", text: "L'adresse actuelle cessera aussitôt de fonctionner pour tout le monde." })) return;
+      await guard(button, async () => draw(await send("/api/vitrine/lien", "POST", { action }, options)), { success: done });
     };
-    draw(await get(path, { noQueue: true }));
-    Modal({ title: `Partager « ${c.name} »`, content: body, onClose: () => window.dispatchEvent(new Event("mt4:collections")) });
+    const draw = ({ token }) => body.replaceChildren(
+      h("p", { class: "small", text: "Toute personne qui a ce lien voit les séries, les éditeurs, les descriptifs, et les tomes possédés ou manquants. Jamais vos prix, vos dépenses, vos prêts, vos notes ni vos lectures." }),
+      token ? copyField(`${location.origin}/vitrine/${token}`, "Lien public") : h("p", { class: "muted small", text: "Aucun lien : cette collection n'est pas visible sans compte." }),
+      token ? h("div", { class: "btn-row" }, Button({ label: "Voir la page", icon: "external", href: `/vitrine/${token}`, attrs: { target: "_blank", rel: "noopener noreferrer" } }),
+        Button({ label: "Remplacer le lien", icon: "refresh", variant: "ghost", onClick: act("create", "Nouveau lien créé.") }),
+        Button({ label: "Couper le lien", icon: "x", variant: "danger", onClick: act("disable", "Lien coupé.") }))
+        : h("div", {}, Button({ label: "Créer le lien public", icon: "share", variant: "primary", onClick: act("create", "Lien créé.") })),
+      h("p", { class: "muted small", text: "Le lien s'ouvre partout où l'adresse de ce serveur est joignable." }));
+    draw(await get("/api/vitrine/lien", options));
+    Modal({ title: `Lien public de « ${c.name} »`, content: body });
   }
 
-  const collectionsCard = card("Collections", "Chaque collection a ses tomes, achats, budget, prêts, ventes et réglages. Une collection neuve est vide et privée ; aucun service extérieur n'est nécessaire.",
+  return card("Collections", "Chaque collection a ses tomes, achats, budget, prêts, ventes et réglages.",
     h("ul", { class: "list" }, list.map(collectionRow)),
-    h("p", { class: "muted small" }, "Ses étapes, ses compétences et son mana : ", h("a", { href: "#/lecture/parcours", text: here?.shared ? "parcours de la collection affichée" : "Mon parcours" }), "."),
-    form((data, button, el) => guard(button, async () => {
-      const made = await call("/api/collections", "POST", { name: text(data, "name") });
-      el.reset();
-      await changed(`« ${made.name} » créée. Ouvrez-la pour la remplir.`);
-    }), nameField("Nouvelle collection", "name", "", { placeholder: "Collectors, Maison, Prêt familial…" }), h("div", { class: "form-actions" }, submit("Créer la collection"))));
-
-  return [collectionsCard];
+    list.some((c) => c.role !== "lecteur") ? h("p", { class: "muted small" }, "Ses étapes, ses compétences et son mana : ", h("a", { href: "#/lecture/parcours", text: here?.shared ? "parcours de la collection affichée" : "Mon parcours" }), ".") : null);
 }

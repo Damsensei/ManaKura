@@ -17,7 +17,7 @@
   /* Réponse à gauche, panier à droite toujours visible */
   .magasin { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: var(--sp-5); }
   .magasin > .shop-main { grid-column: 1; }
-  .magasin > .shop-cart { grid-column: 2; position: sticky; top: calc(var(--header-h) + var(--sp-4)); }
+  .magasin > .shop-cart { grid-column: 2; position: sticky; top: calc(var(--header-h) + var(--row-h) + var(--sp-4)); }
 }
 
 /* ------------------------------------------------------------------ choix de la série */
