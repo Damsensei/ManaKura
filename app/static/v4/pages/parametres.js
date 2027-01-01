@@ -21,7 +21,7 @@ import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
 import { apiTokenCard, renderConnectors, servicesCard } from "./parametres-services.js";
 import { isApp } from "../core/android.js";
-import { isReadOnly, onCollections } from "../core/collections.js";
+import { currentCollection, isReadOnly, isViewer, onCollections, viewerSection } from "../core/collections.js";
 import { diffState } from "../core/nav.js";
 
 export { isExpert };
@@ -57,6 +57,10 @@ const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) |
 // Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
 const OWNED = new Set(["prix", "connecteurs", "notifications", "avance", "ecarts"]);
 
+// Clés, téléphones et sauvegardes : à l'Admin (app/access.py). Un Utilisateur ne voit pas ces rubriques.
+const ADMIN_ONLY = new Set(["sauvegardes", "synchro", "avance"]);
+const listed = (id) => (isViewer() ? viewerSection(id) : currentCollection()?.role !== "contributeur" || !ADMIN_ONLY.has(id));
+
 let token = 0;
 
 export function render(root, params, ctx) {
@@ -84,16 +88,18 @@ function renderIndex(root) {
     const { available, count } = diffState();
     const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer ManaKura et les sites synchronisés" },
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
-    nav.replaceChildren(...GROUPS.map((group) => {
+    const groups = GROUPS.map((g) => ({ ...g, sections: g.sections.filter(listed) })).filter((g) => g.sections.length);
+    nav.replaceChildren(...groups.map((group) => {
       const id = `settings-group-${group.id}`;
       return h("section", { class: "settings-group" }, h("h2", { class: "settings-group-title", id, text: group.label }),
         h("ul", { class: "list", "aria-labelledby": id }, group.id === "sources" ? diffRow : null, group.sections.map((s) => row(findSection(s)))));
     }));
   };
   draw();
+  const stop = onCollections(draw); // la liste des collections peut arriver après la page
   window.addEventListener("mt4:diffs-state", draw);
   root.append(h("div", { class: "page" }, PageHead({ title: "Paramètres" }), nav));
-  return () => window.removeEventListener("mt4:diffs-state", draw);
+  return () => { stop(); window.removeEventListener("mt4:diffs-state", draw); };
 }
 
 async function drawSection(section, content) {

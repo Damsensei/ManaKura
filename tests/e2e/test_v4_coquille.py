@@ -167,7 +167,7 @@ class ShellBrowserTests(unittest.TestCase):
     def test_selector_is_hidden_with_a_single_collection(self):
         context, page, _, _ = self.open(390, 844)
         self.mock_collections(page, COLLECTIONS[:1])
-        self.assertEqual(page.locator(".collection-switch:visible").count(), 0)
+        self.assertEqual(page.locator(".collection-row:visible").count(), 0)
         context.close()
 
     def test_selector_opens_another_collection(self):
@@ -175,15 +175,15 @@ class ShellBrowserTests(unittest.TestCase):
             with self.subTest(width=width):
                 context, page, _, errors = self.open(width, 900)
                 state = self.mock_collections(page, COLLECTIONS)
-                switch = page.locator(".collection-switch:visible")
-                switch.wait_for()
-                self.assertEqual(switch.count(), 1)
-                self.assertIn("Maison", switch.inner_text())
+                row = page.locator(".collection-row:visible")
+                row.wait_for()
+                self.assertIn("Maison", row.locator("[aria-pressed=true]").inner_text())
                 self.go(page, "stats")
-                switch.click()
-                self.assertEqual(page.get_by_role("menuitem", name="Grenier").count(), 0)  # archivée : pas proposée
-                page.get_by_role("menuitem", name="Bureau").click()
-                page.locator(".collection-switch:visible", has_text="Bureau").wait_for()
+                self.assertEqual(row.get_by_role("button", name="Grenier").count(), 0)  # archivée : pas proposée
+                page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                self.assertGreaterEqual(row.bounding_box()["y"], 0)  # toujours sous la main, même en bas de page
+                row.get_by_role("button", name="Bureau").click()  # un seul geste
+                row.locator("[aria-pressed=true]", has_text="Bureau").wait_for()
                 self.assertEqual(state["opened"], ["bureau"])
                 self.assertTrue(page.url.endswith("/#/stats"))  # même page, sans rechargement
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
@@ -193,7 +193,7 @@ class ShellBrowserTests(unittest.TestCase):
     def test_target_names_the_collection_and_its_read_only_state(self):
         context, page, _, _ = self.open(390, 844)
         self.mock_collections(page, COLLECTIONS)
-        page.locator(".collection-switch:visible").wait_for()
+        page.locator(".collection-row:visible").wait_for()
         text = page.evaluate("""async () => { const { CollectionTarget } = await import('/assets/v4/core/ui.js');
             const { collections } = await import('/assets/v4/core/collections.js');
             return [CollectionTarget({ label: 'Ajout dans' }), CollectionTarget({ collection: collections()[1] })].map(e => e.textContent); }""")

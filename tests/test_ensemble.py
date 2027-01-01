@@ -205,10 +205,15 @@ class EnsembleApiTests(AccessBase):
         first = self.admin.get("/api/collections").json()[0]["id"]
         self.fill(first)
         member, member_id = self.account("lea")
-        self.assertEqual(self.admin.put(f"/api/collections/{first}/membres/lea", json={"role": "lecteur"}).status_code, 200)
+        self.assertEqual(self.admin.put(f"/api/collections/{first}/membres/lea", json={"role": "contributeur"}).status_code, 200)
         shared = self.owned(member)
         self.assertEqual((len(shared["collections"]), shared["totals"]["possessions"]), (2, 3))
         self.assertEqual([c["id"] for c in self.owned(self.admin)["collections"]], [first])
+        # Seulement consultée : elle sort des totaux, et la classe ne dit plus ce qui est lu.
+        self.admin.put(f"/api/collections/{first}/membres/lea", json={"role": "lecteur"})
+        self.assertEqual(self.owned(member)["totals"]["possessions"], 0)
+        seen = next(c for c in member.get("/api/personnages").json() if c["id"] == first)
+        self.assertEqual((seen["owned"], seen["read"]), (3, None))
         self.admin.delete(f"/api/collections/{first}/membres/{member_id}")
         self.assertEqual(self.owned(member)["totals"]["possessions"], 0)
 

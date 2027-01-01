@@ -1,6 +1,6 @@
 /* Paramètres › Synchronisation.
-   - Dans l'application Android : serveur associé (facultatif), échange, écarts à trancher.
-     Routes : /api/liaison (app/link.py).
+   - Dans l'application Android : invitation d'un compte du serveur, ou serveur associé à cette seule collection (facultatifs) ;
+     échange, écarts à trancher. Routes : /api/liaison (app/link.py).
    - Sur un serveur : installer l'application, associer un téléphone, révoquer.
      Routes : /api/appareils (app/devices.py). */
 
@@ -10,6 +10,7 @@ import { get, send } from "../core/api.js";
 import { isApp, pendingLink } from "../core/android.js";
 import { Button, EmptyState, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, toast } from "../core/ui.js";
 import { dateTime, num, plural } from "../core/format.js";
+import { isViewer, loadCollections, openCollection } from "../core/collections.js";
 import { card, form, submit } from "./parametres-common.js";
 
 const MOBILE_DOC = "https://github.com/Damsensei/ManaKura/blob/main/docs/MOBILE.md";
@@ -19,19 +20,63 @@ export const renderSync = (redraw) => (isApp ? renderPhone(redraw) : renderServe
 
 // ------------------------------------------------------------------ dans l'application Android
 async function renderPhone(redraw) {
-  const [state, link] = await Promise.all([get("/api/liaison"), pendingLink()]);
-  if (!state.linked) return [joinCard(link, redraw)];
+  const link = readInvitation(await pendingLink());
+  if (isViewer()) return [viewedCard(), invitationCard(link, { open: Boolean(link?.invitation) })]; // l'échange est l'affaire du moteur
+  const state = await get("/api/liaison");
+  if (!state.linked) return [invitationCard(link, { open: true }), joinCard(link?.invitation ? null : link, redraw)];
   const conflicts = state.conflicts ? await get("/api/liaison/conflits") : [];
   return [
-    link?.code ? Notice({ tone: "warn", text: `Ce téléphone est déjà associé à ${state.origin}. Dissociez-le d'abord pour changer de serveur.` }) : null,
-    linkedCard(state, redraw), conflicts.length ? conflictsCard(conflicts, redraw) : null,
+    link?.code && !link.invitation ? Notice({ tone: "warn", text: `Ce téléphone est déjà associé à ${state.origin}. Dissociez-le d'abord pour changer de serveur.` }) : null,
+    linkedCard(state, redraw), conflicts.length ? conflictsCard(conflicts, redraw) : null, invitationCard(link, { open: Boolean(link?.invitation) }),
   ];
 }
+
+// ---- invitation : les collections d'un compte du serveur, chacune à part sur ce téléphone
+const INVITATION = 16; // longueur du code ; un code d'association en a 10
+
+/** Lien reçu (https://serveur/rejoindre#CODE ou manakura://synchro?url=…&code=…), ou { url, code } d'Android → { url, code, invitation }, sinon null. */
+function readInvitation(source) {
+  if (!source) return null;
+  let { url, code } = source;
+  if (typeof source === "string") {
+    const text = source.match(/(?:https?|manakura):\/\/\S+/i)?.[0]; // collé avec le texte du message
+    try {
+      const address = new URL(text);
+      if (address.protocol === "manakura:") { url = address.searchParams.get("url"); code = address.searchParams.get("code"); }
+      else if (address.pathname === "/rejoindre") { url = address.origin; code = address.hash.slice(1); }
+    } catch { return null; }
+  }
+  code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return url && code ? { url, code, invitation: code.length === INVITATION } : null;
+}
+
+function invitationCard(link, { open }) {
+  const field = input({ name: "link", inputmode: "url", autocapitalize: "none", autocomplete: "off", spellcheck: "false", required: true, placeholder: "https://…/rejoindre#…",
+    value: link?.invitation ? `${link.url}/rejoindre#${link.code}` : "" });
+  const fill = form(async (_data, button) => {
+    const found = readInvitation(field.value);
+    if (!found?.invitation) { toast("Ce n'est pas un lien d'invitation complet : copiez-le en entier, avec ce qui suit le signe #.", { tone: "error" }); return; }
+    const server = await guard(button, () => send("/api/liaison/verifier", "POST", { url: found.url }));
+    if (!server || (server.fingerprint && !await confirmCertificate(server))) return;
+    const done = await guard(button, () => send("/api/liaison/rejoindre", "POST", { url: server.origin, code: found.code, fingerprint: server.fingerprint, name: deviceName() }));
+    if (!done) return;
+    await loadCollections();
+    await openCollection(done.collection, { force: true, target: "/collection" });
+    toast("Invitation acceptée : vos collections arrivent.", { tone: "success" });
+  }, Field({ label: "Lien d'invitation", control: field, help: "Reçu par e-mail ou message. Ouvrez-le sur ce téléphone, ou collez-le ici." }),
+  h("div", { class: "form-actions" }, submit("Rejoindre")));
+  return card("Rejoindre un serveur avec mon compte", "L'administrateur du serveur vous invite : vous retrouvez ici les collections de votre compte, et elles seules.",
+    open ? fill : h("details", { class: "disclosure" }, h("summary", { text: "J'ai un lien d'invitation" }), fill));
+}
+
+const viewedCard = () => card("Synchronisation", "Cette collection est en consultation : elle se met à jour seule quand le serveur est joignable, et reste lisible hors ligne.",
+  h("div", { class: "btn-row" }, Button({ label: "Actualiser", icon: "sync", variant: "primary", onClick: (e) => guard(e.currentTarget, () => store.revalidate({ delay: 0 })) }),
+    Button({ label: "Retirer de ce téléphone", variant: "ghost", href: "#/profil" })));
 
 function joinCard(link, redraw) {
   const url = input({ name: "url", inputmode: "url", autocapitalize: "none", autocomplete: "off", spellcheck: "false", required: true, placeholder: "192.168.1.10:10020", value: link?.url || "" });
   const code = input({ name: "code", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", required: true, minlength: "8", maxlength: "20", placeholder: "ABCDE-FGHJK", value: link?.code || "" });
-  return card("Synchroniser avec un serveur", "Facultatif : ManaKura fonctionne entièrement sur ce téléphone. Avec un serveur ManaKura, vos deux collections restent identiques, même après des modifications hors ligne.",
+  return card("Associer mon propre serveur", "Facultatif : ManaKura fonctionne entièrement sur ce téléphone. Associée à un serveur, la collection affichée reste identique des deux côtés, même après des modifications hors ligne.",
     form(async (_data, button) => {
       const found = await guard(button, () => send("/api/liaison/verifier", "POST", { url: url.value }));
       if (!found) return;
@@ -85,6 +130,7 @@ function linkedCard(state, redraw) {
         ? h("div", { class: "btn-row" }, Button({ label: "Mettre l'application à jour", icon: "download", variant: "primary", href: "#/parametres/mises-a-jour" })) : null) : null,
     h("dl", { class: "kv" },
       h("dt", { text: "Serveur" }), h("dd", { text: state.origin }),
+      state.account ? [h("dt", { text: "Compte" }), h("dd", { text: state.account })] : null,
       h("dt", { text: "État" }), h("dd", {}, status),
       h("dt", { text: "Dernier échange" }), h("dd", { text: state.last_ok ? dateTime(state.last_ok) : "Pas encore" })),
     h("div", { class: "btn-row" },

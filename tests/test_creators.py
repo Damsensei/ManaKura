@@ -223,16 +223,14 @@ class RightsTests(CreatorCase):
         with db.use(self.shared), db.session() as c:
             return c.total_changes
 
-    def test_reader_follows_without_touching_the_collection(self):
+    def test_a_viewer_reaches_no_creator_screen(self):
         before = self.changes()
-        done = self.reader.put(f"/api/createurs/fiche/{KEY}/suivi", json={}, headers=on(self.shared))
-        self.assertEqual(done.status_code, 200, done.text)
-        self.assertEqual(len(done.json()["errors"]), 1)  # connecteurs muets pour un lecteur
-        self.assertEqual(self.reader.post("/api/createurs/alertes/lues", json={}, headers=on(self.shared)).status_code, 200)
+        for method, path in (("GET", ""), ("PUT", f"/fiche/{KEY}/suivi"), ("POST", "/alertes/lues")):
+            self.assertEqual(self.reader.request(method, "/api/createurs" + path, json={}, headers=on(self.shared)).status_code, 403)
         self.assertEqual(self.reader.post(f"/api/createurs/fiche/{KEY}/actualiser", headers=on(self.shared)).status_code, 403)
         self.assertEqual(self.changes(), before)
         with registry.session() as c:
-            self.assertEqual([r[0] for r in c.execute("SELECT user_id FROM creator_follows")], [self.reader_id])
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM creator_follows").fetchone()[0], 0)
 
     def test_reader_can_neither_import_nor_undo(self):
         content = "Série;Tome\nAlpha;1\n".encode()
@@ -244,7 +242,7 @@ class RightsTests(CreatorCase):
         self.assertEqual(self.reader.post(base + "/confirmer", json={}, headers=on(self.shared)).status_code, 403)
         done = self.admin.post(base + "/confirmer", json={}, headers=on(self.shared)).json()
         self.assertEqual(self.reader.post(f"/api/transfert/annuler/{done['import_id']}", headers=on(self.shared)).status_code, 403)
-        self.assertEqual(self.reader.get("/api/transfert/export.csv", headers=on(self.shared)).status_code, 200)
+        self.assertEqual(self.reader.get("/api/transfert/export.csv", headers=on(self.shared)).status_code, 403)
         self.assertEqual(self.admin.post(f"/api/transfert/annuler/{done['import_id']}", headers=on(self.shared)).status_code, 200)
 
     def test_token_of_another_collection_is_refused(self):

@@ -146,6 +146,8 @@ export const seriesOfVolume = (v) => (v ? series(edition(v.edition_id)?.series_i
 /* Viewer : le serveur ne lui donne que la vitrine (GET /api/vitrine). Elle prend la place des données de la collection, listes
    vides comprises : un écran qui attend des tomes n'en trouve pas, au lieu d'échouer. */
 const viewing = (status) => status?.collection?.role === "lecteur";
+/** Viewer ? Attend de savoir quelle collection est ouverte : pour ce qui part dès le démarrage. */
+export const isViewing = async () => viewing(await loadStatus().catch(() => null));
 const DATA = "/api/data";
 const SHOWCASE = "/api/vitrine";
 const asShowcase = (body) => ({ ...body, showcase: true, editions: [], volumes: [], settings: {} });
@@ -192,7 +194,7 @@ export function load({ force = false } = {}) {
       emit("data"); emit("todos");
     } catch (error) {
       if (!current()) return state;
-      const snap = state.data ? null : await offline.loadSnapshot().catch(() => null);
+      const snap = state.data || error.status === 404 ? null : await offline.loadSnapshot().catch(() => null);
       if (!current()) return state;
       if (!snap) { state.error = error; throw error; }
       const writes = await offline.localWrites(collectionId(), Infinity);
@@ -256,6 +258,7 @@ export async function loadStatus({ force = false } = {}) {
   const from = scopeId();
   const known = await get("/api/status").catch((error) => {
     if (error.status !== 404 || state.data) throw error; // déjà à l'écran : core/collections.js en ouvre une autre
+    offline.forgetSnapshot(collectionId()).catch(() => {}); // accès retiré : sa copie ne doit pas rester lisible ici
     setCollection(null); // collection gardée hors ligne, qui n'est plus partagée : celle que le serveur propose
     return get("/api/status");
   });

@@ -8,7 +8,7 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 GROUPS = [
-    ("Général", [("Profil et comptes", "profil"), ("Collections", "collections"), ("Apparence", "apparence"), ("Notifications", "notifications"), ("Mises à jour", "mises-a-jour")]),
+    ("Général", [("Apparence", "apparence"), ("Notifications", "notifications"), ("Mises à jour", "mises-a-jour")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
     ("Sources et prix", [("Services connectés", "connecteurs"), ("Prix et boutiques", "prix")]),
     ("Aide", [("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
@@ -77,7 +77,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
             context.close()
 
     def test_every_address_still_opens_its_section(self):
-        former = [("Aide et diagnostic", "rapport"), ("Mises à jour", "application"), ("Sauvegardes", "donnees"), ("Profil et comptes", "compte")]
+        former = [("Aide et diagnostic", "rapport"), ("Mises à jour", "application"), ("Sauvegardes", "donnees")]
         for width, height in ((390, 844), (1440, 900)):
             context, page, _, errors = self.open(width, height)
             try:
@@ -116,9 +116,8 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
     def test_a_reader_sees_no_empty_group(self):
         context, page, _, _ = self.open(390, 844)
         try:
-            made = context.request.post("/api/comptes", headers=H, data={"username": "lectrice", "password": base.PASSWORD, "role": "membre"})
+            made = context.request.post("/api/comptes", headers=H, data={"username": "lectrice", "password": base.PASSWORD, "role": "viewer", "collections": ["principale"]})
             self.assertTrue(made.ok, made.text())
-            self.assertTrue(context.request.put("/api/collections/principale/membres/lectrice", headers=H, data={"role": "lecteur"}).ok)
             self.assertTrue(context.request.post("/api/login", headers=H, data={"username": "lectrice", "password": base.PASSWORD}).ok)
             self.assertTrue(context.request.post("/api/collections/principale/activer", headers=H, data={}).ok)
             for width, height in ((390, 844), (1440, 900)):
@@ -126,11 +125,8 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.set_viewport_size({"width": width, "height": height})
                     page.goto("about:blank")
                     self.visit(page)
-                    self.assertTrue(page.locator(".readonly-banner").is_visible())
-                    found = self.read(page)
-                    self.assertEqual(found, GROUPS)
-                    self.assertTrue(all(links for _, links in found))
-                    self.visit(page, "parametres/connecteurs")  # droits inchangés : rubrique lisible, réglages refusés
-                    page.get_by_text("ne se modifient pas en lecture seule").wait_for()
+                    self.assertEqual(self.read(page), [("Général", [("Apparence", "apparence")])])
+                    self.visit(page, "parametres/connecteurs")  # adresse saisie à la main : la vitrine à la place
+                    page.locator(".vitrine-list").wait_for()
         finally:
             context.close()

@@ -310,8 +310,7 @@ class SwitchTests(CollectionsBase):
 class AccessTests(CollectionsBase):
     def test_read_only_link_and_logout(self):
         page = self.page
-        self.api("POST", "/api/comptes", {"username": "invite", "password": "motdepasse-fictif", "role": "membre"})
-        self.api("PUT", f"/api/collections/{self.second}/membres/invite", {"role": "lecteur"})
+        self.api("POST", "/api/comptes", {"username": "invite", "password": "motdepasse-fictif", "role": "viewer", "collections": [self.second, self.empty]})
         self.api("POST", "/api/logout", {})
         page.goto("/#/stats")
         page.wait_for_url("**/login*")  # session fermée : rien de la collection à l'écran
@@ -319,17 +318,16 @@ class AccessTests(CollectionsBase):
         self.api("POST", "/api/login", {"username": "invite", "password": "motdepasse-fictif"})
         self.reload("stats")
         names = page.locator(".collection-row .chip").all_inner_texts()
-        self.assertEqual(len(names), 3, names)  # la sienne, la partagée, toutes
-        self.assertNotIn("Vide", " ".join(names))
+        self.assertEqual(len(names), 2, names)  # les siennes, et pas de vue réunie : elle donnerait des chiffres
+        self.assertNotIn("Ma collection", " ".join(names))
         page.locator(".collection-row .chip", has_text="Bis").click()
         self.shown("Bis")
         self.assertTrue(page.evaluate("document.documentElement.classList.contains('is-readonly')"))
         self.assertTrue(page.url.endswith("#/stats"))
-        refused = self.context.request.get(f"/api/ensemble/series?collection={self.empty}", headers=H)
+        refused = self.context.request.get("/api/ensemble/series?collection=principale", headers=H)
         self.assertEqual(refused.status, 404)
-        series = self.ids(self.second)[0]
-        edition = next(e for e in self.api("GET", "/api/data", collection=self.second)["editions"] if e["id"] == series["edition_id"])
-        self.go(f"serie/{edition['series_id']}")  # lien direct : la collection affichée ne change pas
+        series = next(s for s in self.api("GET", "/api/vitrine", collection=self.second)["series"] if s["title"] == "Conte du Lac")
+        self.go(f"serie/{series['id']}")  # lien direct : la collection affichée ne change pas
         page.get_by_role("heading", name="Conte du Lac", level=1).wait_for()
         self.shown("Bis")
 
@@ -642,7 +640,7 @@ class TogetherTests(CollectionsBase):
         page.reload()
         page.locator("[data-metric=depenses]").wait_for()
         self.shown("Toutes les collections")
-        self.go("parametres/collections")
+        self.go("profil")
         page.get_by_role("heading", name="Collections").first.wait_for()
         self.assertEqual(page.get_by_test_id("ensemble").count(), 0)
         page.go_back()
@@ -770,7 +768,7 @@ class ClassTests(CollectionsBase):
             page.set_viewport_size({"width": width, "height": 900})
             for scheme in ("light", "dark"):
                 page.emulate_media(color_scheme=scheme)
-                self.go("parametres/profil")
+                self.go("profil")
                 page.locator("[data-character]").first.wait_for()
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
                 page.screenshot(path=str(base.SHOTS / f"personnages-{width}-{scheme}.png"), full_page=True)
@@ -787,14 +785,14 @@ class ClassTests(CollectionsBase):
         page.keyboard.press("Enter")
         self.shown("Bis")
         page.locator(f"[data-character='{self.second}'].is-shown").wait_for()
-        self.assertTrue(page.url.endswith("#/parametres/profil"))
+        self.assertTrue(page.url.endswith("#/profil"))
         self.assertEqual(self.errors, [])
 
     def test_cards_open_even_without_figures_or_rules(self):
         page = self.page
         # Le service worker répond avant les routes simulées : la panne est posée dans la page.
         page.add_init_script("""if (!sessionStorage.getItem('gueri')) { const real = window.fetch; window.fetch = (url, ...rest) => (String(url).endsWith('01-bases.json') ? Promise.resolve(new Response('{}', { status: 500 })) : real(url, ...rest)); }""")
-        self.go("parametres/profil")
+        self.go("profil")
         page.reload()
         page.get_by_text("Classe indisponible").first.wait_for()
         self.assertIn("Mana", page.locator("[data-character=principale]").inner_text())
@@ -803,7 +801,7 @@ class ClassTests(CollectionsBase):
         page.reload()
         page.route("**/api/personnages", lambda r: r.fulfill(status=500, json={"detail": "Panne fictive"}))
         self.go("")
-        self.go("parametres/profil")
+        self.go("profil")
         page.get_by_text("Personnages indisponibles").wait_for()
         page.get_by_role("heading", name="Mon compte").wait_for()  # le reste de la page est là
         self.chip("Bis").click()
@@ -811,7 +809,7 @@ class ClassTests(CollectionsBase):
 
     def test_offline_class_is_the_same(self):
         page = self.page
-        self.go("parametres/profil")
+        self.go("profil")
         card = page.locator("[data-character=principale] .hero-title")
         card.wait_for()
         title = card.inner_text()

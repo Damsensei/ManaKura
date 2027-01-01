@@ -92,7 +92,7 @@ export async function renderAccounts({ list, status, redraw }) {
     boxes.querySelectorAll("input").forEach((box, i) => { box.value = mine[i].id; });
     const fresh = input({ name: "fresh", maxlength: "60", autocomplete: "off", placeholder: "Son nom, si elle n'existe pas encore" });
     const which = h("fieldset", { class: "stack-s", dataset: { testid: "collections-du-compte" } }, h("legend", { class: "field-label", text: "Collections de ce compte" }), boxes,
-      Field({ label: "Ou une nouvelle collection", control: fresh }));
+      Field({ label: "Ou en créer une", control: fresh }));
     const choice = select({ name: "role", value: role }, ROLE_CHOICES);
     const show = () => { which.hidden = choice.value === "admin"; };
     choice.addEventListener("change", show);

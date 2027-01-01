@@ -201,11 +201,11 @@ class GuardTests(SalesBase):
         self.admin.post(f"/api/ventes/{uid}/annuler", json={})
         self.assertEqual(self.admin.get("/api/ledger").json()["totals"], before)
 
-    def test_reader_sees_but_cannot_sell(self):
+    def test_a_viewer_neither_sees_nor_sells(self):
         copy = self.double()
         reader, reader_id = self.account("lea")
         self.admin.put(f"/api/collections/{db.DEFAULT}/membres/{reader_id}", json={"role": "lecteur"})
-        self.assertEqual(len(reader.get("/api/ventes", headers=on(db.DEFAULT)).json()["copies"]), 1)
+        self.assertEqual(reader.get("/api/ventes", headers=on(db.DEFAULT)).status_code, 403)
         body = {"request_id": "demande-1", "items": [{"copy": copy}]}
         self.assertEqual(reader.post("/api/ventes", headers=on(db.DEFAULT), json=body).status_code, 403)
 

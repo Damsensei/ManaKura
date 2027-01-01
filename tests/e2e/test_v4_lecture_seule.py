@@ -1,4 +1,4 @@
-"""Collection partagée en lecture ou archivée, navigateur réel : aucune action refusée par le serveur n'est proposée, tout le
+"""Collection consultée par un Viewer, ou archivée, navigateur réel : aucune action refusée par le serveur n'est proposée, tout le
 reste demeure (fiches, exports, aide, préférences, créateurs suivis). Serveur et données de tests/e2e/test_e2e.py.
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_lecture_seule -v
 """
@@ -6,7 +6,6 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 HEADER = "X-ManaKura-Collection"
-READER = "Lecture seule : collection partagée avec vous."
 ARCHIVED = "Collection archivée : lecture seule. Restaurez-la pour la modifier."
 BUTTONS = "#view button:not([disabled]), #view [role=switch]"
 
@@ -66,48 +65,46 @@ class ReadOnlyBrowserTests(base.BrowserTests):
                         self.go(page, route)
                 self.assertEqual(refused, [])
 
-    def test_a_reader_is_offered_nothing_forbidden(self):
-        context, page, _, _ = self.open(1280, 900)
+    def test_a_viewer_sees_the_collection_and_nothing_else(self):
+        """Partout la vitrine : ni prix, ni prêt, ni note, ni écran fermé, ni appel refusé par le serveur."""
+        context, page, external, errors = self.open(1280, 900)
         page.set_default_timeout(8000)
+        refused = []
+        page.on("response", lambda r: refused.append(f"{r.status} {r.request.method} {r.url}") if r.status in (403, 404, 423) else None)
         try:
             shared, series, ids = self.filled(context, "partagée")
-            self.api(context, "POST", f"/api/collections/{shared}/activer", {})
-            self.go(page, "")
-            page.reload()
-            self.go(page, f"serie/{series}")
-            page.get_by_role("button", name="Favori").wait_for()  # chez le propriétaire, rien ne change
-            self.assertFalse(page.locator(".readonly-banner").is_visible())
-            self.api(context, "POST", "/api/collections/principale/activer", {})
-            self.api(context, "POST", "/api/comptes", {"username": "lectrice", "password": base.PASSWORD, "role": "membre"})
-            self.api(context, "PUT", f"/api/collections/{shared}/membres/lectrice", {"role": "lecteur"})
+            self.api(context, "POST", "/api/comptes", {"username": "lectrice", "password": base.PASSWORD, "role": "viewer", "collections": [shared, "principale"]})
             self.assertTrue(context.request.post("/api/login", data={"username": "lectrice", "password": base.PASSWORD}, headers=H).ok)
             self.api(context, "POST", f"/api/collections/{shared}/activer", {})
-            page.goto("about:blank")
-            self.go(page, "")
-            self.assertEqual(page.locator(".readonly-banner").inner_text().replace("\u00a0", " "), READER)
-            self.assertLess(page.locator(".readonly-banner").bounding_box()["height"], 60)  # une ligne, pas toute la rangée
-            self.sweep(page, series, ids)
-            # Aide ouverte à tous ; le diagnostic reste au propriétaire.
-            self.go(page, "parametres/aide")
-            for title in ("Guides", "Signaler un problème", "À propos"):
-                page.get_by_role("heading", name=title).wait_for()
-            self.assertEqual(page.get_by_text("Télécharger le diagnostic").count(), 0)
-            self.go(page, "parametres/mises-a-jour")
-            page.get_by_role("heading", name="Version du site", exact=True).wait_for()
-            self.assertEqual(page.get_by_text("Vérifier automatiquement").count(), page.locator("[data-write]").get_by_text("Vérifier automatiquement").count())
-            self.assertEqual(page.get_by_label("Commande de mise à jour").count(), 0)
-            # Ce qui lui appartient reste possible.
-            key = self.api(context, "GET", "/api/createurs/recherche?q=Fictive", collection=shared)
-            key = (key if isinstance(key, list) else key["local"])[0]["key"]
-            self.go(page, f"createur/{key}")
-            page.get_by_role("button", name="Suivre", exact=True).click()
-            page.get_by_role("dialog").get_by_role("button", name="Suivre").click()
-            page.get_by_role("button", name="Ne plus suivre").wait_for()
-            self.go(page, "")
-            page.get_by_role("button", name="Ajouter un widget").click()
-            with page.expect_response(lambda r: r.url.endswith("/api/preferences") and r.request.method == "PUT") as saved:
-                page.get_by_role("dialog").get_by_role("button", name="Retirer «").first.click()
-            self.assertEqual(saved.value.status, 200)
+            for width in (390, 768, 1440, 1920):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.goto("about:blank")
+                for route in ("", "collection", "lecture", "achats/budget", "stats/finances", "magasin", "ajout", "createur/local:x", "collection/prets", "parametres", "parametres/prix", "profil"):
+                    with self.subTest(width=width, route=route):
+                        self.go(page, route)
+                        text = page.locator("body").inner_text()
+                        for forbidden in ("€", "Camille", "Boutique fictive", "Budget", "Prêté", "Ajouter"):
+                            self.assertNotIn(forbidden, text)
+                        self.assert_no_overflow(page, f"viewer {route} {width}")
+                self.go(page, "collection")
+                page.screenshot(path=str(base.SHOTS / f"vitrine-{width}.png"))
+                page.locator(".vitrine-row", has_text="Série partagée").click()
+                page.get_by_role("heading", name="Série partagée", level=1).wait_for()
+                page.get_by_text("Manquants : 3, 4").wait_for()
+                page.get_by_role("img", name="Tome 1 : possédé").wait_for()
+                page.screenshot(path=str(base.SHOTS / f"vitrine-serie-{width}.png"), full_page=True)
+            self.go(page, "collection")
+            page.locator("#global-search").fill("suivie")
+            base.until(page, "() => document.querySelectorAll('.vitrine-row').length === 1")
+            self.assertEqual(page.locator("#search-results:visible").count(), 0)
+            page.locator("#global-search").fill("9782505000013")  # code-barres saisi
+            page.locator(".vitrine-row", has_text="Série partagée").wait_for()
+            page.locator("#global-search").fill("")
+            page.get_by_role("button", name="Avec des manquants").click()
+            self.assertIn("manquants=1", page.url)
+            page.locator(".collection-row").get_by_role("button", name="Ma collection").click()
+            page.get_by_role("heading", name="Ma collection", level=1).wait_for()
+            self.assertEqual((refused, external, errors), ([], [], []))
         finally:
             context.close()
 

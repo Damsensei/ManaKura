@@ -12,6 +12,7 @@
    la collection ouverte reste celle du compte. Les pages sont alors remplacées par pages/ensemble.js. */
 
 import { COLLECTION_HEADER, collectionId, get, send, setGathered, setLostListener, settled } from "./api.js";
+import { isApp } from "./android.js";
 import * as offline from "./offline.js";
 import * as store from "./store.js";
 import { closeWindows, current as currentRoute, redraw, setGate } from "./router.js";
@@ -204,6 +205,7 @@ async function lost(id) {
     const name = store.status()?.collection?.name || "";
     await loadCollections();
     const next = list.find((c) => c.active && c.id !== id) || list.find((c) => c.id !== id && !c.unavailable);
+    if (!list.length) { await offline.forgetSnapshot(id); location.reload(); return; } // plus rien d'ouvert à ce compte
     if (list.some((c) => c.id === id) || !next) return;
     await offline.forgetSnapshot(id);
     await openCollection(next.id, { force: true });
@@ -218,10 +220,11 @@ setLostListener(lost);
    remplace par un ensemble, ou demande laquelle ouvrir. */
 const ACCOUNT_SECTIONS = new Set([undefined, "profil", "compte", "collections", "apparence"]);
 /* Viewer : sa vitrine (pages/vitrine.js) partout, sauf son profil et ce qui appartient à l'appareil. */
-const VIEWER_SECTIONS = new Set(["apparence", "synchro", "mises-a-jour"]);
+const VIEWER_SECTIONS = new Set(["apparence", ...(isApp ? ["synchro", "mises-a-jour"] : [])]);
+export const viewerSection = (id) => VIEWER_SECTIONS.has(id);
 setGate((route) => {
   if (!route.route || ["histoire", "profil"].includes(route.route.page)) return null;
-  if (isViewer()) return route.route.page === "parametres" && VIEWER_SECTIONS.has(route.params.section) ? null : "vitrine";
+  if (isViewer()) return route.route.page === "parametres" && (!route.params.section || viewerSection(route.params.section)) ? null : "vitrine";
   if (!isTogether()) return null;
   return route.route.page === "parametres" && ACCOUNT_SECTIONS.has(route.params.section) ? null : "ensemble";
 });

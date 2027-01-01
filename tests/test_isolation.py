@@ -295,8 +295,10 @@ class SourceProfileTests(AccessBase):
         backups = {"GET /api/backup/full.sqlite"}
         for role, client in (("lecteur", reader[0]), ("contributeur", contributor[0]), ("proprietaire", self.admin)):
             shown = client.get("/api/data", headers=on(db.DEFAULT))
-            self.assertEqual((shown.status_code, len(shown.json()["volumes"])), (200, 3))
-            self.assertNotIn("user", shown.json())
+            self.assertEqual(shown.status_code, 403 if role == "lecteur" else 200)
+            if role != "lecteur":
+                self.assertEqual(len(shown.json()["volumes"]), 3)
+                self.assertNotIn("user", shown.json())
             found = set()
             for route in access.ROUTES:
                 method, path = route.split(" ")

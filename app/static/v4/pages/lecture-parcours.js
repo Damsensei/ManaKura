@@ -14,7 +14,6 @@ const PAGE = 40; // lignes affichées d'un coup
 const longMonth = (iso) => toDate(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
-export const journeyLabel = () => (currentCollection()?.shared ? "Parcours" : "Mon parcours");
 
 /** Remplit `host` et suit les changements. Renvoie de quoi arrêter. */
 export function Journey(host) {

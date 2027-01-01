@@ -1,4 +1,4 @@
-/* Déconnexion, demandée depuis le menu du profil ou Paramètres › Profil et comptes. */
+/* Déconnexion, demandée depuis la page Profil. */
 import { plural } from "./format.js";
 import * as offline from "./offline.js";
 import { Modal, h, toast } from "./ui.js";

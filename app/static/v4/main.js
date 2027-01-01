@@ -12,7 +12,8 @@ import { currentClass, onClass } from "./core/class-tag.js";
 import { currentCollection, hasSeveral, isArchive, isReadOnly, isTogether, isViewer, loadCollections, onCollections, wantsTogether } from "./core/collections.js";
 import { globalSearch, parse, unknownFieldsMessage } from "./core/search.js";
 import { pageScope, setSuggesting } from "./core/page-search.js";
-import { CollectionRow, Cover, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
+import { logOut } from "./core/session.js";
+import { CollectionRow, Cover, EmptyState, ErrorState, Menu, Skeleton, closeMenu, h, icon, toast } from "./core/ui.js";
 import { num, date } from "./core/format.js";
 import { activeConnectors, mangacollecSearchUrl } from "./pages/serie-actions.js";
 import { serverNotices } from "./pages/maj.js";
@@ -405,7 +406,7 @@ if (isApp) {
 // ------------------------------------------------------------------ mode ordinateur : barre latérale complète
 // Rubriques et sous-écrans (core/nav.js), visible seulement en mode ordinateur (CSS). Les fiches
 // (série, tome) s'ouvrent en pleine page : pas de panneau latéral (retour utilisateur du 26/12).
-const updateSidebar = buildSidebar(document.querySelector(".app-nav"), { viewer: isViewer });
+const updateSidebar = buildSidebar(document.querySelector(".app-nav"), { viewer: store.isViewing });
 onRoute((route) => updateSidebar(route));
 
 // ------------------------------------------------------------------ démarrage
@@ -421,6 +422,10 @@ async function boot() {
     await store.load();
     if (wantsTogether()) await listed;
   } catch (error) {
+    if (error.status === 404) { // compte sans collection : rien à réessayer, mais on doit pouvoir sortir
+      view.replaceChildren(EmptyState({ icon: "books", title: "Aucune collection pour le moment", text: error.message, action: { label: "Se déconnecter", icon: "logout", onClick: () => logOut() } }));
+      return;
+    }
     view.replaceChildren(ErrorState({ title: "Impossible de charger votre collection", message: error.message, onRetry: boot }));
     rescue = store.subscribe(() => boot(), "data"); // une autre collection choisie dans la rangée : démarrer avec elle
     return;

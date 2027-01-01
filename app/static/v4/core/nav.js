@@ -75,7 +75,7 @@ const groupOf = (item, route) => item.id === route?.route?.nav
 let diffs = { available: false, count: 0 };
 export const diffState = () => diffs;
 
-export function buildSidebar(nav, { viewer = () => false } = {}) {
+export function buildSidebar(nav, { viewer = async () => false } = {}) {
   const open = readOpen();
   const badges = {};
   const groups = [];
@@ -127,8 +127,8 @@ export function buildSidebar(nav, { viewer = () => false } = {}) {
 
   /** Écarts à arbitrer (GET /api/sources/diff) : entrée latérale, pastille et état partagé. */
   async function refreshBadges() {
-    if (viewer()) return;
     const from = scopeId();
+    if (await viewer() || from !== scopeId()) return;
     try {
       const data = await get("/api/sources/diff", { noQueue: true });
       diffs = { available: (data.sources || []).some((s) => s.available), count: data.to_decide || 0 };

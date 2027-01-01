@@ -99,7 +99,7 @@ class JourneyTests(ManaPage):
         context, page, _, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
-            self.go(page, "parametres/collections")
+            self.go(page, "profil")
             page.locator("#view").get_by_role("link", name="Mon parcours").click()
             self.settle(page)
             sheet = page.get_by_test_id("fiche-parcours")
@@ -123,9 +123,7 @@ class JourneyTests(ManaPage):
             made = context.request.post("/api/collections", headers=H, data={"name": "Salon"}).json()["id"]
             for title in ("Forge", "Brume"):
                 context.request.post("/api/local/series/create", headers={**H, HEADER: made}, data={"title": title, "publisher": "Éditeur fictif", "released": 3, "total": 3, "owned": "1-3" if title == "Forge" else "", "status": "terminee"})
-            self.assertTrue(context.request.post("/api/comptes", headers=H, data={"username": "invitee", "password": base.PASSWORD, "role": "membre"}).ok)
-            shared = context.request.put(f"/api/collections/{made}/membres/invitee", headers=H, data={"role": "lecteur"})
-            self.assertTrue(shared.ok, shared.text())
+            self.assertTrue(context.request.post("/api/comptes", headers=H, data={"username": "invitee", "password": base.PASSWORD, "role": "viewer", "collections": [made]}).ok)
             for act in ("archiver", "activer"):
                 done = context.request.post(f"/api/collections/{made}/{act}", headers=H, data={})
                 self.assertTrue(done.ok, done.text())

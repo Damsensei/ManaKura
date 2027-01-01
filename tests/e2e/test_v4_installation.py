@@ -57,7 +57,7 @@ class InstallationBrowserTests(unittest.TestCase):
         source = page.get_by_label("Pseudo MangaCollec")
         source.wait_for()
         self.assertEqual((source.input_value(), source.is_enabled()), ("", True))
-        made = context.request.post("/api/comptes", headers=H, data={"username": "lea", "password": base.PASSWORD})
+        made = context.request.post("/api/comptes", headers=H, data={"username": "lea", "password": base.PASSWORD, "collections": ["principale"]})
         self.assertEqual(made.status, 201, made.text())
         context.close()
 
@@ -70,9 +70,8 @@ class InstallationBrowserTests(unittest.TestCase):
         self.settle(page)
         row = page.locator("[data-connector=smtp]")
         row.locator("summary").click()
-        row.get_by_label("Serveur", exact=True).fill("127.0.0.1")
-        row.get_by_label("Adresse d'expédition").fill("lea@example.org")
-        row.get_by_role("button", name="Enregistrer").click()
-        page.get_by_text("Serveur local ou privé refusé").first.wait_for()
-        self.assertFalse(context.request.get("/api/account/smtp").json()["configured"])
+        # L'envoi d'e-mails appartient à l'administrateur : un Utilisateur ne peut pas en choisir le serveur.
+        self.assertEqual(row.get_by_label("Serveur", exact=True).count(), 0)
+        refused = context.request.put("/api/account/smtp", headers=H, data={"host": "127.0.0.1", "port": 587, "sender": "lea@example.org"})
+        self.assertEqual(refused.status, 403)
         context.close()

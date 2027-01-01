@@ -65,15 +65,15 @@ class AccessBase(unittest.TestCase):
         user_id = registry.create_user(name, auth.hash_password(PASSWORD), role=role)
         if role != "admin":
             registry.create_collection(user_id, "Ma collection")
-        return self.login(name), user_id
+        return self.sign_in(name), user_id
 
     def linked(self, name, role, *collections):
         """Utilisateur ou Viewer associé à ces collections de l'administrateur. → (client, identifiant)."""
         made = self.admin.post("/api/comptes", json={"username": name, "password": PASSWORD, "role": role, "collections": list(collections)})
         self.assertEqual(made.status_code, 201, made.text)
-        return self.login(name), made.json()["id"]
+        return self.sign_in(name), made.json()["id"]
 
-    def login(self, name):
+    def sign_in(self, name):
         client = self.connect()
         self.assertEqual(client.post("/api/login", json={"username": name, "password": PASSWORD}).status_code, 200)
         return client
@@ -154,7 +154,7 @@ class ClassificationTests(AccessBase):
             if isinstance(level, tuple):
                 with self.subTest(route):
                     code = reader.request(method, path.replace("{kind}", "pdf"), headers=on(shared), json={}).status_code
-                    if level != access.READ:
+                    if level != access.VIEW:
                         self.assertEqual(code, 403)
                     else:
                         self.assertLess(code, 500)
@@ -167,7 +167,8 @@ ONLINE = {"GET /api/catalog/anilist", "GET /api/discover/{anilist_id}"}
 
 
 class ReadingTests(AccessBase):
-    """Collection remplie, vue en lecture seule : aucune route de lecture n'écrit, ni n'interroge une source au nom du propriétaire."""
+    """Collection remplie, vue en lecture seule : aucune route de lecture n'écrit, ni n'interroge une source au nom du propriétaire.
+    Un Viewer, lui, n'atteint que la vitrine (tests/test_vitrine.py)."""
 
     def setUp(self):
         super().setUp()
@@ -208,7 +209,7 @@ class ReadingTests(AccessBase):
                 "POST /api/export": {"title": "Export", "columns": [{"key": "a", "label": "A"}], "rows": [[1]]}}
         codes = {}
         for route, level in access.ROUTES.items():
-            if level == access.READ:
+            if level in (access.READ, access.VIEW):
                 method, path = route.split(" ")
                 answer = client.request(method, path.format(**values), params=query, headers=on(self.shared), json=body.get(route, {}) if method != "GET" else None)
                 codes[route] = (answer.status_code, answer.text[:200] if answer.status_code >= 400 else "")
@@ -227,9 +228,6 @@ class ReadingTests(AccessBase):
         info = client.get(f"/api/series/{self.series}/info", params={"refresh": True}, headers=on(self.shared))
         self.assertEqual(info.status_code, 200, info.text)
         self.assertEqual((info.json()["synopsis"]["text"], info.json()["errors"]), ("Résumé fictif.", []))
-
-    def test_a_reader_reads_everything(self):
-        self.check(self.reader)
 
     def test_the_owner_of_an_archived_collection_reads_everything(self):
         self.assertEqual(self.admin.post(f"/api/collections/{self.shared}/archiver").status_code, 200)

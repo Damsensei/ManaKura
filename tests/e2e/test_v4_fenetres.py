@@ -54,11 +54,11 @@ class WindowsAndBackTests(unittest.TestCase):
         return button
 
     def test_back_closes_the_window_then_leaves_the_page(self):
-        self.visit("achats", "parametres/collections")
+        self.visit("achats", "profil")
         button = self.rename()
         self.back()
         self.windows(0)
-        self.at("parametres/collections")
+        self.at("profil")
         self.assertTrue(button.evaluate("(b) => b === document.activeElement"))
         self.back()
         self.at("achats")
@@ -66,15 +66,15 @@ class WindowsAndBackTests(unittest.TestCase):
 
     def test_back_on_the_first_page_does_not_leave_the_site(self):
         self.page.goto("about:blank")
-        self.page.goto("/#/parametres/collections")
+        self.page.goto("/#/profil")
         self.settle(self.page)
         self.rename()
         self.back()
         self.windows(0)
-        self.at("parametres/collections")
+        self.at("profil")
 
     def test_normal_close_leaves_no_history_entry(self):
-        self.visit("achats", "parametres/collections")
+        self.visit("achats", "profil")
         for how in ("Annuler", "Fermer", "Escape", "fond"):
             with self.subTest(how=how):
                 button = self.rename()
@@ -90,7 +90,7 @@ class WindowsAndBackTests(unittest.TestCase):
         self.at("achats")
 
     def test_unsaved_text_is_asked_before_being_lost(self):
-        self.visit("achats", "parametres/collections")
+        self.visit("achats", "profil")
         for how in ("retour", "Escape", "Fermer"):
             with self.subTest(how=how):
                 self.rename()
@@ -106,12 +106,12 @@ class WindowsAndBackTests(unittest.TestCase):
                 leave()
                 self.page.get_by_role("button", name="Abandonner", exact=True).click()
                 self.windows(0)
-                self.at("parametres/collections")
+                self.at("profil")
         self.back()
         self.at("achats")
 
     def test_text_put_back_or_cancelled_asks_nothing(self):
-        self.visit("parametres/collections")
+        self.visit("profil")
         self.rename()
         field = self.page.locator(f"{OPEN} input[name=name]")
         before = field.input_value()
@@ -192,7 +192,7 @@ class WindowsAndBackTests(unittest.TestCase):
         self.at("collection")
 
     def test_reload_with_a_window_open_leaves_no_entry(self):
-        self.visit("achats", "parametres/collections")
+        self.visit("achats", "profil")
         self.rename()
         self.page.reload()
         self.settle(self.page)

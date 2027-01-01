@@ -389,7 +389,7 @@ class ServerTests(Base):
         self.assertEqual(TestClient(main.app).get("/api/versions/application").status_code, 401)
 
     def test_owner_of_a_collection_cannot_change_the_served_apk(self):
-        registry.create_user("lea", auth.hash_password("motdepasse-lea"))
+        registry.create_collection(registry.create_user("lea", auth.hash_password("motdepasse-lea")), "La sienne")
         lea = TestClient(main.app)
         self.assertEqual(lea.post("/api/login", json={"username": "lea", "password": "motdepasse-lea"}, headers=H).status_code, 200)
         self.assertEqual(lea.get("/api/versions/application").status_code, 200)

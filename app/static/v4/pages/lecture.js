@@ -15,7 +15,7 @@ import { loading } from "./collection-tabs.js";
 import { today } from "./achats-common.js";
 import { ReadingIdea } from "./lecture-idee.js";
 import { localReading } from "./lecture-locale.js";
-import { Journey, journeyLabel } from "./lecture-parcours.js";
+import { Journey } from "./lecture-parcours.js";
 import { editionTitle } from "../core/journey.js";
 
 const TABS = [["a-lire", "À lire"], ["a-commencer", "Pas commencées"], ["historique", "Lus récemment"], ["terminees", "Terminées"], ["parcours", "Mon parcours"]];
@@ -24,7 +24,7 @@ const seriesHref = (id) => href("/serie", id);
 export async function render(root, params, ctx) {
   await Promise.all([useCss("collection"), useCss("lecture")]);
   const tab = TABS.find(([id]) => id === params.tab)?.[0] || "a-lire";
-  const label = ([id, text]) => (id === "parcours" ? journeyLabel() : text);
+  const label = ([, text]) => text;
   if (tab !== "a-lire") ctx.setTitle(`${label(TABS.find(([id]) => id === tab))} · Lecture`);
   const host = h("div", { class: "stack" });
   root.append(h("div", { class: "page" }, PageHead({ title: "Lecture" }),

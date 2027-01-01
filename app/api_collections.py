@@ -275,7 +275,7 @@ def accounts_update(user_id: str, values: AccountPatch, request: Request):
         raise HTTPException(status_code=404, detail="Compte inconnu.")
     sent = values.model_dump(exclude_unset=True)
     if user_id == registry.OWNER and (set(sent) - {"color"} - ({"username"} if config.PHONE else set())):
-        raise HTTPException(status_code=409, detail="Compte principal : son nom et son mot de passe se changent dans Paramètres › Compte.")
+        raise HTTPException(status_code=409, detail="Compte principal : son nom et son mot de passe se changent dans Profil › Mon compte.")
     if user_id == me and (sent.get("disabled") or sent.get("role") in registry.LINKED):
         raise HTTPException(status_code=409, detail="Vous ne pouvez pas retirer vos propres droits.")
     role = sent.get("role") or row["role"]

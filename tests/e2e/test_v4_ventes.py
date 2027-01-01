@@ -136,7 +136,7 @@ class SalesBrowserTests(base.BrowserTests):
                     self.api(context, "PUT", f"/api/collections/{old}/membres/{zoe}", {"role": "lecteur"})
                     self.api(context, "POST", f"/api/collections/{old}/activer", {})
                     page.goto("about:blank")
-                    self.go(page, "parametres/collections")
+                    self.go(page, "profil")
                     self.assertEqual(page.get_by_role("button", name=f"Supprimer {name}").count(), 0)  # pas archivée
                     page.get_by_role("button", name=f"Archiver {name}").click()
                     page.get_by_role("dialog").get_by_role("button", name="Archiver").click()
@@ -145,7 +145,7 @@ class SalesBrowserTests(base.BrowserTests):
                     page.get_by_role("button", name=f"Supprimer {name}").click()
                     dialog = page.get_by_role("dialog", name=f"Supprimer « {name} » ?")
                     dialog.get_by_text("2 tomes possédés").wait_for()
-                    dialog.get_by_text("zoe (lecteur)").wait_for()
+                    dialog.get_by_text("zoe (viewer)").wait_for()
                     self.assert_no_overflow(page, "supprimer une collection")
                     page.screenshot(path=str(base.SHOTS / f"collection-supprimer-{width}-{scheme}.png"))
                     with page.expect_download() as saved:
@@ -291,16 +291,13 @@ class SalesBrowserTests(base.BrowserTests):
                 page.set_default_timeout(8000)
                 name = f"Collectors {width}"
                 try:
-                    self.go(page, "parametres/collections")
+                    self.go(page, "profil")
                     page.get_by_label("Nouvelle collection").fill(name)
                     page.get_by_role("button", name="Créer la collection").click()
                     page.locator("[data-collection]", has_text=name).wait_for()
-                    page.locator(".collection-switch:visible").wait_for()  # apparaît sans recharger la page
+                    page.locator(".collection-row [aria-pressed=true]", has_text=name).wait_for()  # apparaît et s'ouvre sans recharger la page
                     self.assert_clean_view(page, f"collections {width}")
                     page.screenshot(path=str(base.SHOTS / f"collections-{width}.png"), full_page=True)
-                    page.locator(".collection-switch:visible").click()
-                    page.get_by_role("menuitem", name=name).click()
-                    page.locator(".collection-switch:visible", has_text=name).wait_for()
                     self.settle(page)
                     self.go(page, "collection")
                     self.assertEqual(page.get_by_text("Lame d'Encre").count(), 0)  # vide, et utilisable sans connecteur
@@ -312,7 +309,7 @@ class SalesBrowserTests(base.BrowserTests):
                     self.assertTrue(made["active"])
                     self.series(context, "Seulement ici", made["id"])
                     self.assertNotIn("Seulement ici", [v["series"] for v in self.api(context, "GET", "/api/data", collection="principale")["volumes"]])
-                    self.go(page, "parametres/collections")
+                    self.go(page, "profil")
                     page.get_by_role("button", name=f"Archiver {name}").click()
                     page.get_by_role("dialog").get_by_role("button", name="Archiver").click()
                     page.locator("[data-collection=principale]", has_text="Affichée").wait_for()
@@ -370,8 +367,8 @@ class SalesBrowserTests(base.BrowserTests):
         context, page, external, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
-            made = self.api(context, "POST", "/api/comptes", {"username": "tom", "password": base.PASSWORD})
-            self.go(page, "parametres/profil")
+            made = self.api(context, "POST", "/api/comptes", {"username": "tom", "password": base.PASSWORD, "collections": ["principale"]})
+            self.go(page, "profil")
             row = page.locator("[data-account=tom]")
             row.get_by_role("button", name="Nouveau mot de passe").click()
             dialog = page.get_by_role("dialog", name="Mot de passe de tom")
@@ -401,7 +398,7 @@ class SalesBrowserTests(base.BrowserTests):
             for path in ("status", "data", "todos"):
                 page.route(f"**/api/{path}", lambda r: r.continue_() if r.request.headers.get("x-manakura-collection") == "principale" and not first
                            else r.fulfill(status=503, json={"detail": "Cette collection est illisible pour le moment."}))
-            page.goto("/#/parametres/collections")
+            page.goto("/#/profil")
             page.reload()
             row = page.locator(f'[data-collection="{other}"]')
             row.get_by_text("Indisponible").wait_for()
@@ -432,7 +429,7 @@ class SalesBrowserTests(base.BrowserTests):
     def member(self, context, name):
         """Compte membre, avec le droit de modifier la collection principale. → identifiant."""
         found = next((a for a in self.api(context, "GET", "/api/comptes") if a["username"] == name), None)
-        made = found or self.api(context, "POST", "/api/comptes", {"username": name, "password": base.PASSWORD})
+        made = found or self.api(context, "POST", "/api/comptes", {"username": name, "password": base.PASSWORD, "collections": ["principale"]})
         self.api(context, "PUT", f"/api/collections/principale/membres/{made['id']}", {"role": "contributeur"})
         return made["id"]
 
@@ -526,7 +523,8 @@ class SalesBrowserTests(base.BrowserTests):
             self.show(page, "principale")
             self.write_offline(page, volume)
             sent.clear()
-            self.api(admin, "DELETE", f"/api/collections/principale/membres/{zoe}")
+            spare = self.collection(admin, "Repli")
+            self.api(admin, "PATCH", f"/api/comptes/{zoe}", {"collections": [spare]})  # il lui en reste une autre
             page.goto("about:blank")
             context.set_offline(False)
             page.goto("/")
@@ -542,6 +540,12 @@ class SalesBrowserTests(base.BrowserTests):
             self.assertEqual(len(sent), 1)  # refusée une fois, jamais renvoyée
             self.assertEqual(page.evaluate(self.COUNT, zoe)["queue"], 0)
             self.assertFalse(self.is_read(admin, volume))
+            self.api(admin, "DELETE", f"/api/collections/{spare}/membres/{zoe}")  # plus aucune : ni copie lisible, ni impasse
+            page.reload()
+            page.get_by_text("Aucune collection pour le moment").wait_for()
+            self.assertNotIn("Retrait Test", page.locator("body").inner_text())
+            page.get_by_role("button", name="Se déconnecter").click()
+            page.locator("input[name=password]").wait_for()
         finally:
             admin.close()
             context.close()
@@ -605,23 +609,19 @@ class SalesBrowserTests(base.BrowserTests):
         finally:
             context.close()
 
-    def test_another_account_shares_and_leaves_no_trace(self):
+    def test_another_account_leaves_no_trace(self):
         context, page, external, errors = self.open(390, 844)
         page.set_default_timeout(8000)
         try:
-            self.go(page, "parametres/profil")
+            self.go(page, "profil")
+            page.get_by_text("Ajouter un compte").click()
             page.get_by_label("Nom de connexion").fill("lea")
             page.get_by_label("Mot de passe provisoire").fill(base.PASSWORD)
+            page.get_by_label("Rôle").select_option("viewer")
+            page.get_by_test_id("collections-du-compte").get_by_label("Ma collection").check()
             page.get_by_role("button", name="Créer le compte").click()
             page.locator("[data-account=lea]").wait_for()
-            self.go(page, "parametres/collections")
-            page.get_by_role("button", name="Partager Ma collection").click()
-            dialog = page.get_by_role("dialog")
-            dialog.get_by_text("Même un simple lecteur voit aussi vos dépenses").wait_for()
-            dialog.get_by_label("Nom du compte").fill("lea")
-            dialog.get_by_role("button", name="Partager", exact=True).click()
-            dialog.locator("[data-member=lea]").wait_for()
-            self.assert_no_overflow(page, "partage")
+            self.assert_no_overflow(page, "comptes")
             base.until(page, "async () => (await indexedDB.databases()).some((d) => d.name === 'manga-offline-proprietaire')")
             # Session remplacée dans le même navigateur, sans déconnexion.
             assert context.request.post("/api/login", data={"username": "lea", "password": base.PASSWORD}, headers=H).ok
@@ -631,14 +631,12 @@ class SalesBrowserTests(base.BrowserTests):
             names = page.evaluate("async () => (await indexedDB.databases()).map((d) => d.name)")
             self.assertNotIn("manga-offline-proprietaire", names)  # rien en attente : la base entière disparaît
             self.assertEqual(len([n for n in names if n.startswith("manga-offline-")]), 1)
-            page.locator(".collection-switch:visible").click()
-            page.get_by_role("menuitem", name="De admin").click()
             base.until(page, "async () => (await import('/assets/v4/core/store.js')).status()?.collection?.id === 'principale'")
             self.go(page, "collection/ventes?liste=doubles")
-            page.locator(".collection-target", has_text="Lecture seule").first.wait_for() if page.locator(".sale-row").count() else None
+            page.locator(".vitrine-list").wait_for()  # un Viewer n'atteint pas les ventes
             self.assertEqual(page.get_by_role("button", name="Vendu…").count(), 0)
-            self.go(page, "parametres/profil")
-            self.assertEqual(page.get_by_text("Comptes du serveur").count(), 0)
+            self.go(page, "profil")
+            self.assertEqual(page.get_by_role("heading", name="Comptes", exact=True).count(), 0)
         finally:
             context.close()
         self.assertEqual((external, errors), ([], []))

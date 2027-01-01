@@ -283,7 +283,7 @@ class ReadUpto(Base):
 class OldInterface(unittest.TestCase):
     def test_only_shared_scripts_remain_outside_v4(self):
         static = Path(__file__).parents[1] / "app" / "static"
-        self.assertEqual({p.name for p in static.glob("*.js")}, {"login.js", "setup.js", "sw.js", "theme.js"})
+        self.assertEqual({p.name for p in static.glob("*.js")}, {"join.js", "login.js", "setup.js", "sw.js", "theme.js"})
         json.loads((static / "manifest.webmanifest").read_text(encoding="utf-8"))
 
 

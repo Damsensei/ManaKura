@@ -153,7 +153,7 @@ function scheduleBoxes(delay = 1500) {
   clearTimeout(boxTimer);
   boxTimer = setTimeout(async () => {
     try {
-      const list = await get("/api/boxes", { noQueue: true });
+      const list = await store.isViewing() ? [] : await get("/api/boxes", { noQueue: true });
       const next = new Map();
       for (const b of list || []) {
         if (!b.owned || !b.edition_id) continue;

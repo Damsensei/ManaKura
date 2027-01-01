@@ -1,0 +1,18 @@
+/* Vitrine d'un Viewer (pages/vitrine.js). Jetons uniquement. */
+.vitrine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.vitrine-row {
+  display: flex; gap: var(--sp-3); height: 100%; padding: var(--sp-3); color: var(--text); text-decoration: none;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-l);
+}
+.vitrine-row:hover { border-color: var(--brand); color: var(--text); }
+.vitrine-row .cover { flex: none; width: 64px; align-self: flex-start; border-radius: var(--r-s); }
+.vitrine-text { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-s); }
+.vitrine-text strong { font-size: var(--fs-m); }
+.vitrine-text small { color: var(--muted); }
+.vitrine-missing { color: var(--st-missing); font-weight: var(--fw-semi); margin: 0; }
+.vitrine-sheet { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.vitrine-sheet p { margin: 0; }
+.vitrine-tiles { list-style: none; margin: 0; padding: 0; }
+.vitrine-legend { gap: var(--sp-1); }
+.vitrine-legend .vol { width: auto; }
+@media (min-width: 768px) { .vitrine-sheet { grid-template-columns: 180px minmax(0, 1fr); } }
