@@ -59,6 +59,7 @@ retire pas non plus les droits accordés sur une version déjà publiée.
 | Logo, bannières, icônes | Origine et conditions à confirmer | Conserver la preuve de leur création et les conditions de l'outil ou du graphiste. |
 | Nom « ManaKura » | Aucun dépôt de marque trouvé dans le dépôt ; disponibilité non vérifiée | Une licence de code n'accorde pas la marque. Faire une recherche d'antériorité (INPI, EUIPO) avant tout service payant. |
 | Inter, Nunito | Leurs auteurs, SIL OFL 1.1 | Textes joints dans `app/static/v4/fonts/`. Ne pas vendre les polices seules. Non couvertes par la licence de ManaKura. |
+| Dessins des pouvoirs et du lexique | game-icons.net, CC BY 3.0 | Usage commercial permis si les auteurs restent cités (Paramètres › Crédits). Non couverts par la licence de ManaKura. |
 | Dépendances Python | Licences MIT, BSD-3-Clause, Apache-2.0, PSF-2.0 (certifi : MPL-2.0) | Compatibles avec les deux voies. L'APK et l'image les redistribuent : joindre leurs notices. |
 | Chaquopy, ZXing, AndroidX | Licences propres (voir leurs projets) | À joindre aux notices de l'APK ; à relever sur les versions réellement embarquées. |
 | Fiches, dates, résumés, couvertures | MangaCollec, AniList, Wikipédia, BnF, éditeurs… | **Aucun droit à redistribuer.** Les conditions de chaque source s'appliquent, y compris pour un hébergement officiel. |

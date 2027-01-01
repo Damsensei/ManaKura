@@ -391,7 +391,7 @@ Les badges doivent rester compacts et lisibles.
 
 Utiliser des couleurs sémantiques adaptées à leur fonction.
 
-Les badges décoratifs liés au Mana et aux invocations doivent rester secondaires.
+Les badges décoratifs liés au Mana et aux pouvoirs doivent rester secondaires.
 
 Ne pas multiplier les badges sur les couvertures.
 
@@ -411,7 +411,7 @@ Conserver les intitulés habituels :
 
 Ne pas remplacer ces termes par un vocabulaire RPG.
 
-Les notions de Mana, de chemins et d'invocations viennent compléter l'expérience.
+Les notions de Mana, de chemins et de pouvoirs viennent compléter l'expérience.
 
 ### 9.5 Icônes
 
@@ -455,7 +455,7 @@ Chaque collection est un personnage, avec sa page : une fiche de jeu aux couleur
 
 - **Mana** : une réserve de jeu, consommée par les tomes ajoutés, rendue par la lecture. Jamais d'argent, de prix ni de budget dans la fiche.
 - **Potion** : un événement du parcours, raconté sans reproche.
-- **Invocations** : les séries lues, de rang E à S.
+- **Pouvoirs** : ce qu'apprennent les séries lues, de rang E à S.
 - **Expérience (XP) et niveau** : les tomes possédés, et surtout les tomes lus.
 - **Butin** : les tomes possédés.
 
@@ -471,7 +471,7 @@ Chaque collection est un personnage, avec sa page : une fiche de jeu aux couleur
 
 Ne pas utiliser de pièces, de cristaux, de coffres à récompenses ou d'animations de type loot box.
 
-Le niveau, les invocations et le parcours évoquent une progression personnelle, et non une compétition.
+Le niveau, les pouvoirs et le parcours évoquent une progression personnelle, et non une compétition.
 
 Les détails d'affichage sont dans [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), les calculs les règles et illustrations dans [personnage](personnage/README.md), les champs de l'API dans [CONTRATS.md](CONTRATS.md).
 
@@ -620,7 +620,7 @@ Exemples :
 | Vous êtes en retard | Des histoires vous attendent |
 | Vous avez perdu votre progression | Votre collection a évolué |
 | Objectif non atteint | Encore quelques tomes à découvrir |
-| Niveau insuffisant | Invocation de rang E |
+| Niveau insuffisant | Pouvoir de rang E |
 | Vous devez lire davantage | À chacun son rythme |
 
 Les actions fonctionnelles doivent néanmoins conserver des intitulés explicites.

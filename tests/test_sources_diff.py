@@ -105,7 +105,7 @@ class SourcesDiffTests(Base):
         _local("INSERT INTO local_possessions VALUES('local-v1', 1, ?)", timeutil.now_iso())
         item = self.items()[("volume", "local-v1")]
         self.assertFalse(item["pushable"])
-        self.assertEqual(self.decide("push", ("volume", "local-v1")), {"applied": 0, "skipped": 0, "not_pushable": 1})
+        self.assertEqual(self.decide("push", ("volume", "local-v1")), {"applied": 0, "skipped": 0, "not_pushable": 1, "archived": 0, "unplaced": 0})
 
     def test_removed_series_differs_and_source_restores_it(self):
         _local("INSERT INTO dismissed VALUES(?, 's-naruto')", catalog.COLLECTION_REMOVED)
@@ -118,7 +118,7 @@ class SourcesDiffTests(Base):
         self.assertEqual(self.diff()["counts"]["total"], 0)
 
     def test_items_without_difference_are_skipped(self):
-        self.assertEqual(self.decide("push", ("volume", "v-n1")), {"applied": 0, "skipped": 1, "not_pushable": 0})
+        self.assertEqual(self.decide("push", ("volume", "v-n1")), {"applied": 0, "skipped": 1, "not_pushable": 0, "archived": 0, "unplaced": 0})
 
     def test_inactive_source_is_reported_not_compared(self):
         connectors.set_enabled("mangacollec", False)

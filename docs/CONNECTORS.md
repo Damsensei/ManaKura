@@ -23,6 +23,7 @@ Aucun connecteur n'est la référence : la collection appartient à ManaKura.
   SMTP). Les sources publiques sans configuration (AniList, Wikipédia, Open Library,
   Google Books, aperçus boutiques) sont **désactivées** sur une installation neuve.
 - Installation existante migrée (v3) : état antérieur conservé pour ne rien casser.
+- Un pseudo MangaCollec sert à tout le profil : `GET /api/sources` → `mangacollec.elsewhere` nomme la collection qui l'a déjà. Deux pseudos restent possibles.
 - Couper ou retirer MangaCollec copie d'abord tomes, coffrets et suivis lus dans la collection locale (`library.keep_imported`) : rien ne disparaît.
 
 | Id | Capacités | Point d'appel gardé | Conditions |

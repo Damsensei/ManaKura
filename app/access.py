@@ -261,7 +261,6 @@ _TABLE = {
         POST /api/series/{series_id}/restore
         PUT /api/series/{series_id}/anilist
         PUT /api/series/{series_id}/personal
-        POST /api/sources/diff/decisions
         POST /api/import/csv
         POST /api/import/xlsx
         POST /api/import/isbn
@@ -304,6 +303,7 @@ _TABLE = {
         GET /api/versions/application
     """,
     OWNER: """
+        POST /api/sources/diff/decisions
         POST /api/vitrine/lien
         PUT /api/account/integrations
         DELETE /api/connectors/{connector_id}

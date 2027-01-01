@@ -33,7 +33,7 @@ sans capacités Linux, utilisateur non root `10001`.
 | `shelves.py`, `ensemble.py`, `matches.py`, `api_ensemble.py` | toutes les collections réunies : lecture, calcul pur, décisions de la personne, routes ([contrat](CONTRATS.md#vue-densemble)) |
 | `ledger.py`, `purchases.py`, `wishlist.py` | dépenses ; exemplaires, commandes, budget, plan d'achat ; envies |
 | `reading.py`, `stats.py`, `sheet.py`, `library.py` | lecture ; statistiques ; fiche série ; créations et imports locaux |
-| `mangacollec.py`, `sync.py`, `sources_diff.py` | pages publiques ; synchronisation ; écarts entre sources |
+| `mangacollec.py`, `sync.py`, `sources_diff.py`, `profile_view.py` | pages publiques ; synchronisation ; écarts entre sources ; collections de la personne réunies |
 | `enrich.py`, `mangaupdates.py`, `references.py`, `demographics.py`, `covers.py` | AniList et Wikipédia ; MangaUpdates ; notes et liens ; démographie ; couvertures |
 | `connectors.py`, `overrides.py` | registre des connecteurs ; corrections manuelles verrouillées |
 | `notify.py`, `exports.py`, `ics_feed.py`, `scheduler.py`, `updates.py`, `diagnostics.py` | Discord ; Excel et SMTP ; agenda ; tâches périodiques ; versions ; journal expurgé |

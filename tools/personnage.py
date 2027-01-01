@@ -56,7 +56,7 @@ def tables():
         "## Démographie → classe de base", f"Appliquée à partir de {raw['01']['seuil']} séries.", table(["Démographie", "Classe de base"], [[b["libelle"], b["classe"]] for b in bases]),
         "## Genre → archétype", table(["Genre", "Archétype", "Poids"], [[g["genre"], label.get(g["archetype"], "aucun"), g["poids"]] for g in sorted(raw["02"]["genres"], key=lambda g: (label.get(g["archetype"], "~"), -g["poids"], g["genre"]))]),
         "## Archétype et démographie → titre", table(["Famille", "Archétype", *(b["libelle"] for b in bases)], [[c["famille"], c["libelle"], *(c["titres"][b["code"]] for b in bases)] for c in classes]),
-        "## Archétype → rôle, et pouvoir de l'esprit", table(["Archétype", "Rôle"], [[c["libelle"], c["role"]] for c in classes]),
+        "## Archétype → rôle, et effet du pouvoir sans technique", table(["Archétype", "Rôle"], [[c["libelle"], c["role"]] for c in classes]),
         "## Titres en plus", table(["Titre", "Compagnon", "Séries requises", "Part de la collection", "Parmi"], [[b["titre"], b["familier"], b["seuil"], f"{b['part'] * 100:.0f} %", ", ".join(s["titre"] for s in b["series"])] for b in raw["04"]["bonus"]]),
         "## Caractéristique → familles", table(["Caractéristique", "Familles"], [[c["libelle"], ", ".join(c["familles"])] for c in raw["05"]["caracteristiques"]]),
     ]

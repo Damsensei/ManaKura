@@ -20,6 +20,20 @@ export function prepareTraits(raw, rules) {
   return sound ? list.map((c) => ({ id: c.id, label: c.libelle, families: c.familles })) : null;
 }
 
+/** Ce que veut dire chaque caractéristique (identifiants de la matrice). Une nouvelle s'affiche sans phrase. */
+const MEANING = {
+  force: "Se battre et se dépasser.", defense: "Protéger les siens et tenir bon.", coeur: "Soigner, aimer, faire rire.",
+  magie: "Plier l'invisible à sa volonté.", agilite: "Explorer, se faufiler, aller vite.", savoir: "Comprendre, prévoir, inventer.",
+};
+
+/** Les genres qui nourrissent chaque caractéristique, lus dans les matrices : [{ id, label, meaning, families, genres }]. */
+export function traitSources(rules) {
+  if (!rules?.traits || !rules.genres) return [];
+  const all = [...rules.genres.byId.values()].filter((g) => g.archetype && g.poids);
+  return rules.traits.map(({ id, label, families }) => ({ id, label, families, meaning: MEANING[id] || "",
+    genres: all.filter((g) => families.includes(rules.archetypes.get(g.archetype).famille)).sort((a, b) => b.poids - a.poids || a.genre.localeCompare(b.genre, "fr")).map((g) => g.genre) }));
+}
+
 const weight = (s) => s.read ?? s.owned ?? 0;
 
 /** [{ id, label, value, hint }] dans l'ordre de la matrice, ou [] si les règles manquent. `hint` : les genres qui l'ont nourrie. */

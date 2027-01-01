@@ -210,8 +210,9 @@ si paru ; sinon non paru (`a_paraitre`, `date_inconnue`, `non_suivi`).
   le nom est toujours écrit à côté. Une image (`character.image`) prendra la même place ; en échec, le dessin reste.
 - **Radar des caractéristiques** : une seule série, la plus forte valeur touche le bord, les six valeurs et leurs genres en texte à côté.
 - **Parcours** : chemin vertical, une borne par étape ; losange ambre pour un rang S, cercle rose pour une potion.
-- **Invocations** : cartes prune aux teintes de l'élément (`[data-family]`), décor seulement ; rang et élément toujours écrits. Rang S sur fond ambre.
-- **Mots** : mana = réserve de jeu, jamais d'argent ni de budget ; XP = tomes possédés et lus ; butin = tomes possédés ; invocation = série lue. Aucune récompense, aucun niveau ni félicitation liés à une dépense. Règles : [personnage](personnage/README.md).
+- **Pouvoirs** : cartes prune aux teintes de la famille (`[data-family]`), décor seulement ; médaillon (`.power-emblem`), nom, série d'origine, échelle de E à S ; le rang est toujours écrit. Rang S cerclé d'ambre.
+- **Dessins** : `Glyph(fichier, …chemin)` de `core/glyphs.js`, une seule couleur, celle du texte ; toujours un décor à côté d'un mot. Choix et auteurs : `tools/illustrations.py`. Ne pas s'en servir à la place des icônes de l'interface (`icon()`).
+- **Mots** : mana = réserve de jeu, jamais d'argent ni de budget ; XP = tomes possédés et lus ; butin = tomes possédés ; pouvoir = ce qu'une série lue apprend (sort, technique ou compétence selon la classe). Aucune récompense, aucun niveau ni félicitation liés à une dépense. Règles : [personnage](personnage/README.md).
 
 ## 8. Interactions
 

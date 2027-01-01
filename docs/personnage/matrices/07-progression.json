@@ -217,7 +217,7 @@
     {
       "id": "potion_7",
       "evenement": "potion",
-      "texte": "{nom} boit une potion de mana pour poursuivre ses invocations."
+      "texte": "{nom} boit une potion de mana pour accueillir un nouveau tome."
     },
     {
       "id": "potion_8",
@@ -227,22 +227,22 @@
     {
       "id": "potion_9",
       "evenement": "potion",
-      "texte": "Une potion de mana accompagne la nouvelle invocation de {nom}."
+      "texte": "Une potion de mana accompagne la nouvelle découverte de {nom}."
     },
     {
       "id": "potion_10",
       "evenement": "potion",
-      "texte": "{nom} puise dans une essence magique pour invoquer un nouveau tome."
+      "texte": "{nom} puise dans une essence magique pour ouvrir un nouveau tome."
     },
     {
       "id": "potions_11",
       "evenement": "potions",
-      "texte": "{nom} utilise plusieurs potions au cours de ses invocations."
+      "texte": "{nom} utilise plusieurs potions pour accueillir ses nouveaux tomes."
     },
     {
       "id": "potions_12",
       "evenement": "potions",
-      "texte": "Quelques fioles accompagnent les nouvelles invocations de {nom}."
+      "texte": "Quelques fioles accompagnent les nouvelles découvertes de {nom}."
     }
   ],
   "hauts_faits": [
@@ -268,13 +268,13 @@
     },
     {
       "id": "hf_03",
-      "nom": "Première invocation",
+      "nom": "Premier pouvoir",
       "difficulte": "facile",
       "condition": {
         "mesure": "esprits",
         "minimum": 1
       },
-      "message": "Un premier esprit répond à l’appel de {nom}."
+      "message": "{nom} apprend son premier pouvoir."
     },
     {
       "id": "hf_04",
@@ -284,7 +284,7 @@
         "mesure": "experts",
         "minimum": 1
       },
-      "message": "{nom} maîtrise son premier esprit."
+      "message": "{nom} maîtrise son premier pouvoir."
     },
     {
       "id": "hf_05",
@@ -304,7 +304,7 @@
         "mesure": "esprits",
         "minimum": 5
       },
-      "message": "{nom} réunit sa première équipe complète."
+      "message": "{nom} connaît déjà cinq pouvoirs."
     },
     {
       "id": "hf_07",
@@ -314,7 +314,7 @@
         "mesure": "allies",
         "minimum": 3
       },
-      "message": "Les esprits de {nom} entrent en résonance."
+      "message": "Les pouvoirs de {nom} entrent en résonance."
     },
     {
       "id": "hf_08",
@@ -338,13 +338,13 @@
     },
     {
       "id": "hf_10",
-      "nom": "Pacte des esprits",
+      "nom": "Vingt-cinq pouvoirs",
       "difficulte": "moyen",
       "condition": {
         "mesure": "esprits",
         "minimum": 25
       },
-      "message": "Vingt-cinq esprits accompagnent désormais {nom}."
+      "message": "{nom} connaît désormais vingt-cinq pouvoirs."
     },
     {
       "id": "hf_11",
@@ -354,7 +354,7 @@
         "mesure": "experts",
         "minimum": 10
       },
-      "message": "{nom} réunit dix esprits experts."
+      "message": "{nom} porte dix pouvoirs au rang S."
     },
     {
       "id": "hf_12",
@@ -384,7 +384,7 @@
         "mesure": "equipe_s",
         "minimum": 5
       },
-      "message": "L’équipe de {nom} atteint la pleine maîtrise."
+      "message": "Les cinq plus forts pouvoirs de {nom} sont au rang S."
     },
     {
       "id": "hf_15",
@@ -418,13 +418,13 @@
     },
     {
       "id": "hf_18",
-      "nom": "Légion spirituelle",
+      "nom": "Cent pouvoirs",
       "difficulte": "difficile",
       "condition": {
         "mesure": "esprits",
         "minimum": 100
       },
-      "message": "Une légion de cent esprits accompagne {nom}."
+      "message": "{nom} connaît cent pouvoirs."
     },
     {
       "id": "hf_19",
@@ -434,7 +434,7 @@
         "mesure": "experts",
         "minimum": 50
       },
-      "message": "{nom} maîtrise cinquante destinées."
+      "message": "{nom} porte cinquante pouvoirs au rang S."
     },
     {
       "id": "hf_20",
@@ -454,7 +454,7 @@
         "mesure": "allies",
         "minimum": 5
       },
-      "message": "Une harmonie parfaite unit les esprits de {nom}."
+      "message": "Une harmonie parfaite unit les pouvoirs de {nom}."
     },
     {
       "id": "hf_22",
@@ -498,13 +498,13 @@
     },
     {
       "id": "hf_26",
-      "nom": "Panthéon des esprits",
+      "nom": "Panthéon des pouvoirs",
       "difficulte": "légendaire",
       "condition": {
         "mesure": "experts",
         "minimum": 100
       },
-      "message": "Cent esprits experts rejoignent le panthéon de {nom}."
+      "message": "{nom} porte cent pouvoirs au rang S."
     },
     {
       "id": "hf_27",
@@ -534,7 +534,7 @@
         "mesure": "familles_s",
         "minimum": 9
       },
-      "message": "{nom} réunit les neuf couronnes spirituelles."
+      "message": "{nom} réunit les neuf couronnes."
     },
     {
       "id": "hf_30",

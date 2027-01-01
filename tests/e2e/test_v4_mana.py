@@ -1,4 +1,4 @@
-"""Expérience, butin, compétences, chemins : la règle (core/mana.js, évaluée dans la page), puis le widget, les messages et la fiche série.
+"""Expérience, butin, pouvoirs, chemins : la règle (core/mana.js, évaluée dans la page), puis le widget, les messages et la fiche série.
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_mana -v
 """
@@ -89,9 +89,9 @@ class ManaTests(ManaPage):
                 with self.subTest(name):
                     found = self.call(page, "mana.skill", e, volumes, TODAY)
                     self.assertEqual(found and found["state"], expected)
-            self.assertEqual(self.call(page, "mana.skill", *cases["tout possédé"][:2], TODAY)["label"], "Invocation de rang E · encore 2 tomes à lire")
-            self.assertEqual(self.call(page, "mana.skill", *cases["il en manque"][:2], TODAY)["label"], "Invocation de rang E · 1 / 3")
-            self.assertEqual(self.call(page, "mana.skill", *cases["tome paru depuis"][:2], TODAY)["label"], "Invocation de rang C · nouveau tome 4")
+            self.assertEqual(self.call(page, "mana.skill", *cases["tout possédé"][:2], TODAY)["label"], "Pouvoir de rang E · encore 2 tomes à lire")
+            self.assertEqual(self.call(page, "mana.skill", *cases["il en manque"][:2], TODAY)["label"], "Pouvoir de rang E · 1 / 3")
+            self.assertEqual(self.call(page, "mana.skill", *cases["tome paru depuis"][:2], TODAY)["label"], "Pouvoir de rang C · nouveau tome 4")
         finally:
             context.close()
 
@@ -105,7 +105,7 @@ class ManaTests(ManaPage):
                 "deux tomes lus": ([tome(1, **unread), tome(2, **unread), tome(3, **unread)], [tome(1), tome(2), tome(3, **unread)], "✦ +4 XP"),
                 "relecture": ([tome(1), tome(2, **unread)], [tome(1, read_at=TODAY), tome(2, **unread)], ""),
                 "emprunté lu": ([tome(1, **MISSING)], [tome(1, state="manquant")], ""),
-                "dernier tome lu": ([tome(1), tome(2), tome(3, **unread)], [tome(1), tome(2), tome(3)], "✦ Expert de la compétence Lame"),
+                "dernier tome lu": ([tome(1), tome(2), tome(3, **unread)], [tome(1), tome(2), tome(3)], "✦ Rang S : Lame"),
                 "tome acheté": ([tome(1, **MISSING), tome(2, **MISSING)], [tome(1, **unread), tome(2, **MISSING)], "✦ Butin +1 · ✦ +1 XP"),
                 "déjà lu, puis possédé": ([tome(1), tome(2), tome(3, state="manquant")], [tome(1), tome(2), tome(3)], "✦ +3 XP"),
                 "chemin ouvert": ([tome(1), tome(2), tome(3, **MISSING)], [tome(1), tome(2), tome(3, **unread)], "Le chemin de Lame est ouvert jusqu'au bout · ✦ +1 XP"),
@@ -145,7 +145,7 @@ class ManaTests(ManaPage):
             self.assertEqual(self.said(page), "Tome 1 marqué lu. ✦ +2 XP")
             self.assertEqual(page.locator(".toast .mana-spark").last.get_attribute("aria-hidden"), "true")
             self.go(page, f"serie/{series}")
-            page.locator("[data-skill=apprentissage]").get_by_text("Invocation de rang E · 1 / 3").wait_for()
+            page.locator("[data-skill=apprentissage]").get_by_text("Pouvoir de rang E · 1 / 3").wait_for()
             self.go(page, f"serie/{series}/tome/{volumes[2]['id']}")
             page.get_by_role("button", name="Marquer possédé", exact=True).click()
             page.get_by_text("Tome 3 marqué possédé. Le chemin de Forge Lame est ouvert jusqu'au bout").wait_for()
@@ -155,9 +155,9 @@ class ManaTests(ManaPage):
             page.reload()
             self.go(page, f"serie/{series}/tome/{volumes[2]['id']}")
             page.get_by_role("button", name="Lu jusqu'ici (t.1 → 3)").click()
-            page.get_by_text("2 tome(s) marqué(s) lu(s). ✦ Expert de la compétence Forge Lame").wait_for()
+            page.get_by_text("2 tome(s) marqué(s) lu(s). ✦ Rang S : Forge Lame").wait_for()
             self.go(page, f"serie/{series}")
-            page.locator("[data-skill=acquise]").get_by_text("Invocation de rang S").wait_for()
+            page.locator("[data-skill=acquise]").get_by_text("Pouvoir de rang S").wait_for()
             page.screenshot(path=str(base.SHOTS / "mana-fiche-390.png"))
 
             self.go(page, "")

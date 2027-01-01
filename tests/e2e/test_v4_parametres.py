@@ -11,7 +11,7 @@ GROUPS = [
     ("Général", [("Profil et collections", "profil"), ("Apparence", "apparence"), ("Notifications", "notifications")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
     ("Sources et prix", [("Connecteurs", "connecteurs"), ("Prix et boutiques", "prix")]),
-    ("Application", [("Lexique", "lexique"), ("Aide et diagnostic", "aide"), ("Mises à jour", "mises-a-jour"), ("Avancé", "avance")]),
+    ("Application", [("Lexique", "lexique"), ("Aide et diagnostic", "aide"), ("Mises à jour", "mises-a-jour"), ("Avancé", "avance"), ("Crédits", "credits")]),
 ]
 
 
@@ -123,7 +123,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                 with self.subTest(width=width):
                     page.emulate_media(color_scheme=scheme)
                     self.visit(page, "personnage")
-                    page.get_by_test_id("invocations").get_by_role("link", name="Lexique").click()
+                    page.get_by_test_id("pouvoirs").get_by_role("link", name="Lexique").click()
                     words = page.locator(".glossary-words")
                     page.get_by_text("Ascendance", exact=True).wait_for()
                     self.assertEqual(words.count(), 1)
@@ -139,8 +139,31 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.get_by_text("Aucun mot pour « zzz ».").wait_for()
                     page.get_by_role("searchbox").fill("")
                     page.get_by_role("button", name="Tout", exact=True).click()
-                    self.assertEqual(words.count(), 5)
+                    self.assertEqual(words.count(), 7)
+                    self.assertEqual(page.locator(".glossary-words .glyph:not(:has(path))").count(), 0)
                     page.screenshot(path=str(base.SHOTS / f"lexique-tout-{width}-{scheme}.png"), full_page=True)
+                    self.assertEqual(errors, [])
+            finally:
+                context.close()
+
+    def test_trait_meaning_and_credits(self):
+        """Les genres de chaque caractéristique viennent des matrices ; les crédits citent chaque auteur et chaque source."""
+        for width, height, scheme in ((390, 844, "dark"), (1440, 900, "light")):
+            context, page, _, errors = self.open(width, height)
+            try:
+                with self.subTest(width=width):
+                    page.emulate_media(color_scheme=scheme)
+                    self.visit(page, "parametres/lexique?theme=caracteristiques")
+                    force = page.locator("[data-trait=force]")
+                    force.get_by_text("Samouraï").wait_for()
+                    self.assertNotIn("Fantasy", force.inner_text())
+                    self.assertIn("Fantasy", page.locator("[data-trait=magie]").inner_text())
+                    page.get_by_role("link", name="voir les crédits").click()
+                    page.get_by_text("Delapouite").wait_for()
+                    for name in ("Lorc", "game-icons.net", "CC BY 3.0", "AniList", "Nunito", "FastAPI"):
+                        self.assertTrue(page.get_by_text(name).first.is_visible(), name)
+                    self.assert_no_overflow(page, f"crédits {width}")
+                    page.screenshot(path=str(base.SHOTS / f"credits-{width}-{scheme}.png"), full_page=True)
                     self.assertEqual(errors, [])
             finally:
                 context.close()
@@ -157,7 +180,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.set_viewport_size({"width": width, "height": height})
                     page.goto("about:blank")
                     self.visit(page)
-                    self.assertEqual(self.read(page), [("Général", [("Profil et collections", "profil"), ("Apparence", "apparence")]), ("Application", [("Lexique", "lexique")])])
+                    self.assertEqual(self.read(page), [("Général", [("Profil et collections", "profil"), ("Apparence", "apparence")]), ("Application", [("Lexique", "lexique"), ("Crédits", "credits")])])
                     self.visit(page, "parametres/lexique")
                     page.get_by_text("Viewer", exact=True).wait_for()
                     self.assertEqual(page.get_by_text("Mana", exact=True).count() + page.get_by_text("Engagé", exact=True).count(), 0)

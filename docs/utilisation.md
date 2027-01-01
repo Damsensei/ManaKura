@@ -199,7 +199,7 @@ Tout ce qui se lit, sans le reste de la collection.
 
 ## Personnage
 
-Chaque collection est un personnage. Sa fiche réunit son portrait, son nom, son titre, son niveau, son mana, ses caractéristiques, ses invocations, ses quêtes et son parcours.
+Chaque collection est un personnage. Sa fiche réunit son portrait, son nom, son titre, son niveau, son mana, ses caractéristiques, ses pouvoirs, ses quêtes et son parcours.
 
 - **Nom** : le crayon donne au personnage un nom à lui, différent de celui de la collection. Sans nom, c'est celui de la collection qui s'affiche.
 - **Portrait** — Ouvrez le crayon près du nom, cochez « Style féminin » ou décochez cette case pour le style masculin, puis enregistrez. Ce choix suit la collection et reste valable si la classe change.
@@ -211,11 +211,13 @@ Chaque tome possédé apporte **1 XP**. Sa première lecture ajoute **2 XP**. Un
 
 Les séries façonnent la voie du personnage. Après un import, la fiche tient compte de toute la collection. Au niveau 100, « Consacrer cette voie » fixe le titre, la classe et la famille du portrait. « Renaissance » permet de prévisualiser puis de confirmer une nouvelle voie en conservant les chapitres précédents, les lectures et les distinctions.
 
-Les invocations consomment du mana. La lecture donne de l’expérience et laisse la jauge inchangée. À zéro, chaque tranche supplémentaire de 50 % entamée correspond à une potion. Le mana revient le premier jour du mois. Le parcours signale le repos uniquement après un mois actif.
+Chaque nouveau tome consomme du mana. La lecture donne de l’expérience et laisse la jauge inchangée. À zéro, chaque tranche supplémentaire de 50 % entamée correspond à une potion. Le mana revient le premier jour du mois. Le parcours signale le repos uniquement après un mois actif.
 
-La première lecture d’un tome possédé éveille un esprit par édition. Les rangs E, D, C, B et A commencent respectivement à 1, 2, 3, 6 et 11 tomes lus. Une édition terminée ou arrêtée, entièrement possédée et lue, atteint directement S, même en trois tomes.
+**Pouvoirs** : chaque série commencée en apprend un, appelé sort, technique, compétence ou pouvoir selon la classe. Les rangs E, D, C, B et A commencent à 1, 2, 3, 6 et 11 tomes lus. Une édition terminée ou arrêtée, entièrement possédée et lue, atteint directement S.
 
-Les cinq esprits les plus avancés forment l’équipe. Trois, quatre ou cinq esprits de la même famille créent une résonance d’intensité croissante. Le grimoire regroupe les techniques communes. La fiche propose jusqu’à trois quêtes et suit trente hauts faits.
+Les cinq plus forts sont en haut. **Grimoire** ouvre tous les autres : touchez-en un pour voir ce qu'il devient de E à S et les séries qui l'ont appris. La fiche propose jusqu’à trois quêtes et suit trente hauts faits.
+
+**Caractéristiques** : « Sur quoi se basent-elles ? » donne le sens de chacune et les genres qui la nourrissent. Un tome lu vaut 1 point, partagé entre les genres de sa série.
 
 Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome possédé et lu, la série n'a pas de rang. Toutes les règles, les tables et les illustrations :
 [le personnage en détail](personnage/README.md).
@@ -331,7 +333,7 @@ qui règle une collection dit laquelle.
 - **Général** : Profil et collections, Apparence, Notifications ;
 - **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
 - **Sources et prix** : Connecteurs, Prix et boutiques, et Écarts entre sources si une collection est importée en ligne ;
-- **Application** : Lexique, Aide et diagnostic, Mises à jour, Avancé.
+- **Application** : Lexique, Aide et diagnostic, Mises à jour, Avancé, Crédits.
 
 ### Profil
 
@@ -345,7 +347,11 @@ Première ligne des Paramètres : collections, comptes, mot de passe et déconne
 
 ### Lexique
 
-Les mots de l'application, expliqués simplement : personnage, collection, lecture, achats, partage. Choisissez un thème ou cherchez un mot. Sur la fiche du personnage, **Lexique** ouvre ses mots à lui.
+Les mots de l'application, expliqués simplement et illustrés : personnage, pouvoirs, caractéristiques, collection, lecture, achats, partage. Choisissez un thème ou cherchez un mot. Sur la fiche du personnage, **Lexique** ouvre ses mots à lui.
+
+### Crédits
+
+Les auteurs des dessins, les polices, les sources d'information et les logiciels libres utilisés, avec leur licence.
 
 ### Importer / Exporter
 
@@ -389,8 +395,18 @@ votre collection appartient à ManaKura.
 
 ### Écarts entre sources
 
-Quand une source synchronisée et ManaKura diffèrent, l'écran liste les écarts. Pour chacun : garder ManaKura, reprendre la source ou
-ignorer. ManaKura n'écrit pas chez une source : pour la mettre à jour, il ouvre les bonnes pages une à une, puis vérifie à la synchronisation
+La source ne connaît qu'une collection ; vous pouvez en avoir plusieurs ici. Elle est donc comparée à **toutes vos collections réunies**, quelle
+que soit celle qui est ouverte : un tome rangé dans l'une d'elles est un tome possédé, et déplacer une série ne crée aucun écart. Le pseudo se
+saisit une seule fois, dans la collection de votre choix.
+
+Pour chaque écart, avec le nom de la collection concernée : garder ManaKura, reprendre la source ou ignorer. « Reprendre » écrit dans la
+collection où la série se trouve déjà.
+
+- Une collection **archivée** compte, mais n'est jamais modifiée. Celles qu'on vous partage ne comptent pas.
+- Une série que la source cite pour la première fois et que vous rangez déjà dans une autre collection n'est pas ajoutée une seconde fois.
+- Une série saisie à la main est reconnue par l'ISBN de ses tomes, puis par leur numéro. Dans le doute, l'écart reste affiché.
+
+ManaKura n'écrit pas chez une source : pour la mettre à jour, il ouvre les bonnes pages une à une, puis vérifie à la synchronisation
 suivante.
 
 ### Notifications

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
-from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, rejoin, removal, runtime, shops, sync, timeutil
+from . import access, auth, backup, catalog, db, enrich, exports, gifts, ledger, library, mangacollec, new_editions, rejoin, removal, runtime, shops, sources_diff, sync, timeutil
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -615,7 +615,7 @@ def identify_isbn(isbn: str):
 
 # ---- connecteurs, import / export --------------------------------------------------------
 @router.get("/api/sources", dependencies=Auth)
-def sources():
+def sources(request: Request):
     with db.session() as connection:
         imports = [dict(r) for r in connection.execute("SELECT * FROM imports ORDER BY id DESC LIMIT 10")]
         counts = {
@@ -629,7 +629,11 @@ def sources():
         last = db.get_meta(connection, "last_collection_sync")
         shrunk = sync.shrunk(connection) if enabled else None
     changed = mangacollec.changed() if enabled else None
-    return {"mangacollec": {"user": runtime.mangacollec_user(), "enabled": enabled, "last_sync": last,
+    user = runtime.mangacollec_user()
+    # Un pseudo sert à tout le profil : inutile de le ressaisir ici. Les autres collections ne regardent que leur propriétaire.
+    mine = request.state.collection["role"] == "proprietaire"
+    elsewhere = sources_diff.linked_elsewhere(request.state.collection["id"]) if mine and not (user and enabled) else []
+    return {"mangacollec": {"user": user, "elsewhere": elsewhere, "enabled": enabled, "last_sync": last,
                             "changed": {k: changed[k] for k in ("since", "tried")} if changed else None, "shrunk": shrunk},
             "counts": counts, "imports": imports}
 

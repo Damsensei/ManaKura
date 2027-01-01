@@ -27,7 +27,7 @@ Retour à la [page d'accueil du projet](../README.md).
 | --- | --- |
 | [Fonctions par installation](FONCTIONS.md) | Trois démarrages rapides, ce qui marche hors ligne, ce qui est vérifié, simulé ou non vérifié |
 | [Utilisation](utilisation.md) | Chaque écran, la recherche, le mode magasin, le budget, les paramètres |
-| [Le personnage](personnage/README.md) | Niveau, mana, invocations, titres : règles, tables, matrices et illustrations |
+| [Le personnage](personnage/README.md) | Niveau, mana, pouvoirs, titres : règles, tables, matrices et illustrations |
 | [Importer et exporter](ECHANGES.md) | Fichiers acceptés, aperçu, annulation |
 | [Créateurs suivis](CREATEURS.md) | Fiche d'un auteur, alertes de nouvelles œuvres |
 | [Comptes, collections et partage](COLLECTIONS.md) | Droits de chacun, archivage, mot de passe et accès à révoquer |

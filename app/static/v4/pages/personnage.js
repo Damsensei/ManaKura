@@ -13,7 +13,8 @@ import { nextLevel } from "../core/level.js";
 import { honour, paths, suggestions } from "../core/progression.js";
 import { totals } from "../core/mana.js";
 import { manaStatus } from "../core/mana-status.js";
-import { RANKS } from "../core/invocations.js";
+import { Glyph } from "../core/glyphs.js";
+import { RANKS, powerWord } from "../core/powers.js";
 import { Portrait, familyOf, familyId } from "../core/portrait.js";
 import { href } from "../core/router.js";
 import * as store from "../core/store.js";
@@ -22,6 +23,7 @@ import { Button, confirmDialog, Cover, EmptyState, ErrorState, PageHead, Section
 import { useCss } from "./collection-shared.js";
 import { createDialog } from "./parametres-collections.js";
 import { actionSheet } from "./parametres-common.js";
+import { TraitGuide } from "./personnage-caracteristiques.js";
 import { Journey, LastSteps, pathFacts } from "./personnage-parcours.js";
 
 const NAME_MAX = 40;
@@ -82,7 +84,7 @@ function sheet(c, characters, redraw) {
   const mine = c.result;
   // Un seul : la rangée des collections est masquée, l'invitation à en ajouter un passe devant. Sinon elle est déjà en haut de page.
   const row = roster(characters, c, redraw);
-  return [...(characters.length < 2 ? [row, scene(c, redraw)] : [scene(c, redraw), row]), mine ? invocations(c) : null, mine ? achievements(c) : null, mine ? quests(c) : null,
+  return [...(characters.length < 2 ? [row, scene(c, redraw)] : [scene(c, redraw), row]), mine ? powersBlock(c) : null, mine ? achievements(c) : null, mine ? quests(c) : null,
     h("div", { class: "persona-pair" }, mine ? steps(c) : null, why(c))];
 }
 
@@ -156,12 +158,12 @@ function nameBlock(c, redraw) {
   return host;
 }
 
-/** Ce que porte le personnage : tomes, séries, et invocations de la collection ouverte (un Viewer n'a pas les dernières). */
+/** Ce que porte le personnage : tomes, séries, et pouvoirs de la collection ouverte (un Viewer n'a pas les derniers). */
 function bag(c) {
   if (!c.owned) return null;
   const facts = [["package", "Butin", c.owned, plural(c.owned, "tome possédé", "tomes possédés")],
     c.class.why ? ["books", "Séries", c.class.why.series, plural(c.class.why.series, "série")] : null,
-    c.level && store.data() && !store.data().showcase ? ["star", "Invocations", totals().spirits, "séries dont au moins un tome est lu"] : null].filter(Boolean);
+    c.level && store.data() && !store.data().showcase ? ["star", capital(powerWord(familyName(c)).many), totals().powers, "séries dont au moins un tome est lu"] : null].filter(Boolean);
   return h("dl", { class: "persona-bag" }, facts.map(([ico, label, value, title]) => h("div", { title }, icon(ico), h("dd", { class: "num", text: num(value) }), h("dt", { text: label }))));
 }
 
@@ -222,8 +224,9 @@ function traitsBlock(c) {
   return h("section", { class: "persona-traits", "aria-labelledby": "persona-traits-title" }, h("h2", { id: "persona-traits-title", text: "Caractéristiques" }),
     radar(c.traits),
     h("dl", { class: "persona-values" }, c.traits.map((t) => h("div", { class: max && t.value === max ? "is-best" : null, dataset: { trait: t.id } },
-      h("dt", {}, t.label, h("small", { text: t.hint })), h("dd", { class: "num", text: num(t.value) })))),
-    h("p", { class: "persona-note" }, source, c.genres.length ? ` Genres les plus ${c.level ? "lus" : "présents"} : ${genresText(c.genres)}.` : null));
+      Glyph("lexique", "caracteristiques", t.id), h("dt", {}, t.label, h("small", { text: t.hint })), h("dd", { class: "num", text: num(t.value) })))),
+    h("p", { class: "persona-note" }, source, c.genres.length ? ` Genres les plus ${c.level ? "lus" : "présents"} : ${genresText(c.genres)}.` : null),
+    c.sources.length ? h("details", { class: "trait-guide" }, h("summary", {}, icon("info"), "Sur quoi se basent-elles ?"), TraitGuide(c.sources, counted)) : null);
 }
 
 // ------------------------------------------------------------------ choix du personnage
@@ -267,59 +270,76 @@ function gallery(characters) {
       : EmptyState({ icon: "books", title: "Aucun personnage", text: "Une collection, un personnage : il apparaîtra avec la première." })];
 }
 
-// ------------------------------------------------------------------ invocations
-/** L'équipe des cinq esprits les plus puissants, puis tous les autres à la demande. Règles : core/invocations.js. */
-function invocations(c) {
+// ------------------------------------------------------------------ pouvoirs
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+const familyName = (c) => c.class.archetype?.family;
+const LADDER = [...RANKS].reverse();
+
+/** Les cinq pouvoirs les plus forts, puis le grimoire à la demande. Le mot employé suit la classe. Règles : core/powers.js. */
+function powersBlock(c) {
   const { all, members, resonance } = c.result;
-  const counts = RANKS.map((rank) => [rank, all.filter((s) => s.rank === rank).length]).filter(([, n]) => n);
-  return h("section", { class: "spirits", dataset: { testid: "invocations" } },
-    SectionHead({ title: "Invocations", action: Button({ label: "Lexique", icon: "info", variant: "ghost", size: "small", href: "#/parametres/lexique?theme=personnage" }) }),
+  const word = powerWord(familyName(c));
+  const [a, it] = word.feminine ? ["une", "elle"] : ["un", "il"];
+  return h("section", { class: "powers", dataset: { testid: "pouvoirs" } },
+    SectionHead({ title: capital(word.many), action: Button({ label: "Lexique", icon: "info", variant: "ghost", size: "small", href: "#/parametres/lexique?theme=personnage" }) }),
+    h("p", { class: "muted", text: `Chaque série que vous commencez apprend ${a} ${word.one} à votre personnage. Plus vous lisez de tomes, plus ${it} monte en rang, de E à S.` }),
     members.length ? [
-      h("p", { class: "muted", text: "Chaque édition commencée éveille un esprit. Les cinq plus puissants forment le cercle." }),
-      h("ul", { class: "spirit-team" }, members.map((s) => h("li", {}, spiritCard(s)))),
-      resonance ? h("p", { class: "spirit-resonance" }, Array.from({ length: resonance.size - 2 }, () => icon("star")), h("span", {}, h("strong", { text: `${["Résonance", "Harmonie", "Symbiose"][resonance.size - 3]} · ${paths[resonance.family]?.[1] || resonance.family}` }), ` : ${resonance.size} esprits de l'équipe partagent cet élément.`)) : null,
-      grimoire(all, counts)]
-      : h("p", { class: "muted", text: "La première lecture éveille un esprit." }));
+      all.length > members.length ? h("h3", { class: "powers-head", text: word.feminine ? "Les plus fortes" : "Les plus forts" }) : null,
+      h("ul", { class: "power-team" }, members.map((p) => h("li", {}, powerCard(p, word)))),
+      resonance ? h("p", { class: "power-resonance" }, icon("star"), h("span", {}, h("strong", { text: `${["Résonance", "Harmonie", "Symbiose"][resonance.size - 3]} · ${paths[resonance.family]?.[1] || resonance.family}` }), ` : ${resonance.size} de ces ${members.length} ${word.many} viennent de la famille ${resonance.family}.`)) : null,
+      grimoire(all, word)]
+      : h("p", { class: "muted", text: `Lisez un tome que vous possédez : il apprendra ${word.feminine ? "la première" : "le premier"}.` }));
 }
 
-const rankBadge = (rank) => h("span", { class: "spirit-rank", dataset: { rank } }, h("span", { class: "sr-only", text: "Rang " }), rank);
+const rankBadge = (rank) => h("span", { class: "power-rank", dataset: { rank } }, h("span", { class: "sr-only", text: "Rang " }), rank);
+const emblem = (element, rank) => h("span", { class: "power-emblem" }, element ? Glyph("pouvoirs", element.id, rank) : Glyph("lexique", "mots", "pouvoir"));
+/** L'échelle des rangs : ceux déjà atteints sont pleins. Le rang et la suite sont écrits à côté. */
+const ladder = (rank) => h("span", { class: "power-ladder", "aria-hidden": "true" }, LADDER.map((r, i) => h("span", { class: i <= LADDER.indexOf(rank) ? "is-on" : null, text: r })));
 
-function spiritCard({ edition, rank, read, total, next, element }) {
+function powerCard({ edition, rank, read, total, next, element }, word) {
   const technique = element?.techniques?.[rank];
-  return h("a", { class: "spirit", href: href("/serie", edition.series_id), dataset: { family: familyId(element?.family), rank } },
-    h("span", { class: "spirit-art" }, Cover({ src: coverOf(edition), title: edition.series }), rankBadge(rank)),
-    h("span", { class: "spirit-main" },
-      h("strong", { text: editionTitle(edition) }),
-      h("span", { class: "spirit-element", text: element ? `${element.label} · ${element.family}` : "Élément inconnu" }),
-      technique ? [h("strong", { text: technique.nom }), h("span", { class: "spirit-power", text: technique.effet })]
-        : element?.power ? h("span", { class: "spirit-power", text: element.power }) : null,
-      h("span", { class: "spirit-next num", text: next ? `Rang ${next.rank} dans ${plural(next.left, "tome")}` : rank === "S" ? `Expert · ${plural(total, "tome")}` : `En apprentissage · ${num(read)} sur ${num(total)}` })));
+  const title = editionTitle(edition);
+  return h("a", { class: "power", href: href("/serie", edition.series_id), dataset: { family: familyId(element?.family), rank } },
+    h("span", { class: "power-art" }, emblem(element, rank), rankBadge(rank)),
+    h("span", { class: "power-main" },
+      h("span", { class: "power-kind", text: element ? `${capital(word.one)} de ${element.label.toLowerCase()}`.replace(/ de ([aeéèiou])/i, " d'$1") : capital(word.one) }),
+      h("strong", { text: technique?.nom || "Encore sans nom" }),
+      h("span", { class: "power-effect", text: technique?.effet || element?.power || "Le genre de cette série n'est pas connu." }),
+      h("span", { class: "power-source" }, Cover({ src: coverOf(edition), title: edition.series }), h("span", {}, h("small", { text: "Grâce à" }), h("b", { text: title }))),
+      ladder(rank),
+      h("span", { class: "power-next num", text: next ? `Encore ${plural(next.left, "tome")} à lire pour le rang ${next.rank}` : rank === "S" ? `Rang le plus haut · ${plural(total, "tome lu", "tomes lus")}` : `${num(read)} sur ${plural(total, "tome paru lu", "tomes parus lus")}` })));
 }
 
-/** Tous les esprits par rang, construits à l'ouverture : il peut y en avoir des centaines. */
-function grimoire(all, counts) {
-  const host = h("div", { class: "stack" });
+/** Tout ce que le personnage sait faire, rangé par pouvoir et construit à l'ouverture : il peut y en avoir des centaines. */
+function grimoire(all, word) {
+  const host = h("div", { class: "grimoire-pages" });
   return h("details", { class: "grimoire", on: { toggle: () => {
     if (host.childElementCount) return;
     const groups = new Map();
-    for (const spirit of all) {
-      const key = `${spirit.rank}-${spirit.element?.id || "?"}`;
+    for (const power of all) {
+      const key = `${power.rank}-${power.element?.id || "?"}`;
       if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(spirit);
+      groups.get(key).push(power);
     }
-    for (const entries of groups.values()) {
-      const { rank, element } = entries[0];
-      const skill = element?.techniques?.[rank];
-      host.append(h("details", { class: "stack-s" },
-        h("summary", {}, rankBadge(rank), ` ${skill?.nom || element?.label || "Élément inconnu"} · ${plural(entries.length, "esprit")}`),
-        h("p", { text: skill?.effet || element?.power || "Aucun genre reconnu." }),
-        h("ul", { class: "trophies" }, entries.map(({ edition, best }) => h("li", {},
-          h("a", { href: href("/serie", edition.series_id) }, h("span", { text: `${editionTitle(edition)} · Meilleur rang ${best}` }))))),
-        element?.techniques ? h("details", {}, h("summary", { text: "Évolution de la technique" }),
-          [...RANKS].reverse().map((r) => h("p", {}, rankBadge(r), " ", h("strong", { text: element.techniques[r].nom }),
-            RANKS.indexOf(r) >= RANKS.indexOf(rank) ? ` · ${element.techniques[r].effet}` : " · À découvrir"))) : null));
-    }
-  } } }, h("summary", {}, icon("chevron-right"), h("span", { text: `Grimoire · Tous les esprits (${num(all.length)})` }), h("span", { class: "muted num", text: counts.map(([rank, n]) => `${rank} ${num(n)}`).join(" · ") })), host);
+    host.append(...[...groups.values()].map((entries) => page(entries)));
+  } } }, h("summary", {}, Glyph("lexique", "mots", "grimoire"), h("span", {}, h("strong", { text: "Grimoire" }), h("small", { text: `${word.feminine ? "Toutes vos" : "Tous vos"} ${word.many} : ${num(all.length)}` })), icon("chevron-right")), host);
+}
+
+/** Une page du grimoire : le pouvoir, ce qu'il devient de E à S, et les séries qui l'ont appris. */
+function page(entries) {
+  const { rank, element } = entries[0];
+  const technique = element?.techniques?.[rank];
+  return h("details", { class: "grimoire-page", dataset: { family: familyId(element?.family) } },
+    h("summary", {}, h("span", { class: "power-art" }, emblem(element, rank), rankBadge(rank)),
+      h("span", {}, h("strong", { text: technique?.nom || "Encore sans nom" }), h("small", { text: [element?.label, plural(entries.length, "série")].filter(Boolean).join(" · ") }))),
+    h("p", { text: technique?.effet || element?.power || "Le genre de ces séries n'est pas connu." }),
+    element?.techniques ? [h("h4", { text: "De E à S" }), h("ol", { class: "grimoire-ranks" }, LADDER.map((r) => {
+      const reached = LADDER.indexOf(r) <= LADDER.indexOf(rank);
+      return h("li", { class: reached ? null : "is-locked" }, emblem(element, r), h("span", {}, h("b", { text: r }), ` ${reached ? element.techniques[r].nom : "À découvrir"}`));
+    }))] : null,
+    h("h4", { text: "Grâce à" }),
+    h("ul", { class: "grimoire-series" }, entries.map(({ edition, best }) => h("li", {}, h("a", { href: href("/serie", edition.series_id) },
+      editionTitle(edition), best !== rank ? h("small", { class: "muted", text: ` · a déjà atteint le rang ${best}` }) : null)))));
 }
 
 function achievements(c) {
@@ -327,7 +347,7 @@ function achievements(c) {
   if (!list.length) return null;
   const earned = list.filter((a) => a.earned).length;
   return h("details", { class: "grimoire", dataset: { testid: "hauts-faits" } },
-    h("summary", {}, icon("star"), `Hauts faits · ${earned} / ${list.length}`),
+    h("summary", {}, Glyph("lexique", "mots", "haut-fait"), h("span", {}, h("strong", { text: "Hauts faits" }), h("small", { text: `${earned} sur ${list.length}` })), icon("chevron-right")),
     c.pendingRecords ? h("p", { text: "Records en attente de synchronisation." }) : null,
     h("div", { class: "stack" }, ["facile", "moyen", "difficile", "légendaire"].map((difficulty) =>
       h("section", { class: "stack-s" }, h("h3", { text: difficulty[0].toUpperCase() + difficulty.slice(1) }),
@@ -337,10 +357,10 @@ function achievements(c) {
 }
 
 const measures = {
-  lus: "Tomes lus", esprits: "Esprits éveillés", experts: "Esprits S", genres: "Genres lus",
-  auteurs: "Auteurs lus", allies: "Même famille dans le cercle", mois: "Lectures en un mois",
-  equipe_s: "Experts du cercle", longueur: "Lectures dans une même édition", familles: "Familles éveillées",
-  familles_s: "Familles expertes", archetypes: "Archétypes éveillés", archetypes_s: "Archétypes experts",
+  lus: "Tomes lus", esprits: "Pouvoirs appris", experts: "Pouvoirs de rang S", genres: "Genres lus",
+  auteurs: "Auteurs lus", allies: "Même famille parmi les cinq plus forts", mois: "Lectures en un mois",
+  equipe_s: "Rang S parmi les cinq plus forts", longueur: "Lectures dans une même édition", familles: "Familles de pouvoirs",
+  familles_s: "Familles au rang S", archetypes: "Classes découvertes", archetypes_s: "Classes au rang S",
 };
 
 function evolution(c, redraw) {
@@ -352,7 +372,7 @@ function evolution(c, redraw) {
   const label = title ? "Renaissance" : "Consacrer cette voie";
   const choose = async () => {
     const next = paths[candidate.archetype.family][0];
-    const text = `${title ? title + " → " : ""}${candidate.title} · Voie ${next}. Le titre et le portrait de classe seront fixés. L’expérience, les esprits et les hauts faits sont conservés.`;
+    const text = `${title ? title + " → " : ""}${candidate.title} · Voie ${next}. Le titre et le portrait de classe seront fixés. L’expérience, les pouvoirs et les hauts faits sont conservés.`;
     if (!await confirmDialog({ title: label, text, confirmLabel: "Confirmer", cancelLabel: title ? "Annuler" : "Poursuivre la formation" })) return;
     if (currentCollection()?.id !== c.id) return;
     const identity = await send("/api/personnage/voie", "POST", { archetype: candidate.archetype.id, base: candidate.base,
@@ -423,5 +443,5 @@ function why(c) {
   return h("section", { class: "persona-why", dataset: { testid: "pourquoi" } }, SectionHead({ title: "Pourquoi ce titre ?" }),
     c.identity ? h("p", { text: `Voie consacrée · ${c.identity.title}. Classe actuelle de la collection · ${c.candidate.title}` }) : null,
     h("ol", {}, reasons(c.candidate).map((text) => h("li", { text }))),
-    h("p", { class: "muted small", text: c.level ? "Le titre est un clin d'œil : il ne change ni l'expérience, ni le mana, ni les invocations." : "Le titre est un clin d'œil, calculé d'après les séries possédées." }));
+    h("p", { class: "muted small", text: c.level ? "Le titre est un clin d'œil : il ne change ni l'expérience, ni le mana, ni les pouvoirs." : "Le titre est un clin d'œil, calculé d'après les séries possédées." }));
 }

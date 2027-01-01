@@ -1,9 +1,19 @@
-/* Lexique (#/parametres/lexique) : recherche et thèmes, puis les mots de chaque thème. */
+/* Lexique et Crédits (#/parametres/lexique, #/parametres/credits). */
 .glossary, .glossary-tools { display: flex; flex-direction: column; gap: var(--sp-4); }
 .glossary-tools { gap: var(--sp-3); }
 .glossary-themes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .glossary-title { display: flex; align-items: center; gap: var(--sp-2); }
-.glossary-words { display: grid; gap: var(--sp-4) var(--sp-6); margin: 0; }
-.glossary-words dt { font-weight: var(--fw-bold); }
+.glossary-words { display: grid; gap: var(--sp-5) var(--sp-6); margin: 0; }
+.glossary-words > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--sp-4); }
+.glossary-words .glyph { grid-row: 1 / span 2; align-self: start; width: 64px; height: 64px; padding: 12px; border-radius: var(--r-l); background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--brand-manga) 60%, var(--brand-mana)), var(--brand-mana)); color: var(--brand-agura); }
+.glossary-words dt { font-family: var(--font-title); font-size: var(--fs-l); font-weight: var(--fw-bold); }
 .glossary-words dd { margin: var(--sp-1) 0 0; color: var(--muted); line-height: 1.5; }
 @media (min-width: 768px) { .glossary-words { grid-template-columns: 1fr 1fr; } }
+
+.credits-list { display: grid; margin: 0; }
+.credits-list > div { display: grid; gap: 0 var(--sp-4); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.credits-list > div:last-child { border-bottom: 0; }
+.credits-list dt { font-weight: var(--fw-semi); }
+.credits-list dt a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.credits-list dd { margin: 0; color: var(--muted); align-self: center; }
+@media (min-width: 768px) { .credits-list > div { grid-template-columns: 220px minmax(0, 1fr); } }

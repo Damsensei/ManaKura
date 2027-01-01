@@ -21,6 +21,11 @@ filtres quand ils existent des deux côtés. La rangée reste visible quand la p
 - Avant une vente ou un import, l'écran rappelle dans quelle collection vous êtes.
 - Sans réseau, seules les collections déjà ouvertes sur l'appareil peuvent s'afficher.
 
+### Une seule source pour toutes
+
+Un import relié (MangaCollec) se règle dans une collection et sert à toutes les vôtres : les écarts comparent la source à leur ensemble. Ailleurs,
+Connecteurs indique « Relié pour tout le profil » ; il n'y a rien à ressaisir.
+
 ### Déplacer des séries
 
 Menu **⋯** d'une série, ou **Sélectionner** dans la Collection pour en prendre plusieurs, puis **Déplacer**. Choisissez la collection : la fenêtre

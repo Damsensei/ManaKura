@@ -96,7 +96,8 @@ function serviceRow(c, { sources, smtp, status, redraw }) {
       h("span", { class: "row" }, h("strong", { text: c.name }), c.enabled ? health : null,
         secret?.set ? Tag(`${key.name} enregistré${key.name === "Clé" ? "e" : ""}`, { tone: "read", icon: "check" }) : key?.required && c.enabled ? Tag(`${key.name} à saisir`, { tone: "loan", icon: "alert" }) : null,
         c.id === "mangacollec" && sources.mangacollec?.user ? Tag(sources.mangacollec.user, { icon: "user", title: "Pseudo MangaCollec" }) : null,
-        c.id === "mangacollec" && c.enabled && !sources.mangacollec?.user ? Tag("Pseudo à saisir", { tone: "loan", icon: "alert" }) : null),
+        c.id === "mangacollec" && !sources.mangacollec?.user && sources.mangacollec?.elsewhere?.length ? Tag("Relié pour tout le profil", { tone: "read", icon: "check" }) : null,
+        c.id === "mangacollec" && c.enabled && !sources.mangacollec?.user && !sources.mangacollec?.elsewhere?.length ? Tag("Pseudo à saisir", { tone: "loan", icon: "alert" }) : null),
       h("small", { text: c.gets }),
       h("details", { class: "disclosure connector-details" }, h("summary", { "aria-label": `${c.name} : ${summary}`, text: summary }),
         h("div", { class: "stack-s" }, own,
@@ -200,11 +201,23 @@ function shrunkNotice({ losses }) {
 function mangacollecPane(c, sources, status, redraw) {
   const mc = sources.mangacollec || {};
   const count = sources.counts?.mangacollec_possessions || 0;
+  const elsewhere = mc.elsewhere || [];
+  const other = !mc.user && elsewhere.length > 0; // déjà relié par une autre collection : rien à saisir ici
+  const account = status.account?.user_locked ? Tag("Pseudo choisi sur le serveur synchronisé", { icon: "sync" }) : pseudoForm();
   return h("div", { class: "stack-s" },
+    other ? [Notice({ tone: "ok", text: `Relié par la collection ${elsewhere.map((e) => `« ${e.name} » (${e.user})`).join(" et ")}, pour tout votre profil. Il n'y a rien à saisir ici : vos collections sont comparées ensemble.` }),
+      h("div", {}, Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }))] : null,
     mc.changed ? Notice({ tone: "warn", text: `MangaCollec a changé ses pages (constaté le ${date(mc.changed.since)}, dernier essai le ${date(mc.changed.tried)}). Votre collection est intacte et reste utilisable : gardez ce service actif, il n'y a rien à faire. Les tomes cochés là-bas, les nouveaux tomes et les dates de sortie ne sont plus mis à jour. ManaKura réessaie une fois par jour.` }) : null,
     mc.shrunk ? shrunkNotice(mc.shrunk) : null,
     mc.user ? h("p", { class: "muted small", text: `Profil ${mc.user} · ${plural(count, "tome")} · synchronisé ${date(mc.last_sync)}` }) : null,
-    status.account?.user_locked ? Tag("Pseudo choisi sur le serveur synchronisé", { icon: "sync" }) : form(async (data, button) => {
+    other ? h("details", { class: "disclosure" }, h("summary", { text: "J'ai un second compte MangaCollec" }), h("div", { class: "stack-s" }, account)) : account,
+    h("div", { class: "btn-row" },
+      count ? Button({ label: "Adopter en local", icon: "download", title: "Copie dès maintenant suivis et possessions dans votre collection. C'est aussi fait tout seul quand vous coupez ou retirez MangaCollec.",
+        onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/sources/mangacollec/adopt", "POST", {}); toast(`Adopté : ${r.summary}.`, { tone: "success" }); await store.load({ force: true }); redraw(); }) }) : null,
+      c.enabled && mc.user ? Button({ label: "Synchroniser…", icon: "sync", attrs: { "aria-haspopup": "menu" }, onClick: (e) => syncMenu(e.currentTarget) }) : null,
+      c.enabled && mc.user ? Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }) : null));
+  function pseudoForm() {
+    return form(async (data, button) => {
       const user = String(data.get("mc") || "").trim();
       if (user === status.user) { toast("Ce compte est déjà utilisé."); return; }
       if (count && !await confirmDialog({ title: "Changer de compte MangaCollec ?",
@@ -217,12 +230,8 @@ function mangacollecPane(c, sources, status, redraw) {
       await store.loadStatus({ force: true });
       redraw();
     }, Field({ label: "Pseudo MangaCollec (profil public)", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }), help: "Modifiable à tout moment. Le profil doit être public." }),
-    h("div", { class: "form-actions" }, submit())),
-    h("div", { class: "btn-row" },
-      count ? Button({ label: "Adopter en local", icon: "download", title: "Copie dès maintenant suivis et possessions dans votre collection. C'est aussi fait tout seul quand vous coupez ou retirez MangaCollec.",
-        onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/sources/mangacollec/adopt", "POST", {}); toast(`Adopté : ${r.summary}.`, { tone: "success" }); await store.load({ force: true }); redraw(); }) }) : null,
-      c.enabled && mc.user ? Button({ label: "Synchroniser…", icon: "sync", attrs: { "aria-haspopup": "menu" }, onClick: (e) => syncMenu(e.currentTarget) }) : null,
-      c.enabled && mc.user ? Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }) : null));
+    h("div", { class: "form-actions" }, submit()));
+  }
 }
 
 /** Jeton d'API personnel (lecture seule) : affiché une seule fois, à la création (app/auth.py). */

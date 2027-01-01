@@ -4,6 +4,17 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.26.0 — des pouvoirs illustrés, et MangaCollec comparé à tout le profil (bêta)
+
+- **Pouvoirs** : « invocation » et « esprit » disparaissent. Chaque série commencée apprend un pouvoir au personnage, appelé sort, technique, compétence ou pouvoir selon sa classe. Chaque carte montre son dessin, son effet, la série dont il vient, et ce qui manque pour le rang suivant.
+- **Grimoire** : 132 dessins, un par pouvoir et par rang. Touchez un pouvoir pour voir ce qu'il devient de E à S et les séries qui l'ont appris.
+- **Caractéristiques** : « Sur quoi se basent-elles ? » donne le sens de chacune, les genres qui la nourrissent et le calcul des points.
+- **Lexique illustré** : un dessin par mot, et deux nouveaux thèmes, Pouvoirs et Caractéristiques.
+- **Crédits**, dans Paramètres : les auteurs des dessins, les polices, les sources d'information et les logiciels libres, avec leur licence.
+- **MangaCollec est comparé à l'ensemble de vos collections**, et non plus à une seule : déplacer une série ne crée plus d'écart. Chaque écart indique la collection concernée, et « Reprendre MangaCollec » écrit là où la série se trouve déjà.
+- Le pseudo MangaCollec se saisit une seule fois pour tout le profil, et une série déjà rangée ailleurs n'est plus ajoutée en double. Seul le propriétaire des collections voit et tranche les écarts.
+- Niveaux, rangs, mana et seuils ne changent pas.
+
 ## 0.25.0 — déplacer ses séries, et un lexique (bêta)
 
 - **Lexique** : Paramètres › Lexique explique en une phrase les mots du personnage, de la collection, de la lecture, des achats et du partage. Il se parcourt par thème, se cherche sans les accents et marche hors ligne.

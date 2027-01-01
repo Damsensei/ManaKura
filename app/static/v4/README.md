@@ -15,7 +15,7 @@ v4/
     collections.js   liste des collections, collection ouverte, changement de collection, vue « Toutes »
     classes.js       classe d'une collection (fonctions pures) ; class-rules.js : lecture des matrices
     class-tag.js     classe de la collection ouverte, pour l'en-tête
-    characters.js    personnages : collections + règles + calcul ; level.js, traits.js, mana-status.js, invocations.js, portrait.js : une chose chacun (règles : docs/personnage)
+    characters.js    personnages : collections + règles + calcul ; level.js, traits.js, mana-status.js, powers.js, glyphs.js, portrait.js : une chose chacun (règles : docs/personnage)
     nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts sur la roue
     diagnostics.js   erreurs JS récentes et contexte du navigateur pour les rapports de bug
     search.js        recherche unifiée (une seule implémentation)

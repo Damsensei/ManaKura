@@ -30,7 +30,7 @@ PUBLIC_ASSETS = {"style.css", "login.js", "join.js", "setup.js", "theme.js", "ma
 V4_STATIC = STATIC / "v4"
 V4_PUBLIC = re.compile(r"css/(pages/)?[a-z0-9-]{1,40}\.css")
 V4_FONTS = {f"fonts/{name}-{part}.woff2" for name in ("inter", "nunito") for part in ("latin", "latin-ext")}
-V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js|classes/[a-z0-9-]{1,40}\.json|portraits/(masculin|feminin)/[a-z]{1,20}\.webp")
+V4_PRIVATE = re.compile(r"(main|charts|(core|pages)/[a-z0-9-]{1,40})\.js|(classes|glyphs)/[a-z0-9-]{1,40}\.json|portraits/(masculin|feminin)/[a-z]{1,20}\.webp")
 
 
 def _asset_version():

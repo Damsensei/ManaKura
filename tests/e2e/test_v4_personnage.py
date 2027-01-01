@@ -33,7 +33,7 @@ class CharacterTests(ManaPage):
               const core = name => import('/assets/v4/core/' + name + '.js');
               const rules = await (await core('class-rules')).classRules();
               const { evaluate } = await core('progression');
-              const { elements } = await core('invocations');
+              const { elements } = await core('powers');
               const { experience, levelOf } = await core('level');
               const { reserve } = await core('mana-status');
               const today = "2026-03-02";
@@ -118,7 +118,7 @@ class CharacterTests(ManaPage):
                     self.assertEqual(self.call(page, "mana.rankOf", read, total), rank)
                     self.assertEqual(list(self.call(page, "mana.nextRank", read, total, "S").values()), coming)
             spirit = lambda family: {"element": family and {"family": family}}
-            team = lambda *families: self.call(page, "invocations.team", [spirit(f) for f in families])
+            team = lambda *families: self.call(page, "powers.team", [spirit(f) for f in families])
             self.assertEqual(team("Magie", "Combat", "Magie", None, "Magie", "Magie")["resonance"], {"family": "Magie", "size": 3})
             self.assertEqual(len(team(*["Magie"] * 7)["members"]), 5)
             self.assertIsNone(team("Magie", "Combat", "Magie", None)["resonance"])
@@ -142,9 +142,9 @@ class CharacterTests(ManaPage):
             page.get_by_test_id("xp").get_by_text(f"{stats['owned_volumes'] + 2 * stats['read_owned']} XP", exact=True).wait_for()
             page.get_by_test_id("mana").wait_for()
             self.assertEqual(self.money(page.locator("#view")), [])
-            team = page.get_by_test_id("invocations")
-            self.assertLessEqual(team.locator(".spirit").count(), 5)
-            self.assertEqual(team.locator(".spirit .spirit-rank").count(), team.locator(".spirit").count())
+            team = page.get_by_test_id("pouvoirs")
+            self.assertLessEqual(team.locator(".power").count(), 5)
+            self.assertEqual(team.locator(".power .power-art .power-rank").count(), team.locator(".power").count())
             page.get_by_test_id("quetes").locator(".quest[data-state=a-portee]", has_text="Lame de Givre").get_by_text("Encore 2 tomes à lire").wait_for()
             page.get_by_test_id("pourquoi").get_by_text("un vote chacune").wait_for()
 
@@ -204,7 +204,7 @@ class CharacterTests(ManaPage):
             try:
                 for path in ("personnage", "personnage/parcours"):
                     self.go(page, path)
-                    page.locator(".journey-line[data-kind=potion]").first.get_by_text("Kaede utilise plusieurs potions au cours de ses invocations.").wait_for()
+                    page.locator(".journey-line[data-kind=potion]").first.get_by_text("Kaede utilise plusieurs potions pour accueillir ses nouveaux tomes.").wait_for()
                     self.assertEqual(self.money(page.locator("#view")), [])
                     page.screenshot(path=str(base.SHOTS / f"potion-{path.replace('/', '-')}-390.png"), full_page=True)
             finally:
@@ -255,7 +255,7 @@ class CharacterTests(ManaPage):
             self.go(page, "personnage")
             page.get_by_test_id("fiche-personnage").wait_for()
             text = page.locator("#view").inner_text()
-            for word in ("€", "XP", "Niveau", "Mana", "mana", "Quêtes", "Parcours", "Invocations", "Rang", "potion", "tomes lus"):
+            for word in ("€", "XP", "Niveau", "Mana", "mana", "Quêtes", "Parcours", "Pouvoirs", "Sorts", "Techniques", "Compétences", "Rang", "potion", "tomes lus"):
                 self.assertNotIn(word, text)
             self.assertEqual(page.get_by_role("button", name="nom au personnage").filter(visible=True).count(), 0)
         finally:

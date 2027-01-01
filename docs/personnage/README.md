@@ -24,15 +24,24 @@ Les séries façonnent la voie du personnage. Après un import, la fiche tient c
 
 La réserve suit le budget du mois sans jamais le nommer : le serveur n'envoie que des pour cent, aucun montant n'arrive jusqu'à la fiche.
 
-Les invocations consomment du mana. La lecture donne de l’expérience et laisse la jauge inchangée. À zéro, chaque tranche supplémentaire de 50 % entamée correspond à une potion. Le mana revient le premier jour du mois. Le parcours signale le repos uniquement après un mois actif.
+Chaque nouveau tome consomme du mana. La lecture donne de l’expérience et laisse la jauge inchangée. À zéro, chaque tranche supplémentaire de 50 % entamée correspond à une potion. Le mana revient le premier jour du mois. Le parcours signale le repos uniquement après un mois actif.
 
 La capacité passe de 100 à 1 090 points par incréments de dix à chaque niveau.
 
-## Invocations
+## Pouvoirs
 
-La première lecture d’un tome possédé éveille un esprit par édition. Les rangs E, D, C, B et A commencent respectivement à 1, 2, 3, 6 et 11 tomes lus. Une édition terminée ou arrêtée, entièrement possédée et lue, atteint directement S, même en trois tomes.
+Chaque édition dont un tome possédé est lu apprend **un pouvoir** au personnage. Le genre de la série décide lequel. Les rangs E, D, C, B et A commencent respectivement à 1, 2, 3, 6 et 11 tomes lus. Une édition terminée ou arrêtée, entièrement possédée et lue, atteint directement S, même en trois tomes. Le nom, l'effet et le dessin changent à chaque rang.
 
-Les cinq esprits les plus avancés forment l’équipe. Trois, quatre ou cinq esprits de la même famille créent une résonance d’intensité croissante. Le grimoire regroupe les techniques communes. La fiche propose jusqu’à trois quêtes et suit trente hauts faits.
+Le mot employé sur la fiche suit la famille du personnage :
+
+| Famille | Mot |
+| --- | --- |
+| Magie, Soin | sort |
+| Combat, Agilité | technique |
+| Exploration, Tactique, Savoir | compétence |
+| Protection, Soutien, sans famille | pouvoir |
+
+Les cinq pouvoirs les plus forts sont montrés en premier. Trois, quatre ou cinq de la même famille créent une résonance, une harmonie ou une symbiose. Le grimoire les contient tous, avec ce qu'ils deviennent de E à S et les séries qui les ont appris. La fiche propose jusqu’à trois quêtes et suit trente hauts faits.
 
 ## Titre et classe
 
@@ -40,7 +49,7 @@ Chaque série possédée dispose d’une voix répartie selon ses genres. On ret
 
 ## Caractéristiques
 
-Les familles alimentent les caractéristiques selon la matrice 05. Elles continuent de refléter la collection après la consécration.
+Chaque tome lu (possédé, pour un Viewer) vaut 1 point, partagé entre les genres de sa série selon leur poids (matrice 02), puis rangé par famille (matrice 05). Une série sans genre connu n'en donne pas. La fiche (« Sur quoi se basent-elles ? ») et le lexique listent les genres de chacune, lus dans les matrices. Elles continuent de refléter la collection après la consécration.
 
 ## Quêtes et parcours
 
@@ -73,7 +82,7 @@ La fiche calcule les objectifs sur les tomes disponibles. Elle enregistre les me
 | Portrait et titre | oui | oui | non |
 | Nom du personnage | oui | oui | non |
 | Caractéristiques | tomes lus | tomes possédés | non |
-| Niveau, mana, invocations, quêtes, parcours | oui | non | non |
+| Niveau, mana, pouvoirs, quêtes, parcours | oui | non | non |
 
 ## Faire évoluer le personnage
 
@@ -99,6 +108,10 @@ Les cas de référence du titre sont dans [classes-reference.json](../../tests/f
 ### Changer un dessin
 
 Modifier `LOOKS` dans `app/static/v4/core/portrait.js`, puis lancer `python tools/personnage.py --images` (demande `requirements-dev.txt`).
+
+### Changer le dessin d'un pouvoir ou d'un mot du lexique
+
+Les dessins viennent de [game-icons.net](https://game-icons.net) (CC BY 3.0) et sont copiés dans `app/static/v4/glyphs/`. Changer le nom du dessin dans `tools/illustrations.py`, puis le relancer comme indiqué en tête du fichier. La page Crédits cite les auteurs d'elle-même. Un nouveau mot du lexique demande son dessin : `tests/test_illustrations.py` le rappelle.
 
 ### Portraits par famille et par style
 

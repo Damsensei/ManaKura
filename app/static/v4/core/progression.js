@@ -1,4 +1,4 @@
-import { RANKS, spirits, team } from "./invocations.js";
+import { RANKS, powers, team } from "./powers.js";
 import { hasXp, isFinished, isOut } from "./mana.js";
 
 export const paths = {
@@ -16,7 +16,7 @@ const peak = (values) => [...values].reduce((a, b) => Math.max(a, b), 0);
 const norm = (value) => value.trim().toLocaleLowerCase("fr");
 
 export function evaluate(source, progress, records = {}) {
-  const all = spirits(source);
+  const all = powers(source);
   const circle = team(all);
   const experts = all.filter((s) => s.rank === "S");
   const elements = (list, key) => distinct(list.map((s) => s.element?.[key]));
@@ -63,24 +63,24 @@ export function suggestions(source, result) {
     const out = volumes.filter((v) => isOut(v, source.today));
     const remaining = out.filter((v) => v.state === "possede" && !v.read);
     if (!remaining.length) continue;
-    const spirit = active.get(edition.id);
+    const power = active.get(edition.id);
     const add = (priority, title, left, count = 0) => candidates.push({
       priority, title, edition, left, count, state: priority === 0 ? "a-portee" : "apprentissage",
-      read: spirit?.read || 0, total: out.length,
+      read: power?.read || 0, total: out.length,
     });
-    if (spirit) {
-      if (isFinished(edition, volumes, source.today) && remaining.length + spirit.read === out.length)
+    if (power) {
+      if (isFinished(edition, volumes, source.today) && remaining.length + power.read === out.length)
         add(0, "L’ultime chapitre", remaining.length);
-      if (spirit.next && spirit.next.rank !== "S" && spirit.next.left <= remaining.length)
-        add(1, "Le prochain éveil", spirit.next.left);
+      if (power.next && power.next.rank !== "S" && power.next.left <= remaining.length)
+        add(1, "Le prochain rang", power.next.left);
       const last = out.filter(hasXp).map((v) => v.read_at).filter(Boolean).sort().at(-1);
       if (last && Date.parse(source.today) - Date.parse(last.slice(0, 10)) >= 30 * 86400000)
         add(2, "Les chemins oubliés", 1);
     } else if (!seen.has(edition.series_id) && remaining.some((v) => v.number === 1 || (v.number == null && out.length === 1))) {
       const element = source.known.get(edition.series_id);
       if (element && !known.has(element.id)) add(3, "Une voie inconnue", 1);
-      if (element) add(4, "L’union des esprits", 1, result.families.get(element.family) || 0);
-      add(5, "L’esprit endormi", 1);
+      if (element) add(4, "La force du nombre", 1, result.families.get(element.family) || 0);
+      add(5, "Un pouvoir qui sommeille", 1);
     }
   }
   candidates.sort((a, b) => a.priority - b.priority || a.count - b.count || a.left - b.left || a.edition.series.localeCompare(b.edition.series, "fr"));

@@ -110,9 +110,9 @@ const TERMS = [
   ["Le personnage", "Une collection en est un. Ses séries lui donnent un titre, ses lectures des caractéristiques."],
   ["Le butin", "Les tomes possédés : autant d'histoires à découvrir."],
   ["L'expérience", "Un tome possédé donne 1 XP et sa première lecture ajoute 2 XP. Au niveau 100 commence l’Ascendance."],
-  ["Le mana", "La réserve du personnage. Les invocations la consomment. Elle se remplit chaque mois."],
+  ["Le mana", "La réserve du personnage. Chaque nouveau tome en consomme. Elle se remplit chaque mois."],
   ["Les chemins", "Chaque édition en est un. Le premier tome l'ouvre, le dernier paru le mène jusqu'au bout."],
-  ["Les invocations", "Chaque série commencée en est une. Elle passe du rang E au rang S à mesure que ses tomes sont lus : en apprentissage tant qu'elle continue, expert quand elle est finie."],
+  ["Les pouvoirs", "Chaque série commencée en apprend un : sort, technique ou compétence selon la classe. Il passe du rang E au rang S à mesure que ses tomes sont lus : S quand elle est finie et entièrement lue."],
 ];
 const CLOSING = [
   "Tout commence avec une histoire. Un premier manga, puis l'envie d'en découvrir davantage.",

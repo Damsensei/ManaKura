@@ -14,7 +14,7 @@ export function manaStatus(mana, level) {
   const points = (part) => Math.round((max * part) / 100);
   const value = points(mana.charge);
   const note = mana.potions ? `${potionCount(mana.potions)} ce mois-ci. Repos au prochain mois.`
-    : value === max ? "Réserve pleine. Les invocations consomment du mana."
+    : value === max ? "Réserve pleine. Chaque nouveau tome en consomme."
       : "La réserve se remplit le premier jour du mois.";
   return { text: `${num(value)} / ${num(max)}`, note, value, max };
 }

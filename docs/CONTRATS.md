@@ -52,6 +52,15 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
   `POST /api/ventes` `{request_id, items:[{copy, price, sold_at, fees, channel}]}` ; `POST /api/ventes/{uid}/annuler`.
   Tout ou rien ; même `request_id` → même réponse, sans nouvel effet. Conflit → 409 avec `detail` lisible et `conflicts:[{copy, reason}]`.
 
+## Source et profil (`app/profile_view.py`, `app/sources_diff.py`)
+
+- Une source est comparée au **propriétaire**, pas à une collection : union de toutes les siennes, archivées comprises, jamais celles d'un autre compte. Un invité ne reçoit rien.
+- `local-…` est rapproché de l'identifiant de la source par ISBN, puis par numéro dans une édition déjà rapprochée ; au moindre doute, non.
+- Une collection illisible rend l'union incomplète : aucun « absent de ManaKura », aucune décision fermée.
+- Décisions : `source_decisions` de la collection reliée, sous l'identifiant de la source ; toutes les collections sont relues, la plus récente compte.
+- `sync.run` → `set_aside` : une série qui arrive pour la première fois et vit déjà dans une autre collection non reliée est masquée ici (`collection_removed`).
+- Les connecteurs se disent coupés en lecture seule : lire leur état dans une autre collection passe par `profile_view.plainly`.
+
 ## Autres routes
 
 | Module | Préfixe |
@@ -162,5 +171,5 @@ Purement visuelle : aucun effet sur un autre chiffre, ni sur le niveau. Rien n'e
 - Pydantic 1 sur Android : `BaseModel`, `Field`, `field_validator` viennent de `app/schemas.py`.
 - Paramètres : `SETTINGS_GROUPS` (`core/nav.js`) et `SECTIONS` se tiennent ensemble ; un connecteur n'apparaît qu'à un seul endroit.
 - Accueil : `home.shown` = widgets affichés, dans l'ordre ; absent = accueil simple.
-- XP, butin, rangs des invocations et chemins : `core/mana.js` est la seule source des règles ; niveau : `core/level.js` ; caractéristiques : `core/traits.js` et `classes/05-caracteristiques.json` ; statut du mana : `core/mana-status.js`. `announce()` avant l'écriture, `watch()` quand seul le serveur sait quels tomes changent.
+- XP, butin, rangs des pouvoirs et chemins : `core/mana.js` est la seule source des règles ; niveau : `core/level.js` ; caractéristiques : `core/traits.js` et `classes/05-caracteristiques.json` ; statut du mana : `core/mana-status.js`. `announce()` avant l'écriture, `watch()` quand seul le serveur sait quels tomes changent.
 - Anciens noms (base, sauvegardes, en-têtes d'un ancien client) : `app/legacy.py`, et nulle part ailleurs.

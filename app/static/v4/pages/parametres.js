@@ -6,7 +6,7 @@
    Routes : #/parametres (toutes les rubriques, à toutes les tailles), #/parametres/<rubrique>. Aucun menu dans la barre latérale. */
 
 import * as store from "../core/store.js";
-import { get, send } from "../core/api.js";
+import { COLLECTION_HEADER, get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import {
   Button, Check, CollectionTarget, EmptyState, ErrorState, Field, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
@@ -15,6 +15,7 @@ import {
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
 import { card, form, isExpert, numberInput, saveSettings, setExpert, settingsGroup, settingsRow, submit } from "./parametres-common.js";
 import { renderHelp } from "./parametres-aide.js";
+import { renderCredits } from "./parametres-credits.js";
 import { renderGlossary } from "./parametres-lexique.js";
 import { renderUpdates } from "./parametres-maj.js";
 import { renderSync } from "./parametres-synchro.js";
@@ -39,6 +40,7 @@ const SECTIONS = [
   { id: "connecteurs", label: "Connecteurs", hint: "Toutes les sources, ce qu'elles apportent", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "lexique", label: "Lexique", hint: "Les mots de l'application, expliqués simplement", icon: "book-open", render: renderGlossary },
+  { id: "credits", label: "Crédits", hint: "Illustrateurs, sources, polices et logiciels", icon: "star", render: renderCredits },
   { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },
   { id: "avance", label: "Avancé", hint: "Jeton d'API, autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ];
@@ -47,7 +49,7 @@ const GROUPS = [
   { id: "general", label: "Général", sections: ["profil", "apparence", "notifications"] },
   { id: "donnees", label: "Mes données", sections: ["transfert", "sauvegardes", "synchro"] },
   { id: "sources", label: "Sources et prix", sections: ["connecteurs", "prix"] },
-  { id: "application", label: "Application", sections: ["lexique", "aide", "mises-a-jour", "avance"] },
+  { id: "application", label: "Application", sections: ["lexique", "aide", "mises-a-jour", "avance", "credits"] },
 ];
 // Listé seulement quand un import est relié.
 const HIDDEN = [
@@ -108,7 +110,7 @@ async function drawSection(section, content, params = {}) {
     const nodes = await section.render(() => drawSection(section, content), params);
     if (mine !== token) return;
     // La rangée des collections est masquée dans Paramètres : la page dit elle-même laquelle elle règle.
-    content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), ...[OWNED.has(section.id) ? CollectionTarget({ label: "Réglages de la collection" }) : null, nodes].flat().filter(Boolean));
+    content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), ...[OWNED.has(section.id) && section.id !== "ecarts" ? CollectionTarget({ label: "Réglages de la collection" }) : null, nodes].flat().filter(Boolean));
   } catch (error) {
     if (mine !== token) return;
     // Droit manquant : réessayer n'y changerait rien.
@@ -282,6 +284,8 @@ async function decideDiffs(button, source, choice, items, redraw) {
   if (!r) return;
   const notes = [];
   if (r.not_pushable) notes.push(`${plural(r.not_pushable, "élément créé", "éléments créés")} dans ManaKura, absent${r.not_pushable > 1 ? "s" : ""} de ${source.name}`);
+  if (r.archived) notes.push(`${plural(r.archived, "élément gardé", "éléments gardés")} dans une collection archivée, qui ne se modifie pas`);
+  if (r.unplaced) notes.push(`${plural(r.unplaced, "élément laissé", "éléments laissés")} tel${r.unplaced > 1 ? "s" : ""} quel${r.unplaced > 1 ? "s" : ""} : à ajouter à la main dans la bonne collection`);
   if (r.skipped) notes.push(`${plural(r.skipped, "écart déjà résolu", "écarts déjà résolus")}`);
   toast(`${plural(r.applied, "écart traité", "écarts traités")}${notes.length ? ` (${notes.join(", ")})` : ""}.`, { tone: "success" });
   if (choice === "source") await store.load({ force: true });
@@ -323,7 +327,14 @@ function ReportGuide(source, verify, redraw) {
 
 async function renderDiffs(redraw) {
   const data = await get("/api/sources/diff");
-  const parts = [Notice({ text: "ManaKura compare votre collection à la dernière lecture de chaque site synchronisé. Rien n'est écrit sur les sites : les changements à reporter sont listés avec un lien, puis la synchronisation suivante vérifie qu'ils sont faits." })];
+  const all = data.collections || [];
+  const several = all.length > 1;
+  const names = all.map((c) => (c.archived ? `${c.name} (archivée)` : c.name)).join(", ");
+  const parts = [Notice({ text: `${several ? `Comparé à l'ensemble de vos collections : ${names}.` : "ManaKura compare votre collection à la dernière lecture de chaque site synchronisé."} Rien n'est écrit sur les sites : les changements à reporter sont listés avec un lien, puis la synchronisation suivante vérifie qu'ils sont faits.` })];
+  const closed = data.unavailable || [];
+  if (closed.length) parts.push(Notice({ tone: "warn", text: `${closed.length > 1 ? "Collections illisibles" : "Collection illisible"} pour le moment : ${closed.join(", ")}. Seuls les écarts certains sont affichés.` }));
+  if (data.partial) parts.push(Notice({ tone: "warn", text: "Ce téléphone ne compare que les collections qu'il a reçues. Si d'autres sont restées sur le serveur, faites plutôt ces choix là-bas." }));
+  const placeOf = (item) => (several && item.collections?.length ? ` · ${item.collections.join(", ")}` : "");
   for (const source of data.sources) {
     if (!source.available) {
       parts.push(card(source.name, source.reason, h("div", {}, Button({ label: "Gérer les connecteurs", icon: "plug", href: "#/parametres/connecteurs" }))));
@@ -331,7 +342,8 @@ async function renderDiffs(redraw) {
     }
     const synced = source.last_sync ? `Dernière lecture ${dateTime(source.last_sync)}.` : "Jamais lu.";
     const verify = Button({ label: "Synchroniser pour vérifier", icon: "sync", onClick: (e) => guard(e.currentTarget, async () => {
-      await send("/api/sync", "POST", { mode: "rapide" });
+      // La lecture se fait dans la collection reliée au site, pas forcément celle qui est ouverte.
+      for (const id of source.readers || [null]) await send("/api/sync", "POST", { mode: "rapide" }, id ? { headers: { [COLLECTION_HEADER]: id } } : {});
       window.dispatchEvent(new CustomEvent("mt4:sync"));
       toast("Synchronisation lancée : rouvrez cette page à la fin pour voir les reports vérifiés.");
     }) });
@@ -385,7 +397,7 @@ async function renderDiffs(redraw) {
         h("ul", { class: "list" }, checks.map(({ item, box }) => h("li", { class: "list-row" },
           h("label", { class: "check" }, box, h("span", { class: "list-row-main" },
             h("strong", { text: diffLabel(item) }),
-            h("small", { text: `ManaKura : ${item.manakura_label} · ${source.name} : ${item.source_label}` }))),
+            h("small", { text: `ManaKura : ${item.manakura_label} · ${source.name} : ${item.source_label}${placeOf(item)}` }))),
           item.series_removed ? Tag("Série retirée", { tone: "unreleased", title: "Série retirée de votre collection ManaKura" }) : null,
           item.pushable ? null : Tag(`Absent de ${source.name}`, { tone: "missing", title: "Créé dans ManaKura : ne peut pas être reporté" })))),
         h("div", { class: "btn-row" },
@@ -399,7 +411,7 @@ async function renderDiffs(redraw) {
       parts.push(card(`Écarts ignorés (${ignored.length})`, null,
         h("ul", { class: "list" }, ignored.map((item) => h("li", { class: "list-row" },
           h("span", { class: "list-row-main" }, h("span", { text: diffLabel(item) }),
-            h("small", { text: `ManaKura : ${item.manakura_label} · ${source.name} : ${item.source_label}` })),
+            h("small", { text: `ManaKura : ${item.manakura_label} · ${source.name} : ${item.source_label}${placeOf(item)}` })),
           Button({ label: "Ne plus ignorer", variant: "ghost", size: "small", onClick: (e) => decideDiffs(e.currentTarget, source, "reset", [item], redraw) }))))));
     }
   }

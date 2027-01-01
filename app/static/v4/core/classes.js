@@ -1,5 +1,5 @@
 /* Classe d'un personnage : une collection, ses séries possédées, et les matrices. Purement visuel : la classe ne change ni
-   le mana, ni l'expérience, ni les invocations, ni aucun chiffre, et rien n'en est enregistré.
+   le mana, ni l'expérience, ni les pouvoirs, ni aucun chiffre, et rien n'en est enregistré.
 
    Fonctions pures : ni réseau, ni store, ni page. Les règles vivent dans les matrices (classes/*.json, lues par
    core/class-rules.js) ; ce module ne connaît aucun nom de classe de matrice, seulement les deux noms d'attente.

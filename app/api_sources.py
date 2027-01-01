@@ -6,7 +6,7 @@ La capture de prix par favori et partage (« Envoyer à ManaKura ») a été ret
 seul `GET /capture` subsiste, en redirection vers l'accueil pour les anciens favoris."""
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 
 from . import auth, db, references, sources_diff
@@ -47,9 +47,10 @@ def series_concordance(series_id: str):
 
 # ---- écarts entre sources ------------------------------------------------------------------------
 @router.get("/api/sources/diff", dependencies=Auth)
-def sources_diff_report():
-    """Écarts entre ManaKura et chaque source synchronisée, décisions et changements à reporter."""
-    return sources_diff.report()
+def sources_diff_report(request: Request):
+    """Écarts entre chaque source synchronisée et toutes les collections du propriétaire réunies, décisions et changements à
+    reporter. Une personne invitée dans l'une d'elles n'apprend rien des autres."""
+    return sources_diff.report(owner=request.state.collection["role"] == "proprietaire")
 
 
 class DiffRef(BaseModel):
@@ -65,7 +66,8 @@ class DiffDecisionInput(BaseModel):
 
 @router.post("/api/sources/diff/decisions", dependencies=Auth)
 def sources_diff_decide(values: DiffDecisionInput):
-    """push : ManaKura fait foi (à reporter) ; source : reprendre la source dans ManaKura ;
+    """Propriétaire seulement : un choix peut écrire dans plusieurs de ses collections.
+    push : ManaKura fait foi (à reporter) ; source : reprendre la source dans ManaKura ;
     ignore : écart assumé ; reset : annuler la décision."""
     try:
         return sources_diff.decide(values.source, values.choice, [(i.kind, i.ref_id) for i in values.items])

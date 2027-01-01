@@ -49,8 +49,8 @@ export function stepText(kind, edition, volumes, today, who) {
     path: () => `${who} réunit tous les tomes parus ${ofTitle(title)}${last > 1 ? `, jusqu'au tome ${last}` : ""}`,
     start: () => `${who} lit son premier tome ${ofTitle(title)}`,
     half: () => `${title} passe au rang C`,
-    learn: () => `${who} est en apprentissage de la compétence ${title}`,
-    skill: () => `✦ ${who} est expert de la compétence ${title}`,
+    learn: () => `${title} passe au rang A`,
+    skill: () => `✦ ${title} atteint le rang S`,
   }[kind]();
 }
 
@@ -59,8 +59,8 @@ const manyText = (kind, n, who) => ({
   path: `${who} réunit tous les tomes parus de ${n} séries`,
   start: `${who} commence la lecture de ${n} séries`,
   half: `${n} séries passent au rang C`,
-  learn: `${who} est en apprentissage de ${n} compétences`,
-  skill: `✦ ${who} est expert de ${n} compétences`,
+  learn: `${n} séries passent au rang A`,
+  skill: `✦ ${n} séries atteignent le rang S`,
 }[kind]);
 
 /** Plusieurs éditions ajoutées le même jour (un import, le plus souvent) : une seule ligne. */
@@ -68,7 +68,7 @@ function arrivalText(items, day, who) {
   const count = (kind) => items.filter((i) => i.kind === kind).length;
   const [learn, skills, complete] = [count("learn"), count("skill"), items.filter((i) => i.full).length];
   return [`${day ? `${who} emprunte ${items.length} nouvelles voies` : `${items.length} voies déjà empruntées`}${complete ? `, dont ${complete} avec tous les tomes parus` : ""}`,
-    learn ? `en apprentissage de ${plural(learn, "compétence")}` : null, skills ? `✦ expert de ${plural(skills, "compétence")}` : null].filter(Boolean).join(" · ");
+    learn ? `${learn} au rang A` : null, skills ? `✦ ${skills} au rang S` : null].filter(Boolean).join(" · ");
 }
 
 /** Lignes du parcours, de la plus récente à la plus ancienne, les sans-date en dernier : [{ day, kind, text, editions }]. */

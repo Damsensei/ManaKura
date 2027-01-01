@@ -136,7 +136,7 @@ Appliquée à partir de 3 séries.
 | Savoir | Alchimiste | Flamme du creuset | Cuisinier errant | Alchimie des saveurs | Maître alchimiste | Confiseur magique | Artisan nomade |
 | Combat | Athlète | Champion de l’arène | Souffle indomptable | Meneur d’équipe | Volonté de fer | Prodige du stade | Athlète itinérant |
 
-## Archétype → rôle, et pouvoir de l'esprit
+## Archétype → rôle, et effet du pouvoir sans technique
 
 | Archétype | Rôle |
 | --- | --- |

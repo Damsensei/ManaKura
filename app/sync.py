@@ -232,7 +232,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
     new_volumes = []
     errors = []
     joined, once = [], {}  # tomes ajoutés à la main, réunis avec ceux de la source ; une copie de la base au plus
-    reported = 0
+    reported = aside = 0
     try:
         with db.session() as connection:
             initial = db.get_meta(connection, "initial_sync_done") != "1"
@@ -252,6 +252,7 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                 backup.snapshot("pre-source")  # même confirmée ou petite, la perte reste rattrapable
             with db.session() as connection:
                 db.set_meta(connection, SHRUNK, "null")
+                known_series = sources_diff.series_here(connection)
                 new_volumes += store_catalog(connection, store)
                 store_collection(connection, collection)
                 _keep_level(connection, collection, level, reset=losing or other)
@@ -259,6 +260,10 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
                 db.set_meta(connection, "last_collection_sync", timeutil.now_iso())
             client.accepted()
             joined += rejoin.run(once)
+            try:
+                aside = sources_diff.set_aside(known_series)
+            except Exception:  # noqa: BLE001 - au pire la série apparaît deux fois, la lecture reste bonne
+                log.exception("Recherche des séries déjà rangées ailleurs en échec")
             try:
                 with db.session() as connection:
                     # Écarts « à reporter » désormais présents sur MangaCollec : fermés d'eux-mêmes.
@@ -330,6 +335,8 @@ def run(mode="complet", client=None, notifier=None, on_editions=None, auto=False
             doubtful = rejoin.places(connection)
         if doubtful:
             detail += f", doublon possible à vérifier sur la fiche : {', '.join(doubtful[:5])}"
+        if aside:
+            detail += f", {aside} série(s) déjà dans une autre de vos collections, pas ajoutée(s) ici"
         if reported:
             detail += f", {reported} report(s) vérifié(s) sur MangaCollec"
         if errors:

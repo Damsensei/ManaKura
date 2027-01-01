@@ -1,8 +1,8 @@
-/* Expérience, butin, rangs des invocations et chemins : une seule règle pour l'accueil, la fiche série, les messages et la page Personnage.
+/* Expérience, butin, rangs des pouvoirs et chemins : une seule règle pour l'accueil, la fiche série, les messages et la page Personnage.
    Tout est calculé depuis le store, donc aussi hors ligne ; rien n'est enregistré (docs/DECISIONS.md, 01/01/2027).
-   Le mana et les potions : core/mana-status.js ; l'équipe et les éléments des invocations : core/invocations.js.
+   Le mana et les potions : core/mana-status.js ; l'équipe et les noms des pouvoirs : core/powers.js.
    - butin = tomes possédés ; expérience = possession + deux fois les lectures possédées ;
-   - chemin = les tomes d'une édition que l'on possède ; invocation = une édition commencée ; son rang (E à S) suit ses tomes lus.
+   - chemin = les tomes d'une édition que l'on possède ; pouvoir = une édition commencée ; son rang (E à S) suit ses tomes lus.
    Les calculs prennent (édition, tomes, aujourd'hui) en paramètres : ils se vérifient sans données réelles. */
 
 import * as store from "./store.js";
@@ -49,12 +49,12 @@ export function nextRank(read, total, last) {
   return step ? { rank: step[0], left: step[1] - read } : null;
 }
 
-/** État d'une invocation : { state, rank, read, total, label, left?, volume? }, ou null si aucun tome possédé n'est lu. */
+/** État d'un pouvoir : { state, rank, read, total, label, left?, volume? }, ou null si aucun tome possédé n'est lu. */
 export function skill(edition, volumes, today) {
   const out = volumes.filter((v) => isOut(v, today));
   const known = out.filter(hasXp).length;
   if (!known) return null;
-  const at = (state, rank, detail, more) => ({ state, rank, read: known, total: out.length, label: `Invocation de rang ${rank}${detail ? ` · ${detail}` : ""}`, ...more });
+  const at = (state, rank, detail, more) => ({ state, rank, read: known, total: out.length, label: `Pouvoir de rang ${rank}${detail ? ` · ${detail}` : ""}`, ...more });
   const rank = rankOf(known);
   if (known === out.length) return isFinished(edition, volumes, today) ? at("acquise", "S", "expert") : at("a-jour", rank, rank === "A" ? "en apprentissage" : "à jour");
   const next = improvement(out);
@@ -63,15 +63,15 @@ export function skill(edition, volumes, today) {
   return at("apprentissage", rank, `${known} / ${out.length}`);
 }
 
-/** Butin, XP, invocations (`skills` : celles de rang S) et chemins de la collection ouverte. */
+/** Butin, XP, pouvoirs (`skills` : celles de rang S) et chemins de la collection ouverte. */
 export function totals({ editions = store.editions(), volumesOf = store.volumesOf, today = store.data()?.today } = {}) {
-  const result = { owned: 0, read: 0, spirits: 0, skills: 0, paths: 0 };
+  const result = { owned: 0, read: 0, powers: 0, skills: 0, paths: 0 };
   for (const edition of editions) {
     const volumes = volumesOf(edition.id);
     result.owned += volumes.filter(owned).length;
     result.read += volumes.filter(hasXp).length;
     const known = skill(edition, volumes, today);
-    if (known) result.spirits += 1;
+    if (known) result.powers += 1;
     if (known?.rank === "S") result.skills += 1;
     if (pathOpen(volumes, today) && volumes.some((v) => isOut(v, today) && !v.read)) result.paths += 1;
   }
@@ -109,7 +109,7 @@ export function gainText(changes, today) {
     if (read && skill(edition, after, today)?.state === "acquise") skills.push(edition.series);
     if (added && pathOpen(after, today) && !pathOpen(before, today)) paths.push(pathText(edition, after, today));
   }
-  if (skills.length) return skills.length === 1 ? `✦ Expert de la compétence ${skills[0]}` : `✦ Expert de ${skills.length} compétences`;
+  if (skills.length) return skills.length === 1 ? `✦ Rang S : ${skills[0]}` : `✦ Rang S pour ${skills.length} séries`;
   return [loot ? (paths.length === 1 && changes.length === 1 ? paths[0] : `✦ Butin +${loot}`) : null, xp ? `✦ +${xp} XP` : null].filter(Boolean).join(" · ");
 }
 

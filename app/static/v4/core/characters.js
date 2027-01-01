@@ -7,12 +7,12 @@ import { classRules } from "./class-rules.js";
 import { classify } from "./classes.js";
 import { collections, currentCollection, isReadOnly, isTogether } from "./collections.js";
 import { evaluate } from "./progression.js";
-import { elements } from "./invocations.js";
+import { elements } from "./powers.js";
 import { experience, levelOf } from "./level.js";
 import { hasXp } from "./mana.js";
 import * as offline from "./offline.js";
 import * as store from "./store.js";
-import { topGenres, traits } from "./traits.js";
+import { topGenres, traitSources, traits } from "./traits.js";
 
 /** Nom du personnage ; sans nom propre, celui de sa collection. */
 export const displayName = (c) => c?.character || c?.name || "Ma collection";
@@ -42,8 +42,8 @@ async function offlineList() {
   return { list, at: copy?.at || null };
 }
 
-/** { characters: [{ id, name, character, role, owner, archived, shared, unavailable, owned, read, mana, class, traits, genres, elements, level }], at }
-    `genres` : les plus lus ; `level` : null pour un Viewer ; `at` : date d'une copie hors ligne. */
+/** { characters: [{ id, name, character, role, owner, archived, shared, unavailable, owned, read, mana, class, traits, sources, genres, elements, level }], at }
+    `sources` : ce qui nourrit chaque caractéristique ; `genres` : les plus lus ; `level` : null pour un Viewer ; `at` : date d'une copie hors ligne. */
 export async function loadCharacters() {
   let found;
   try {
@@ -57,7 +57,7 @@ export async function loadCharacters() {
   const rules = await classRules().catch(() => null);
   const characters = found.list.map(({ series, ...c }) => ({
     character: null, mana: null, ...c,
-    progress: rules?.progress,
+    progress: rules?.progress, sources: traitSources(rules),
     candidate: series ? classify(series, rules) : { available: false, bonus: [] },
     traits: traits(series, rules), genres: topGenres(series, rules), elements: elements(series, rules),
     level: c.read === null || c.read === undefined ? null : levelOf(experience(c.owned, c.read), rules?.progress),

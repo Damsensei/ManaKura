@@ -103,7 +103,7 @@ function content(character, limit, more) {
 /** La collection, jamais une personne : aucune comparaison. */
 function sheet(character) {
   const here = currentCollection();
-  const { owned, read, spirits, paths } = totals();
+  const { owned, read, powers, paths } = totals();
   const facts = pathFacts();
   const name = displayName(character || here);
   return h("section", { class: "journey-sheet", dataset: { testid: "fiche-parcours" } }, Portrait({ character }),
@@ -114,6 +114,6 @@ function sheet(character) {
       here?.archived_at ? h("p", {}, Tag("Au repos", { icon: "package" })) : null,
       h("p", { class: "journey-way", text: facts.way }),
       h("p", {}, sparkle(`✦ ${num(experience(owned, read))} XP · Butin ${plural(owned, "tome")}`)),
-      h("p", { text: `${plural(spirits, "invocation")} · ${plural(paths, "chemin ouvert", "chemins ouverts")}` }),
+      h("p", { text: `${plural(powers, "pouvoir")} · ${plural(paths, "chemin ouvert", "chemins ouverts")}` }),
       facts.since ? h("p", { class: "small", text: facts.since }) : null));
 }
