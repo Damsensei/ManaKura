@@ -81,7 +81,7 @@ def connector_toggle(connector_id: str, values: ConnectorInput):
 def connector_remove(connector_id: str):
     """Coupé et réglages effacés ; les tomes qu'il avait apportés restent dans la collection."""
     if connector_id == "mangacollec":
-        if link.linked():
+        if link.follows():
             raise HTTPException(status_code=409, detail="Ce téléphone suit un serveur : MangaCollec se retire sur le serveur.")
         if sync.state["running"]:
             raise HTTPException(status_code=409, detail="Une lecture est en cours : retirez MangaCollec quand elle est terminée.")

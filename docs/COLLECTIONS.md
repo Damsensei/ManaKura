@@ -96,6 +96,11 @@ ouvrir, ou le nom d'une nouvelle. La personne change ensuite son mot de passe da
 Le premier compte du serveur est Admin. **Modifier** change le rôle ou les collections d'un compte à tout moment ; l'effet est immédiat, téléphones compris.
 Un compte qui possède déjà ses propres collections ne peut pas devenir Viewer.
 
+### Ses propres collections
+
+Au départ, seul l'Admin crée des collections. **Profil et collections › Collections des utilisateurs** permet à un Utilisateur de déposer les siennes en synchronisant son téléphone ou son serveur.
+Il en est alors propriétaire : l'Admin ne les voit pas. Un Viewer ne dépose rien.
+
 ### L'inviter dans l'application Android
 
 1. Sur la ligne du compte, **Inviter** : copiez le lien, ou envoyez-le par e-mail depuis votre messagerie.

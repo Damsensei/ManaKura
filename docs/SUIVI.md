@@ -4,13 +4,14 @@
 
 ## État
 
-- Version du code : **0.22.0**, bêta. APK `versionCode` 2200, schéma **v22**. Branche `main`.
+- Version du code : **0.23.0**, bêta. APK `versionCode` 2300, schéma **v22**. Branche `main`.
 - 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
 - 0.18.1 : mêmes fonctions sur téléphone et ordinateur (menu de profil, thème, aide de la recherche, Mon parcours).
 - 0.19.0 : changement de collection en un geste, « Toutes les collections » modifiable, « À vérifier », classes, enregistrement d'abord sur l'appareil ([guide](COLLECTIONS.md), [contrats](CONTRATS.md)).
 - 0.20.0 : Admin, Utilisateur, Viewer, vitrine et lien public sans dépenses, invitation Android, Profil à gauche, maison sur téléphone ([guide](COLLECTIONS.md), [sécurité](SECURITY.md)).
+- 0.23.0 : synchronisation avec ManaKura.fr (pas encore ouvert) ou un serveur, par compte ; serveur relié à un serveur ; installation publique préparée ([téléphone](MOBILE.md#synchroniser-avec-votre-serveur-facultatif), [serveur](installation.md#relier-ce-serveur-à-un-autre)).
 - 0.22.0 : tous les connecteurs sur une page, MangaCollec simple import, format de fichier décrit, Profil et Écarts dans Paramètres, accueil compact ([connecteurs](CONNECTORS.md), [formats](ECHANGES.md#décrire-un-format)).
 - 0.21.1 : fiche sans argent, mana en réserve et potions, invocations à la place des compétences ([dossier du personnage](personnage/README.md)).
 - 0.21.0 : page Personnage (niveau, mana, caractéristiques, quêtes, parcours), nom du personnage, Profil présenté comme les Paramètres, thème en un clic ([contrat](CONTRATS.md#personnage-appcharacterspy)).
@@ -65,9 +66,16 @@
 - Émulateur Android 15 (version x86_64, clé de débogage) : mise à jour depuis la 0.21.1, collection identique, ancienne adresse du Profil redirigée, aucune erreur.
 - Format décrit et import Bubble essayés avec des fichiers fictifs seulement.
 
+## Preuves de la 0.23.0 (1er janvier 2027)
+
+- 884 tests serveur, sous Pydantic 2 et sous Pydantic 1 (celui du téléphone), et 257 tests navigateur. `test_mobile` a relevé une lecture de l'adresse reconstruite par Starlette dans `app/link.py` : corrigée, puis les modules concernés repassés et l'APK reconstruit.
+- Deux vrais serveurs HTTPS locaux à certificat privé : empreinte à confirmer, mauvais mot de passe refusé, serveur relié à lui-même refusé, échange dans les deux sens, dissociation.
+- Émulateur Android : mise à jour de la 0.22.0 avec les données intactes, connexion à un serveur HTTPS local avec nom et mot de passe, collection du téléphone déposée, collection du serveur reçue, appareil listé. ManaKura.fr absent : aucun mot de passe demandé.
+- `compose.public.yml` et `Caddyfile.public` : syntaxe validée par Docker Compose et Caddy. L'installation publique n'a jamais été faite.
+
 ## Prochaine action
 
-Matrices, compétences et portraits définitifs ([demande à ChatGPT](personnage/PROMPT-CHATGPT.md)), à brancher une fois livrés. Essai de la 0.22.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Matrices, compétences et portraits définitifs ([demande à ChatGPT](personnage/PROMPT-CHATGPT.md)), à brancher une fois livrés. Essai de la 0.23.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 

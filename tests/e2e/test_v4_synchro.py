@@ -31,9 +31,9 @@ class ServerSyncScreenTests(unittest.TestCase):
                 try:
                     page.goto("/#/parametres/synchro")
                     self.settle(page)
-                    self.assertIn("Aucun téléphone associé", page.inner_text("#view"))
+                    self.assertIn("Aucun appareil associé", page.inner_text("#view"))
                     self.assertEqual(page.get_by_role("link", name="Télécharger").get_attribute("href"), "/telecharger/ManaKura.apk")
-                    page.get_by_role("button", name="Associer un téléphone").click()
+                    page.get_by_role("button", name="Associer un appareil").click()
                     code = page.locator(".pair-code").inner_text()
                     self.assertIn(self.base, page.inner_text("#view"))
                     page.screenshot(path=str(SHOTS / f"code-{width}.png"), full_page=True)
@@ -47,11 +47,99 @@ class ServerSyncScreenTests(unittest.TestCase):
                     self.assert_no_overflow(page, f"synchro {width}")
                     row.get_by_role("button", name="Révoquer").click()
                     page.locator("dialog").get_by_role("button", name="Révoquer").click()
-                    page.get_by_text("Aucun téléphone associé").wait_for()
+                    page.get_by_text("Aucun appareil associé").wait_for()
                 finally:
                     context.close()
                 self.assertEqual(external, [])
                 self.assertEqual([e for e in errors if "favicon" not in e], [])
+
+    def test_choose_manakura_fr_or_a_server_then_what_to_synchronise(self):
+        """Serveur relié à un autre : réponses de l'autre serveur simulées (l'échange réel : tests/test_link_compte.py)."""
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        for width, scheme in ((390, "light"), (768, "dark"), (1440, "light"), (1920, "dark")):
+            with self.subTest(width=width, scheme=scheme):
+                context, page, external, errors = self.open(width, 900)
+                page.set_default_timeout(8000)
+                sent = {}
+
+                def reply(name, body):
+                    def handle(route):
+                        sent[name] = route.request.post_data_json
+                        route.fulfill(json=body)
+                    page.route(f"**/api/liaison/{name}", handle)
+                here = next(c for c in context.request.get("/api/collections").json() if c["active"])
+                reply("verifier", {"origin": "https://app.manakura.fr", "version": "0.23.0", "fingerprint": None})
+                reply("connexion", {"account": "camille", "origin": "https://app.manakura.fr", "can_create": True,
+                                    "collections": [{"id": "c1", "name": "Salon", "role": "proprietaire", "here": None}],
+                                    "local": {"id": here["id"], "name": here["name"], "linked": False, "empty": False}})
+                reply("rattacher", {"collection": here["id"]})
+                try:
+                    page.emulate_media(color_scheme=scheme)
+                    page.goto("/#/parametres/synchro")
+                    page.reload()
+                    self.settle(page)
+                    page.locator("[data-choice=serveur] button").click()
+                    page.get_by_label("Adresse du serveur").wait_for()
+                    self.assertEqual(sent, {})  # aucune demande avant le choix
+                    page.locator("[data-choice=hub] button").click()
+                    page.get_by_role("heading", name="Se connecter à ManaKura.fr").wait_for()
+                    self.assertEqual(page.get_by_label("Adresse du serveur").count(), 0)
+                    self.assertEqual(sent, {"verifier": {"url": "https://app.manakura.fr"}})
+                    self.assert_no_overflow(page, f"choix {width}")
+                    page.screenshot(path=str(SHOTS / f"choix-{width}-{scheme}.png"), full_page=True)
+                    page.get_by_label("Nom de connexion").fill("camille")
+                    page.get_by_label("Mot de passe", exact=True).fill("mot-de-passe-fictif")
+                    page.get_by_role("button", name="Continuer").click()
+                    page.get_by_role("heading", name="Connecté à ManaKura.fr : camille").wait_for()
+                    fate = page.locator("select[name=here]")
+                    self.assertEqual(fate.input_value(), "creer")
+                    fate.select_option("c1")
+                    self.assertTrue(page.locator("input[name=receive]").is_disabled())  # réunie : pas reçue une seconde fois
+                    self.assert_no_overflow(page, f"collections {width}")
+                    self.assert_clean_view(page, f"collections {width}")
+                    page.screenshot(path=str(SHOTS / f"collections-{width}-{scheme}.png"), full_page=True)
+                    page.get_by_role("button", name="Synchroniser", exact=True).click()
+                    page.get_by_text("premier échange en cours").wait_for()
+                    self.assertEqual((sent["rattacher"]["here"], sent["rattacher"]["receive"]), ("c1", []))
+                    self.assertNotIn("mot-de-passe-fictif", page.content())
+                finally:
+                    context.close()
+                self.assertEqual((external, [e for e in errors if "favicon" not in e]), ([], []))
+
+    def test_manakura_fr_not_open_yet_asks_for_no_password(self):
+        context, page, _, _ = self.open(390, 900)
+        try:
+            page.route("**/api/liaison/verifier", lambda r: r.fulfill(status=409, json={"detail": "ManaKura.fr n'est pas encore ouvert, ou ne répond pas. Rien n'a été envoyé."}))
+            page.goto("/#/parametres/synchro")
+            page.locator("[data-choice=hub] button").click()
+            page.get_by_text("n'est pas encore ouvert").first.wait_for()
+            self.assertEqual(page.get_by_label("Mot de passe", exact=True).count(), 0)
+        finally:
+            context.close()
+
+    def test_on_manakura_fr_the_page_says_so(self):
+        context, page, _, _ = self.open(390, 900)
+        try:
+            state = context.request.get("/api/liaison").json()
+            state["hub"]["here"] = True
+            page.route("**/api/liaison", lambda r: r.fulfill(json=state))
+            page.goto("/#/parametres/synchro")
+            page.get_by_role("heading", name="Vous êtes sur ManaKura.fr").wait_for()
+            self.assertEqual(page.locator("[data-choice]").count(), 0)
+            page.screenshot(path=str(SHOTS / "manakura-fr-390.png"), full_page=True)
+        finally:
+            context.close()
+
+    def test_administrator_allows_deposits(self):
+        context, page, _, _ = self.open(390, 900)
+        try:
+            page.goto("/#/parametres/profil")
+            for before, after in (("Permettre", "Permis"), ("Ne plus permettre", "Non")):
+                page.locator("[data-key=depots] button").click()
+                page.locator("dialog").get_by_role("button", name=before, exact=True).click()
+                page.locator("[data-key=depots]").get_by_text(after, exact=True).wait_for()
+        finally:
+            context.close()
 
     def test_sale_doubts_say_what_each_button_does(self):
         """Écran du téléphone : pont Android simulé, écarts produits par un vrai échange (tests/test_sales.py)."""

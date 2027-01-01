@@ -1,4 +1,4 @@
-"""Téléphones associés, côté serveur : code d'association, jetons et échange de fiches (app/records.py).
+"""Appareils associés (téléphones, autres serveurs), côté serveur : code ou compte, jetons et échange de fiches (app/records.py).
 
 L'utilisateur connecté demande un code (10 minutes, un seul usage), le saisit dans l'application, qui
 reçoit un jeton propre à ce téléphone, révocable ici. Le serveur ne garde que l'empreinte du jeton et
@@ -32,6 +32,8 @@ MAX_TRIES = 5
 MAX_TRIES_ALL = 300
 _lock = threading.Lock()
 _failures = deque()  # (heure, adresse), MAX_TRIES_ALL au plus
+_tickets = {}  # empreinte → {user, expires} : compte reconnu, collections pas encore choisies
+MAX_TICKETS = 500
 _codes = {}  # collection → {value, expires} : le code dit à quelle collection le téléphone s'associe
 
 
@@ -51,6 +53,9 @@ def forget_code(collection):
 def forget_codes(user_id):
     """Compte désactivé ou mot de passe remplacé : ses codes et son invitation en attente meurent, même s'il est réactivé ensuite."""
     registry.invite(user_id)
+    with _lock:
+        for ticket in [t for t, known in _tickets.items() if known["user"] == user_id]:
+            del _tickets[ticket]
     owned = {c["id"] for c in registry.visible(user_id) if c["role"] == "proprietaire"}
     with _lock:
         for collection in owned:
@@ -248,21 +253,99 @@ def devices_join(values: JoinInput, request: Request):
     row = registry.user(user_id) if user_id else None
     if not row or row["disabled_at"] or row["role"] not in registry.LINKED:
         raise HTTPException(status_code=403, detail="Invitation inconnue, expirée ou déjà utilisée : demandez-en une nouvelle.")
+    given = _tokens(row, [c for c in registry.visible(user_id) if not c["archived_at"]], values.name)
+    return {"app": "ManaKura", "version": config.APP_VERSION, "account": row["username"], "collections": given}
+
+
+def _tokens(row, collections, name):
+    """Un jeton par collection, rattaché à ce compte : son droit sera relu à chaque échange."""
     given = []
-    for item in registry.visible(user_id):
-        if item["archived_at"]:
-            continue
+    for item in collections:
         token = registry.ACCOUNT_TOKEN + secrets.token_urlsafe(32)
         try:
             with db.use(item["id"]), db.session() as connection:
                 connection.execute("INSERT INTO devices(id, name, token_hash, created_at) VALUES(?,?,?,?)", (
-                    secrets.token_hex(8), f"{values.name.strip() or 'Téléphone'} ({row['username']})"[:120], _hash(token), timeutil.now_iso()))
+                    secrets.token_hex(8), f"{name.strip() or 'Téléphone'} ({auth.public_user(row)['username']})"[:120], _hash(token), timeutil.now_iso()))
         except registry.DAMAGED as error:
             registry.mark_damaged(item["id"], error)
             continue
-        registry.bind_device(_hash(token), user_id)
+        registry.bind_device(_hash(token), row["id"])
         given.append({"id": item["id"], "name": item["name"], "role": item["role"], "token": token})
-    return {"app": "ManaKura", "version": config.APP_VERSION, "account": row["username"], "collections": given}
+    return given
+
+
+# ---- téléphone ou serveur relié avec un compte --------------------------------------------------------
+class SignInInput(BaseModel):
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+def _may_create(row):
+    return row["role"] == "admin" or row["role"] in registry.LINKED and row["role"] != "viewer" and registry.members_create()
+
+
+@router.post("/api/appareils/connexion")
+def devices_sign_in(values: SignInInput, request: Request):
+    """Public : mêmes limites d'essais que la page de connexion. N'ouvre aucune session : un ticket de 10 minutes, à usage
+    unique, qui sert seulement à choisir les collections (`rattacher`)."""
+    _, row = auth.attempt(values.username, values.password, request.client.host if request.client else "?")
+    row = row or registry.user(registry.OWNER)
+    ticket = secrets.token_urlsafe(32)
+    with _lock:
+        for known in [t for t, v in _tickets.items() if v["expires"] < time.time()]:
+            del _tickets[known]
+        if len(_tickets) >= MAX_TICKETS:
+            del _tickets[min(_tickets, key=lambda t: _tickets[t]["expires"])]
+        _tickets[_hash(ticket)] = {"user": row["id"], "expires": time.time() + CODE_SECONDS}
+    return {"app": "ManaKura", "version": config.APP_VERSION, "account": auth.public_user(row)["username"], "ticket": ticket,
+            "can_create": _may_create(row),
+            "collections": [{k: c[k] for k in ("id", "name", "role")} for c in registry.visible(row["id"]) if not c["archived_at"]]}
+
+
+class AttachInput(BaseModel):
+    ticket: str = Field(min_length=20, max_length=100)
+    name: str = Field(min_length=1, max_length=60)
+    collections: list[str] = Field(default_factory=list, max_length=registry.MAX_COLLECTIONS)
+    create: Optional[str] = Field(default=None, max_length=60)
+
+
+@router.post("/api/appareils/rattacher", status_code=201)
+def devices_attach(values: AttachInput):
+    """Public : seul le ticket d'un compte reconnu donne des jetons. `create` : nouvelle collection, vide, à ce compte ; elle
+    arrive en premier dans la réponse."""
+    with _lock:
+        known = _tickets.pop(_hash(values.ticket), None)
+    row = registry.user(known["user"]) if known and known["expires"] >= time.time() else None
+    if not row or row["disabled_at"]:
+        raise HTTPException(status_code=403, detail="Connexion expirée : saisissez de nouveau votre mot de passe.")
+    found = {c["id"]: c for c in registry.visible(row["id"]) if not c["archived_at"]}
+    if not set(values.collections) <= set(found) or not (values.collections or values.create):
+        raise HTTPException(status_code=404, detail="Collection introuvable.")
+    wanted = [found[c] for c in dict.fromkeys(values.collections)]
+    if values.create:
+        name = " ".join(values.create.split())
+        if not _may_create(row):
+            raise HTTPException(status_code=403, detail="Sur ce serveur, seul l'administrateur crée des collections.")
+        if sum(c["role"] == "proprietaire" for c in registry.visible(row["id"])) >= registry.MAX_COLLECTIONS:
+            raise HTTPException(status_code=409, detail=f"{registry.MAX_COLLECTIONS} collections au maximum.")
+        made = registry.create_collection(row["id"], name or "Ma collection")
+        wanted.insert(0, next(c for c in registry.visible(row["id"]) if c["id"] == made))
+    return {"app": "ManaKura", "version": config.APP_VERSION, "account": auth.public_user(row)["username"], "collections": _tokens(row, wanted, values.name)}
+
+
+class OptionsInput(BaseModel):
+    members_create: bool
+
+
+@router.get("/api/serveur/options", dependencies=Auth)
+def server_options():
+    return {"members_create": registry.members_create()}
+
+
+@router.put("/api/serveur/options", dependencies=Auth)
+def server_options_set(values: OptionsInput):
+    registry.set_meta("members_create", "1" if values.members_create else "0")
+    return server_options()
 
 
 @router.get("/api/appareils/compte")

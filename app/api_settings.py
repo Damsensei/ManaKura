@@ -148,13 +148,13 @@ class IntegrationsInput(BaseModel):
 @router.put("/api/account/integrations", dependencies=Auth)
 def account_integrations(values: IntegrationsInput):
     changed = values.mangacollec_user is not None and values.mangacollec_user != runtime.mangacollec_user()
-    if changed and link.linked():
+    if changed and link.follows():
         raise HTTPException(status_code=409, detail="Ce téléphone suit un serveur : le pseudo MangaCollec se change sur le serveur.")
     if changed and sync.state["running"]:
         # Sinon la lecture en cours enregistrerait l'ancien profil après le changement.
         raise HTTPException(status_code=409, detail="Une synchronisation est en cours : changez le pseudo quand elle est terminée.")
     with db.session() as connection:
-        if values.mangacollec_user is not None and not link.linked():
+        if values.mangacollec_user is not None and not link.follows():
             db.set_meta(connection, "mangacollec_user", values.mangacollec_user)
         if changed:
             # Première lecture de ce profil : ses tomes ne sont pas annoncés comme des nouveautés.

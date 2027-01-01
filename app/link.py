@@ -1,4 +1,5 @@
-"""Synchronisation facultative de l'application Android avec un serveur ManaKura (côté téléphone).
+"""Synchronisation facultative avec un serveur ManaKura, du côté qui appelle : le téléphone, ou un serveur Docker relié à un
+autre (ManaKura.fr, par exemple). « Le téléphone » ci-dessous désigne les deux ; ce qui les distingue est noté `config.PHONE`.
 
 Le téléphone garde le **dernier état commun** de chaque fiche (`sync_base`) et compare trois états :
 le sien, celui du serveur, l'état commun. Modifiée d'un seul côté : la modification passe à l'autre.
@@ -6,7 +7,8 @@ Modifiée des deux côtés : les champs différents sont fusionnés ; le même c
 devient un écart (`sync_conflicts`) que l'utilisateur tranche, et la fiche reste en l'état d'ici là.
 Aucune horloge n'intervient, et une ligne supprimée se reconnaît à sa présence dans l'état commun.
 
-C'est toujours le téléphone qui appelle, en https, avec le jeton reçu à l'association (app/devices.py)."""
+C'est toujours le téléphone qui appelle, en https, avec le jeton reçu à l'association (app/devices.py). Le mot de passe d'un
+compte ne fait que passer : il n'est ni gardé, ni journalisé."""
 import contextlib
 import gzip
 import hashlib
@@ -24,7 +26,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import auth, backup, config, covers, db, migrations, net, records, registry, rejoin, runtime, sales, timeutil, updates
+from . import auth, backup, config, covers, db, library, migrations, net, records, registry, rejoin, runtime, sales, timeutil, updates
 from .schemas import BaseModel, Field
 
 log = logging.getLogger("manakura.link")
@@ -69,7 +71,23 @@ def current():
 
 
 def linked():
+    return bool(current())
+
+
+def follows():
+    """Téléphone associé : il laisse au serveur ses connecteurs, ses relevés et ses alertes. Un serveur relié garde les siens."""
     return bool(config.PHONE and current())
+
+
+def _names():
+    """Les deux côtés, comme on les dit à l'écran."""
+    if config.PHONE:
+        return {"here": "le téléphone", "of_here": "du téléphone", "on_here": "sur ce téléphone", "from_here": "de ce téléphone",
+                "there": "le serveur", "of_there": "du serveur", "on_there": "sur le serveur"}
+    link = current()
+    host = urllib.parse.urlsplit(link["origin"]).hostname if link else "l'autre serveur"
+    return {"here": "ce serveur", "of_here": "de ce serveur", "on_here": "sur ce serveur", "from_here": "de ce serveur",
+            "there": host, "of_there": f"de {host}", "on_there": f"sur {host}"}
 
 
 def normalize(text):
@@ -95,7 +113,7 @@ def _context(ca):
 def _open(origin, path, ca=None, token=None, method="GET", body=None, headers=None, context=None, timeout=30):
     """Réponse ouverte. Aucune redirection : le jeton ne part jamais vers un autre hôte."""
     request = urllib.request.Request(origin + path, data=body, method=method, headers={
-        "X-Requested-With": "fetch", "User-Agent": f"ManaKura-Android/{config.APP_VERSION}", "Accept-Encoding": "gzip",
+        "X-Requested-With": "fetch", "User-Agent": f"ManaKura-{'Android' if config.PHONE else 'Serveur'}/{config.APP_VERSION}", "Accept-Encoding": "gzip",
         **({"Authorization": f"Bearer {token}"} if token else {}), **(headers or {})})
     opener = urllib.request.build_opener(net.NoRedirect, urllib.request.HTTPSHandler(context=context or _context(ca)))
     try:
@@ -108,7 +126,8 @@ def _open(origin, path, ca=None, token=None, method="GET", body=None, headers=No
         reason = getattr(error, "reason", error)
         if isinstance(reason, ssl.SSLCertVerificationError):
             raise Untrusted("Le certificat du serveur n'est pas celui attendu. Rien n'a été envoyé.") from error
-        raise LinkError("Serveur injoignable. Vérifiez l'adresse et que le téléphone est sur le même réseau (Wi-Fi ou VPN).") from error
+        raise LinkError("Serveur injoignable. Vérifiez l'adresse" + (" et que le téléphone est sur le même réseau (Wi-Fi ou VPN)." if config.PHONE
+                                                                     else " et qu'elle s'ouvre depuis ce serveur.")) from error
 
 
 def _body(response):
@@ -125,8 +144,9 @@ def _call(link, method, path, values=None):
     except urllib.error.HTTPError as error:
         if error.code == 412:
             raise records.Stale("serveur") from error
-        if error.code == 401:
-            raise LinkError("Le serveur ne reconnaît plus ce téléphone : associez-le de nouveau.") from error
+        if error.code == 401 and link["token"]:
+            raise LinkError("Le serveur ne reconnaît plus ce téléphone : associez-le de nouveau." if config.PHONE
+                            else "L'autre serveur ne reconnaît plus celui-ci : reliez-les de nouveau.") from error
         detail = getattr(error, "detail", None)
         kind = Outdated if error.code == 409 and path.endswith("/comparer") else LinkError
         raise kind(detail if isinstance(detail, str) else f"Refus du serveur (HTTP {error.code}).") from error
@@ -170,6 +190,19 @@ def fingerprint(pem):
 def probe(url):
     """Vérifie l'adresse. → (origine, présentation, autorité privée à confirmer ou None)."""
     origin = normalize(url)
+    if origin == config.HUB:  # jamais de certificat privé à cette adresse : rien ne part vers qui se ferait passer pour elle
+        try:
+            found = origin, _presented(origin), None
+        except LinkError as error:
+            raise LinkError("ManaKura.fr n'est pas encore ouvert, ou ne répond pas. Rien n'a été envoyé.") from error
+    else:
+        found = _probe(origin)
+    if not config.PHONE and found[1].get("instance") == registry.instance():
+        raise LinkError("Cette adresse est celle de ce serveur : il n'a pas à se synchroniser avec lui-même.")
+    return found
+
+
+def _probe(origin):
     try:
         return origin, _presented(origin), None
     except Untrusted:
@@ -219,6 +252,98 @@ def _locals(origin, user_id):
     return found
 
 
+def _attach(target, origin, ca, item, account, fresh):
+    """Relie une collection d'ici à la collection `item` du serveur. `fresh` : association nouvelle, sans état commun."""
+    with db.use(target):
+        with _run_lock(), db.session() as connection:
+            if fresh:
+                _forget(connection)
+            db.set_meta(connection, KEY, json.dumps({
+                "origin": origin, "ca": ca, "token": item["token"], "collection": item["name"], "id": item["id"], "account": account,
+                "role": item["role"], "linked_at": timeutil.now_iso()}))
+        registry.view_only(target, item["role"] == "lecteur")
+        trigger()
+
+
+def _put_away(user_id, empty, first):
+    with registry.session() as connection:  # la collection vide du premier lancement gênerait : rangée, restaurable
+        connection.executemany("UPDATE collections SET archived_at=? WHERE id=?", [(timeutil.now_iso(), c) for c in empty])
+    registry.update_user(user_id, active_collection=first)
+
+
+def _empties(user_id):
+    return [c["id"] for c in registry.visible(user_id) if not c["archived_at"] and c["role"] == "proprietaire" and _pristine(c["id"])]
+
+
+# ---- avec un compte du serveur : identifiants, puis choix des collections --------------------------------
+_pending = {}  # personne → connexion acceptée, en attente du choix (mémoire seulement)
+
+
+def _own(collection_id, user_id):
+    found = next((c for c in registry.visible(user_id) if c["id"] == collection_id), None)
+    if not found or found["role"] != "proprietaire" or found["archived_at"]:
+        raise LookupError("Collection introuvable.")
+    return found
+
+
+def sign_in(url, confirmed, username, password, collection, user_id):
+    """Compte reconnu → ce qu'on peut choisir. `collection` : celle qui est affichée ici."""
+    own = _own(collection, user_id)
+    origin, info, ca = probe(url)
+    if ca and fingerprint(ca) != confirmed:
+        raise LinkError("Confirmez d'abord l'empreinte du certificat.")
+    if not info.get("accounts"):
+        raise LinkError(f"Ce serveur est en version {info.get('version')} : mettez-le à jour pour vous y connecter avec un compte, ou utilisez un code.")
+    answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/connexion", {"username": username, "password": password})
+    known = _locals(origin, user_id)
+    usable = [c for c in answer["collections"] if config.PHONE or c["role"] != "lecteur"]
+    _pending[user_id] = {"origin": origin, "ca": ca, "ticket": answer["ticket"], "known": {c["id"] for c in usable}}
+    with db.use(collection):
+        taken = bool(current())
+    return {"account": answer["account"], "origin": origin, "can_create": answer["can_create"],
+            "collections": [{**c, "here": known.get(c["id"])} for c in usable],
+            "local": {"id": collection, "name": own["name"], "linked": taken, "empty": _pristine(collection)}}
+
+
+def attach(collection, here, receive, name, user_id):
+    """Applique le choix. `here` : « creer » (déposer la collection affichée dans une nouvelle du serveur), l'id d'une collection
+    du serveur avec laquelle la réunir, ou None. `receive` : collections du serveur à recevoir à part. → celle à afficher."""
+    own, pending = _own(collection, user_id), _pending.get(user_id)
+    if not pending:
+        raise LinkError("Connexion expirée : saisissez de nouveau votre mot de passe.")
+    origin, ca = pending["origin"], pending["ca"]
+    merged = here if here and here != "creer" else None
+    receive = [c for c in dict.fromkeys(receive) if c != merged]
+    if not {*receive, *([merged] if merged else [])} <= pending["known"]:
+        raise LookupError("Collection introuvable.")
+    if not here and not receive:
+        raise LinkError("Choisissez au moins une collection.")
+    known = _locals(origin, user_id)
+    if here:
+        with db.use(collection):
+            if current():
+                raise LinkError(f"« {own['name']} » est déjà synchronisée.")
+            if merged in known:
+                raise LinkError("Cette collection du serveur est déjà reliée à une autre collection d'ici.")
+            backup.snapshot("avant-association", keep=2)  # d'abord : impossible, elle ne doit pas consommer le ticket
+            if merged:  # un réglage venu du serveur peut couper MangaCollec ici : ce qu'il a apporté reste
+                library.keep_imported()
+    empty = _empties(user_id) if config.PHONE and receive else []
+    _pending.pop(user_id, None)
+    answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/rattacher", {
+        "ticket": pending["ticket"], "name": name, "collections": [*([merged] if merged else []), *receive], "create": own["name"] if here == "creer" else None})
+    asked, first = {*receive, merged}, None
+    for item in answer["collections"]:
+        mine = item["id"] == merged or item["id"] not in asked
+        target = collection if mine else known.get(item["id"]) or registry.create_collection(user_id, item["name"])
+        _attach(target, origin, ca, item, answer["account"], mine or item["id"] not in known)
+        first = collection if here else first or target
+    if not first:
+        raise LinkError("Le serveur n'a ouvert aucune collection.")
+    _put_away(user_id, [c for c in empty if c != first], first)
+    return first
+
+
 def join(url, code, confirmed=None, name="Téléphone Android", user_id=registry.OWNER):
     """Invitation d'un compte : chaque collection de ce compte arrive dans une collection de ce téléphone. → la première."""
     origin, _, ca = probe(url)
@@ -227,24 +352,12 @@ def join(url, code, confirmed=None, name="Téléphone Android", user_id=registry
     answer = _call({"origin": origin, "ca": ca, "token": ""}, "POST", "/api/appareils/rejoindre", {"code": code, "name": name})
     if not answer["collections"]:
         raise LinkError("Aucune collection n'est ouverte à ce compte pour le moment.")
-    known = _locals(origin, user_id)
-    empty = [c["id"] for c in registry.visible(user_id) if not c["archived_at"] and c["role"] == "proprietaire" and _pristine(c["id"])]
-    first = None
+    known, empty, first = _locals(origin, user_id), _empties(user_id), None
     for item in answer["collections"]:
         target = known.get(item["id"]) or registry.create_collection(user_id, item["name"])
-        with db.use(target):
-            with _run_lock(), db.session() as connection:
-                if item["id"] not in known:
-                    _forget(connection)
-                db.set_meta(connection, KEY, json.dumps({
-                    "origin": origin, "ca": ca, "token": item["token"], "collection": item["name"], "id": item["id"], "account": answer["account"],
-                    "role": item["role"], "linked_at": timeutil.now_iso()}))
-            registry.view_only(target, item["role"] == "lecteur")
-            trigger()
+        _attach(target, origin, ca, item, answer["account"], item["id"] not in known)
         first = first or target
-    with registry.session() as connection:  # la collection vide du premier lancement gênerait : rangée, restaurable
-        connection.executemany("UPDATE collections SET archived_at=? WHERE id=?", [(timeutil.now_iso(), c) for c in empty])
-    registry.update_user(user_id, active_collection=first)
+    _put_away(user_id, empty, first)
     return first
 
 
@@ -273,7 +386,10 @@ def _viewing(link):
         link["role"] = state_now["role"]
         with db.session() as connection:
             db.set_meta(connection, KEY, json.dumps(link))
-        registry.view_only(db.COLLECTION.get(), link["role"] == "lecteur")
+        if config.PHONE:
+            registry.view_only(db.COLLECTION.get(), link["role"] == "lecteur")
+    if link["role"] == "lecteur" and not config.PHONE:
+        raise LinkError(f"Le compte {link['account']} ne peut plus que consulter cette collection {_names()['on_there']} : l'échange est arrêté.")
     return link["role"] == "lecteur"
 
 
@@ -378,8 +494,8 @@ def _compare(mine, theirs, base):
             if here == there:
                 if before != here:
                     agreed.append((table, key))
-            elif records.TABLES[table].conflict == "mirror":
-                if there is not None and there != before:
+            elif records.TABLES[table].conflict == "mirror":  # connecteurs : un serveur relié garde les siens
+                if config.PHONE and there is not None and there != before:
                     pull.append((table, key))
             elif here == before:
                 pull.append((table, key))
@@ -529,7 +645,7 @@ def _pass(link, answer=None, align=True):
         "schema_version": migrations.LATEST, "version": config.APP_VERSION,
         "digests": {t: records.digest(keys) for t, keys in mine.items()}})
     state["apk"] = info.get("apk")
-    if info.get("mangacollec_user") and info["mangacollec_user"] != runtime.mangacollec_user():
+    if config.PHONE and info.get("mangacollec_user") and info["mangacollec_user"] != runtime.mangacollec_user():
         with db.session() as connection:  # le compte se change sur le serveur : le téléphone le suit
             db.set_meta(connection, "mangacollec_user", info["mangacollec_user"])
     theirs = {t: mine[t] if info["tables"].get(t) is None else info["tables"][t] for t in records.TABLES}
@@ -550,7 +666,7 @@ def _pass(link, answer=None, align=True):
             raise records.Stale("base")
         if lost and answer != "suivre":
             state["blocked"] = {"direction": direction, "count": len(lost)}
-            raise LinkError(f"{len(lost)} fiches ont disparu " + ("du serveur" if direction == "recus" else "de ce téléphone")
+            raise LinkError(f"{len(lost)} fiches ont disparu " + _names()["of_there" if direction == "recus" else "from_here"]
                             + " : confirmez avant de continuer.")
     state["blocked"] = None
 
@@ -691,10 +807,14 @@ def run(answer=None):
                 db.set_meta(connection, "server_link_ok", state["last_ok"])
         return True
     except (LinkError, urllib.error.HTTPError) as error:
-        state.update(error=str(error), outdated=_late_side(link) if isinstance(error, Outdated) else None)
+        late = _late_side(link) if isinstance(error, Outdated) else None
+        text = str(error)
+        if isinstance(error, Outdated) and not config.PHONE:
+            text = f"Versions différentes : mettez {_names()['here' if late == 'application' else 'there']} à jour. Vos modifications restent ici et partiront au prochain échange."
+        state.update(error=text, outdated=late)
     except backup.CopyFailed:
-        state["error"] = ("Stockage du téléphone plein : la copie de sécurité d'avant l'échange n'a pas pu être faite. Libérez de l'espace, "
-                          "l'échange reprendra. Rien n'a été modifié sur ce téléphone.")
+        state["error"] = (f"Stockage {_names()['of_here']} plein : la copie de sécurité d'avant l'échange n'a pas pu être faite. Libérez de l'espace, "
+                          f"l'échange reprendra. Rien n'a été modifié {_names()['on_here']}.")
     except Exception:  # noqa: BLE001 - un échange raté ne doit jamais arrêter l'application
         log.exception("Synchronisation interrompue")
         state["error"] = "Synchronisation interrompue par une erreur (détail dans le diagnostic)."
@@ -750,22 +870,22 @@ _OUTCOMES = {"vente": ("la vente reste", "la vente est annulée et l'exemplaire 
 
 def _effects(connection, row, mine, theirs, merged):
     """Ce que fait chaque choix, dit avant de choisir : {telephone, serveur}."""
-    sides = ("telephone", "serveur")
+    sides, names = ("telephone", "serveur"), _names()
     if row["key"].startswith(DOUBT):
         def outcome(kept):
             parts = [_OUTCOMES[kind][side != kept] for side in sides for kind, _ in merged["undo"][side]]
             return ", ".join(dict.fromkeys(parts)) + "."
         return {side: outcome(side) for side in sides}
     if mine is not None and theirs is not None:
-        return {"telephone": "ces valeurs du téléphone remplacent celles du serveur.", "serveur": "ces valeurs du serveur remplacent celles du téléphone."}
+        return {"telephone": f"ces valeurs {names['of_here']} remplacent celles {names['of_there']}.",
+                "serveur": f"ces valeurs {names['of_there']} remplacent celles {names['of_here']}."}
     if merged and "attached" in merged:
         gone = "telephone" if mine is None else "serveur"
         return {side: "le tome et tout ce qui lui est attaché sont " + ("supprimés des deux côtés." if side == gone else "gardés des deux côtés.") for side in sides}
-    here, there = "téléphone", "serveur"
     changed, gone = ("telephone", "serveur") if theirs is None else ("serveur", "telephone")
     sold = row["tbl"] == "copies" and sales.active(connection, row["key"])
-    return {changed: f"la fiche est remise sur le {there if theirs is None else here}.",
-            gone: f"la fiche est supprimée du {here if theirs is None else there}." + (
+    return {changed: f"la fiche est remise sur {names['there' if theirs is None else 'here']}.",
+            gone: f"la fiche est supprimée {names['of_here' if theirs is None else 'of_there']}." + (
                 " Sa vente reste comptée, marquée « à vérifier »." if sold else "")}
 
 
@@ -817,13 +937,21 @@ def resolve(choice, table=None, key=None):
     return len(rows)
 
 
-# ---- routes (application Android seulement) ----------------------------------------------------------
-def phone_only():
-    if not config.PHONE:
-        raise HTTPException(status_code=404)
+# ---- routes ------------------------------------------------------------------------------------------
+def allowed(request):
+    """Sur un serveur, relier une collection fait appeler une adresse choisie, réseau local compris : à l'administrateur."""
+    if config.PHONE:
+        return True
+    user = auth.current_user(request)
+    return bool(user) and user["role"] == "admin"
 
 
-router = APIRouter(prefix="/api/liaison", dependencies=[Depends(phone_only), Depends(auth.require_user)])
+def phone_or_admin(request: Request):
+    if request.method != "GET" and not allowed(request):
+        raise HTTPException(status_code=403, detail="Réservé à l'administrateur du serveur.")
+
+
+router = APIRouter(prefix="/api/liaison", dependencies=[Depends(auth.require_user), Depends(phone_or_admin)])
 
 
 def _guard(function, *args):
@@ -836,15 +964,21 @@ def _guard(function, *args):
 
 
 @router.get("")
-def link_state():
+def link_read(request: Request):
+    return link_state(request)
+
+
+def link_state(request=None):
     link = current()
+    hub = urllib.parse.urlsplit(config.HUB)
     with db.session() as connection:
         count = connection.execute("SELECT COUNT(*) FROM sync_conflicts").fetchone()[0]
         saved = db.get_meta(connection, "server_link_ok")
     apk = state["apk"]
     return {"linked": bool(link), "origin": link and link["origin"], "server_collection": link and link.get("collection"), "account": link and link.get("account"), "conflicts": count, "version": config.APP_VERSION,
             **{k: state[k] for k in ("running", "error", "sent", "received", "blocked", "outdated", "revision")},
-            "last_ok": (state["last_ok"] or saved) if link else None,
+            "last_ok": (state["last_ok"] or saved) if link else None, "allowed": request is None or allowed(request),
+            "hub": {"name": "ManaKura.fr", "origin": config.HUB, "here": not config.PHONE and request is not None and request.headers.get("host", "").split(":")[0].lower() == hub.hostname},
             "update": apk["version"] if apk and updates.is_newer(apk["version"], config.APP_VERSION) else None}
 
 
@@ -876,7 +1010,33 @@ class JoinInput(PairInput):
 
 @router.post("/rejoindre", status_code=201)
 def link_join(values: JoinInput, request: Request):
+    if not config.PHONE:  # un serveur se relie avec un compte ou un code
+        raise HTTPException(status_code=404)
     return {"collection": _guard(join, values.url, values.code, values.fingerprint, values.name, auth.current_user(request)["id"])}
+
+
+class SignInInput(ProbeInput):
+    fingerprint: Optional[str] = Field(default=None, max_length=100)
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
+    collection: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/connexion")
+def link_sign_in(values: SignInInput, request: Request):
+    return _guard(sign_in, values.url, values.fingerprint, values.username, values.password, values.collection, auth.current_user(request)["id"])
+
+
+class AttachInput(BaseModel):
+    collection: str = Field(min_length=1, max_length=40)
+    here: Optional[str] = Field(default=None, max_length=40)
+    receive: list[str] = Field(default_factory=list, max_length=registry.MAX_COLLECTIONS)
+    name: str = Field(default="Téléphone Android", min_length=1, max_length=60)
+
+
+@router.post("/rattacher", status_code=201)
+def link_attach(values: AttachInput, request: Request):
+    return {"collection": _guard(attach, values.collection, values.here, values.receive, values.name, auth.current_user(request)["id"])}
 
 
 @router.delete("")
@@ -890,9 +1050,9 @@ class RunInput(BaseModel):
 
 
 @router.post("/echanger")
-def link_run(values: RunInput):
+def link_run(values: RunInput, request: Request):
     run(values.answer)
-    return link_state()
+    return link_state(request)
 
 
 @router.get("/conflits")

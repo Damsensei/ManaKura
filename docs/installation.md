@@ -137,6 +137,29 @@ docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./manakura-ro
 Le certificat public est aussi servi sur `https://<adresse>:10020/ca.crt` ; l'application Android le lit et fait confirmer
 son empreinte (voir [MOBILE.md](MOBILE.md)). Ne jamais exporter la clé privée de cette CA.
 
+### Relier ce serveur à un autre
+
+Un serveur peut se synchroniser avec un autre, ManaKura.fr par exemple : **Paramètres › Synchronisation › Synchroniser avec**, avec le compte qu'on a là-bas. Réservé à l'Admin, collection par
+collection. Les modifications passent dans les deux sens : dans la minute depuis ce serveur, toutes les cinq minutes depuis l'autre. Les deux serveurs doivent avoir la même version de données. Chacun
+garde ses connecteurs, ses relevés de prix, ses alertes, ses comptes et ses liens publics.
+
+### Serveur public
+
+Pour ouvrir ManaKura sur Internet, sous un nom de domaine. Il faut une machine où Docker tourne en permanence (un VPS) : un hébergement web mutualisé ne convient pas.
+
+1. Chez le gestionnaire du domaine, faites pointer le nom (par exemple `app.exemple.fr`) vers l'adresse IP de la machine. Ouvrez ses ports 80 et 443.
+2. Dans `.env` : `PUBLIC_DOMAIN=app.exemple.fr` et `HTTPS_PORT=443`.
+3. Créez le mot de passe de l'Admin **avant** le premier démarrage, avec `init_secrets.py` ([ci-dessus](#option-b--docker-compose-manuel-hors-homelab-ou-publication-github)) : l'assistant de
+   première installation ne s'ouvre que depuis un réseau local.
+4. Démarrez avec les deux fichiers ; Caddy demande et renouvelle seul un certificat reconnu :
+
+```sh
+docker compose -f compose.yml -f compose.public.yml up -d
+```
+
+Gardez une copie des sauvegardes hors de la machine (`BACKUP_HOST_DIR`). Les comptes sont créés par l'Admin : il n'y a pas d'inscription libre. Pour que chacun y dépose ses collections :
+**Profil et collections › Collections des utilisateurs**. Cette installation publique n'a pas encore été essayée en conditions réelles.
+
 ### Changer le mot de passe
 
 Compte créé par l'assistant : **Profil › Mon compte**. Mot de passe imposé

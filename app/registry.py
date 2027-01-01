@@ -189,6 +189,20 @@ def set_meta(key, value):
         connection.execute("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", (key, value))
 
 
+def instance():
+    """Numéro au hasard de ce serveur : il reconnaît sa propre adresse quand on lui demande de se synchroniser avec elle."""
+    found = get_meta("instance")
+    if not found:
+        found = secrets.token_hex(8)
+        set_meta("instance", found)
+    return found
+
+
+def members_create():
+    """Un Utilisateur peut-il déposer ses propres collections ici ? Non, sauf si l'administrateur l'a permis."""
+    return get_meta("members_create") == "1"
+
+
 def owned_by_admin(collection_id):
     """Collection d'un administrateur, ou d'un téléphone : seuls réglages qui peuvent viser le réseau autrement."""
     if config.PHONE:

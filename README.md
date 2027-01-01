@@ -104,8 +104,8 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.22.0, bêta) | collection, lecture, personnage et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections réunies ou séparées, classes, partage, import avec colonnes à associer ou format décrit, connecteurs par catégorie, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
-| **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
+| **Livré** (0.23.0, bêta) | collection, lecture, personnage et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections réunies ou séparées, classes, partage, import avec colonnes à associer ou format décrit, connecteurs par catégorie, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Prévu** | application iPhone, magasins d'applications, ouverture de ManaKura.fr |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.
 Tableau complet, avec ce qui est vérifié, simulé ou non vérifié : [Fonctions par installation](docs/FONCTIONS.md).

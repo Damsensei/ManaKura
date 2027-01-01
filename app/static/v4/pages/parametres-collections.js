@@ -139,8 +139,8 @@ export function renderCollections({ list, me, names, redraw }) {
       Notice({ tone: "warn", text: "Suppression définitive : ni corbeille, ni annulation. Les sauvegardes déjà faites gardent cette collection." }),
       h("dl", { class: "kv" }, row("Effacés", [...(lines.length ? lines : ["aucun tome"]), "réglages, listes et couvertures"]),
         row("Perdent l'accès", loss.members.map((m) => `${m.username} (${ROLE[m.role].toLowerCase()})`)), row("Téléphones associés", loss.devices)),
-      loss.devices.length ? h("p", { class: "small", text: "Un téléphone associé garde sa propre copie, mais ne synchronise plus." }) : null,
-      loss.server ? h("p", { class: "small", text: `Ce téléphone ne synchronisera plus avec ${loss.server}. La collection de ce serveur n'est pas supprimée.` }) : null,
+      loss.devices.length ? h("p", { class: "small", text: "Un appareil associé garde sa propre copie, mais ne synchronise plus." }) : null,
+      loss.server ? h("p", { class: "small", text: `Elle ne sera plus synchronisée avec ${loss.server}. La collection de ce serveur n'est pas supprimée.` }) : null,
       n ? h("div", { class: "btn-row" }, Button({ label: isApp ? "Enregistrer d'abord une copie…" : "Télécharger d'abord une sauvegarde", icon: "download", onClick: saveCopy })) : null,
       Field({ label: "Nom de la collection, pour confirmer", control: typed, help: `Saisissez : ${c.name}` })),
     actions: [{ label: "Garder la collection", variant: "ghost", value: false }, { label: "Supprimer définitivement", variant: "danger", attrs: { class: "btn btn--danger btn--solid" }, onClick: erase }] });

@@ -192,15 +192,39 @@ def _unb64(text):
 _NO_ACCOUNT = hash_password(secrets.token_hex(16))
 
 
-def login(username, password):
-    """Cookie de session, ou None. Compte historique d'abord, puis comptes ajoutés ; un nom inconnu coûte autant
-    de calcul qu'un mauvais mot de passe."""
+def check(username, password):
+    """(nom, ligne du compte ajouté ou None pour le compte historique), ou None. Compte historique d'abord, puis comptes
+    ajoutés ; un nom inconnu coûte autant de calcul qu'un mauvais mot de passe."""
     if verify_password(username, password):
-        return issue(username)
+        return username, None
     row = registry.user_named(username)
     known = bool(row and row["kind"] == "compte" and row["hash"] and not row["disabled_at"])
     good = _matches(password, row["hash"] if known else _NO_ACCOUNT)
-    return issue(row["username"], row) if known and good else None
+    return (row["username"], row) if known and good else None
+
+
+def login(username, password):
+    """Cookie de session, ou None."""
+    found = check(username, password)
+    return issue(*found) if found else None
+
+
+def attempt(username, password, address, known=None):
+    """`check` avec les limites d'essais, communes au site et aux appareils. `known` : navigateur déjà reconnu."""
+    source = known or address
+    if throttled(source):
+        raise HTTPException(status_code=429, detail="Trop d'essais : réessayer dans 15 minutes.")
+    wait = 0 if known else reserve_try(username)
+    if wait:
+        raise HTTPException(status_code=429, detail=f"Trop d'essais pour ce nom : réessayez dans {wait} s.", headers={"Retry-After": str(wait)})
+    found = check(username, password)
+    if not found:
+        record_failure(source)
+        raise HTTPException(status_code=401, detail="Identifiants incorrects.")
+    clear_failures(source)
+    if not known:
+        clear_tries(username)
+    return found
 
 
 def issue(username, account=None):

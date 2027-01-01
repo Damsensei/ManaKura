@@ -4,7 +4,6 @@
 
 import { download, get, request, send } from "../core/api.js";
 import { isApp, vault } from "../core/android.js";
-import { cloud } from "../core/cloud.js";
 import { collections, currentCollection } from "../core/collections.js";
 import { Button, Field, Modal, Notice, Segmented, Switch, Tag, confirmDialog, guard, h, icon, input, select, toast } from "../core/ui.js";
 import { bytes, dateTime, num, plural } from "../core/format.js";
@@ -302,10 +301,6 @@ function syncCard() {
   return card("Synchroniser", "Ce n'est pas une sauvegarde : une synchronisation recopie aussi les suppressions et les erreurs. Gardez les deux.",
     h("ul", { class: "list" },
       h("li", { class: "list-row" },
-        h("span", { class: "list-row-main" }, h("span", { text: "Avec votre serveur personnel" }), h("small", { text: "Facultatif. Le téléphone et le serveur restent identiques." })),
-        Button({ label: "Ouvrir", size: "small", href: "#/parametres/synchro" })),
-      h("li", { class: "list-row" },
-        h("span", { class: "list-row-main" }, h("span", { text: "Synchroniser avec ManaKura" }), h("small", { text: "Service en ligne prévu. Rien n'est envoyé." })),
-        Tag("Bientôt disponible", { tone: "unreleased", icon: "info" }),
-        Button({ label: "Activer", size: "small", attrs: { disabled: !cloud.available, "aria-label": "Activer Synchroniser avec ManaKura" }, onClick: () => cloud.connect() }))));
+        h("span", { class: "list-row-main" }, h("span", { text: "ManaKura.fr ou votre serveur" }), h("small", { text: "Facultatif. La collection reste identique des deux côtés." })),
+        Button({ label: "Ouvrir", size: "small", href: "#/parametres/synchro" }))));
 }

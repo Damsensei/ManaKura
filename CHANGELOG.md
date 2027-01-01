@@ -4,6 +4,15 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.23.0 — synchroniser avec ManaKura.fr ou son serveur (bêta)
+
+- **Synchroniser avec** : ManaKura.fr, ou votre serveur par son adresse IP ou son nom. Le choix est le même sur le téléphone et sur un serveur Docker. ManaKura.fr n'est pas encore ouvert : l'application le dit, sans demander de mot de passe.
+- **Avec son compte** : nom et mot de passe suffisent. Vous choisissez ensuite quoi faire de la collection ouverte (l'ajouter au serveur, la réunir avec une autre, la garder ici) et lesquelles recevoir. Le code et l'invitation restent possibles.
+- **De serveur à serveur** : un serveur Docker se synchronise avec un autre, dans les deux sens. Chacun garde ses connecteurs, ses relevés et ses alertes.
+- **Partager depuis le téléphone** : l'application explique qu'il faut un serveur et y mène.
+- **Collections des utilisateurs** : l'Admin peut permettre aux comptes de déposer leurs propres collections (non au départ).
+- **Serveur public** : `compose.public.yml` installe ManaKura sous un nom de domaine, avec un certificat reconnu ([guide](docs/installation.md#serveur-public)).
+
 ## 0.22.0 — connecteurs, formats de fichier et Paramètres regroupés (bêta)
 
 - **Connecteurs** : toutes les sources sur une page, par catégorie, avec une phrase sur ce que chacune apporte. La BnF est fournie et ne se retire pas ; les autres se coupent, et « Retirer ce connecteur » oublie leur clé ou leur pseudo.

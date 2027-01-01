@@ -135,7 +135,8 @@ Guide : [SAUVEGARDES.md](SAUVEGARDES.md).
 
 - Moteur sur `127.0.0.1` dans l'application : toute requête sans le cookie remis à la WebView reçoit un 403, page d'accueil comprise.
 - Synchronisation : un jeton par téléphone (empreinte seule sur le serveur), révocable, limité à `/api/appareils/echange/` ; code
-  d'association à usage unique, 10 minutes, essais limités. Compte, clés et jetons ne circulent pas. Le jeton est retiré des copies sans secrets.
+  d'association à usage unique, 10 minutes, essais limités. Avec un compte : mêmes limites que la page de connexion ; le mot de passe n'est ni gardé, ni journalisé, ni mis en file hors ligne, et donne un
+  ticket de 10 minutes à usage unique. `app.manakura.fr` n'est accepté qu'avec un certificat public. Relier un serveur à un autre lui fait appeler une adresse choisie : Admin seulement. Compte, clés et jetons ne circulent pas. Le jeton est retiré des copies sans secrets.
 - L'application embarque Starlette 0.50, dernière version compatible avec Pydantic 1 ; le serveur a la version corrigée. Cinq failles
   connues, sans effet ici : `StaticFiles`, `HTTPEndpoint`, `request.form()` et `request.url` ne sont pas utilisés. **Lire le chemin dans
   `request.scope["path"]`, jamais dans `request.url`.** La CI signale toute nouvelle faille.

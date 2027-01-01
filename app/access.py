@@ -64,6 +64,8 @@ _TABLE = {
         POST /api/appareils/associer
         GET /rejoindre
         POST /api/appareils/rejoindre
+        POST /api/appareils/connexion
+        POST /api/appareils/rattacher
     """,
     DEVICE: """
         POST /api/appareils/echange/comparer
@@ -100,6 +102,8 @@ _TABLE = {
         GET /api/personnages
         POST /api/liaison/verifier
         POST /api/liaison/rejoindre
+        POST /api/liaison/connexion
+        POST /api/liaison/rattacher
     """,
     ADMIN: """
         GET /api/comptes
@@ -108,6 +112,8 @@ _TABLE = {
         GET /api/comptes/{user_id}/suppression
         DELETE /api/comptes/{user_id}
         POST /api/comptes/{user_id}/invitation
+        GET /api/serveur/options
+        PUT /api/serveur/options
         PUT /api/versions/application
         POST /api/versions/application/verifier
         POST /api/versions/application/telecharger

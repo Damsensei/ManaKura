@@ -1,5 +1,5 @@
 """Paramètres › Sauvegardes sur un serveur (navigateur réel) : sauvegarde chiffrée, mauvaise phrase, aperçu,
-restauration, retour arrière ; « Synchroniser avec ManaKura » inerte ; carte de l'APK servi (Aide).
+restauration, retour arrière ; carte de l'APK servi (Aide).
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_sauvegardes -v
 Captures : tests/e2e/screenshots/apres/sauvegardes/ (390 et 1440 px, clair et sombre)."""
@@ -104,24 +104,6 @@ class BackupScreenTests(unittest.TestCase):
                 page.locator("dialog").get_by_text("sans couvertures").wait_for()
                 page.locator("dialog").get_by_role("button", name="Restaurer").click()
                 page.locator(".toast", has_text="Sauvegarde restaurée").wait_for()
-        finally:
-            context.close()
-        self.assertEqual(external, [])
-
-    def test_future_service_makes_no_request(self):
-        context, page, external, _errors = self.open(1440, 900)
-        try:
-            self.visit(page, "sauvegardes")
-            asked = []
-            # Les coffrets se lisent 1,5 s après l'ouverture de l'application (core/search.js) : sans rapport avec ce bouton.
-            page.on("request", lambda r: None if r.url.endswith("/api/boxes") else asked.append(r.url))
-            button = page.get_by_role("button", name="Activer Synchroniser avec ManaKura")
-            self.assertTrue(button.is_disabled())
-            button.dispatch_event("click")
-            button.evaluate("b => b.click()")
-            page.wait_for_timeout(500)
-            self.assertEqual(asked, [])
-            self.assertIn("Bientôt disponible", page.inner_text("#view"))
         finally:
             context.close()
         self.assertEqual(external, [])

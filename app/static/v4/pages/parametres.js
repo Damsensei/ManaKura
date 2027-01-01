@@ -34,7 +34,7 @@ const SECTIONS = [
   { id: "mises-a-jour", label: "Mises à jour", hint: `Version ${document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || ""}`, icon: "refresh", render: renderUpdates },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
-  { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur ManaKura, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
+  { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec ManaKura.fr ou votre serveur" : "Téléphones, ManaKura.fr ou un autre serveur", icon: "sync", render: renderSync },
   { id: "connecteurs", label: "Connecteurs", hint: "Toutes les sources, ce qu'elles apportent", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },

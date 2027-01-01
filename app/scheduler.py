@@ -37,8 +37,9 @@ def _nightly_backup():
 
 
 def _tick():
-    if link.linked():  # téléphone synchronisé : le serveur fait déjà les relevés et les alertes
+    if link.linked():
         link.tick()
+    if link.follows():  # téléphone synchronisé : le serveur fait déjà les relevés et les alertes
         return
     if not runtime.mangacollec_user():
         with db.session() as connection:

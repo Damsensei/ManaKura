@@ -184,9 +184,9 @@ Avec Docker, conteneur démarré : `docker compose exec app python -m app.sealed
 
 La base à déposer est `collections/principale/base.db` dans `ouverte.zip`. Effacez ensuite ce fichier, il est en clair.
 
-## « Synchroniser avec ManaKura »
+## Synchroniser avec ManaKura.fr
 
-Service en ligne prévu, **pas encore disponible**. Le bouton est désactivé : aucune adresse n'est enregistrée et rien n'est envoyé.
+Serveur public prévu à `app.manakura.fr`, **pas encore ouvert**. Le choix existe déjà dans **Paramètres › Synchronisation** ; rien ne part vers lui avant que vous le touchiez.
 
 ## Format et choix techniques
 

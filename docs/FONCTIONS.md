@@ -4,7 +4,7 @@ Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment é
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.22.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.23.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -28,8 +28,8 @@ Aucun essai n'a encore été noté sur un téléphone réel.
 ### 2. Application Android et serveur
 
 1. Installez le serveur (ci-dessous), puis l'application (ci-dessus), à la même version.
-2. Sur le serveur : **Paramètres › Synchronisation › Associer un téléphone**. Un code s'affiche.
-3. Dans l'application : **Paramètres › Synchronisation**, adresse et code ([détail](MOBILE.md#synchroniser-avec-votre-serveur-facultatif)).
+2. Dans l'application : **Paramètres › Synchronisation › Mon serveur**, son adresse, votre nom et votre mot de passe.
+3. Choisissez les collections à synchroniser ([détail](MOBILE.md#synchroniser-avec-votre-serveur-facultatif)).
 
 **Hors ligne** : l'application garde tout ce qu'elle fait seule. Vos modifications partent quand le serveur est de nouveau joignable et
 l'application ouverte.
@@ -71,7 +71,8 @@ du réseau. Avec un réseau lent, l'écran n'attend pas l'envoi. Budget, plan, p
 | Sauvegarde programmée | oui, dossier au choix | oui | chaque nuit, chiffrée si une phrase est définie | Livré |
 | Mise à jour | proposée, puis confirmée | l'application et le serveur, ensemble | par vous, avec Docker | Livré |
 | Application iPhone, magasins d'applications | — | — | site sur l'écran d'accueil | Prévu |
-| « Synchroniser avec ManaKura » (service en ligne) | non | non | non | Prévu |
+| Synchronisation entre deux serveurs | sans objet | sans objet | serveurs allumés | Livré |
+| Serveur public ManaKura.fr | non | non | non | Prévu |
 
 **Preuves.** Navigateur : tests automatiques sur les écrans ci-dessus, à 390, 768, 1440 et 1920 px, en clair et en sombre. Émulateur : installation,
 scan, synchronisation, sauvegarde et mise à jour ; les autres écrans sont ceux du navigateur et n'y ont pas tous été rejoués. Sites externes, prix et alertes : simulés dans les tests.

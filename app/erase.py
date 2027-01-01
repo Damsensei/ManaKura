@@ -57,7 +57,7 @@ def _contents(collection_id):
         with db.use(collection_id), db.session() as connection:
             counts = {name: connection.execute(sql).fetchone()[0] for name, sql in _COUNTS.items()}
             phones = [dict(r) for r in connection.execute("SELECT name, token_hash FROM devices ORDER BY created_at")]
-            server = link.current() if config.PHONE else None
+            server = link.current()
     except registry.DAMAGED as error:
         registry.mark_damaged(collection_id, error)
         return None, [], None

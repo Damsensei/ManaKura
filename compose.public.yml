@@ -1,0 +1,10 @@
+# Serveur ouvert sur Internet (app.manakura.fr, ou votre propre nom de domaine). S'ajoute à compose.yml :
+#   docker compose -f compose.yml -f compose.public.yml up -d
+# Dans .env : PUBLIC_DOMAIN=app.exemple.fr et HTTPS_PORT=443. Guide : docs/installation.md, « Serveur public ».
+services:
+  proxy:
+    ports: ["80:8080"]  # certificat public et renvoi vers https ; le port https vient de compose.yml
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?indiquez PUBLIC_DOMAIN dans .env}
+    volumes:
+      - ./Caddyfile.public:/etc/caddy/Caddyfile:ro  # remplace le Caddyfile du réseau local

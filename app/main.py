@@ -225,19 +225,7 @@ class LoginInput(BaseModel):
 @app.post("/api/login")
 def login(values: LoginInput, request: Request):
     known = auth.known_browser(request.cookies.get(auth.KNOWN), values.username)
-    source = known or client_ip(request)
-    if auth.throttled(source):
-        raise HTTPException(status_code=429, detail="Trop d'essais : réessayer dans 15 minutes.")
-    wait = 0 if known else auth.reserve_try(values.username)
-    if wait:
-        raise HTTPException(status_code=429, detail=f"Trop d'essais pour ce nom : réessayez dans {wait} s.", headers={"Retry-After": str(wait)})
-    cookie = auth.login(values.username, values.password)
-    if not cookie:
-        auth.record_failure(source)
-        raise HTTPException(status_code=401, detail="Identifiants incorrects.")
-    auth.clear_failures(source)
-    if not known:
-        auth.clear_tries(values.username)
+    cookie = auth.issue(*auth.attempt(values.username, values.password, client_ip(request), known))
     return auth.remember(auth.with_session(JSONResponse({"status": "ok"}), cookie), values.username)
 
 
@@ -278,7 +266,8 @@ def shell_urls():
 def mobile_info():
     """Public (l'application le lit avant l'association) : reconnaît un serveur ManaKura capable de
     synchroniser et annonce l'APK fourni. Aucune donnée personnelle."""
-    return {"app": "ManaKura", "version": APP_VERSION, "sync": True, "schema": migrations.LATEST, "apk": mobile.apk_info()}
+    return {"app": "ManaKura", "version": APP_VERSION, "sync": True, "accounts": True, "instance": registry.instance(),
+            "schema": migrations.LATEST, "apk": mobile.apk_info()}
 
 
 @app.get(mobile.APK_URL)
@@ -361,7 +350,7 @@ def status(request: Request):
             "discord": notify.enabled(), "mail": exports.mail_enabled(), "mail_default_to": runtime.smtp()["default_to"] if owner else "",
             "account": {"username": found[0] if found else None, "source": found[2] if found else None,
                         # Pseudo MangaCollec : fixé par le serveur sur un téléphone synchronisé, jamais par le déploiement.
-                        "user_locked": link.linked(), "discord_locked": runtime.locked("discord_webhook"),
+                        "user_locked": link.follows(), "discord_locked": runtime.locked("discord_webhook"),
                         # Jeton d'API personnel : date de création seulement (null = aucun jeton).
                         "api_token_created": auth.token_created() if owner else None},
             # Clés et jetons saisissables : état seulement (configuré, imposé par le déploiement), jamais la valeur.

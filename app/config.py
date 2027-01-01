@@ -27,6 +27,8 @@ def _float(name, default):
 
 # Moteur embarqué dans l'application Android (app/phone.py) : un seul utilisateur, sans compte.
 PHONE = os.getenv("MANAKURA_PHONE") == "1"
+# Serveur public proposé pour synchroniser (« ManaKura.fr »). Aucune requête n'y part tant que personne ne le choisit.
+HUB = os.getenv("MANAKURA_HUB", "https://app.manakura.fr").rstrip("/")
 DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
 DB_PATH = DATA_DIR / "manakura.db"
 
@@ -35,7 +37,7 @@ MANGACOLLEC_USER = os.getenv("MANGACOLLEC_USER", "")
 MANGACOLLEC_BASE = os.getenv("MANGACOLLEC_BASE", "https://www.mangacollec.com").rstrip("/")
 # Version affichée et comparée aux versions publiées sur GitHub (app/updates.py).
 # Bêta : 0.x.y tant que l'application mobile n'est pas validée (décision du 26/12/2026) ; ensuite 1.0.0.
-APP_VERSION = "0.22.0"
+APP_VERSION = "0.23.0"
 # Dépôt dont les versions publiées (releases, sinon étiquettes) annoncent les mises à jour.
 UPDATE_REPO = os.getenv("UPDATE_REPO", "Damsensei/ManaKura").strip().strip("/")
 USER_AGENT = os.getenv("HTTP_USER_AGENT", f"ManaKura/{APP_VERSION} (usage personnel, synchronisation lente)")

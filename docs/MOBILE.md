@@ -45,16 +45,26 @@ le téléphone est archivée, jamais supprimée.
 
 ## Synchroniser avec votre serveur (facultatif)
 
-Le serveur et l'application doivent être à la même version, et le téléphone doit joindre le serveur (même Wi-Fi ou VPN).
+Sans serveur, tout reste sur le téléphone. Il en faut un pour partager une collection ou la retrouver sur un autre appareil.
+Le serveur et l'application doivent être à la même version, et le téléphone doit joindre le serveur : même Wi-Fi, VPN, ou [serveur public](installation.md#serveur-public).
 
-1. Sur le serveur : **Paramètres › Synchronisation › Associer un téléphone**. Un code s'affiche, valable 10 minutes.
-2. Dans l'application : **Paramètres › Synchronisation**, saisissez l'adresse du serveur (par exemple `192.168.1.162:10020`) et le code.
+Dans l'application, **Paramètres › Synchronisation** :
+
+1. Choisissez **ManaKura.fr** (pas encore ouvert) ou **Mon serveur**, puis saisissez son adresse, par exemple `192.168.1.10:10020`.
+2. Votre nom et votre mot de passe, ceux du site. Le mot de passe n'est pas enregistré sur le téléphone.
+3. Choisissez ce que devient la collection ouverte :
+   - **L'ajouter** au serveur : elle y devient une nouvelle collection. Un compte Utilisateur le peut si l'Admin l'a permis ;
+   - **La réunir** avec une collection du serveur : les tomes des deux côtés sont gardés ;
+   - **La garder ici seulement**.
+4. Cochez les collections du serveur à recevoir. Chacune arrive à part.
+
+**Avec un code**, sans mot de passe : sur le serveur, **Paramètres › Synchronisation › Associer un appareil** affiche un code valable 10 minutes. Dans l'application, **J'ai un code ou une invitation**.
 
 <p align="center">
   <img alt="Application Android sur émulateur : Paramètres › Synchronisation, adresse du serveur et code d'association" src="images/apk-synchro-clair.png" width="280">
 </p>
 
-Si vous ouvrez le serveur dans le navigateur du téléphone, « Ouvrir l'application de ce téléphone » remplit les deux champs.
+Si vous ouvrez le serveur dans le navigateur du téléphone, « Ouvrir l'application de ce téléphone » remplit l'adresse et le code.
 
 Ensuite tout est automatique quand l'application est ouverte : à l'ouverture, dans la minute après une modification sur le
 téléphone, et toutes les cinq minutes pour ce qui vient du serveur. Hors ligne, les modifications attendent.

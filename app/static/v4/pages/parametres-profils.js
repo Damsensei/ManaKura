@@ -10,7 +10,7 @@ import { currentCollection } from "../core/collections.js";
 import { plural } from "../core/format.js";
 import { forgetSnapshot } from "../core/offline.js";
 import { logOut } from "../core/session.js";
-import { Button, Check, Field, Modal, Notice, Tag, guard, h, input, select, toast } from "../core/ui.js";
+import { Button, Check, Field, Modal, Notice, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
 import { ask, call, enc, lossLines, nameField, publicLinkRow, text } from "./parametres-collections.js";
 import { REVOKED_ACCESSES, actionSheet, copyField, form, revokedText, settingsGroup, settingsRow } from "./parametres-common.js";
 
@@ -23,9 +23,11 @@ const names = (list) => list.map((c) => c.name).join(", ");
 export async function renderAccounts({ list, status, redraw }) {
   const admin = status.me?.role === "admin";
   const accounts = admin || isApp ? await get("/api/comptes", { noQueue: true }) : [];
+  const options = admin && !isApp ? await get("/api/serveur/options", { noQueue: true }) : null;
   const mine = list.filter((c) => c.role === "proprietaire");
   const changed = async (message) => { window.dispatchEvent(new Event("mt4:collections")); toast(message, { tone: "success" }); await redraw(); };
-  if (isApp) return { groups: [profilesGroup()], name: accounts.find((a) => a.me)?.username };
+  const link = isApp ? await get("/api/liaison").catch(() => null) : null; // refusée à qui consulte seulement
+  if (isApp) return { groups: [link ? shareGroup() : null, profilesGroup()], name: accounts.find((a) => a.me)?.username };
   return { groups: [admin ? accessGroup() : null, myAccount(status)], name: status.me?.username };
 
   // ------------------------------------------------------------------ suppression
@@ -63,6 +65,13 @@ export async function renderAccounts({ list, status, redraw }) {
       }) })) : h("p", { class: "small" }, "Pour en garder une trace, faites d'abord une sauvegarde complète du serveur dans ", h("a", { href: "#/parametres/sauvegardes", text: "Sauvegardes" }), "."),
       Field({ label: `Nom du ${what}, pour confirmer`, control: typed, help: `Saisissez : ${a.username}` })),
     actions: [{ label: `Garder le ${what}`, variant: "ghost", value: false }, { label: "Supprimer définitivement", variant: "danger", attrs: { class: "btn btn--danger btn--solid" }, onClick: erase }] });
+  }
+
+  // ------------------------------------------------------------------ partage (téléphone) : il passe par un serveur
+  function shareGroup() {
+    return settingsGroup({ id: "partage", label: "Partager", rows: [link.linked
+      ? settingsRow({ icon: "share", label: "Partager cette collection", hint: `Lien public et comptes : sur ${new URL(link.origin).hostname}`, href: `${link.origin}/#/parametres/profil` })
+      : settingsRow({ icon: "share", label: "Partager une collection", hint: "Il faut un serveur : ManaKura.fr ou le vôtre", href: "#/parametres/synchro" })] });
   }
 
   // ------------------------------------------------------------------ profils (téléphone)
@@ -181,9 +190,22 @@ export async function renderAccounts({ list, status, redraw }) {
     } });
   }
 
+  /** Utile sur un serveur ouvert à d'autres (ManaKura.fr) ; coupé au départ : chez soi, l'administrateur choisit les collections. */
+  function depositRow() {
+    const on = options.members_create;
+    return settingsRow({ icon: "upload", label: "Collections des utilisateurs", hint: on ? "Un Utilisateur peut déposer les siennes depuis son appareil" : "Seul l'Admin crée des collections", data: { key: "depots" },
+      extra: Tag(on ? "Permis" : "Non", { tone: on ? "read" : undefined, icon: on ? "check" : "x" }),
+      onClick: async () => {
+        if (!await confirmDialog({ title: on ? "Ne plus permettre les dépôts ?" : "Permettre aux utilisateurs de déposer leurs collections ?", confirmLabel: on ? "Ne plus permettre" : "Permettre",
+          text: on ? "Les collections déjà déposées restent, avec leur synchronisation." : "En synchronisant leur téléphone ou leur serveur, ils pourront créer ici leurs propres collections. Vous ne les verrez pas." })) return;
+        await call("/api/serveur/options", "PUT", { members_create: !on });
+        await changed(on ? "Dépôts coupés." : "Dépôts permis.");
+      } });
+  }
+
   function accessGroup() {
     return settingsGroup({ id: "acces", label: "Accès et partage", rows: [...[...accounts].sort((a, b) => Boolean(b.me) - Boolean(a.me)).map(accountRow),
-      settingsRow({ icon: "plus", label: "Ajouter un compte", hint: "Donner accès à une collection", onClick: createDialog, data: { key: "nouveau-compte" } }), publicLinkRow(list)] });
+      settingsRow({ icon: "plus", label: "Ajouter un compte", hint: "Donner accès à une collection", onClick: createDialog, data: { key: "nouveau-compte" } }), depositRow(), publicLinkRow(list)] });
   }
 }
 

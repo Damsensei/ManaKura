@@ -552,7 +552,7 @@ class PhoneModeTests(LinkBase):
             self.assertEqual(anonymous.get("/").status_code, 200)
             self.assertEqual(anonymous.get("/api/liaison").json()["linked"], False)
         with self.server:
-            self.assertEqual(self.web.get("/api/liaison").status_code, 404)
+            self.assertFalse(self.web.get("/api/liaison").json()["linked"])  # un serveur peut aussi se relier à un autre
 
     def test_uid_survives_a_personal_backup(self):
         self.phone.sql("INSERT INTO loans(volume_id, borrower, lent_at) VALUES('v', 'Ami', '2026')")
