@@ -24,11 +24,12 @@ class World:
     def __init__(self, root, phone):
         self.values = {"DATA_DIR": root, "DB_PATH": root / "t.db", "PHONE": phone, "SESSION_SECRET": "k" * 40,
                        "COOKIE_SECURE": False, "ADMIN_HASH": "", "MANGACOLLEC_USER": ""}
-        self.connections, self.generations, self.registry, self.depth = {}, {}, (None, None), 0
+        self.connections, self.generations, self.registry = {}, {}, (None, None)
+        self.saved = []  # une pile : `sql` peut être appelé dans un bloc `with` déjà ouvert
 
     def __enter__(self):
-        self.depth += 1
-        self.saved = {k: getattr(config, k) for k in self.values}, db._connections, db._generations, (registry._connection, registry._opened)
+        self.saved.append(({k: getattr(config, k) for k in self.values}, db._connections, db._generations,
+                           (registry._connection, registry._opened)))
         for key, value in self.values.items():
             setattr(config, key, value)
         db._connections, db._generations = self.connections, self.generations
@@ -37,7 +38,7 @@ class World:
 
     def __exit__(self, *_):
         self.registry = registry._connection, registry._opened
-        values, db._connections, db._generations, (registry._connection, registry._opened) = self.saved
+        values, db._connections, db._generations, (registry._connection, registry._opened) = self.saved.pop()
         for key, value in values.items():
             setattr(config, key, value)
 

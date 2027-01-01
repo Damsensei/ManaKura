@@ -103,8 +103,8 @@ class PhoneAccountTests(AccountBase):
         self.assertEqual([c["name"] for c in found["collections"] if not c["here"]], ["Collectors"])
         received = self.attach(self.phone, receive=[other])
         self.run_sync(self.phone, received)
+        series = self.phone.sql("SELECT id FROM series WHERE title='Voyageuse'")[0][0]
         with self.phone:
-            series = next(r[0] for r in self.phone.sql("SELECT id FROM series WHERE title='Voyageuse'"))
             seen = moves.move(db.DEFAULT, received, [series])
             self.assertEqual((seen["volumes"], seen["blocked"]), (3, []), moved)
             moves.move(db.DEFAULT, received, [series], seen["check"])
