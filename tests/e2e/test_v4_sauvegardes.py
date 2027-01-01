@@ -113,7 +113,8 @@ class BackupScreenTests(unittest.TestCase):
         try:
             self.visit(page, "sauvegardes")
             asked = []
-            page.on("request", lambda r: asked.append(r.url))
+            # Les coffrets se lisent 1,5 s après l'ouverture de l'application (core/search.js) : sans rapport avec ce bouton.
+            page.on("request", lambda r: None if r.url.endswith("/api/boxes") else asked.append(r.url))
             button = page.get_by_role("button", name="Activer Synchroniser avec ManaKura")
             self.assertTrue(button.is_disabled())
             button.dispatch_event("click")

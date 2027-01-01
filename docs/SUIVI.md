@@ -37,9 +37,17 @@
 - Émulateur Android 15 (version x86_64, clé de débogage) : mise à jour depuis la 0.18.1 sans perte, séries réunies, possession et annulation dans la collection nommée.
 - Un contrôle échoue sur le poste Windows de développement seulement (type `image/webp` absent du système) ; la CI fait foi.
 
+## Preuves de la 0.20.0 (1er janvier 2027)
+
+- 830 tests serveur (aussi avec les versions de l'application Android) et 241 parcours navigateur ; relecture de sécurité indépendante, six constats corrigés et testés.
+- Émulateur Android 15 (version x86_64, clé de débogage), serveur https local : mise à jour depuis la 0.19.0 sans perte, invitation d'un Viewer (prix refusés par
+  le serveur et par le téléphone) et d'un Utilisateur (collection reçue et affichée aussitôt).
+- Base fictive créée par la 0.18.0 puis ouverte par la 0.20.0 : tomes, comptes, partages et téléphone associé conservés ; l'ancien « lecteur » ne voit plus que la vitrine.
+- Même exception que pour la 0.19.0 sur le poste Windows (`image/webp`) ; la CI fait foi.
+
 ## Prochaine action
 
-Essai de la 0.19.0 sur un vrai téléphone, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Essai de la 0.20.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 
