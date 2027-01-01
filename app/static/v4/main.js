@@ -384,12 +384,18 @@ if (isApp) {
   window.addEventListener("mt4:maj", (e) => { e.preventDefault(); navigate("/parametres/mises-a-jour"); });
   let revision = null;
   let told = 0;
-  onScope(() => { revision = null; });
+  let timer = null;
+  let tries = 0;
+  let round = 0;
+  /** → true tant que rien n'est encore arrivé du serveur (collection tout juste rejointe) : on regarde alors chaque seconde. */
   const follow = async () => {
-    if (isViewer()) { if (document.visibilityState === "visible") store.revalidate({ delay: 0 }); return; } // dernière vitrine reçue du serveur
+    if (isViewer()) { // dernière vitrine reçue du serveur
+      if (document.visibilityState === "visible") store.revalidate({ delay: 0 });
+      return Boolean(store.data()?.waiting);
+    }
     const link = document.visibilityState === "visible" ? await get("/api/liaison").catch(() => null) : null;
-    if (!link?.linked) return;
-    if (revision !== null && link.revision !== revision) store.revalidate({ delay: 0 });
+    if (!link?.linked) return false;
+    if (link.revision !== revision) store.revalidate({ delay: 0 }); // au premier passage aussi : l'échange a pu finir après la lecture de la page
     revision = link.revision;
     const late = link.outdated === "application";
     const waiting = late ? -2 : link.blocked ? -1 : link.conflicts;
@@ -398,9 +404,17 @@ if (isApp) {
         { action: { label: "Voir", onClick: () => navigate(late ? "/parametres/mises-a-jour" : "/parametres/synchro") } });
     }
     told = waiting;
+    return !link.last_ok && !link.error;
   };
-  follow();
-  setInterval(follow, 15000);
+  const again = async () => {
+    const mine = round;
+    const soon = await follow().catch(() => false);
+    if (mine !== round) return; // collection changée pendant l'attente : son propre suivi est lancé
+    tries += 1;
+    timer = setTimeout(again, soon && tries < 30 ? 1000 : 15000);
+  };
+  onScope(() => { round += 1; revision = null; tries = 0; clearTimeout(timer); timer = setTimeout(again, 500); });
+  again();
 }
 
 // ------------------------------------------------------------------ mode ordinateur : barre latérale complète

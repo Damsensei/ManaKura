@@ -154,7 +154,7 @@ class ApkFileTests(unittest.TestCase):
 class ServerTests(Base):
     def setUp(self):
         super().setUp()
-        for target, name, value in ((releases, "SIGNER", EDITOR.fingerprint), (mobile, "DIRECTORY", config.DATA_DIR / "image")):
+        for target, name, value in ((releases, "SIGNER", EDITOR.fingerprint), (config, "APP_VERSION", "0.19.0"), (mobile, "DIRECTORY", config.DATA_DIR / "image")):
             patch = mock.patch.object(target, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -405,7 +405,8 @@ class PhoneTests(Base):
         super().setUp()
         self.content = b"apk" * 50_000
         self.identity = {"package": releases.PACKAGE, "code": 2000, "version": "0.20.0", "schema": 22, "trusted": True}
-        for patch in (mock.patch.object(config, "PHONE", True), mock.patch.dict("os.environ", MANAKURA_CODE="1100"),
+        # Version installée fixe : les versions fictives proposées ici (0.20.0, 0.21.0) restent à venir quel que soit le numéro réel.
+        for patch in (mock.patch.object(config, "PHONE", True), mock.patch.object(config, "APP_VERSION", "0.19.0"), mock.patch.dict("os.environ", MANAKURA_CODE="1100"),
                       mock.patch.object(releases, "identify", lambda _path: dict(self.identity))):
             patch.start()
             self.addCleanup(patch.stop)

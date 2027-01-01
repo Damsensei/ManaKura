@@ -57,6 +57,27 @@ class ProfileBrowserTests(unittest.TestCase):
                     finally:
                         context.close()
 
+    def test_a_series_that_arrives_shows_without_leaving_the_page(self):
+        """Synchronisation du téléphone, ou autre appareil : la liste ouverte se complète, vide ou non."""
+        context, page, _, errors = self.open(390, 900)
+        page.set_default_timeout(8000)
+        fresh = "import('/assets/v4/core/store.js').then((m) => m.revalidate({ delay: 0 })).then(() => true)"
+        try:
+            made = self.api(context, "POST", "/api/collections", {"name": "Arrivages"})["id"]
+            self.api(context, "POST", f"/api/collections/{made}/activer", {})
+            page.reload()
+            for route, title in (("collection", "Première arrivée"), ("collection", "Seconde arrivée")):
+                self.visit(page, route)
+                done = context.request.post("/api/local/series/create", headers={**H, "X-ManaKura-Collection": made},
+                                            data={"title": title, "publisher": "Studio Démo", "released": 2, "total": 2, "owned": "1-1", "status": "terminee"})
+                self.assertTrue(done.ok, done.text())
+                self.assertEqual(page.locator("#view").get_by_text(title).count(), 0)
+                page.evaluate(fresh)
+                page.locator("#view").get_by_text(title).first.wait_for()
+            self.assertEqual(errors, [])
+        finally:
+            context.close()
+
     def test_theme_from_the_profile(self):
         context, page, _, errors = self.open(390, 900)
         page.set_default_timeout(8000)

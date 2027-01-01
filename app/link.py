@@ -661,12 +661,14 @@ def run(answer=None):
     if not link or not _run_lock().acquire(blocking=False):
         return False
     state.update(running=True, sent=0, received=0)
+    missed = False  # une fiche écrite ici après la dernière comparaison
     try:
         moved, tries = 0, 0
         viewing = _viewing(link)
         if viewing:
             moved = _pull_showcase(link)
         for turn in range(0 if viewing else 8):
+            compared = records.index()
             try:
                 count = _pass(link, answer, align=turn < 4)  # réunion impossible d'un côté : échanger quand même
             except records.Stale:  # quelqu'un a écrit entre-temps : comparer de nouveau
@@ -680,6 +682,7 @@ def run(answer=None):
         if not viewing and (moved or not _last["covers"]):
             _exchange_covers(link)
             _last["covers"] = True
+        missed = not viewing and records.index() != compared
         now = time.monotonic()
         state.update(error=None, outdated=None, last_ok=timeutil.now_iso(), revision=state["revision"] + bool(moved))
         if moved or not _last["saved"] or now - _last["saved"] > 1800:
@@ -700,6 +703,8 @@ def run(answer=None):
             _last.update(version=db.data_version(connection), at=time.monotonic())
         state["running"] = False
         _run_lock().release()
+        if missed:
+            trigger()
     return False
 
 

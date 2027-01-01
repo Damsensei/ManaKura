@@ -55,6 +55,11 @@ absente est refusée (403) et `tests/test_access.py` échoue. Le classement suit
 - **Second verrou** : pour un Viewer ou une collection archivée, SQLite refuse les écritures et les connecteurs restent muets.
 - **Secrets du déploiement** (Discord, clés, jeton GitHub…) : collection par défaut seulement (`runtime.deployed`).
 - **Administrateur** : gère les comptes, n'ouvre pas les collections d'autrui. Il a toutefois accès aux fichiers du serveur.
+- **Changer un rôle** : Viewer retire partout le droit d'écrire ; Utilisateur ne le donne que dans les collections de l'administrateur qui
+  fait le changement, jamais dans celles d'un autre (`registry.set_role`).
+- **Invitation en attente** : annulée par un nouveau mot de passe, un changement de rôle, une désactivation. Elle ne sert jamais à un Admin.
+- **Collection retirée à un compte** : ses téléphones la perdent pour de bon. Si elle lui est rendue, il faut une nouvelle invitation.
+- **Collection seulement consultée** : ni son cache de descriptifs, ni les fiches de créateurs ne montrent une série absente de la vitrine.
 - **Sessions** : révoquées par compte (déconnexion, mot de passe changé, compte désactivé). Désactiver un compte ferme aussi les jetons,
   téléphones et adresses secrètes de ses collections. Les anciens cookies du compte historique restent valides.
 - **Nouveau mot de passe** : ferme les sessions, pas les accès sans mot de passe (jeton d'API, calendrier, liste cadeaux, lien public, téléphones associés).

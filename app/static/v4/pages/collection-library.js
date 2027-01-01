@@ -887,11 +887,13 @@ export function renderLibrary(container, params, ctx) {
   const offLists = onListsChange((l) => { lists = l; drawSaved(); });
 
   let pending = 0;
-  const offData = store.subscribe(() => {
+  // Le store annonce les tomes puis les achats, coup sur coup : un seul redessin, et complet.
+  const redraw = () => {
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(() => { computeScope(); compute(); updateCount(); draw(); drawActive(); });
-  });
-  const offTodos = store.subscribe(() => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => { compute(); draw(); }); }, "todos");
+  };
+  const offData = store.subscribe(redraw);
+  const offTodos = store.subscribe(redraw, "todos");
 
   return () => { search.release(); observer?.disconnect(); offData(); offTodos(); offLists(); clearTimeout(timer); cancelAnimationFrame(pending); };
 }

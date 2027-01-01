@@ -331,7 +331,7 @@ class BorderTests(AccessBase):
             code = self.admin.post(f"/api/comptes/{user_id}/invitation", json={}).json()["code"]
         return self.connect().post("/api/appareils/rejoindre", json={"code": code, "name": "Téléphone d'essai"})
 
-    def phone(self, user_id):
+    def paired(self, user_id):
         client = self.connect()
         client.headers["Authorization"] = "Bearer " + self.join(user_id).json()["collections"][0]["token"]
         return client
@@ -355,7 +355,7 @@ class BorderTests(AccessBase):
     def test_a_phone_cannot_write_markup_in_the_public_page(self):
         fill_with_secrets(self.admin, self.shared)
         _, zoe_id = self.linked("zoe", "membre", self.shared)
-        phone = self.phone(zoe_id)
+        phone = self.paired(zoe_id)
         with db.use(self.shared), db.session() as connection:
             key, kept = next(iter(records.read(connection, {"volumes": list(records.build(connection)["volumes"])})["volumes"].items()))
         for number in ('<meta http-equiv="refresh" content="0">', True, [1]):
@@ -387,7 +387,7 @@ class BorderTests(AccessBase):
             self.admin.delete(f"/api/collections/{self.shared}/membres/{zoe_id}")
         for remove in (by_account, by_sharing):
             with self.subTest(remove.__name__):
-                phone = self.phone(zoe_id)
+                phone = self.paired(zoe_id)
                 seen = lambda: phone.get("/api/appareils/compte").status_code  # noqa: B023, E731
                 self.assertEqual(seen(), 200)
                 remove()

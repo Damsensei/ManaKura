@@ -525,6 +525,22 @@ class PairingTests(LinkBase):
                 link.normalize(bad)
 
 
+class LateWriteTests(LinkBase):
+    def test_a_write_made_while_an_exchange_ends_leaves_at_once(self):
+        """Pas à la vérification suivante, cinq minutes plus tard."""
+        self.pair()
+        self.add(self.phone, "Première")
+        asked = mock.Mock()
+        with mock.patch.object(link, "trigger", asked):
+            with mock.patch.object(link, "_exchange_covers", lambda _link: library.create_series(title="Pendant l'échange", publisher="Éditeur fictif", released=1, owned="1-1")):
+                self.sync()
+            asked.assert_called_once()
+            self.sync()
+            self.sync()  # rien n'a changé : aucun échange de plus
+            asked.assert_called_once()
+        self.assert_same()
+
+
 class PhoneModeTests(LinkBase):
     def test_no_account_but_nothing_without_the_session(self):
         with self.phone:

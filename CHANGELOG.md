@@ -13,6 +13,8 @@
 - **Lien public** : montrez une collection à quelqu'un sans compte, avec recherche et tomes manquants. Il se remplace ou se coupe d'un geste.
 - **Invitation** : un lien, par e-mail ou copié, relie l'application Android d'une personne à son compte.
 - **Changer de collection** : la rangée de noms reste à l'écran quand la page défile et remplace l'ancien sélecteur.
+- **Accès** : un nouveau mot de passe annule l'invitation en attente, et un téléphone dont on retire la collection ne la retrouve pas sans nouvelle invitation.
+- **Synchronisation** : une série reçue s'affiche sans changer de page, et une modification faite pendant un échange part aussitôt.
 - **Logo** : la maison remplace la fleur en haut de l'écran du téléphone.
 - Corrigé : un compte sans collection restait bloqué sur la dernière copie, sans pouvoir se déconnecter.
 
