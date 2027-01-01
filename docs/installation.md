@@ -44,14 +44,14 @@ session sont enregistrés dans le volume de données ; l'assistant **disparaît
 définitivement** et ne revient pas aux déploiements suivants (le volume est conservé).
 L'accueil propose ensuite d'ajouter une série à la main, de scanner un code-barres ou d'importer un fichier
 ([Démarrer](utilisation.md#démarrer)). Une source se connecte plus tard, si vous le voulez, dans
-**Paramètres › Services connectés** : sa lecture dépend du site et peut s'arrêter s'il change
+**Paramètres › Connecteurs** : sa lecture dépend du site et peut s'arrêter s'il change
 ([sources et limites](sources-et-limites.md)). Sans source, aucun site de collection n'est contacté.
 
 Garde-fous : l'assistant n'accepte que les adresses du réseau local (privées), et ne crée
 qu'un compte (le second essai reçoit 409) ; les suivants s'ajoutent dans
 **Profil** ([guide](COLLECTIONS.md#donner-un-compte-à-quelquun)). Faire la première visite juste après
 le déploiement. Ensuite, le mot de passe se change dans
-**Profil › Mon compte**, la source dans **Paramètres › Services connectés**, le webhook dans **Paramètres › Notifications**.
+**Profil › Mon compte**, la source dans **Paramètres › Connecteurs**, le webhook aussi.
 
 Pour réinstaller de zéro (rare) : supprimer le volume `manakura_manga_data`, ce
 qui efface aussi la liste d'achats et les réglages.
@@ -253,6 +253,6 @@ DMS-PROD s'appliquent aussi à ce volume.
 | Synchronisation « erreur : Collection publique introuvable » | pseudo erroné ou profil privé : la source doit afficher votre collection sans connexion |
 | « MangaCollec a changé ses pages » (avant : « Structure de page inattendue ») | rien à réparer chez vous : la collection est intacte. Continuez à la main, par ISBN ou par fichier ; voir [sources et limites](sources-et-limites.md) |
 | Éditeur « ? » | avec une source connectée, page de la série pas encore lue. Sinon, corrigez l'éditeur sur la fiche |
-| Aucune idée proposée | activez AniList dans Services connectés ; les suggestions du catalogue viennent, elles, d'une source connectée |
+| Aucune idée proposée | activez AniList dans Connecteurs ; les suggestions du catalogue viennent, elles, d'une source connectée |
 | Prix « bloqué (anti-robot) » | normal pour certaines boutiques : utiliser le lien |
 | Connexion refusée 429 | 5 échecs en 15 min depuis la même IP : patienter |

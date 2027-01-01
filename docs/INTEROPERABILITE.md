@@ -20,7 +20,7 @@ Application de suivi de BD, comics et mangas. Sans rapport avec bubble.io (créa
 
 - Source : [Exporter ma collection](https://www.bubblebd.com/from-help-center/fr/articles/3557448-exporter-ma-collection).
 - Format : CSV, une collection à la fois, gratuit. Ni les colonnes ni le séparateur ne sont documentés ; aucune version n'est indiquée.
-- Dans ManaKura : choisir le fichier, associer les colonnes, enregistrer le modèle.
+- Dans ManaKura : choisir le fichier, associer les colonnes et enregistrer le modèle, ou [décrire le format](ECHANGES.md#décrire-un-format).
 - Résultat : **non essayé**. Il manque un export réel anonymisé : la ligne d'en-têtes et quelques lignes couvrant un album possédé, lu, avec
   prix d'achat, à vendre, prêté, et un tome de manga.
 - Champs perdus : inconnus tant que les colonnes ne le sont pas. Les colonnes non associées sont citées dans l'aperçu.

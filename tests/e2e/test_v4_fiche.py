@@ -106,7 +106,6 @@ class FicheBrowserTests(unittest.TestCase):
                         self.assertIn("1 234 votes".replace(" ", " "), page.locator(".ref-meta").inner_text().replace(" ", " ").replace("\xa0", " "))
                         page.get_by_text("VO : En cours").wait_for()
                         page.locator(".demo-badge").wait_for()
-                        page.locator(".concord-slot").get_by_text("Identique à MangaCollec").wait_for()
                         # « Où l'acheter » : prix les plus bas seulement ; les boutiques sont dans la comparaison.
                         buy = page.locator(".serie-buy")
                         self.assertIn("FNAC", buy.locator(".best-price[data-condition=neuf]").inner_text())
@@ -135,7 +134,7 @@ class FicheBrowserTests(unittest.TestCase):
             # Connecteurs coupés (état réel) : auteurs locaux + invitation à activer AniList.
             self.go(page, f"/#/serie/{sid}/casting")
             self.settle(page)
-            page.get_by_text("Activez AniList dans Paramètres › Services connectés pour voir les personnages").wait_for()
+            page.get_by_text("Activez AniList dans Paramètres › Connecteurs pour voir les personnages").wait_for()
             self.assert_clean_view(page, "casting-coupe")
             page.screenshot(path=str(SHOTS / "casting-390-coupe.png"), full_page=True)
             # AniList simulé : équipe et personnages avec image.
@@ -163,9 +162,9 @@ class FicheBrowserTests(unittest.TestCase):
             self.simulate(page, concordance=DIFF)
             self.go(page, f"/#/serie/{sid}/infos")
             self.settle(page)
-            page.locator(".concord-slot").get_by_text("2 écarts avec MangaCollec").wait_for()
             table = page.locator(".concord-table")
             table.wait_for()
+            self.assertEqual(page.locator(".serie-head, .serie-tags").get_by_text("MangaCollec").count(), 0)  # jamais en tête de fiche
             self.assertIn("Fictives Éd.", table.inner_text())
             self.assertIn("Éditions Fictives", table.inner_text())
             self.assertIn("tome 3", table.inner_text())
@@ -177,14 +176,13 @@ class FicheBrowserTests(unittest.TestCase):
             self.assertIn("Lien seulement", page.locator('.site-row[data-site="manga-sanctuary"]').inner_text())
             self.assert_clean_view(page, "infos-ecarts")
             page.screenshot(path=str(SHOTS / "infos-ecarts-1440.png"), full_page=True)
-            # État réel, connecteurs coupés : pas de note, pas de badge de concordance, raison affichée.
+            # État réel, connecteurs coupés : pas de note, pas de comparaison.
             page.unroute("**/api/series/*/reference*")
             page.unroute("**/api/series/*/concordance")
             page.reload()
             self.settle(page)
             page.locator(".ref-none").get_by_role("link", name="activer MangaUpdates ou AniList").wait_for()
-            page.locator(".concord").get_by_text("Connecteur MangaCollec inactif.").wait_for()  # raison renvoyée par /concordance
-            self.assertEqual(page.locator(".concord-slot .tag").count(), 0)
+            self.assertFalse(page.locator(".concord").is_visible())
             self.assert_clean_view(page, "infos-coupe")
             page.screenshot(path=str(SHOTS / "infos-1440-coupe.png"), full_page=True)
             self.go(page, f"/#/serie/{sid}/univers")

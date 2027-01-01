@@ -312,11 +312,13 @@ class SalesBrowserTests(base.BrowserTests):
                     page.get_by_label("Nom de la collection").fill(name)
                     page.get_by_role("button", name="Créer la collection").click()
                     page.locator("[data-collection]", has_text=name).wait_for()
-                    page.locator(".collection-row [aria-pressed=true]", has_text=name).wait_for()  # apparaît et s'ouvre sans recharger la page
+                    page.locator("[data-collection]", has_text=name).get_by_text("Affichée").wait_for()  # s'ouvre sans recharger la page
+                    self.assertTrue(page.locator(".collection-row").is_hidden())  # jamais dans Paramètres
                     self.assert_clean_view(page, f"collections {width}")
                     page.screenshot(path=str(base.SHOTS / f"collections-{width}.png"), full_page=True)
                     self.settle(page)
                     self.go(page, "collection")
+                    page.locator(".collection-row [aria-pressed=true]", has_text=name).wait_for()
                     self.assertEqual(page.get_by_text("Lame d'Encre").count(), 0)  # vide, et utilisable sans connecteur
                     self.go(page, "ajout")
                     self.assert_clean_view(page, f"ajout dans une collection vide {width}")
@@ -423,7 +425,7 @@ class SalesBrowserTests(base.BrowserTests):
             # À l'écran, la dernière copie de l'appareil : elle porte son propre nom, pas celui de la collection illisible.
             page.locator("[data-collection=principale]").get_by_text("Affichée").wait_for()
             self.assertEqual(row.get_by_text("Affichée").count(), 0)
-            # Sans copie : écran d'erreur, et la rangée mène à une collection lisible.
+            # Sans copie : écran d'erreur, et la rangée, seule sortie même dans Paramètres, mène à une collection lisible.
             page.evaluate("import('/assets/v4/core/offline.js').then((m) => m.forgetSnapshot('principale'))")
             page.reload()
             page.get_by_text("Impossible de charger votre collection").wait_for()

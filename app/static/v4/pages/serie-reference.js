@@ -162,27 +162,14 @@ export function WhereToBuy(volume, { title = "Où l'acheter" } = {}) {
 const WHERE = (f) => (f.entity === "volume" ? `${f.edition ? `${f.edition} · ` : ""}tome ${f.number ?? "?"}` : f.entity === "edition" ? (f.edition || "édition") : "série");
 const shown = (value) => (value === null || value === undefined || value === "" ? "—" : String(value));
 
-/** Badge court pour l'en-tête : « Identique à MangaCollec » / « N écarts avec MangaCollec » ; rien si indisponible. */
-export function ConcordanceBadge(seriesId, { infosHref } = {}) {
-  const slot = h("span", { class: "concord-slot" });
-  later(() => cached(`/api/series/${enc(seriesId)}/concordance`).then((c) => {
-    if (!slot.isConnected || !c?.available) return;
-    const tag = c.identical ? Tag("Identique à MangaCollec", { icon: "check" }) : Tag(`${plural(c.differences, "écart")} avec MangaCollec`, { tone: "loan", icon: "alert" });
-    slot.replaceChildren(infosHref ? h("a", { class: "concord-link", href: infosHref }, tag) : tag);
-  }).catch(() => {}));
-  return slot;
-}
-
-/** Détail de la concordance (onglet Infos) : identique, liste des écarts local / MangaCollec, ou raison. */
+/** Comparaison avec la collection importée (onglet Infos) : identique ou liste des écarts. Rien tant que cet import n'est pas relié. */
 export function Concordance(seriesId) {
-  const box = h("section", { class: "card stack-s concord", "aria-live": "polite" }, h("h2", { class: "h3", text: "Comparaison avec MangaCollec" }), Skeleton({ kind: "lines", count: 2 }));
+  const box = h("section", { class: "card stack-s concord", hidden: true, "aria-live": "polite" }, h("h2", { class: "h3", text: "Comparaison avec MangaCollec" }));
   later(() => cached(`/api/series/${enc(seriesId)}/concordance`).then((c) => {
     if (!box.isConnected) return;
     const headTitle = box.firstChild;
-    if (!c?.available) {
-      box.replaceChildren(headTitle, h("p", { class: "muted small", text: c?.reason || "Comparaison indisponible." }));
-      return;
-    }
+    box.hidden = !c?.available;
+    if (box.hidden) return;
     if (c.identical) {
       box.replaceChildren(headTitle, h("p", { class: "concord-ok" }, Tag("Identique à MangaCollec", { icon: "check" }),
         h("span", { class: "muted small", text: ` ${plural((c.fields || []).length, "champ comparé", "champs comparés")} (titre, éditeur, tomes, dates, ISBN).` })));
@@ -199,7 +186,7 @@ export function Concordance(seriesId) {
           h("td", { text: shown(f.local) }), h("td", { text: f.remote === null && (f.field === "edition" || f.field === "volume") ? "absent (ajout local)" : shown(f.remote) })))))),
       diffs.length > 60 ? h("p", { class: "muted xs", text: `… et ${num(diffs.length - 60)} autres écarts.` }) : "",
       h("p", { class: "muted xs", text: "Ici = valeur affichée (vos corrections comprises) ; MangaCollec = dernière synchronisation, sans appel réseau." }));
-  }).catch((error) => { if (box.isConnected) box.replaceChildren(box.firstChild, h("p", { class: "muted small", text: `Comparaison indisponible : ${error.message}` })); }));
+  }).catch(() => { /* comparaison facultative : rien à montrer */ }));
   return box;
 }
 
@@ -222,8 +209,8 @@ export function OtherSites(seriesId) {
   return box;
 }
 
-/** Bloc « sources » de l'onglet Infos : concordance puis autres sites. */
+/** Bloc « sources » de l'onglet Infos : autres sites, puis comparaison avec l'import relié. */
 export function SourcesBlock(seriesId) {
-  return h("div", { class: "serie-sources" }, Concordance(seriesId), OtherSites(seriesId));
+  return h("div", { class: "serie-sources" }, OtherSites(seriesId), Concordance(seriesId));
 }
 

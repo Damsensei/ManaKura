@@ -1,15 +1,17 @@
-/* Paramètres — services extérieurs : interrupteur, clé, webhook, serveur d'envoi et pseudo dans la ligne du service.
-   Chaque service se règle dans la rubrique où il sert (retour utilisateur du 29/12) : boutiques et eBay dans Prix et
-   boutiques, Discord et e-mail dans Notifications, jeton GitHub dans Aide et diagnostic, les autres dans Services
-   connectés. Routes : /api/connectors, /api/sources, /api/account/integrations, /api/account/smtp, /api/account/api-token. */
+/* Paramètres › Connecteurs : toutes les sources et tous les services, rangés par catégorie (app/connectors.py). Chaque ligne dit
+   en une phrase ce qu'on y récupère, et porte tout son réglage : interrupteur, clé, webhook, serveur d'envoi, pseudo, retrait.
+   Un connecteur de base n'a pas d'interrupteur. Les autres rubriques n'en montrent que l'état, avec un lien (servicesCard).
+   MangaCollec est un import parmi d'autres, au même rang qu'un fichier.
+   Routes : /api/connectors, /api/sources, /api/account/integrations, /api/account/smtp, /api/account/api-token. */
 
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { Button, Field, Menu, Notice, Switch, Tag, confirmDialog, guard, h, input, select, toast } from "../core/ui.js";
 import { date, dateTime, num, plural } from "../core/format.js";
-import { card, form, numberInput, submit } from "./parametres-common.js";
+import { currentCollection } from "../core/collections.js";
+import { card, form, numberInput, settingsRow, submit } from "./parametres-common.js";
 
-// ------------------------------------------------------------------ Services connectés
+// ------------------------------------------------------------------ Connecteurs
 /** Valeur secrète d'un service (runtime.SECRETS) : jamais réaffichée, seulement « enregistrée » ou non.
  *  Une valeur imposée par le déploiement (variable d'environnement ou fichier) n'est pas modifiable ici. */
 const KEYS = {
@@ -21,15 +23,8 @@ const KEYS = {
   github: { id: "github_token", name: "Jeton", label: "Jeton GitHub (signalements)", placeholder: "github_pat_…", pattern: "(github_pat|ghp)_[A-Za-z0-9_]+",
     help: "Facultatif : permet à « Aide et diagnostic » de créer directement un ticket, même si la vérification des mises à jour est inactive. Jeton « fine-grained » limité au dépôt ManaKura, permission Issues : lecture et écriture, rien d'autre." },
   discord: { id: "discord_webhook", name: "Webhook", label: "Adresse du webhook", type: "url", required: true, placeholder: "https://discord.com/api/webhooks/…",
-    help: "Discord › Paramètres du salon › Intégrations › Webhooks. Les alertes à envoyer se choisissent juste en dessous." },
+    help: "Discord › Paramètres du salon › Intégrations › Webhooks. Les alertes à envoyer se choisissent dans Notifications." },
 };
-
-/** Services réglés dans une autre rubrique : chacun est là où il sert, et nulle part ailleurs. */
-const ELSEWHERE = new Set(["shops", "ebay", "discord", "smtp", "github"]);
-const GROUPS = [
-  { title: "Séries et informations", ids: ["mangacollec", "anilist", "mangaupdates", "wikipedia"] },
-  { title: "Livres et ISBN", ids: ["bnf", "googlebooks", "openlibrary"] },
-];
 
 async function loadServices() {
   const [list, sources, smtp, status] = await Promise.all([get("/api/connectors"), get("/api/sources"),
@@ -38,33 +33,58 @@ async function loadServices() {
   return { list, sources, smtp, status };
 }
 
-/** Carte des services utiles à une rubrique (Notifications, Prix et boutiques, Aide) : interrupteur, clé et détails. */
-export async function servicesCard(title, intro, ids, redraw, { toggle = true } = {}) {
-  const loaded = await loadServices();
-  const rows = ids.map((id) => loaded.list.find((c) => c.id === id)).filter(Boolean);
-  return card(title, intro, h("ul", { class: "list" }, rows.map((c) => serviceRow(c, { ...loaded, redraw, toggle }))));
+/** État des connecteurs utiles à une rubrique (Notifications, Prix et boutiques, Aide) ; chaque ligne mène à son réglage. */
+export async function servicesCard(title, intro, ids) {
+  const [list, status] = await Promise.all([get("/api/connectors"), store.loadStatus().catch(() => ({}))]);
+  return card(title, intro, h("ul", { class: "list settings-actions" }, ids.map((id) => list.find((c) => c.id === id)).filter(Boolean).map((c) => {
+    const { secret } = secretOf(c.id, status);
+    const missing = c.enabled && KEYS[c.id]?.required && !secret.set;
+    return settingsRow({ icon: "plug", label: c.name, hint: c.gets, href: `#/parametres/connecteurs?service=${c.id}`, data: { service: c.id },
+      extra: missing ? Tag(`${KEYS[c.id].name} à saisir`, { tone: "loan", icon: "alert" }) : c.enabled ? Tag("Actif", { tone: "read", icon: "check" }) : Tag("Inactif", { icon: "x" }) });
+  })));
 }
 
-export async function renderConnectors(redraw) {
+/** Importer sans connexion : un fichier que l'autre application sait exporter. */
+const fileImports = () => [
+  ["Bubble", "Votre collection, à partir du fichier CSV que Bubble exporte."],
+  ["Autre application ou tableur", "Votre collection, à partir d'un fichier CSV ou Excel, même d'un format particulier."],
+].map(([name, gets]) => h("li", { class: "list-row connector-row", dataset: { file: name } },
+  h("div", { class: "list-row-main" }, h("span", { class: "row" }, h("strong", { text: name }), Tag("Par fichier", { icon: "upload" })), h("small", { text: gets })),
+  Button({ label: "Importer", size: "small", href: "#/parametres/transfert", attrs: { "aria-label": `Importer depuis : ${name}` } })));
+
+export async function renderConnectors(redraw, { query = {} } = {}) {
   const loaded = await loadServices();
-  const here = loaded.list.filter((c) => !ELSEWHERE.has(c.id));
-  const groups = GROUPS.map((g) => ({ title: g.title, items: here.filter((c) => g.ids.includes(c.id)) }));
-  const known = new Set(GROUPS.flatMap((g) => g.ids));
-  groups.at(-1).items.push(...here.filter((c) => !known.has(c.id)));
-  const c = loaded.sources.counts || {};
-  return [
-    h("section", { class: "card stack" }, h("p", { class: "muted small", text: "Sites consultés pour compléter vos séries. Tout est facultatif : un service inactif ne fait aucune requête." }),
-      groups.map((g) => h("div", { class: "stack-s" }, h("h3", { class: "h3", text: g.title }),
-        h("ul", { class: "list" }, g.items.map((c) => serviceRow(c, { ...loaded, redraw })))))),
-    h("p", { class: "muted small", text: `Dans ManaKura : ${plural(c.local_series || 0, "série créée", "séries créées")}, ${plural(c.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(c.local_possessions || 0, "tome possédé", "tomes possédés")}. Votre collection est la référence.` }),
-    h("p", { class: "muted small" }, "Ailleurs : ", h("a", { href: "#/parametres/prix", text: "boutiques et eBay" }), " · ", h("a", { href: "#/parametres/notifications", text: "Discord et e-mail" }), "."),
+  const groups = [];
+  for (const c of loaded.list) {
+    let group = groups.find((g) => g.id === c.category.id);
+    if (!group) groups.push(group = { ...c.category, rows: [] });
+    group.rows.push(serviceRow(c, { ...loaded, redraw }));
+  }
+  groups.find((g) => g.id === "import")?.rows.push(...fileImports());
+  const counts = loaded.sources.counts || {};
+  const page = [
+    h("p", { class: "muted small", text: "Votre collection appartient à ManaKura : un connecteur la complète, il n'en est jamais la référence. Inactif, il ne fait aucune requête." }),
+    h("div", { class: "connector-groups" }, groups.map((g) => h("section", { class: "card stack-s", dataset: { category: g.id }, "aria-labelledby": `connecteurs-${g.id}` },
+      h("h3", { id: `connecteurs-${g.id}`, text: g.label }), h("ul", { class: "list" }, g.rows)))),
+    h("p", { class: "muted small", text: `Dans ManaKura : ${plural(counts.local_series || 0, "série créée", "séries créées")}, ${plural(counts.local_follows || 0, "édition suivie", "éditions suivies")}, ${plural(counts.local_possessions || 0, "tome possédé", "tomes possédés")}.` }),
   ];
+  // Venu d'une autre rubrique : le connecteur demandé est déjà ouvert sous les yeux.
+  const asked = query.service && page.map((n) => n.querySelector(`[data-connector="${CSS.escape(query.service)}"]`)).find(Boolean);
+  if (asked) {
+    asked.querySelector("details").open = true;
+    requestAnimationFrame(() => { asked.scrollIntoView({ block: "center" }); asked.querySelector("summary").focus({ preventScroll: true }); });
+  }
+  return page;
 }
 
-function serviceRow(c, { sources, smtp, status, redraw, toggle = true }) {
-  const key = KEYS[c.id];
+function secretOf(id, status) {
+  const key = KEYS[id];
   const states = key ? (key.fields || [key]).map((f) => status.secrets?.[f.id] || {}) : [];
-  const secret = key ? { set: states.every((x) => x.set), locked: states.some((x) => x.locked) } : null;
+  return { key, secret: key ? { set: states.every((x) => x.set), locked: states.some((x) => x.locked) } : null };
+}
+
+function serviceRow(c, { sources, smtp, status, redraw }) {
+  const { key, secret } = secretOf(c.id, status);
   const health = c.last_error && (!c.last_ok || c.last_error_at > c.last_ok)
     ? Tag("Erreur récente", { tone: "missing", icon: "alert", title: c.last_error })
     : c.last_ok ? Tag("Fonctionne", { tone: "read", icon: "check", title: `Dernier succès : ${dateTime(c.last_ok)}` }) : null;
@@ -77,29 +97,40 @@ function serviceRow(c, { sources, smtp, status, redraw, toggle = true }) {
         secret?.set ? Tag(`${key.name} enregistré${key.name === "Clé" ? "e" : ""}`, { tone: "read", icon: "check" }) : key?.required && c.enabled ? Tag(`${key.name} à saisir`, { tone: "loan", icon: "alert" }) : null,
         c.id === "mangacollec" && sources.mangacollec?.user ? Tag(sources.mangacollec.user, { icon: "user", title: "Pseudo MangaCollec" }) : null,
         c.id === "mangacollec" && c.enabled && !sources.mangacollec?.user ? Tag("Pseudo à saisir", { tone: "loan", icon: "alert" }) : null),
-      h("small", { text: c.capabilities.map((x) => x.label).join(" · ") }),
+      h("small", { text: c.gets }),
       h("details", { class: "disclosure connector-details" }, h("summary", { "aria-label": `${c.name} : ${summary}`, text: summary }),
         h("div", { class: "stack-s" }, own,
           h("dl", { class: "kv small" },
+            h("dt", { text: "Sert à" }), h("dd", { text: c.capabilities.map((x) => x.label).join(" · ") }),
             h("dt", { text: "Conditions" }), h("dd", { text: c.terms || "—" }),
             h("dt", { text: "Dernier succès" }), h("dd", { text: c.last_ok ? dateTime(c.last_ok) : "jamais" }),
-            h("dt", { text: "Dernière erreur" }), h("dd", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" }))))),
-    !toggle ? null : c.always_on ? Tag("Source de base", { tone: "read", icon: "check", title: "Toujours active" })
-      : Switch({ label: c.enabled ? "Actif" : "Inactif", checked: c.enabled, onChange: (checked, e) => toggleService(c, checked, e.target, sources, redraw) }));
+            h("dt", { text: "Dernière erreur" }), h("dd", { text: c.last_error ? `${dateTime(c.last_error_at)} — ${c.last_error}` : "—" })),
+          removable(c, sources, secret) ? h("div", {}, Button({ label: "Retirer ce connecteur", icon: "trash", variant: "danger", size: "small", onClick: (e) => removeService(c, e.currentTarget, redraw) })) : null))),
+    c.always_on ? Tag("Toujours actif", { tone: "read", icon: "shield", title: "Fourni avec ManaKura : il ne se coupe pas et ne se retire pas" })
+      : Switch({ label: c.enabled ? "Actif" : "Inactif", checked: c.enabled, onChange: (checked, e) => toggleService(c, checked, e.target, redraw) }));
 }
 
-async function toggleService(c, checked, box, sources, redraw) {
+/** Quelque chose à effacer : pseudo ou clé saisi ici (le serveur d'e-mail a son bouton dans smtpPane). Ce que le déploiement impose ne se retire pas. */
+const removable = (c, sources, secret) => c.removable && currentCollection()?.role !== "contributeur" && (c.id === "mangacollec" ? Boolean(sources.mangacollec?.user) : Boolean(secret?.set && !secret.locked));
+
+async function removeService(c, button, redraw) {
   const mc = c.id === "mangacollec";
-  // Couper MangaCollec retire de la collection les tomes qui n'ont pas été adoptés : confirmation.
-  if (mc && !checked && sources.counts?.mangacollec_possessions && !await confirmDialog({ title: "Désactiver MangaCollec ?",
-    text: "Sans « Adopter en local » au préalable, ses tomes, coffrets et suivis disparaissent de la collection (réversible en réactivant).", confirmLabel: "Désactiver", danger: true })) {
-    box.checked = true;
-    return;
-  }
+  if (!await confirmDialog({ title: `Retirer ${c.name} ?`, confirmLabel: "Retirer", danger: true,
+    text: mc ? "Le pseudo est oublié et plus rien n'est lu. Les tomes, coffrets et suivis déjà importés restent dans votre collection."
+      : "Il est coupé et ses réglages enregistrés ici sont effacés. Votre collection ne change pas." })) return;
+  const done = await guard(button, () => send(`/api/connectors/${encodeURIComponent(c.id)}`, "DELETE", undefined, { noQueue: true }), { success: `${c.name} retiré.` });
+  if (!done) return;
+  await store.loadStatus({ force: true }).catch(() => {});
+  if (mc) await store.load({ force: true });
+  redraw();
+}
+
+async function toggleService(c, checked, box, redraw) {
+  const mc = c.id === "mangacollec";
   box.disabled = true;
   await guard(null, async () => {
     try { await send(`/api/connectors/${encodeURIComponent(c.id)}`, "PUT", { enabled: checked }); } catch (error) { box.checked = !checked; throw error; } finally { box.disabled = false; }
-    toast(`${c.name} ${checked ? "activé" : "désactivé"}.`, { tone: "success" });
+    toast(`${c.name} ${checked ? "activé" : "désactivé"}.${mc && !checked ? " Vos tomes restent dans votre collection." : ""}`, { tone: "success" });
     if (mc) await store.load({ force: true });
     redraw();
   });
@@ -120,7 +151,7 @@ function secretPane(key, secret, redraw) {
   }, fields.map((f) => Field({ label: f.label, help: f.help, control: input({ name: f.id, type: f.type || "password", autocomplete: "off", spellcheck: "false", pattern: f.pattern, maxlength: "300",
     placeholder: secret.set ? "Déjà enregistré — nouvelle valeur pour remplacer" : f.placeholder }) })),
   h("div", { class: "form-actions" }, submit(secret.set ? "Remplacer" : "Enregistrer"),
-    secret.set ? Button({ label: "Retirer", variant: "danger", onClick: (e) => save(Object.fromEntries(fields.map((f) => [f.id, ""])), e.currentTarget, `${key.label} : retiré.`) }) : null));
+    secret.set ? Button({ label: `Retirer ${key.name === "Clé" ? "la" : "le"} ${key.name.toLowerCase()}`, variant: "danger", onClick: (e) => save(Object.fromEntries(fields.map((f) => [f.id, ""])), e.currentTarget, `${key.label} : retiré.`) }) : null));
 }
 
 /** Serveur d'envoi (GET|PUT|DELETE /api/account/smtp). Mot de passe jamais réaffiché ; changer de serveur le redemande. */
@@ -188,7 +219,7 @@ function mangacollecPane(c, sources, status, redraw) {
     }, Field({ label: "Pseudo MangaCollec (profil public)", control: input({ name: "mc", value: status.user || "", required: true, pattern: "[\\w.\\-]+", maxlength: "60" }), help: "Modifiable à tout moment. Le profil doit être public." }),
     h("div", { class: "form-actions" }, submit())),
     h("div", { class: "btn-row" },
-      count ? Button({ label: "Adopter en local", icon: "download", title: "Copie suivis et possessions dans votre collection : vous pourrez ensuite désactiver MangaCollec sans rien perdre.",
+      count ? Button({ label: "Adopter en local", icon: "download", title: "Copie dès maintenant suivis et possessions dans votre collection. C'est aussi fait tout seul quand vous coupez ou retirez MangaCollec.",
         onClick: (e) => guard(e.currentTarget, async () => { const r = await send("/api/sources/mangacollec/adopt", "POST", {}); toast(`Adopté : ${r.summary}.`, { tone: "success" }); await store.load({ force: true }); redraw(); }) }) : null,
       c.enabled && mc.user ? Button({ label: "Synchroniser…", icon: "sync", attrs: { "aria-haspopup": "menu" }, onClick: (e) => syncMenu(e.currentTarget) }) : null,
       c.enabled && mc.user ? Button({ label: "Voir les écarts", icon: "list", href: "#/parametres/ecarts" }) : null));

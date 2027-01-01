@@ -108,7 +108,7 @@ class OrderBrowserTests(unittest.TestCase):
         for width in (390, 1440):
             with self.subTest(width=width):
                 def steps(page, api, width=width):
-                    page.goto("/#/parametres/notifications")
+                    page.goto("/#/parametres/connecteurs")
                     self.settle(page)
                     row = page.locator("[data-connector=smtp]")
                     row.locator("summary").click()

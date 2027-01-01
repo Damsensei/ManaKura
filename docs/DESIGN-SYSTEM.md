@@ -136,17 +136,17 @@ Interlignage 1.5 (corps) / 1.2 (titres). Graisses 400 / 600 / 700 uniquement. Ti
 
 | Largeur | Navigation | En-tête |
 | --- | --- | --- |
-| < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Personnage, thème, Paramètres (Profil s'ouvre par Paramètres) |
+| < 768 px | barre du bas : Accueil · Collection · Lecture · **＋** · Achats · Stats | logo, recherche globale, Personnage, thème, Paramètres (Profil compris, à toutes les tailles) |
 | 768–1279 px | rail 88 px (icône + libellé), ＋ en tête | logo + nom, recherche, thème, Paramètres |
 | ≥ 1280 px au doigt | barre latérale 264 px, « ＋ Ajouter » en tête | idem |
-| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : Personnage sous Accueil, groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques), Mode magasin, Écarts entre sources (pastille du nombre à arbitrer) ; onglets de page masqués. Paramètres n'y figure pas : page à part, par la roue | idem |
+| ≥ 1280 px **et souris** (mode ordinateur, `core/nav.js`, classe `is-desktop`) | barre latérale complète : Personnage sous Accueil, groupes repliables avec les sous-écrans (Collection, Lecture, Achats, Statistiques), Mode magasin ; onglets de page masqués. Paramètres n'y figure pas : page à part, par la roue | idem |
 
 Mode ordinateur : contenu sur toute la largeur (pas de `--content-max`), barre latérale collante.
 Les fiches s'ouvrent en pleine page. Détail d'un tome (≥ 768 px) : carte `.tome-inline` insérée
 sous la grille de son édition, case du tome encadrée (`.is-current`) ; < 768 px : `Sheet` du bas.
 (Un volet latéral de fiche a été essayé puis retiré le 26/12/2026 à la demande de l'utilisateur.)
 
-**Rangée de collections** (`CollectionRow`) : seul sélecteur, en haut de chaque page et fixe au défilement ; un geste change de collection. Invisible tant
+**Rangée de collections** (`CollectionRow`) : seul sélecteur, en haut de chaque page sauf dans Paramètres, et fixe au défilement ; un geste change de collection. Invisible tant
 qu'il n'existe qu'une collection. Avant un scan, un import ou une vente, `CollectionTarget` rappelle la collection visée, avec
 « Lecture seule » le cas échéant.
 

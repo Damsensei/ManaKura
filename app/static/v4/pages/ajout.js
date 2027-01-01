@@ -57,7 +57,7 @@ export function render(root, params, ctx) {
       await store.load({ force: true }).catch(() => {});
       ctx.navigate(href("/serie", res.series_id));
     });
-    mcHost.replaceChildren(form);
+    mcHost.replaceChildren(h("details", { class: "disclosure" }, h("summary", { text: "J'ai le lien MangaCollec d'une série" }), form));
   }).catch(() => {});
 
   async function search() {
@@ -89,7 +89,7 @@ export function render(root, params, ctx) {
     await guard(button, async () => {
       const connectors = await get("/api/connectors");
       if (!connectors.some((connector) => connector.id === "anilist" && connector.enabled)) {
-        toast("Activez AniList dans Paramètres › Services connectés pour rechercher en ligne.");
+        toast("Activez AniList dans Paramètres › Connecteurs pour rechercher en ligne.");
         return;
       }
       const { result } = await get(`/api/catalog/anilist?q=${encodeURIComponent(query)}`);

@@ -128,10 +128,10 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .nav-add:hover { background: var(--brand-hover); }
 .nav-add .ico { width: 28px; height: 28px; }
 .nav-add-label { display: none; }
-/* Personnage et Profil : dans la navigation de gauche dès qu'elle existe. Sur téléphone, Personnage passe dans l'en-tête
-   et Profil s'ouvre par Paramètres. */
-@media (max-width: 767px) { .nav-character, .nav-profile { display: none; } }
+/* Personnage : dans la navigation de gauche dès qu'elle existe ; sur téléphone, dans l'en-tête. */
+@media (max-width: 767px) { .nav-character { display: none; } }
 @media (min-width: 768px) { #character-link { display: none; } }
+.is-viewer #character-link { display: none; } /* déjà dans sa navigation, à toutes les tailles */
 
 .app-main {
   width: 100%; max-width: var(--content-max); margin: 0 auto;
@@ -363,16 +363,13 @@ small { font-size: max(.83em, var(--fs-xs)); }
 .report-row { flex-wrap: wrap; gap: var(--sp-2); }
 .report-context { max-height: 20rem; }
 
-/* Pastille des écarts sur la roue des Paramètres (téléphone, tablette). */
+/* Pastille des écarts sur la roue des Paramètres. */
 #settings-link { position: relative; }
 .header-badge { position: absolute; top: -4px; right: -6px; min-width: 18px; line-height: 18px; padding: 0 4px; }
 .header-badge[hidden] { display: none; }
 .nav-tree-link[hidden] { display: none; }
 
-/* Viewer : une vitrine, son personnage, son profil, et rien qui mène à un écran fermé pour lui. */
-.is-viewer .app-nav > .nav-link:not([data-nav="collection"], [data-nav="personnage"], [data-nav="profil"]), .is-viewer .nav-add-wrap,
-.is-viewer [data-tree]:not([data-tree="collection"], [data-tree="personnage"], [data-tree="profil"]), .is-viewer .nav-tree :is(.nav-tree-sub, .nav-tree-toggle, .nav-sep) { display: none; }
-@media (max-width: 767px) {
-  .is-viewer .app-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .is-viewer .nav-profile { display: flex; }
-}
+/* Viewer : une vitrine, son personnage, son profil dans Paramètres, et rien qui mène à un écran fermé pour lui. */
+.is-viewer .app-nav > .nav-link:not([data-nav="collection"], [data-nav="personnage"]), .is-viewer .nav-add-wrap,
+.is-viewer [data-tree]:not([data-tree="collection"], [data-tree="personnage"]), .is-viewer .nav-tree :is(.nav-tree-sub, .nav-tree-toggle, .nav-sep) { display: none; }
+@media (max-width: 767px) { .is-viewer .app-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .is-viewer .nav-character { display: flex; } }

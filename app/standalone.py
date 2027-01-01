@@ -4,7 +4,7 @@ from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from . import auth, bnf, connectors, db, enrich, library, migrations, overrides, purchases, reading, sales, stats, timeutil, updates
+from . import auth, bnf, connectors, db, enrich, library, link, migrations, overrides, purchases, reading, sales, stats, sync, timeutil, updates
 from .schemas import BaseModel, Field, field_validator
 
 router = APIRouter()
@@ -72,7 +72,21 @@ def connector_list():
 
 @router.put("/api/connectors/{connector_id}", dependencies=Auth)
 def connector_toggle(connector_id: str, values: ConnectorInput):
+    if connector_id == "mangacollec" and not values.enabled:
+        library.keep_imported()
     return _guard(connectors.set_enabled, connector_id, values.enabled)
+
+
+@router.delete("/api/connectors/{connector_id}", dependencies=Auth)
+def connector_remove(connector_id: str):
+    """Coupé et réglages effacés ; les tomes qu'il avait apportés restent dans la collection."""
+    if connector_id == "mangacollec":
+        if link.linked():
+            raise HTTPException(status_code=409, detail="Ce téléphone suit un serveur : MangaCollec se retire sur le serveur.")
+        if sync.state["running"]:
+            raise HTTPException(status_code=409, detail="Une lecture est en cours : retirez MangaCollec quand elle est terminée.")
+        library.keep_imported()
+    return _guard(connectors.remove, connector_id)
 
 
 # ---- exemplaires ---------------------------------------------------------------------------

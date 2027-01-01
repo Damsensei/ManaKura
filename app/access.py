@@ -265,6 +265,8 @@ _TABLE = {
         POST /api/transfert/annuler/{import_id}
         POST /api/transfert/profils
         DELETE /api/transfert/profils
+        POST /api/transfert/formats
+        DELETE /api/transfert/formats
         POST /api/createurs/fiche/{key}/actualiser
         POST /api/outbox/{item_id}/done
         PUT /api/settings
@@ -295,6 +297,7 @@ _TABLE = {
     OWNER: """
         POST /api/vitrine/lien
         PUT /api/account/integrations
+        DELETE /api/connectors/{connector_id}
         PUT /api/account/smtp
         DELETE /api/account/smtp
         POST /api/account/smtp/test

@@ -1,6 +1,6 @@
 /* Widgets de l'accueil. Par défaut, le personnage de la collection puis trois étagères (derniers ajouts, dernières lectures, dernières sorties) ; tous les
    autres s'ajoutent à la demande (retour utilisateur du 29/12). Chacun répond à UNE question et mène à une action.
-   Définition : { id, group, title, question, icon, byDefault?, wide?, render(src) → { body, actions, count? } }.
+   Définition : { id, group, title, question, icon, byDefault?, wide?, compact?, render(src) → { body, actions, count? } }.
    `src` donne accès aux sources partagées (promesses mises en cache par la page) :
    budget (/api/budget/overview), plan (/api/plan), reading (/api/reading),
    ledger (/api/ledger sur 30 jours), favorites (/api/lists?kind=favoris), characters (core/characters.js). Le reste vient du store.
@@ -470,9 +470,9 @@ export const GROUPS = [
   { id: "suivi", title: "Suivi" },
 ];
 
-/** Catalogue. `byDefault` : affiché sans rien régler ; `wide` : toute la largeur (étagères, chiffres). */
+/** Catalogue. `byDefault` : affiché sans rien régler ; `wide` : toute la largeur (étagères, chiffres) ; `compact` : une bande sans titre visible. */
 export const WIDGETS = [
-  { id: "mana", group: "essentiel", byDefault: true, wide: true, title: "Mon personnage", question: "Qui est votre collection : son nom, son titre, son niveau et son mana.", icon: "character", render: personnage },
+  { id: "mana", group: "essentiel", byDefault: true, wide: true, compact: true, title: "Mon personnage", question: "Qui est votre collection : son nom, son titre, son niveau et son mana.", icon: "character", render: personnage },
   { id: "ajouts", group: "essentiel", byDefault: true, wide: true, title: "Derniers ajouts", question: "Les tomes entrés dans votre collection.", icon: "plus", render: ajouts },
   { id: "lectures", group: "essentiel", byDefault: true, wide: true, title: "Dernières lectures", question: "Les tomes que vous venez de lire.", icon: "check", render: lectures },
   { id: "parutions", group: "essentiel", byDefault: true, wide: true, title: "Dernières sorties", question: "Les tomes parus récemment dans vos séries suivies.", icon: "calendar", render: parutions },

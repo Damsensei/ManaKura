@@ -59,7 +59,7 @@ class WindowsAndBackTests(unittest.TestCase):
         button = self.rename()
         self.back()
         self.windows(0)
-        self.at("profil")
+        self.at("parametres/profil")
         self.assertTrue(button.evaluate("(b) => b === document.activeElement"))
         self.back()
         self.at("achats")
@@ -72,7 +72,7 @@ class WindowsAndBackTests(unittest.TestCase):
         self.rename()
         self.back()
         self.windows(0)
-        self.at("profil")
+        self.at("parametres/profil")
 
     def test_normal_close_leaves_no_history_entry(self):
         self.visit("achats", "profil")
@@ -107,7 +107,7 @@ class WindowsAndBackTests(unittest.TestCase):
                 leave()
                 self.page.get_by_role("button", name="Abandonner", exact=True).click()
                 self.windows(0)
-                self.at("profil")
+                self.at("parametres/profil")
         self.back()
         self.at("achats")
 

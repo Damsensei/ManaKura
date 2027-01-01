@@ -71,7 +71,7 @@ function invitationCard(link, { open }) {
 
 const viewedCard = () => card("Synchronisation", "Cette collection est en consultation : elle se met à jour seule quand le serveur est joignable, et reste lisible hors ligne.",
   h("div", { class: "btn-row" }, Button({ label: "Actualiser", icon: "sync", variant: "primary", onClick: (e) => guard(e.currentTarget, () => store.revalidate({ delay: 0 })) }),
-    Button({ label: "Retirer de ce téléphone", variant: "ghost", href: "#/profil" })));
+    Button({ label: "Retirer de ce téléphone", variant: "ghost", href: "#/parametres/profil" })));
 
 function joinCard(link, redraw) {
   const url = input({ name: "url", inputmode: "url", autocapitalize: "none", autocomplete: "off", spellcheck: "false", required: true, placeholder: "192.168.1.10:10020", value: link?.url || "" });

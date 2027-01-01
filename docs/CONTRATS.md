@@ -55,7 +55,7 @@ Ce que tout changement doit respecter : données, droits, routes. Une évolution
 
 | Module | Préfixe |
 | --- | --- |
-| `app/api_transfer.py`, `app/transfer.py` | `/api/transfert/…` |
+| `app/api_transfer.py`, `app/transfer.py`, `app/transfer_format.py` | `/api/transfert/…` |
 | `app/api_creators.py`, `app/creators.py` | `/api/createurs…` |
 | `app/api_vault.py`, `app/vault.py` | `/api/coffre/…` |
 | `app/api_releases.py`, `app/releases.py` | `/api/versions/…` |

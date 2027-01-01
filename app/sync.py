@@ -151,7 +151,7 @@ def _check_losses(connection, collection, accept):
     names = {table: name for table, _, name in _LISTS}
     text = ", ".join(f"{names[t]} : {after} au lieu de {before}" for t, (before, after, _) in losses.items())
     error = Shrunk(f"MangaCollec montre soudain beaucoup moins de choses ({text}). Rien n'a été effacé ici. Vérifiez votre profil là-bas, puis "
-                   "confirmez dans Paramètres › Services connectés si c'est normal.")
+                   "confirmez dans Paramètres › Connecteurs si c'est normal.")
     error.pending = {"losses": losses, "at": timeutil.now_iso()}
     raise error
 

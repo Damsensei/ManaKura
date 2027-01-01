@@ -15,6 +15,7 @@ const COUNTS = [["series", "série créée", "séries créées"], ["editions", "
   ["loans", "prêt", "prêts"], ["todos", "achat ou commande", "achats et commandes"], ["sales", "vente", "ventes"], ["expenses", "dépense", "dépenses"],
   ["follows", "suivi", "suivis"], ["creators", "créateur", "créateurs"], ["completed", "fiche complétée", "fiches complétées"],
   ["unowned", "tome retiré de la collection", "tomes retirés de la collection"], ["same", "élément déjà identique", "éléments déjà identiques"]];
+let lastFormat = ""; // format choisi : gardé quand la page se redessine
 const PERSONAL = [["paid_price", "prix payé", "prix payés"], ["location", "emplacement", "emplacements"], ["note", "note", "notes"]];
 const OPTIONS = [["create", "Créer les séries, éditions et tomes inconnus"], ["duplicates", "Compter une ligne répétée comme un exemplaire de plus"],
   ["unown", "Retirer de la collection les tomes marqués « non possédé »"], ["overwrite", "Remplacer mes valeurs par celles du fichier (jamais les achats ni les ventes)"]];
@@ -31,11 +32,62 @@ export async function renderTransfer(redraw) {
 }
 
 // ------------------------------------------------------------------ importer
+/** Point de départ d'une description ; la grammaire : app/transfer_format.py et docs/ECHANGES.md. */
+const FORMAT_EXAMPLE = `# Une colonne du fichier = un champ de ManaKura
+Titre = {série} - Tome {tome}
+EAN = ISBN
+Acheté le = Date d'achat
+Prix = Prix payé
+
+# Réglages, tous facultatifs
+séparateur : point-virgule
+dates : JJ/MM/AAAA
+`;
+const FORMAT_RULES = [["séparateur : point-virgule", "ou virgule, tabulation, barre"], ["encodage : Windows-1252", "ou UTF-8, ISO-8859-1, UTF-16"],
+  ["en-têtes : non", "le fichier commence par les données ; écrire alors « colonne 1 = Série »"], ["lignes à ignorer : 2", "avant les en-têtes"],
+  ["dates : JJ/MM/AAAA", "l'ordre et les signes des dates du fichier"], ["possédé si : x, Collection", "les autres valeurs veulent dire non possédé"],
+  ["lu si : Terminé", "les autres valeurs veulent dire non lu"], ["tous possédés : non", "sans colonne « Possédé »"]];
+
+/** Décrire ou modifier un format : du texte, saisi, collé ou lu dans un fichier. Le serveur dit quelle ligne ne va pas. */
+function formatDialog(info, current, saved) {
+  const name = input({ name: "name", maxlength: "60", required: true, value: current?.name || "", placeholder: "Mon ancienne application" });
+  const text = textarea({ name: "text", rows: "12", required: true, maxlength: "8000", spellcheck: "false", class: "textarea transfer-format" });
+  text.value = current?.text || FORMAT_EXAMPLE;
+  const file = h("input", { type: "file", accept: ".txt,.md,text/plain", class: "sr-only", id: "format-file" });
+  file.addEventListener("change", () => guard(null, async () => {
+    const chosen = file.files[0];
+    file.value = "";
+    if (!chosen) return;
+    if (chosen.size > 32000) throw new Error("Ce fichier est trop long pour une description de format.");
+    text.value = await chosen.text();
+    if (!name.value) name.value = chosen.name.replace(/\.\w+$/, "").slice(0, 60);
+  }));
+  const problem = h("div", { role: "alert" });
+  Modal({ title: current ? "Modifier le format" : "Décrire un format", content: h("div", { class: "stack" },
+    Field({ label: "Nom du format", control: name }),
+    Field({ label: "Description", control: text, help: "Une ligne par colonne : « Colonne du fichier = Champ ». Entre accolades, plusieurs champs dans la même colonne." }),
+    h("div", {}, h("label", { class: "btn btn--ghost btn--small", for: "format-file" }, icon("upload"), "Lire la description dans un fichier…"), file), problem,
+    h("details", { class: "disclosure" }, h("summary", { text: "Champs et réglages reconnus" }),
+      h("p", { class: "small", text: `Champs : ${info.fields.map((f) => f.label.replace(/ \(.*/, "")).join(", ")}.` }),
+      h("dl", { class: "kv small" }, FORMAT_RULES.map(([rule, text_]) => [h("dt", {}, h("code", { text: rule })), h("dd", { text: text_ })])))),
+  actions: [{ label: "Annuler", variant: "ghost", value: false }, { label: "Enregistrer", variant: "primary", onClick: async (e, m) => {
+    problem.replaceChildren();
+    if (!name.reportValidity() || !text.reportValidity()) return;
+    try {
+      const made = await send("/api/transfert/formats", "POST", { name: name.value.trim(), text: text.value }, { noQueue: true });
+      if (current && current.name !== made.name) await send(`/api/transfert/formats?name=${encodeURIComponent(current.name)}`, "DELETE", undefined, { noQueue: true });
+      m.close(true);
+      toast(`Format « ${made.name} » enregistré. Choisissez maintenant le fichier.`, { tone: "success" });
+      await saved(made.name);
+    } catch (error) { problem.replaceChildren(Notice({ tone: "warn", text: error.message })); }
+  } }] });
+}
+
 function importCard(info, name, collection, redraw) {
   const work = h("div", { class: "stack", "aria-live": "polite" });
   const fileInput = h("input", { type: "file", accept: ".csv,.txt,.tsv,.xlsx", class: "sr-only", id: "transfer-file" });
-  const open = async (body, label) => {
-    const response = await request(`/api/transfert/import?name=${encodeURIComponent(label.slice(0, 80))}`,
+  const open = async (body, label, format = "") => {
+    const response = await request(`/api/transfert/import?${new URLSearchParams({ name: label.slice(0, 80), format })}`,
       { method: "POST", body, headers: { "Content-Type": "application/octet-stream" }, noQueue: true });
     work.replaceChildren(await Assistant(await response.json(), info, name, { collection, close: () => work.replaceChildren(), redraw }));
     work.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -45,10 +97,30 @@ function importCard(info, name, collection, redraw) {
     fileInput.value = "";
     if (!file) return;
     if (file.size > info.max_mb * 1e6) throw new Error(`Fichier trop volumineux (${info.max_mb} Mo au maximum).`);
-    await open(await file.arrayBuffer(), file.name);
+    await open(await file.arrayBuffer(), file.name, chosen.value);
   }));
+  // Format : reconnu tout seul, ou décrit par l'utilisateur.
+  const chosen = select({ id: "transfer-format", value: lastFormat }, [["", "Reconnu automatiquement"], ...info.formats.map((f) => [f.name, f.name])]);
+  if (chosen.selectedIndex < 0) chosen.value = "";
+  const tools = h("div", { class: "btn-row" });
+  const drawTools = () => {
+    lastFormat = chosen.value;
+    const current = info.formats.find((f) => f.name === chosen.value);
+    const saved = async (made) => { lastFormat = made; await redraw(); };
+    tools.replaceChildren(...[
+      current ? Button({ label: "Modifier ce format", icon: "edit", variant: "ghost", size: "small", onClick: () => formatDialog(info, current, saved) }) : null,
+      current ? Button({ label: "Supprimer ce format", icon: "trash", variant: "ghost", size: "small", onClick: async (e) => {
+        const button = e.currentTarget;
+        if (!await confirmDialog({ title: `Supprimer le format « ${current.name} » ?`, text: "Les collections déjà importées ne changent pas.", confirmLabel: "Supprimer", danger: true })) return;
+        if (await guard(button, () => send(`/api/transfert/formats?name=${encodeURIComponent(current.name)}`, "DELETE", undefined, { noQueue: true }), { success: "Format supprimé." })) await saved("");
+      } }) : null,
+      Button({ label: current ? "Nouveau format…" : "Décrire un format…", icon: "plus", variant: "ghost", size: "small", onClick: () => formatDialog(info, null, saved) })].filter(Boolean));
+  };
+  chosen.addEventListener("change", drawTools);
+  drawTools();
   const isbns = textarea({ name: "text", rows: "3", placeholder: "Un ISBN par ligne" });
-  return card("Importer", "Un export ManaKura est reconnu tout seul. Pour le tableau d'un autre logiciel (CSV ou Excel), vous indiquez à quoi correspond chaque colonne.",
+  return card("Importer", "Un export ManaKura est reconnu tout seul. Pour le tableau d'un autre logiciel (CSV ou Excel), associez ses colonnes à l'écran, ou décrivez son format une fois pour toutes.",
+    h("div", { class: "stack-s transfer-source" }, Field({ label: "Format du fichier", control: chosen }), tools),
     h("div", { class: "btn-row" }, h("label", { class: "btn btn--primary", for: "transfer-file" }, icon("upload"), "Choisir un fichier…"), fileInput),
     h("details", { class: "disclosure" }, h("summary", { text: "Coller une liste d'ISBN" }),
       form((data, button) => guard(button, async () => {
@@ -63,7 +135,8 @@ function importCard(info, name, collection, redraw) {
 /** Correspondance des colonnes, aperçu, choix des cas ambigus, confirmation. */
 async function Assistant(opened, info, name, { collection, close, redraw }) {
   const base = `/api/transfert/import/${encodeURIComponent(opened.token)}`;
-  const own = opened.format === "manakura";
+  const described = opened.format === "decrit";
+  const own = opened.format === "manakura" || described; // colonnes déjà connues
   const state = { mapping: { ...opened.mapping }, options: { ...opened.options }, choices: {} };
   const host = h("div", { class: "stack", dataset: { testid: "transfert-apercu" } });
   const refresh = async (button) => guard(button, async () => {
@@ -71,6 +144,12 @@ async function Assistant(opened, info, name, { collection, close, redraw }) {
   });
 
   const settings = h("div", { class: "stack" });
+  if (described) {
+    append(settings, [h("h4", { text: `Ce que « ${opened.profile} » lit dans ce fichier` }),
+      opened.sample.length ? h("div", { class: "table-wrap", tabindex: "0", role: "group", "aria-label": "Premières lignes lues" }, h("table", { class: "table" },
+        h("thead", {}, h("tr", {}, opened.headers.map((x) => h("th", { scope: "col", text: x })))),
+        h("tbody", {}, opened.sample.map((row) => h("tr", {}, row.map((x) => h("td", { text: x || "—" }))))))) : Notice({ tone: "warn", text: "Aucune ligne ne suit ce format : voir les erreurs ci-dessous." })]);
+  }
   if (!own) {
     append(settings, [h("h4", { text: "Correspondance des colonnes" }),
       opened.profile ? h("p", { class: "small muted", text: `Modèle « ${opened.profile} » appliqué.` }) : null,
@@ -80,7 +159,7 @@ async function Assistant(opened, info, name, { collection, close, redraw }) {
           [["", "Ne pas importer"], ...info.fields.map((f) => [f.id, f.label])]))))]);
   }
   append(settings, [h("div", { class: "stack-s" },
-    OPTIONS.filter(([id]) => !own || id !== "duplicates").map(([id, label]) => Check({ label, checked: state.options[id], onChange: (v) => { state.options[id] = v; } })),
+    OPTIONS.filter(([id]) => !own || described || id !== "duplicates").map(([id, label]) => Check({ label, checked: state.options[id], onChange: (v) => { state.options[id] = v; } })),
     own ? null : Check({ label: "Sans colonne « Possédé », considérer tous les tomes comme possédés", checked: state.options.default_owned, onChange: (v) => { state.options.default_owned = v; } })),
   h("div", { class: "btn-row" }, Button({ label: "Mettre à jour l'aperçu", icon: "refresh", onClick: (e) => refresh(e.currentTarget) }),
     own ? null : Button({ label: "Enregistrer comme modèle", variant: "ghost", onClick: () => profileDialog(opened, state) }),
@@ -139,7 +218,7 @@ async function Assistant(opened, info, name, { collection, close, redraw }) {
   }
 
   const box = h("section", { class: "stack transfer-work", "aria-label": `Import de ${opened.name}` },
-    h("div", { class: "row-between" }, h("h3", { text: opened.name }), Tag(own ? "Export ManaKura" : "Autre tableau", { tone: "brand", icon: "database" })),
+    h("div", { class: "row-between" }, h("h3", { text: opened.name }), Tag(described ? `Format « ${opened.profile} »` : own ? "Export ManaKura" : "Autre tableau", { tone: "brand", icon: "database" })),
     h("p", { class: "small muted", text: `${plural(opened.rows, "ligne")} · vers « ${name} »` }), settings, host);
   if (own || Object.values(state.mapping).some((f) => f === "series" || f === "isbn")) await refresh(null);
   else host.replaceChildren(Notice({ text: "Indiquez au moins la colonne de la série ou celle de l'ISBN, puis mettez l'aperçu à jour." }));
@@ -195,7 +274,7 @@ function exportCard(info, status, collection) {
       csv("Liste d'ISBN (CSV)", () => ({ format: "isbn" })),
       owner && status.mail ? Button({ label: "Envoyer par e-mail", icon: "mail", onClick: () => mailDialog(status) }) : null),
     h("p", { class: "muted small", text: "La liste d'ISBN convient aux services qui reconnaissent un livre à son code EAN. Les tomes sans ISBN n'y sont pas. Vérifiez chez le service choisi ce qu'il crée ou remplace." }),
-    owner && !status.mail ? h("p", { class: "muted small" }, "Pour envoyer le classeur par e-mail : ", h("a", { href: "#/parametres/notifications", text: "régler le serveur d'envoi (Notifications)" }), ".") : null,
+    owner && !status.mail ? h("p", { class: "muted small" }, "Pour envoyer le classeur par e-mail : ", h("a", { href: "#/parametres/connecteurs?service=smtp", text: "régler le serveur d'envoi (Connecteurs)" }), ".") : null,
     info.series.length ? h("details", { class: "disclosure" }, h("summary", { text: "Exporter seulement certaines séries" }),
       h("div", { class: "stack-s" }, filter, h("ul", { class: "transfer-pick" }, rows), h("div", {}, picked))) : null);
 }

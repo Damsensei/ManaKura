@@ -57,7 +57,7 @@ export function renderCreators(host) {
     const active = connectors.some((c) => c.enabled);
     body.replaceChildren(...[
       active ? null : Notice({ tone: "warn", text: "Aucune source active dans cette collection : les nouveautés ne sont pas recherchées depuis ici." },
-        h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Services connectés" }))),
+        h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Connecteurs" }))),
       alerts.length ? h("section", { class: "stack-s" }, SectionHead({ title: "Nouvelles œuvres" }),
         h("ul", { class: "list card", dataset: { testid: "createurs-alertes" } }, alerts.map((a) => {
           const text = [h("span", { text: a.title }), h("small", { text: [a.creators.join(", "), a.source ? `source : ${a.source}` : null, `repérée le ${date(a.created_at.slice(0, 10))}`].filter(Boolean).join(" · ") })];

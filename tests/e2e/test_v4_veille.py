@@ -160,7 +160,8 @@ class WatchBrowserTests(unittest.TestCase):
             page.get_by_text("Aucun passage pour l'instant").wait_for()
             self.assert_clean_view(page, f"veille-{width}")
             page.screenshot(path=str(SHOTS / f"parametres-{width}.png"), full_page=True)
-            # Clés eBay : les deux ensemble, jamais réaffichées, retirables.
+            # Clés eBay : les deux ensemble, jamais réaffichées, retirables — dans Connecteurs.
+            page.goto("/#/parametres/connecteurs")
             row = page.locator("[data-connector=ebay]")
             row.locator("summary").click()
             row.get_by_label("Identifiant (App ID)").fill("Mon-App.1")
@@ -172,7 +173,7 @@ class WatchBrowserTests(unittest.TestCase):
             row.get_by_text("Clé enregistrée").wait_for()
             self.assertNotIn("PRD-abc", page.content())
             row.locator("summary").click()
-            row.get_by_role("button", name="Retirer").click()
+            row.get_by_role("button", name="Retirer la clé").click()
             row.get_by_text("Clé enregistrée").wait_for(state="detached")
         for width in (390, 1440):
             with self.subTest(width=width):

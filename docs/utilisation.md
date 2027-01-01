@@ -17,7 +17,7 @@ Installer l'application ou l'associer à un serveur : [Sur téléphone](MOBILE.m
 | Partager, ou tenir plusieurs collections | [Comptes, collections et partage](COLLECTIONS.md) |
 | Importer ou exporter | [Importer / Exporter](#importer--exporter) |
 | Sauvegarder | [Sauvegardes](#sauvegardes) |
-| Relier un site ou un service | [Services connectés](#services-connectés) |
+| Relier un site ou un service | [Connecteurs](#connecteurs) |
 | Signaler un problème | [Aide et diagnostic](#aide-et-diagnostic) |
 
 ## Démarrer
@@ -31,7 +31,7 @@ Trois façons de remplir la collection, à combiner :
 - **Importer** : ＋ › Importer, avec un fichier CSV ou Excel, ou une liste d'ISBN ([guide](ECHANGES.md)).
 
 ManaKura fonctionne sans aucun service externe. Vous en activez si vous le souhaitez, un par un, dans
-Paramètres › Services connectés.
+Paramètres › Connecteurs.
 
 **La collection ne contient que ce que vous possédez.** Suivre une série ou l'ajouter aux envies ne l'y fait pas entrer : elle
 reste dans Achats › Envies jusqu'au premier tome.
@@ -338,18 +338,17 @@ complétion). Violet = collection, vert = lecture, ambre = argent.
 
 ## Paramètres
 
-Les rubriques sont rangées en quatre groupes. Chaque service extérieur se règle dans la rubrique où il sert.
+La roue, en haut de l'écran. Les rubriques sont rangées en quatre groupes. La rangée des collections n'y est pas affichée : chaque rubrique
+qui règle une collection dit laquelle.
 
-- **Général** : Apparence, Notifications, Mises à jour ;
+- **Général** : Profil et collections, Apparence, Notifications ;
 - **Mes données** : Importer / Exporter, Sauvegardes, Synchronisation ;
-- **Sources et prix** : Services connectés, Prix et boutiques ;
-- **Aide** : Aide et diagnostic, Avancé.
-
-La première ligne ouvre **Profil** : collections, comptes, mot de passe et déconnexion.
+- **Sources et prix** : Connecteurs, Prix et boutiques, et Écarts entre sources si une collection est importée en ligne ;
+- **Application** : Aide et diagnostic, Mises à jour, Avancé.
 
 ### Profil
 
-Dans le menu de gauche, ou en première ligne des Paramètres sur téléphone. Touchez une ligne pour voir ce qu'elle permet :
+Première ligne des Paramètres : collections, comptes, mot de passe et déconnexion. Touchez une ligne pour voir ce qu'elle permet :
 
 - **Mes collections** : ouvrir, renommer, archiver, et **Nouvelle collection** ;
 - **Accès et partage** : ouvrir un compte Utilisateur ou Viewer, l'inviter dans l'application, créer un lien public ;
@@ -379,18 +378,21 @@ la copie de chaque nuit n'est chiffrée que si l'administrateur a défini une ph
 
 Associer un téléphone à un serveur, voir son dernier échange, résoudre une différence : [Sur téléphone](MOBILE.md).
 
-### Services connectés
+### Connecteurs
 
-Les sites qui complètent vos séries : informations, livres et ISBN. Les boutiques sont dans Prix et boutiques, Discord et l'e-mail dans
-Notifications. Chaque service a
-son interrupteur, ses conditions et son dernier résultat. Un service coupé ne fait aucune requête ; seule la source des tarifs
-éditeur (Bibliothèque nationale de France) reste toujours active. Liste complète : [Connecteurs](CONNECTORS.md).
+Toutes les sources et tous les services, par catégorie, avec une phrase qui dit ce qu'on y récupère. Chaque ligne porte tout son réglage :
+interrupteur, clé, conditions, dernier résultat. Un connecteur coupé ne fait aucune requête. **Retirer ce connecteur** le coupe et oublie sa clé ou son
+pseudo. La source des tarifs éditeur (Bibliothèque nationale de France) est fournie avec ManaKura : toujours active, elle ne se retire pas.
+Liste complète : [Connecteurs](CONNECTORS.md).
+
+**Importer ma collection** réunit ce qui apporte une collection tenue ailleurs : un profil public en ligne, ou un fichier. Aucun n'est la référence :
+votre collection appartient à ManaKura.
 
 - **Une source peut s'arrêter** si son site change. Votre collection reste intacte et utilisable ; seul ce qui venait de cette source n'est
   plus mis à jour.
 - **Votre saisie l'emporte.** Une synchronisation ne remplace jamais vos corrections, prix, prêts ou notes.
-- **Adopter en local** copie dans ManaKura ce que vous suivez et possédez sur une source synchronisée. Vous pouvez ensuite la couper sans
-  rien perdre. La couper sans adopter masque ses tomes, jusqu'à ce que vous la réactiviez.
+- **Couper ou retirer un import ne retire aucun tome** : ce qu'il a apporté est copié dans ManaKura à ce moment-là. « Adopter en local » le fait dès
+  maintenant.
 - **Clés et mots de passe** ne sont jamais réaffichés, ni inclus dans les exports et le diagnostic. « Défini par le déploiement »
   signale une valeur fixée sur le serveur.
 
@@ -403,12 +405,12 @@ suivante.
 ### Notifications
 
 Discord : rappels de sortie, nouveaux tomes, nouvelles éditions, occasions sous votre seuil, bilan du mois. L'adresse du salon et le serveur
-d'e-mail se règlent sur le même écran.
+d'e-mail se règlent dans Connecteurs ; chaque ligne y mène.
 
 ### Apparence, compte, options avancées
 
 - **Apparence** : thème automatique, clair ou sombre ; langue des résumés. Le bouton soleil ou lune, en haut de l'écran, passe du clair au sombre en un geste.
-- **Mon compte**, dans Profil : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
+- **Mon compte**, dans Profil et collections : mot de passe et déconnexion, qui efface la copie hors ligne de l'appareil. Absent de l'application Android.
   S'il reste des modifications faites hors ligne, la déconnexion demande quoi en faire : **Envoyer** les transmet d'abord, et vous laisse
   connecté si l'envoi échoue ; **Garder** les laisse dans ce navigateur jusqu'à votre prochaine connexion ; **Effacer** les perd.
   Changer le mot de passe laisse ouverts le jeton d'API, le calendrier, la liste cadeaux et les téléphones, sauf si vous cochez « Révoquer aussi

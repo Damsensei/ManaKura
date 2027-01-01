@@ -18,7 +18,6 @@ const desktopQuery = window.matchMedia(DESKTOP);
 export const isDesktop = () => desktopQuery.matches;
 
 /** Prévient quand on passe du mode ordinateur au mode tablette/mobile (et inversement). */
-export function onDesktopChange(fn) { desktopQuery.addEventListener("change", () => fn(isDesktop())); }
 
 function applyMode() { document.documentElement.classList.toggle("is-desktop", isDesktop()); }
 applyMode();
@@ -57,8 +56,6 @@ export const TREE = [
   ] },
   "sep",
   { id: "magasin", label: "Mode magasin", icon: "store", path: "/magasin" },
-  { id: "ecarts", label: "Écarts entre sources", icon: "sync", path: "/parametres/ecarts", badge: "ecarts" },
-  { id: "profil", label: "Profil", icon: "user", path: "/profil" },
 ];
 
 const OPEN_KEY = "mt4:nav-ouverts";
@@ -77,16 +74,11 @@ export const diffState = () => diffs;
 
 export function buildSidebar(nav, { viewer = async () => false } = {}) {
   const open = readOpen();
-  const badges = {};
   const groups = [];
   const tree = h("div", { class: "nav-tree" });
   for (const item of TREE) {
     if (item === "sep") { tree.append(h("hr", { class: "nav-sep" })); continue; }
-    const badge = item.badge ? h("span", { class: "nav-badge", hidden: true }) : null;
-    if (badge) badges[item.badge] = badge;
-    const link = h("a", { class: "nav-tree-link", href: `#${item.path}`, dataset: { tree: item.id } }, icon(item.icon), h("span", { class: "grow", text: item.label }), badge);
-    // Écarts : entrée affichée seulement si une source synchronisée est disponible (audit 2026-12, R2).
-    if (item.id === "ecarts") link.hidden = true;
+    const link = h("a", { class: "nav-tree-link", href: `#${item.path}`, dataset: { tree: item.id } }, icon(item.icon), h("span", { class: "grow", text: item.label }));
     if (!item.children) { tree.append(link); groups.push({ item, link }); continue; }
     const rows = (children) => children.map((child) => h("li", {}, h("a", { class: "nav-tree-sublink", href: `#${child.path}`, dataset: { path: child.path } }, child.label)));
     const list = h("ul", { class: "nav-tree-sub", id: `nav-sub-${item.id}` }, rows(item.children));
@@ -119,13 +111,12 @@ export function buildSidebar(nav, { viewer = async () => false } = {}) {
     }
   }
 
-  // Téléphone et tablette : pas de barre latérale, la pastille va sur la roue des Paramètres.
+  // Les écarts se traitent dans Paramètres : leur nombre est sur la roue, à toutes les tailles.
   const settingsLink = document.getElementById("settings-link");
   const gearBadge = h("span", { class: "nav-badge header-badge", hidden: true });
   settingsLink?.append(gearBadge);
-  const ecartsLink = groups.find((g) => g.item.id === "ecarts")?.link;
 
-  /** Écarts à arbitrer (GET /api/sources/diff) : entrée latérale, pastille et état partagé. */
+  /** Écarts à arbitrer (GET /api/sources/diff) : pastille et état partagé. */
   async function refreshBadges() {
     const from = scopeId();
     if (await viewer() || from !== scopeId()) return;
@@ -136,17 +127,14 @@ export function buildSidebar(nav, { viewer = async () => false } = {}) {
       if (from !== scopeId()) return; // l'appel lancé pour la nouvelle collection répondra
       diffs = { available: diffs.available, count: 0 };
     }
-    const { available, count } = diffs;
+    const { count } = diffs;
     const label = count ? `${count} écart(s) à arbitrer` : "";
-    if (ecartsLink) ecartsLink.hidden = !available && !count;
-    if (badges.ecarts) Object.assign(badges.ecarts, { hidden: !count, textContent: count ? num(count) : "", title: label });
-    Object.assign(gearBadge, { hidden: !count || isDesktop(), textContent: count ? num(count) : "", title: label });
+    Object.assign(gearBadge, { hidden: !count, textContent: count ? num(count) : "", title: label });
     window.dispatchEvent(new CustomEvent("mt4:diffs-state", { detail: diffs }));
   }
   refreshBadges();
   window.addEventListener("mt4:sync", () => setTimeout(refreshBadges, 4000));
   window.addEventListener("mt4:diffs", refreshBadges);
-  onDesktopChange(refreshBadges);
   onScope(() => { diffs = { available: false, count: 0 }; refreshBadges(); });
   return update;
 }

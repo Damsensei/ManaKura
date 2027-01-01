@@ -76,7 +76,6 @@ class HomeAndReadingTests(unittest.TestCase):
             page.reload()
             widget = page.locator("[data-widget=mana]")
             widget.get_by_role("link", name="Kaede").wait_for()
-            self.assertIn("Collection : Ma collection", widget.inner_text().replace("\u00a0", " "))
             self.assertTrue(widget.locator(".home-char-title").inner_text().strip())
             known = next(c for c in api.get("/api/personnages").json() if c["character"] == "Kaede")
             self.assertEqual(widget.locator("[data-metric=home-xp]").inner_text(), f"{known['read']} XP")
@@ -92,7 +91,7 @@ class HomeAndReadingTests(unittest.TestCase):
             page.reload()
             widget.get_by_role("link", name="Lui donner un nom").wait_for()
             widget.get_by_role("link", name="Ma collection").wait_for()
-            widget.get_by_role("link", name="Voir sa fiche").click()
+            widget.get_by_role("link", name="Ma collection" if page.viewport_size["width"] < 768 else "Voir sa fiche").click()
             page.wait_for_url("**/#/personnage")
         for width in (390, 1440):
             self.visit(width, steps)

@@ -132,7 +132,7 @@ export function renderCollections({ list, me, names, redraw }) {
       await call(path, "DELETE", { name: typed.value });
       await forgetSnapshot(c.id);
       modal.close(true);
-      if (shown) { history.replaceState(null, "", "#/profil"); location.reload(); } else await changed(`« ${c.name} » supprimée.`);
+      if (shown) { history.replaceState(null, "", "#/parametres/profil"); location.reload(); } else await changed(`« ${c.name} » supprimée.`);
     });
     const row = (label, items) => (items.length ? [h("dt", { text: label }), h("dd", { text: items.join(", ") })] : null);
     const modal = Modal({ title: `Supprimer « ${c.name} » ?`, content: form(erase,

@@ -466,6 +466,10 @@ ul.settings-actions { margin: 0 calc(-1 * var(--sp-3)); } /* icônes alignées s
 .tool-url { flex: 1 1 60%; }
 @media (max-width: 599px) { .tool-row { flex-wrap: wrap; } .tool-name, .tool-url { flex-basis: calc(100% - 40px); } }
 .connector-row { align-items: flex-start; padding: var(--sp-3) 0; }
+.connector-row .disclosure { margin-bottom: 0; }
+.connector-row > :is(.btn, .tag) { flex: none; }
+.connector-groups { columns: 2 480px; column-gap: var(--sp-4); }
+.connector-groups > .card { break-inside: avoid; margin-bottom: var(--sp-4); }
 .connector-details { margin-top: var(--sp-1); }
 .connector-details .kv { margin-top: var(--sp-2); }
 

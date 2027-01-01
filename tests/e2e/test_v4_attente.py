@@ -114,7 +114,7 @@ class SilentServerTests(unittest.TestCase):
         page.locator("#view .error-state").get_by_text("ne répond pas").wait_for()
         restore()
         page.get_by_role("button", name="Réessayer").click()
-        page.locator("#view").get_by_text("Votre collection est la référence").wait_for()
+        page.locator("#view").get_by_text("Votre collection appartient à ManaKura").wait_for()
 
 
 if __name__ == "__main__":

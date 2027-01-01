@@ -7,7 +7,7 @@ import { collectionId, onScope, soften, withCollection } from "./api.js";
 import { STATE_LABELS, volumeState } from "./store.js";
 import { canGather, collectionLabel, collections, currentCollection, hasSeveral, isReadOnly, isTogether, onCollections, openCollection, openCollections, openTogether, pendingCollection } from "./collections.js";
 import { currentClass, onClass } from "./class-tag.js";
-import { trackWindow } from "./router.js";
+import { onRoute, resolve, trackWindow } from "./router.js";
 import { date as fmtDate, num, percent, plural } from "./format.js";
 
 // ------------------------------------------------------------------ fabrique DOM
@@ -543,7 +543,8 @@ onScope(() => {
 
 /**
  * Collections en rangée, collée sous l'en-tête même quand la page défile : un geste ouvre l'une des autres, ou toutes
- * ensemble. Masquée s'il n'y en a qu'une.
+ * ensemble. Masquée s'il n'y en a qu'une, et dans Paramètres, où l'on règle sans changer de collection
+ * (sauf si rien ne se charge : `el.stranded(true)` en fait la sortie de secours).
  */
 export function CollectionRow() {
   const row = h("div", { class: "chip-row", role: "group", "aria-label": "Changer de collection" });
@@ -551,6 +552,7 @@ export function CollectionRow() {
   const el = h("div", { class: "collection-row", hidden: true }, row, said);
   const chips = new Map(); // gardées d'un dessin à l'autre : le focus reste où il est
   let shown = null;
+  let stranded = false;
   const badge = h("span", { class: "chip-class", "aria-hidden": "true" }); // redit dans la description de la puce
   const chip = (id, onClick) => {
     if (!chips.has(id)) {
@@ -565,7 +567,7 @@ export function CollectionRow() {
   new ResizeObserver(center).observe(row); // rotation du téléphone : la puce active reste visible
   const draw = () => {
     const here = currentCollection();
-    el.hidden = !hasSeveral() || !here;
+    el.hidden = !hasSeveral() || !here || (!stranded && resolve().route?.page === "parametres");
     document.documentElement.classList.toggle("has-collections", !el.hidden);
     if (el.hidden) return;
     const items = [...openCollections().map((c) => ({ id: c.id, label: collectionLabel(c), on: !isTogether() && c.id === here.id,
@@ -592,6 +594,8 @@ export function CollectionRow() {
   draw();
   onCollections(draw);
   onClass(draw);
+  onRoute(draw);
+  el.stranded = (on) => { stranded = on; draw(); };
   return el;
 }
 

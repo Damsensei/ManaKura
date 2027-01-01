@@ -306,6 +306,35 @@ class StandaloneTests(Base):
         self.assertTrue(listed[box["id"]]["owned"])
         self.assertTrue(listed["box-1"]["owned"])  # coffret MangaCollec connu par son identifiant
 
+    def test_disabling_or_removing_the_import_keeps_everything_it_brought(self):
+        totals = lambda: {k: v for k, v in self.data()["stats"]["totals"].items() if k != "local_changes"}  # noqa: E731 - la copie en local compte
+        before = totals()
+        self.assertGreater(before["boxes"], 0)
+        self.client.put("/api/connectors/mangacollec", headers=H, json={"enabled": False})
+        self.assertEqual(totals(), before)
+        self.client.put("/api/connectors/mangacollec", headers=H, json={"enabled": True})
+        self.assertTrue(self.client.delete("/api/connectors/mangacollec", headers=H).is_success)
+        self.assertEqual(totals(), before)
+        with db.session() as connection:
+            self.assertIsNone(db.get_meta(connection, "mangacollec_user"))
+        listed = {c["id"]: c for c in self.client.get("/api/connectors").json()}
+        self.assertFalse(listed["mangacollec"]["enabled"])
+
+    def test_removing_a_connector_forgets_its_key(self):
+        self.client.put("/api/account/integrations", headers=H, json={"google_books_api_key": "AIzaFictive"})
+        self.client.put("/api/connectors/googlebooks", headers=H, json={"enabled": True})
+        self.assertTrue(self.client.delete("/api/connectors/googlebooks", headers=H).is_success)
+        listed = {c["id"]: c for c in self.client.get("/api/connectors").json()}
+        self.assertFalse(listed["googlebooks"]["enabled"] or listed["googlebooks"]["configured"])
+        self.assertEqual(self.client.delete("/api/connectors/bnf", headers=H).status_code, 422)
+        self.assertEqual(self.client.delete("/api/connectors/inconnu", headers=H).status_code, 422)
+
+    def test_every_connector_says_what_it_brings(self):
+        for c in self.client.get("/api/connectors").json():
+            self.assertRegex(c["gets"], r"^[^.]+\.$", c["id"])  # une phrase
+            self.assertTrue(c["category"]["label"], c["id"])
+        self.assertEqual([c["id"] for c in self.client.get("/api/connectors").json() if c["always_on"]], ["bnf"])
+
     def test_adoption_keeps_boxes_after_disabling_source(self):
         self.client.post("/api/sources/mangacollec/adopt", headers=H)
         self.client.put("/api/connectors/mangacollec", headers=H, json={"enabled": False})

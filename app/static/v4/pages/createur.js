@@ -50,7 +50,7 @@ export function render(root, params, ctx) {
         online.some((x) => x.enabled) && !isReadOnly() ? Button({ label: "Actualiser", icon: "refresh", variant: "ghost", onClick: (e) => update(e.currentTarget) }) : null),
       ...(s.errors || []).map((e) => Notice({ tone: "warn", text: `${e.source} n'a pas répondu : ${e.message}` })),
       off.length ? Notice({ text: `${off.map((x) => x.source).join(", ")} : source inactive dans cette collection, rien n'y est demandé.` },
-        h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Services connectés" }))) : null,
+        h("p", {}, h("a", { href: href("/parametres", "connecteurs"), text: "Connecteurs" }))) : null,
       online.length ? null : Notice({ text: "Créateur saisi ici : aucune source en ligne n'annonce ses nouveautés. Reliez-le à une autre fiche si vous reconnaissez la même personne." }),
       s.releases.length ? h("section", { class: "stack-s" }, SectionHead({ title: "Parutions récentes et à venir" }),
         h("ul", { class: "list card" }, s.releases.map((r) => h("li", { class: "list-row creator-row" },

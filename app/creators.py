@@ -74,7 +74,7 @@ def fetch(key, client=None, opener=None):
     if source == "local":
         return
     if not connectors.is_enabled(source):
-        raise enrich.EnrichError(f"{ONLINE[source]} est désactivé dans cette collection (Paramètres › Services connectés).")
+        raise enrich.EnrichError(f"{ONLINE[source]} est désactivé dans cette collection (Paramètres › Connecteurs).")
     person, works = (_from_mangacollec(identifier, client) if source == "mangacollec" else _from_anilist(identifier, opener))
     now = _stamp()
     with registry.session() as connection:

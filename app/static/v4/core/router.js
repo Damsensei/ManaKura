@@ -21,13 +21,12 @@ export const ROUTES = [
   { pattern: /^\/achats(?:\/([\w-]+))?$/, page: "achats", nav: "achats", title: "Achats", keys: ["tab"] },
   { pattern: /^\/stats(?:\/([\w-]+))?$/, page: "stats", nav: "stats", title: "Statistiques", keys: ["section"] },
   { pattern: /^\/parametres(?:\/([\w-]+))?$/, page: "parametres", nav: "parametres", title: "Paramètres", keys: ["section"] },
-  { pattern: /^\/profil$/, page: "profil", nav: "profil", title: "Profil" },
   { pattern: /^\/magasin$/, page: "magasin", nav: "ajout", title: "Mode magasin" },
   { pattern: /^\/ajout$/, page: "ajout", nav: "ajout", title: "Ajouter" },
 ];
 
 /** Adresses déplacées : les anciens liens et favoris mènent au nouvel écran, sans entrée d'historique en plus. */
-const MOVED = new Map([["/lecture/parcours", "/personnage/parcours"]]);
+const MOVED = new Map([["/lecture/parcours", "/personnage/parcours"], ["/profil", "/parametres/profil"]]);
 
 const routerState = { current: null, cleanup: null, module: null, fresh: false, token: 0, root: null, listeners: new Set() };
 

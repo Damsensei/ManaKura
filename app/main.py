@@ -211,7 +211,7 @@ def setup(values: SetupInput, request: Request):
     with db.session() as connection:
         if values.discord_webhook:
             db.set_meta(connection, "discord_webhook", values.discord_webhook)
-    # Aucune source n'est demandée ici (Paramètres › Services connectés) : seul le déploiement a pu en fournir une.
+    # Aucune source n'est demandée ici (Paramètres › Connecteurs) : seul le déploiement a pu en fournir une.
     if connectors.is_enabled("mangacollec"):
         sync.run_async("complet", notifier=notify.notify_new_volumes, on_editions=notify.notify_new_editions)
     return auth.remember(auth.with_session(JSONResponse({"status": "ok"}, status_code=201), auth.issue(values.username)), values.username)

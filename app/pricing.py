@@ -536,7 +536,7 @@ def fetch_googlebooks(isbn, opener=None, timeout=TIMEOUT):
         if error.code is None:
             return {"status": "erreur", "card": None, "detail": "Google Books injoignable."}
         status = "refuse" if error.code in (401, 403, 429) else "erreur"
-        detail = "Quota Google Books atteint (429) : réessayer plus tard ou saisir une clé (Paramètres › Services connectés)." \
+        detail = "Quota Google Books atteint (429) : réessayer plus tard ou saisir une clé (Paramètres › Connecteurs)." \
             if error.code == 429 else f"Google Books HTTP {error.code}."
         return {"status": status, "card": None, "detail": detail}
     status, card = parse_googlebooks(data)

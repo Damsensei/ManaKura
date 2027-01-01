@@ -786,23 +786,27 @@ class ClassTests(CollectionsBase):
         self.assertEqual(self.errors, [])
 
     def test_the_home_page_follows_the_collection(self):
-        """Accueil : le personnage est celui de la collection affichée ; en choisir un autre prend un geste, clavier compris."""
+        """Accueil : le personnage est celui de la collection affichée ; la rangée en change, et Paramètres ne la montre pas."""
         page = self.page
         for width in (360, 390, 1440):
             page.set_viewport_size({"width": width, "height": 900})
             self.go("")
             widget = page.locator("[data-widget=mana]")
             widget.locator(".home-char[data-character=principale]").wait_for()
-            row = widget.get_by_role("group", name="Changer de personnage")
-            self.assertEqual(row.locator("[aria-pressed=true]").get_attribute("data-character"), "principale")
-            row.locator(f"[data-character='{self.second}']").focus()
-            page.keyboard.press("Enter")
+            self.assertLess(widget.bounding_box()["height"], 180 if width < 768 else 130)  # une bande, pas un panneau
+            self.chip("Bis").click()
             self.shown("Bis")
             widget.locator(f".home-char[data-character='{self.second}']").wait_for()
-            base.until(page, "(id) => document.activeElement.dataset.character === id", self.second)  # le clavier reste dans la rangée
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
             self.chip("Ma collection").click()
             widget.locator(".home-char[data-character=principale]").wait_for()
+            for route in ("parametres", "parametres/profil", "parametres/connecteurs"):
+                self.go(route)
+                page.locator("h1").wait_for()
+                self.assertFalse(page.locator(".collection-row").is_visible(), route)
+            page.locator(".collection-target", has_text="Ma collection").wait_for()  # la page dit laquelle elle règle
+            self.go("collection")
+            page.locator(".collection-row").wait_for()
         self.assertEqual(self.errors, [])
 
     def test_header_and_navigation_lead_to_the_character(self):

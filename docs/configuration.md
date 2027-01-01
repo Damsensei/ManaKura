@@ -4,7 +4,7 @@
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `MANGACOLLEC_USER` | vide | **à laisser vide** sauf si vous utilisez ce connecteur : pseudo de départ, que la saisie dans Paramètres › Services connectés remplace toujours. Vide, la source n'est jamais lue et le reste fonctionne ([limites actuelles](sources-et-limites.md)) |
+| `MANGACOLLEC_USER` | vide | **à laisser vide** sauf si vous utilisez ce connecteur : pseudo de départ, que la saisie dans Paramètres › Connecteurs remplace toujours. Vide, la source n'est jamais lue et le reste fonctionne ([limites actuelles](sources-et-limites.md)) |
 | `MANAKURA_SECRETS_DIR` | `./secrets` | répertoire des secrets facultatifs, monté en lecture seule |
 | `SITE_ADDRESS` | `192.168.1.162` | adresse servie par Caddy (certificat interne) |
 | `HTTPS_PORT` | `10020` | port publié |
@@ -31,7 +31,7 @@ Mises à jour : `UPDATE_REPO` (défaut `Damsensei/ManaKura`) = dépôt GitHub do
 Sans aucun secret, l'assistant de première installation crée le compte ; la clé de
 session est alors générée et conservée dans la base (volume de données). Un secret
 présent **prime** sur l'assistant et les Paramètres. L'assistant ne demande aucune source : elle se relie dans
-Paramètres › Services connectés, ou par `MANGACOLLEC_USER`, simple valeur de départ.
+Paramètres › Connecteurs, ou par `MANGACOLLEC_USER`, simple valeur de départ.
 
 | Fichier | Contenu |
 | --- | --- |

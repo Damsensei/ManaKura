@@ -391,7 +391,7 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(client.post("/api/setup", json=self.body(), headers=H).status_code, 201)
             self.run_async.assert_called_once()
             self.assertEqual(client.get("/api/status").json()["user"], "deploiement")
-            # Valeur de départ seulement : la saisie dans Services connectés la remplace, redémarrage compris.
+            # Valeur de départ seulement : la saisie dans Connecteurs la remplace, redémarrage compris.
             self.assertEqual(client.put("/api/account/integrations", json={"mangacollec_user": "lecteur"}, headers=H).status_code, 200)
         db.reset_for_tests()
         self.assertEqual(runtime.mangacollec_user(), "lecteur")

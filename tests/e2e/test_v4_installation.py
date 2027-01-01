@@ -39,7 +39,7 @@ class InstallationBrowserTests(unittest.TestCase):
         page.get_by_label("Confirmation").fill(base.PASSWORD)
         self.assertEqual(page.locator("input").evaluate_all("(all) => all.map((i) => i.name)"), ["username", "password", "confirm", "discord_webhook"])
         self.assertNotIn("mangacollec", page.content().lower())
-        page.get_by_text("Paramètres › Services connectés").wait_for()
+        page.get_by_text("Paramètres › Connecteurs").wait_for()
         for width, height in ((1440, 900), (390, 844)):
             page.set_viewport_size({"width": width, "height": height})
             for scheme in ("light", "dark"):
@@ -52,7 +52,7 @@ class InstallationBrowserTests(unittest.TestCase):
         self.assertEqual(context.request.get("/api/setup").json(), {"needed": False})
         status = context.request.get("/api/status").json()
         self.assertEqual((status["user"], status["log"], status["sync"]["error"]), ("", [], None))
-        page.get_by_role("link", name="Services connectés").click()
+        page.get_by_role("link", name="Connecteurs").click()
         page.locator("[data-connector=mangacollec] summary").click()
         source = page.get_by_label("Pseudo MangaCollec")
         source.wait_for()
@@ -66,7 +66,7 @@ class InstallationBrowserTests(unittest.TestCase):
         page.goto("/setup")
         page.wait_for_url("**/login")
         self.assertTrue(context.request.post("/api/login", headers=H, data={"username": "lea", "password": base.PASSWORD}).ok)
-        page.goto("/#/parametres/notifications")
+        page.goto("/#/parametres/connecteurs")
         self.settle(page)
         row = page.locator("[data-connector=smtp]")
         row.locator("summary").click()

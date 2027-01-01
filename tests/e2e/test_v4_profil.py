@@ -1,4 +1,4 @@
-"""Profil, comptes et collections : entrée à gauche, comptes liés à des collections, invitation, lien public, suppression d'un compte (serveur) et d'un profil (téléphone).
+"""Profil, comptes et collections : entrée dans Paramètres, comptes liés à des collections, invitation, lien public, suppression d'un compte (serveur) et d'un profil (téléphone).
 
 Lancement : E2E=1 python -m unittest tests.e2e.test_v4_profil -v
 """
@@ -28,11 +28,12 @@ class ProfileBrowserTests(unittest.TestCase):
         return response.json()
 
     def profile_link(self, page):
-        """Une seule entrée visible : à gauche dès qu'il y a une navigation à gauche, première ligne de Paramètres sur téléphone."""
-        if page.viewport_size["width"] < 768:
-            self.visit(page, "parametres")
-            self.assertEqual(page.locator(".settings-nav a").first.get_attribute("href"), "#/profil")
-        link = page.locator('a[href="#/profil"]:visible').filter(has_text="Profil")
+        """Une seule entrée : la première ligne de Paramètres, à toutes les tailles ; rien dans la navigation."""
+        self.assertEqual(page.locator(".app-nav").get_by_text("Profil").count(), 0)
+        page.locator("#settings-link").click()
+        link = page.locator(".settings-nav a").first
+        link.wait_for()
+        link = page.locator('a[href="#/parametres/profil"]:visible')
         self.assertEqual(link.count(), 1)
         return link
 
@@ -45,7 +46,7 @@ class ProfileBrowserTests(unittest.TestCase):
             sheet.get_by_role("button", name=action).click()
         return sheet
 
-    def test_entry_on_the_left_and_page(self):
+    def test_entry_in_settings_and_page(self):
         for width in (360, 390, 768, 1440, 1920):
             for scheme in ("light", "dark"):
                 with self.subTest(width=width, scheme=scheme):
@@ -56,14 +57,12 @@ class ProfileBrowserTests(unittest.TestCase):
                         self.visit(page, "")
                         self.assert_no_overflow(page, f"en-tête {width}")
                         link = self.profile_link(page)
-                        self.assertEqual(link.evaluate("e => Boolean(e.closest('.app-nav'))"), width >= 768)
                         link.click()
-                        page.wait_for_url("**/#/profil")
+                        page.wait_for_url("**/#/parametres/profil")
                         for title in ("Mes collections", "Accès et partage", "Mon compte"):
                             page.get_by_role("heading", name=title, exact=True).wait_for()
                         self.assertEqual(page.get_by_role("group", name="Thème").count(), 0)  # Paramètres › Apparence et en-tête
-                        if width >= 768:
-                            self.assertEqual(link.get_attribute("aria-current"), "page")
+                        self.assertEqual(page.locator("#settings-link").get_attribute("aria-current"), "page")
                         self.settle(page)
                         self.assert_no_overflow(page, f"profil {width}")
                         page.screenshot(path=str(base.SHOTS / f"profil-{width}-{scheme}.png"), full_page=True)
@@ -111,10 +110,9 @@ class ProfileBrowserTests(unittest.TestCase):
     def test_old_addresses_lead_here(self):
         context, page, _, _ = self.open(390, 900)
         try:
-            for old in ("profil", "compte", "collections"):
+            for old in ("profil", "parametres/profil", "parametres/compte", "parametres/collections"):
                 page.goto("about:blank")
-                page.goto(f"/#/parametres/{old}")
-                page.wait_for_url("**/#/profil")
+                page.goto(f"/#/{old}")
                 page.get_by_role("heading", name="Mon compte").wait_for()
         finally:
             context.close()
@@ -345,7 +343,7 @@ class ProfileBrowserTests(unittest.TestCase):
             self.visit(page, "profil")
             page.reload()
             self.settle(page)
-            self.assertEqual(page.locator("h1").inner_text(), "Profil")
+            self.assertEqual(page.locator("h1").inner_text(), "Profil et collections")
             self.assertEqual(page.get_by_role("button", name="Se déconnecter").count(), 0)
             self.act(page, "[data-account=Léo]", "Supprimer")
             dialog = page.get_by_role("dialog", name="Supprimer le profil « Léo » ?")

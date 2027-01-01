@@ -4,6 +4,14 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.22.0 — connecteurs, formats de fichier et Paramètres regroupés (bêta)
+
+- **Connecteurs** : toutes les sources sur une page, par catégorie, avec une phrase sur ce que chacune apporte. La BnF est fournie et ne se retire pas ; les autres se coupent, et « Retirer ce connecteur » oublie leur clé ou leur pseudo.
+- **Importer ma collection** : MangaCollec est un import parmi d'autres, à côté de Bubble et des autres applications par fichier. Le couper ou le retirer ne fait plus disparaître aucun tome.
+- **Format de fichier à décrire** : un texte court dit à quoi correspond chaque colonne d'un CSV particulier, même quand série et tome sont mélangés. Il se saisit, se colle ou se lit dans un fichier, et reste proposé ensuite.
+- **Paramètres** : Profil et Écarts entre sources y entrent et quittent le menu de gauche ; Mises à jour est à côté de l'aide. Les anciennes adresses y mènent. La rangée des collections n'y est plus affichée.
+- **Accueil** plus compact : le personnage tient en une bande, le bandeau et les couvertures sont plus petits.
+
 ## 0.21.1 — mana, potions et invocations (bêta)
 
 - **Plus d'argent dans la fiche du personnage** ni dans son bloc d'accueil : ni montant, ni budget. Ils restent dans Achats.

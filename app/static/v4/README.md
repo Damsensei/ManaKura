@@ -16,7 +16,7 @@ v4/
     classes.js       classe d'une collection (fonctions pures) ; class-rules.js : lecture des matrices
     class-tag.js     classe de la collection ouverte, pour l'en-tête
     characters.js    personnages : collections + règles + calcul ; level.js, traits.js, mana-status.js, invocations.js, portrait.js : une chose chacun (règles : docs/personnage)
-    nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts
+    nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts sur la roue
     diagnostics.js   erreurs JS récentes et contexte du navigateur pour les rapports de bug
     search.js        recherche unifiée (une seule implémentation)
     state.js         état de vue par route (sessionStorage) + défilement
@@ -177,7 +177,7 @@ Formats (`core/format.js`) : `num`, `eur(v, {round})`, `date(iso, {style, year})
 - **Lecture seule** : `isReadOnly(currentCollection())` pour masquer une action d'écriture. Le serveur refuse de toute façon.
 - **Après avoir créé, renommé, archivé ou partagé** une collection : `window.dispatchEvent(new Event("mt4:collections"))` met la
   rangée à jour.
-- **Viewer** : `isViewer()`. Il n'a que `pages/vitrine.js` (`setGate`), Personnage et Profil ; `store.js` lit `/api/vitrine` au lieu de `/api/data`. Une page ajoutée ne s'ouvre pas pour lui.
+- **Viewer** : `isViewer()`. Il n'a que `pages/vitrine.js` (`setGate`), Personnage et Paramètres › Profil ; `store.js` lit `/api/vitrine` au lieu de `/api/data`. Une page ajoutée ne s'ouvre pas pour lui.
 
 ## Règles CSP
 
@@ -230,8 +230,8 @@ ou fichier brut (`request(…/cover, {method:"POST", body: fichier})`, 413/415 t
 jamais mêlée à la note personnelle ; statut VO ; badge démographie corrigeable `PUT /api/catalog/series/{id}
 {field:"demographic"}` par menu), `Description` (synopsis de la fiche, replié à 4 lignes), `WhereToBuy` (« Où l'acheter » :
 `best` de `GET /api/volumes/{id}/prices`, neuf et occasion « à partir de », « Comparer les prix » pour toutes les boutiques ; tome visé
-= premier manquant, sinon à paraître, sinon dernier), `ConcordanceBadge` / `Concordance` (`GET /api/series/{id}/concordance` :
-« Identique à MangaCollec » ou tableau des écarts ici / MangaCollec), `OtherSites` (`GET /api/series/{id}/external-links`,
+= premier manquant, sinon à paraître, sinon dernier), `Concordance` (`GET /api/series/{id}/concordance`, onglet Infos, seulement si
+cet import est relié), `OtherSites` (`GET /api/series/{id}/external-links`,
 Manga-Sanctuary « lien seulement »). `pages/serie-casting.js` — `Casting` (auteurs locaux, équipe et personnages AniList
 avec portrait https ou initiales ; connecteur coupé → invitation à l'activer) et `Universe` (`sheet.universe` / `sheet.related`).
 Tous ces appels partent **après** le premier affichage (squelettes) : la grille des tomes n'attend rien ; réponses mémorisées 60 s

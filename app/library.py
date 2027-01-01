@@ -63,7 +63,16 @@ def mangacollec_enabled(connection):
 
 
 def set_mangacollec_enabled(enabled):
+    if not enabled:
+        keep_imported()
     connectors.set_enabled("mangacollec", enabled)
+
+
+def keep_imported():
+    """Avant de couper MangaCollec : ce qu'il a apporté reste dans la collection, qui appartient à ManaKura."""
+    with db.session() as connection:
+        active = db.get_meta(connection, "mangacollec_disabled") != "1"
+    return adopt_mangacollec() if active else None
 
 
 def adopt_mangacollec():
@@ -79,7 +88,8 @@ def adopt_mangacollec():
             "INSERT OR IGNORE INTO local_box_possessions(box_id, owned, updated_at) SELECT box_id, 1, COALESCE(created_at, ?) FROM box_possessions",
             (now,)).rowcount
         summary = f"{follows} éditions suivies, {owned} tomes et {boxes} coffrets copiés en local"
-        log_import(connection, "adoption", "MangaCollec", summary)
+        if follows or owned or boxes:
+            log_import(connection, "adoption", "MangaCollec", summary)
     return {"follows": follows, "owned": owned, "boxes": boxes, "summary": summary}
 
 

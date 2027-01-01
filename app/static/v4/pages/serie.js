@@ -21,7 +21,7 @@ import { SeriesInfo, Synopsis, synopsisSource } from "./serie-infos.js";
 import { WishButton, followKnown, ownedDialog, purchaseDialog } from "./serie-actions.js";
 import { EditionTools, SeriesEditions, deleteLocalSeries, isLocalSeries } from "./serie-editions.js";
 import { VolumePanel } from "./serie-tome.js";
-import { ConcordanceBadge, Description, ReferenceHead, SourcesBlock, WhereToBuy, buyTarget } from "./serie-reference.js";
+import { Description, ReferenceHead, SourcesBlock, WhereToBuy, buyTarget } from "./serie-reference.js";
 import { Casting, Universe, creatorLinks, rememberCreators } from "./serie-casting.js";
 
 const TABS = [{ id: "tomes", label: "Tomes", icon: "books" }, { id: "casting", label: "Casting", icon: "user" },
@@ -152,7 +152,6 @@ export function render(root, params, ctx) {
   const descSlot = h("div", { class: "serie-desc-slot" }); // description courte (fiche), dépliable
   const universe = tab === "univers" ? Universe(() => info) : null;
   const missingSlot = h("span", { class: "serie-missing-slot" });
-  const concordance = ConcordanceBadge(s.id, { infosHref: href("/serie", s.id, "infos") }); // « Identique à MangaCollec » / écarts // « Manquants → liste d'achats » (barre d'actions)
   const hint = h("p", { class: "muted small serie-hint", "data-write": true, "aria-live": "polite" }); // mode Lecture seulement
   const spend = h("dl", { class: "serie-spend", hidden: true, "aria-label": "Dépenses de la série" });
   // Relevé des prix de la série (POST /api/prices/refresh {series_id}, suivi par GET jusqu'à running:false).
@@ -286,7 +285,6 @@ export function render(root, params, ctx) {
     tags.replaceChildren(...[
       s.statusLabel ? Tag(s.statusLabel, { icon: "info" }) : null,
       s.missing ? Tag(`Manque ${s.missing}`, { tone: "missing", icon: "plus" }) : null,
-      concordance,
     ].filter(Boolean));
     missingSlot.replaceChildren(...[
       missing.length ? Button({ write: true, label: `Manquants → liste d'achats (${missing.length})`, icon: "cart", size: "small", onClick: (event) => guard(event.currentTarget, async () => {

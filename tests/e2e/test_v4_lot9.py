@@ -159,11 +159,11 @@ class Lot9Tests(unittest.TestCase):
             for section in ("connecteurs", "prix", "notifications", "aide"):
                 page.goto(f"/#/parametres/{section}")
                 self.settle(page)
-                placed += page.locator(".connector-row").evaluate_all("(rows) => rows.map((r) => r.dataset.connector)")
+                placed += page.locator(".connector-row[data-connector]").evaluate_all("(rows) => rows.map((r) => r.dataset.connector)")
             self.assertEqual(sorted(placed), sorted(c["id"] for c in api.get("/api/connectors").json()))
             for section, service, label, value, tag in (
-                    ("aide", "github", "Jeton GitHub (signalements)", "github_pat_fictif123", "Jeton enregistré"),
-                    ("notifications", "discord", "Adresse du webhook", "https://discord.com/api/webhooks/1/fictif", "Webhook enregistré"),
+                    ("connecteurs", "github", "Jeton GitHub (signalements)", "github_pat_fictif123", "Jeton enregistré"),
+                    ("connecteurs", "discord", "Adresse du webhook", "https://discord.com/api/webhooks/1/fictif", "Webhook enregistré"),
                     ("connecteurs", "googlebooks", "Clé Google Books", "AIzaFictive123", "Clé enregistrée"),
                     ("connecteurs", "mangacollec", "Pseudo MangaCollec (profil public)", "lecteur-test", "lecteur-test")):
                 if not page.url.endswith(section):
@@ -181,7 +181,9 @@ class Lot9Tests(unittest.TestCase):
             self.assert_clean_view(page, f"services-{width}")
             page.screenshot(path=str(SHOTS / f"services-{width}.png"), full_page=True)
             page.goto("/#/parametres/notifications")
-            page.get_by_text("Webhook enregistré").wait_for()
+            row = page.locator("[data-service=discord]")
+            row.get_by_text("Actif", exact=True).wait_for()
+            self.assertEqual(row.locator("a").get_attribute("href"), "#/parametres/connecteurs?service=discord")
             self.assertEqual(page.get_by_text("Aucun salon relié").count(), 0)
             page.screenshot(path=str(SHOTS / f"notifications-{width}.png"), full_page=True)
             # Remise à l'état initial pour la largeur suivante et les autres tests.
@@ -213,7 +215,6 @@ class Lot9Tests(unittest.TestCase):
             page.goto("/#/")
             page.reload()
             self.settle(page)
-            page.get_by_text("Votre source connectée n'est plus lisible").first.wait_for()
             page.goto("/#/parametres/connecteurs")
             self.settle(page)
             row = page.locator('[data-connector="mangacollec"]')

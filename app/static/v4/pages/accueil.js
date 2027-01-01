@@ -36,13 +36,12 @@ export function normalizeShown(raw) {
   return Array.isArray(raw) ? [...new Set(raw.filter(widgetOf))] : [...DEFAULT];
 }
 
-/** « Bonjour » + dernière synchronisation de la source, s'il y en a une. */
+/** « Bonjour » + dernière synchronisation du téléphone avec son serveur. L'état d'un connecteur se lit dans Paramètres › Connecteurs. */
 function greeting() {
   const hour = new Date().getHours();
   const status = store.status();
-  const sync = (isApp || status?.user) && !status?.sync?.error && status?.sync?.finished_at;  // sans source connectée, rien n'a été synchronisé
-  return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} ! Voici votre bibliothèque manga.`, status?.source_changed ? "Votre source connectée n'est plus lisible pour l'instant : votre collection reste intacte (Paramètres › Services connectés)."
-    : sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
+  const sync = isApp && !status?.sync?.error && status?.sync?.finished_at;
+  return [`${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"} ! Voici votre bibliothèque manga.`, sync ? `Collection synchronisée ${relative(sync)}.` : null].filter(Boolean).join(" ");
 }
 
 function isEmptyCollection() {
@@ -57,7 +56,7 @@ function FirstRun() {
     { n: 2, title: "Ou scannez vos tomes", text: "Le code-barres au dos d'un tome suffit ; en librairie, le mode magasin vous dit si vous l'avez déjà.", action: Button({ label: "Scanner un code-barres", icon: "scan", href: "#/magasin?scan=1" }) },
     { n: 3, title: "Vous avez déjà une liste ?", text: "Importez un fichier CSV, Excel ou une liste d'ISBN.", action: Button({ label: "Importer un fichier", icon: "upload", href: "#/parametres/transfert" }) },
     { n: 4, title: "Facultatif : votre budget du mois", text: "ManaKura vous dira ce qu'il vous reste à dépenser et quoi acheter en priorité.", action: Button({ label: "Définir mon budget", icon: "euro", href: "#/achats/budget" }) },
-    ...(!isApp && !store.status()?.user ? [{ n: 5, title: "Facultatif : connecter un service", text: "Résumés, prix, alertes : chaque service s'active un par un. Votre collection fonctionne sans aucun d'eux.", action: Button({ label: "Services connectés", icon: "plug", href: "#/parametres/connecteurs" }) }] : []),
+    ...(!isApp && !store.status()?.user ? [{ n: 5, title: "Facultatif : connecter un service", text: "Résumés, prix, alertes : chaque service s'active un par un. Votre collection fonctionne sans aucun d'eux.", action: Button({ label: "Connecteurs", icon: "plug", href: "#/parametres/connecteurs" }) }] : []),
     ...(isApp ? [{ n: 5, title: "Vous avez un serveur ManaKura ?", text: "Associez ce téléphone pour retrouver votre collection et garder les deux à jour. Sinon, tout fonctionne ici.", action: Button({ label: "Synchroniser", icon: "sync", href: "#/parametres/synchro" }) }] : []),
   ];
   return h("section", { class: "first-run", "aria-labelledby": "first-run-title" },
@@ -135,7 +134,7 @@ export async function render(root, params, ctx) {
     const foot = h("div", { class: "widget-actions" });
     const count = h("span", { class: "widget-count num", hidden: true });
     const titleId = `w-${widget.id}`;
-    const el = h("section", { class: `card widget${widget.wide ? " widget--wide" : ""}`, dataset: { widget: widget.id }, "aria-labelledby": titleId },
+    const el = h("section", { class: `card widget${widget.wide ? " widget--wide" : ""}${widget.compact ? " widget--compact" : ""}`, dataset: { widget: widget.id }, "aria-labelledby": titleId },
       h("header", { class: "widget-head" }, h("h2", { id: titleId }, widget.title, count), foot), body);
     const card = { el, body, foot, count };
     cards.set(widget.id, card);

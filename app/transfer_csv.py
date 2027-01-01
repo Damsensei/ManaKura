@@ -245,8 +245,13 @@ def export_isbn(connection, series=None):
 
 
 # ---- lecture ----------------------------------------------------------------------------------
-def decode(content):
+def decode(content, encoding=None):
     """(texte, avertissement). Un tableur réenregistre volontiers en ANSI ou en « Texte Unicode »."""
+    if encoding:
+        try:
+            return content.decode(encoding), None
+        except UnicodeDecodeError as error:
+            raise ValueError("Ce fichier n'a pas l'encodage annoncé par le format.") from error
     if content[:2] in (b"\xff\xfe", b"\xfe\xff"):
         return content.decode("utf-16", errors="replace"), None
     try:
@@ -255,8 +260,9 @@ def decode(content):
         return content.decode("cp1252", errors="replace"), "Fichier lu comme texte Windows (ANSI) : vérifiez les accents."
 
 
-def read(content):
-    """(en-têtes, [(n° de ligne, cellules)], avertissements). ValueError si le fichier est illisible."""
+def read(content, delimiter=None, encoding=None, header=True, skip=0):
+    """(en-têtes, [(n° de ligne, cellules)], avertissements). ValueError si le fichier est illisible.
+    Séparateur, encodage, absence d'en-têtes et lignes à sauter : donnés par un format décrit (transfer_format)."""
     if not content.strip():
         raise ValueError("Fichier vide.")
     warnings = []
@@ -270,14 +276,15 @@ def read(content):
     elif b"\x00" in content[:1000] and content[:2] not in (b"\xff\xfe", b"\xfe\xff"):
         raise ValueError("Format non reconnu : fichier CSV, texte ou Excel (.xlsx) attendu.")
     else:
-        text, warning = decode(content)
+        text, warning = decode(content, encoding)
         warnings += [warning] if warning else []
         if not text.strip():
             raise ValueError("Fichier vide.")
-        header = text.lstrip().splitlines()[0]
-        delimiter = max(";,\t", key=header.count)
+        lines = text.lstrip().splitlines()
+        first_line = lines[min(skip, len(lines) - 1)]
+        delimiter = delimiter or max(";,\t", key=first_line.count)
         # Guillemets contrôlés pour notre format seulement : un autre logiciel peut les écrire autrement.
-        reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=header.lstrip('"').startswith(PREFIXES))
+        reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=first_line.lstrip('"').startswith(PREFIXES))
         rows, start = [], 1
         try:
             for cells in reader:
@@ -287,7 +294,9 @@ def read(content):
                 start = reader.line_num + 1
         except csv.Error as error:
             raise ValueError(f"Fichier tronqué ou abîmé à partir de la ligne {start} (guillemet non fermé ?).") from error
-    rows = [(line, cells) for line, cells in rows if any(str(c).strip() for c in cells)]
+    rows = [(line, cells) for line, cells in rows[skip:] if any(str(c).strip() for c in cells)]
+    if rows and not header:
+        rows.insert(0, (0, [f"Colonne {i + 1}" for i in range(max(len(cells) for _, cells in rows))]))
     if not rows:
         raise ValueError("Fichier vide.")
     for line, cells in rows:

@@ -4,13 +4,14 @@
 
 ## État
 
-- Version du code : **0.21.1**, bêta. APK `versionCode` 2101, schéma **v22**. Branche `main`.
+- Version du code : **0.22.0**, bêta. APK `versionCode` 2200, schéma **v22**. Branche `main`.
 - 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
 - 0.18.1 : mêmes fonctions sur téléphone et ordinateur (menu de profil, thème, aide de la recherche, Mon parcours).
 - 0.19.0 : changement de collection en un geste, « Toutes les collections » modifiable, « À vérifier », classes, enregistrement d'abord sur l'appareil ([guide](COLLECTIONS.md), [contrats](CONTRATS.md)).
 - 0.20.0 : Admin, Utilisateur, Viewer, vitrine et lien public sans dépenses, invitation Android, Profil à gauche, maison sur téléphone ([guide](COLLECTIONS.md), [sécurité](SECURITY.md)).
+- 0.22.0 : tous les connecteurs sur une page, MangaCollec simple import, format de fichier décrit, Profil et Écarts dans Paramètres, accueil compact ([connecteurs](CONNECTORS.md), [formats](ECHANGES.md#décrire-un-format)).
 - 0.21.1 : fiche sans argent, mana en réserve et potions, invocations à la place des compétences ([dossier du personnage](personnage/README.md)).
 - 0.21.0 : page Personnage (niveau, mana, caractéristiques, quêtes, parcours), nom du personnage, Profil présenté comme les Paramètres, thème en un clic ([contrat](CONTRATS.md#personnage-appcharacterspy)).
 - Passage depuis une version antérieure : [serveur](installation.md#passer-à-la-0170), [téléphone](MOBILE.md#passer-à-la-0170).
@@ -58,9 +59,15 @@
 - Tests serveur, aussi avec les versions de l'application Android, et parcours navigateur au complet ; captures regardées à 390 et 1440 px, clair et sombre.
 - Aucun montant ni mot d'argent dans la fiche ni dans la réponse du serveur : vérifié par les tests.
 
+## Preuves de la 0.22.0 (1er janvier 2027)
+
+- 870 tests serveur, aussi avec les versions de l'application Android, et 254 parcours navigateur, aucun échec ; captures regardées à 390 et 1440 px, clair et sombre. Une retouche de style de la page Connecteurs a suivi : ses parcours et ceux de Paramètres ont été relancés.
+- Émulateur Android 15 (version x86_64, clé de débogage) : mise à jour depuis la 0.21.1, collection identique, ancienne adresse du Profil redirigée, aucune erreur.
+- Format décrit et import Bubble essayés avec des fichiers fictifs seulement.
+
 ## Prochaine action
 
-Matrices, compétences et portraits définitifs ([demande à ChatGPT](personnage/PROMPT-CHATGPT.md)), à brancher une fois livrés. Essai de la 0.21.1 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Matrices, compétences et portraits définitifs ([demande à ChatGPT](personnage/PROMPT-CHATGPT.md)), à brancher une fois livrés. Essai de la 0.22.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 

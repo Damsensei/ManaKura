@@ -1,15 +1,15 @@
 /* Paramètres — chaque réglage existe à un seul endroit, dans la rubrique où il sert.
    Quatre groupes, le quotidien d'abord (GROUPS) ; une rubrique par fichier dès qu'elle est
-   longue : parametres-transfert, -sauvegardes, -synchro, -services (tous les services extérieurs), -maj, -aide.
-   « Écarts entre sources » reste joignable (#/parametres/ecarts) sans figurer dans la liste ; les anciennes adresses
-   mènent à la rubrique qui les a reprises (ALIASES).
+   longue : profil, parametres-transfert, -sauvegardes, -synchro, -services (tous les connecteurs), -maj, -aide.
+   « Écarts entre sources » n'est listé que si un import est relié (#/parametres/ecarts) ; les anciennes adresses
+   mènent à la rubrique qui les a reprises (ALIASES ; « #/profil » : core/router.js).
    Routes : #/parametres (toutes les rubriques, à toutes les tailles), #/parametres/<rubrique>. Aucun menu dans la barre latérale. */
 
 import * as store from "../core/store.js";
 import { get, send } from "../core/api.js";
 import { href } from "../core/router.js";
 import {
-  Button, Check, EmptyState, ErrorState, Field, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
+  Button, Check, CollectionTarget, EmptyState, ErrorState, Field, Meter, Modal, Notice, PageHead, Segmented, Skeleton, Switch, Tag,
   confirmDialog, guard, h, icon, input, select, toast,
 } from "../core/ui.js";
 import { date, dateTime, num, plural, toNumber } from "../core/format.js";
@@ -20,6 +20,7 @@ import { renderSync } from "./parametres-synchro.js";
 import { renderTransfer } from "./parametres-transfert.js";
 import { renderVault } from "./parametres-sauvegardes.js";
 import { apiTokenCard, renderConnectors, servicesCard } from "./parametres-services.js";
+import { render as renderProfile } from "./profil.js";
 import { isApp } from "../core/android.js";
 import { currentCollection, isReadOnly, isViewer, onCollections, viewerSection } from "../core/collections.js";
 import { diffState } from "../core/nav.js";
@@ -27,31 +28,30 @@ import { diffState } from "../core/nav.js";
 export { isExpert };
 
 const SECTIONS = [
+  { id: "profil", label: "Profil et collections", hint: isApp ? "Vos collections, les profils de ce téléphone" : "Vos collections, les accès, votre mot de passe", icon: "user", page: renderProfile },
   { id: "apparence", label: "Apparence", hint: "Thème clair ou sombre, langue des résumés", icon: "palette", render: renderAppearance },
   { id: "notifications", label: "Notifications", hint: "Discord, e-mail, rappels de sortie", icon: "bell", render: renderNotifications },
   { id: "mises-a-jour", label: "Mises à jour", hint: `Version ${document.querySelector('meta[name="app-version"]')?.content.split(" ")[0] || ""}`, icon: "refresh", render: renderUpdates },
   { id: "transfert", label: "Importer / Exporter", hint: "CSV, Excel, autres plateformes", icon: "upload", render: renderTransfer },
   { id: "sauvegardes", label: "Sauvegardes", hint: "Sauvegarder, planifier, restaurer", icon: "download", render: renderVault },
   { id: "synchro", label: "Synchronisation", hint: isApp ? "Avec un serveur ManaKura, facultatif" : "Application Android, téléphones associés", icon: "sync", render: renderSync },
-  { id: "connecteurs", label: "Services connectés", hint: "Résumés, éditions, recherche par ISBN", icon: "plug", render: renderConnectors },
+  { id: "connecteurs", label: "Connecteurs", hint: "Toutes les sources, ce qu'elles apportent", icon: "plug", render: renderConnectors },
   { id: "prix", label: "Prix et boutiques", hint: "Boutiques, surveillance, estimation", icon: "euro", render: renderPrices },
   { id: "aide", label: "Aide et diagnostic", hint: "Guides, signaler un problème, diagnostic", icon: "info", render: renderHelp },
   { id: "avance", label: "Avancé", hint: "Jeton d'API, autres outils, maintenance", icon: "terminal", render: renderAdvanced },
 ];
 // Groupes et ordre d'affichage.
 const GROUPS = [
-  { id: "general", label: "Général", sections: ["apparence", "notifications", "mises-a-jour"] },
+  { id: "general", label: "Général", sections: ["profil", "apparence", "notifications"] },
   { id: "donnees", label: "Mes données", sections: ["transfert", "sauvegardes", "synchro"] },
   { id: "sources", label: "Sources et prix", sections: ["connecteurs", "prix"] },
-  { id: "aide", label: "Aide", sections: ["aide", "avance"] },
+  { id: "application", label: "Application", sections: ["aide", "mises-a-jour", "avance"] },
 ];
-// Joignables par adresse sans figurer dans la liste : écarts (lien depuis MangaCollec et le menu),
-// anciennes rubriques fusionnées dans une autre.
+// Listé seulement quand un import est relié.
 const HIDDEN = [
   { id: "ecarts", label: "Écarts entre sources", icon: "sync", render: renderDiffs },
 ];
-const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes" };
-const MOVED = new Set(["profil", "compte", "collections"]); // page à part : pages/profil.js
+const ALIASES = { rapport: "aide", application: "mises-a-jour", donnees: "sauvegardes", compte: "profil", collections: "profil" };
 const findSection = (id) => SECTIONS.find((s) => s.id === (ALIASES[id] || id)) || HIDDEN.find((s) => s.id === id) || null;
 
 // Réglages de la collection : dans une collection partagée en lecture ou archivée, il n'y a rien à y faire.
@@ -64,31 +64,29 @@ const listed = (id) => (isViewer() ? viewerSection(id) : currentCollection()?.ro
 let token = 0;
 
 export function render(root, params, ctx) {
-  if (MOVED.has(params.section)) { setTimeout(() => ctx.navigate("/profil", { replace: true }), 0); return null; }
   const section = findSection(params.section);
   if (!section) return renderIndex(root);
+  if (section.page) return section.page(root, params, ctx);
   ctx.setTitle(`${section.label} · Paramètres`);
   const content = h("div", { class: "settings-content" });
   root.append(h("div", { class: "page" }, PageHead({ title: section.label, back: { href: "#/parametres", label: "Paramètres" } }), content));
-  drawSection(section, content);
+  drawSection(section, content, params);
   let locked = isReadOnly();
-  return onCollections(() => { if (locked !== isReadOnly()) { locked = isReadOnly(); drawSection(section, content); } });
+  return onCollections(() => { if (locked !== isReadOnly()) { locked = isReadOnly(); drawSection(section, content, params); } });
 }
 
-/** Toutes les rubriques, groupées. « Écarts entre sources » s'ajoute en tête de Sources et prix quand une source
-    synchronisée est disponible, avec le nombre d'écarts à arbitrer (R2). */
+/** Toutes les rubriques, groupées. « Écarts entre sources » s'ajoute à Sources et prix, après les connecteurs, quand un import
+    est relié, avec le nombre d'écarts à arbitrer (R2). */
 function renderIndex(root) {
   const row = (s, extra = null) => settingsRow({ icon: s.icon, label: s.label, hint: s.hint, href: href("/parametres", s.id), extra });
-  // Sur téléphone, c'est l'accès principal au profil.
-  const profileRow = () => settingsRow({ icon: "user", label: "Profil, collections et comptes", hint: isApp ? "Vos collections, les profils de ce téléphone" : "Vos collections, les accès, votre mot de passe", href: "#/profil" });
   const nav = h("nav", { class: "settings-nav", "aria-label": "Rubriques des paramètres" });
   const draw = () => {
     const { available, count } = diffState();
-    const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "Écarts à arbitrer avec les sites synchronisés" : "Comparer ManaKura et les sites synchronisés" },
+    const diffRow = available || count ? row({ ...HIDDEN[0], hint: count ? "À arbitrer avec vos collections importées" : "Comparer avec vos collections importées" },
       count ? h("span", { class: "nav-badge", title: `${count} écart(s) à arbitrer`, text: num(count) }) : null) : null;
     const groups = GROUPS.map((g) => ({ ...g, sections: g.sections.filter(listed) })).filter((g) => g.sections.length);
     nav.replaceChildren(...groups.map((group) => settingsGroup({ id: group.id, label: group.label,
-      rows: [group.id === "general" ? profileRow() : null, group.id === "sources" ? diffRow : null, ...group.sections.map((s) => row(findSection(s)))] })));
+      rows: group.sections.flatMap((s) => [row(findSection(s)), s === "connecteurs" ? diffRow : null]) })));
   };
   draw();
   const stop = onCollections(draw); // la liste des collections peut arriver après la page
@@ -97,7 +95,7 @@ function renderIndex(root) {
   return () => { stop(); window.removeEventListener("mt4:diffs-state", draw); };
 }
 
-async function drawSection(section, content) {
+async function drawSection(section, content, params = {}) {
   const mine = ++token;
   if (isReadOnly() && OWNED.has(section.id)) {
     content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), Notice({ text: "Ces réglages appartiennent à la collection et ne se modifient pas en lecture seule." }));
@@ -105,13 +103,14 @@ async function drawSection(section, content) {
   }
   content.replaceChildren(Skeleton({ kind: "lines", count: 6 }));
   try {
-    const nodes = await section.render(() => drawSection(section, content));
+    const nodes = await section.render(() => drawSection(section, content), params);
     if (mine !== token) return;
-    content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), ...[nodes].flat().filter(Boolean));
+    // La rangée des collections est masquée dans Paramètres : la page dit elle-même laquelle elle règle.
+    content.replaceChildren(h("h2", { class: "sr-only", text: section.label }), ...[OWNED.has(section.id) ? CollectionTarget({ label: "Réglages de la collection" }) : null, nodes].flat().filter(Boolean));
   } catch (error) {
     if (mine !== token) return;
     // Droit manquant : réessayer n'y changerait rien.
-    content.replaceChildren(error.status === 403 ? Notice({ text: error.message }) : ErrorState({ message: error.message, onRetry: () => drawSection(section, content) }));
+    content.replaceChildren(error.status === 403 ? Notice({ text: error.message }) : ErrorState({ message: error.message, onRetry: () => drawSection(section, content, params) }));
   }
 }
 
@@ -139,7 +138,7 @@ async function renderPrices(redraw) {
   const drawShops = () => shopList.replaceChildren(...shops.map((s, i) => h("li", { class: "list-row" },
     h("span", { class: "list-row-main" }, h("span", { text: s.name }),
       h("span", { class: "row" }, Tag(s.condition === "occasion" ? "Occasion" : "Neuf", { tone: s.condition === "occasion" ? "loan" : "owned", icon: s.condition === "occasion" ? "refresh" : "package" }),
-        s.preview === "ebay" && !ebayKey ? Tag("Clé à saisir", { tone: "loan", icon: "alert", title: "Clé eBay : en haut de cette page" })
+        s.preview === "ebay" && !ebayKey ? Tag("Clé à saisir", { tone: "loan", icon: "alert", title: "Clé eBay : Paramètres › Connecteurs" })
           : s.auto ? Tag("Comparée", { tone: "brand", icon: "euro" }) : Tag("Lien seulement", { icon: "external" }),
         s.search_url ? Tag("Recherche directe", { icon: "store" }) : null)),
     Button({ label: `Modifier ${s.name}`, icon: "edit", variant: "ghost", iconOnly: true, onClick: () => editShop(shops, i, drawShops, expert) }))));
@@ -153,7 +152,7 @@ async function renderPrices(redraw) {
       h("p", { class: "muted small", text: "{isbn}, {isbn10} et {query} (série + tome, ou saisie en magasin) sont remplacés dans l'adresse. Quand vous lancez un relevé, ManaKura se présente aux boutiques avec l'identité de votre navigateur suivie de « ManaKura » (jamais vos cookies) ; un site qui refuse reste un lien." })));
   const budgetLink = h("p", { class: "muted small" }, "Budget mensuel, frais de port et budgets par série : ",
     h("a", { href: "#/achats/budget", text: "Achats › Budget" }), ".");
-  const services = await servicesCard("Où chercher les prix", "Sans ces services, ManaKura garde vos prix saisis et les tarifs éditeur.", ["shops", "ebay"], redraw);
+  const services = await servicesCard("Où chercher les prix", "Sans ces services, ManaKura garde vos prix saisis et les tarifs éditeur.", ["shops", "ebay"]);
   return [services, await watchCard(redraw), shopsCard, estimation, budgetLink];
 }
 
@@ -174,7 +173,7 @@ async function watchCard(redraw) {
   if (watch.running) follow().catch(() => {});
   const whole = (name, value, min, max) => numberInput(name, value, { min: String(min), max: String(max), step: "1", required: true });
   return card("Surveillance des prix", "ManaKura relit tout seul, à petite dose, le prix des tomes de votre liste d'achats et des envies qui ont une alerte occasion. Jamais toute la collection. Une boutique qui refuse est laissée tranquille jusqu'au passage suivant.",
-    watch.available ? null : Notice({ tone: "warn", text: "Le service « Boutiques » est inactif : aucun prix n'est lu. Activez-le ci-dessus." }),
+    watch.available ? null : Notice({ tone: "warn", text: "Le service « Boutiques » est inactif : aucun prix n'est lu. Activez-le dans Paramètres › Connecteurs." }),
     form((data, button) => saveSettings({ price_watch_enabled: data.get("watch") === "on", price_watch_hours: Number(data.get("hours")), price_watch_count: Number(data.get("count")), price_cache_days: Number(data.get("cache")) }, button, "Surveillance enregistrée.").then((ok) => { if (ok) redraw(); }),
       Switch({ name: "watch", label: "Relire les prix régulièrement", checked: Boolean(st.price_watch_enabled) }),
       h("div", { class: "form-grid" },
@@ -238,9 +237,9 @@ async function saveShops(shops, button, redraw) {
 async function renderNotifications(redraw) {
   const status = await store.loadStatus({ force: true });
   const st = store.settings();
-  const services = await servicesCard("Où les recevoir", "Discord pour les alertes ; e-mail pour envoyer votre classeur ou vos listes.", ["discord", "smtp"], redraw);
+  const services = await servicesCard("Où les recevoir", "Discord pour les alertes ; e-mail pour envoyer votre classeur ou vos listes.", ["discord", "smtp"]);
   const alerts = card("Alertes", "Rappels de sortie, nouveaux tomes et nouvelles éditions, occasions sous votre seuil et récapitulatif du budget, dans votre salon Discord.",
-    status.discord ? null : Notice({ text: "Aucun salon relié : les alertes ne partent pas. Collez l'adresse du webhook ci-dessus, dans Discord." }),
+    status.discord ? null : Notice({ text: "Aucun salon relié : les alertes ne partent pas. Touchez Discord, ci-dessus, pour coller l'adresse du webhook." }),
     form((data, button) => saveSettings({
       notify_enabled: data.get("enabled") === "on", notify_new_volumes: data.get("newvol") === "on",
       notify_new_editions: data.get("newed") === "on", notify_target_price: data.get("target") === "on",
@@ -325,7 +324,7 @@ async function renderDiffs(redraw) {
   const parts = [Notice({ text: "ManaKura compare votre collection à la dernière lecture de chaque site synchronisé. Rien n'est écrit sur les sites : les changements à reporter sont listés avec un lien, puis la synchronisation suivante vérifie qu'ils sont faits." })];
   for (const source of data.sources) {
     if (!source.available) {
-      parts.push(card(source.name, source.reason, h("div", {}, Button({ label: "Gérer les services", icon: "plug", href: "#/parametres/connecteurs" }))));
+      parts.push(card(source.name, source.reason, h("div", {}, Button({ label: "Gérer les connecteurs", icon: "plug", href: "#/parametres/connecteurs" }))));
       continue;
     }
     const synced = source.last_sync ? `Dernière lecture ${dateTime(source.last_sync)}.` : "Jamais lu.";

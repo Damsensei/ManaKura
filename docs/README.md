@@ -17,7 +17,7 @@ Retour à la [page d'accueil du projet](../README.md).
 | Je veux suivre un auteur | [Créateurs suivis](CREATEURS.md) |
 | Je veux partager ma collection, ou en séparer plusieurs | [Comptes, collections et partage](COLLECTIONS.md) |
 | Je veux vendre mes doubles | [Doublons et ventes](VENTES.md) |
-| Je veux relier un site ou un service | [Services connectés](utilisation.md#services-connectés), [liste des connecteurs](CONNECTORS.md) |
+| Je veux relier un site ou un service | [Connecteurs](utilisation.md#connecteurs), [liste des connecteurs](CONNECTORS.md) |
 | Un prix me surprend | [Prix et valeur](utilisation.md#prix-et-valeur) |
 | Quelque chose ne marche pas | [Dépannage](installation.md#dépannage), [Signaler un problème](utilisation.md#aide-et-diagnostic) |
 

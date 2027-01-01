@@ -217,8 +217,8 @@ function renderResults() {
   activeConnectors().then((c) => {
     if (!stillShown(query, controller)) return;
     if (!c.online) {
-      online.note("Recherche en ligne désactivée : aucun connecteur actif (AniList, MangaCollec).",
-        option(href("/parametres", "connecteurs"), { isbnIcon: "plug", title: "Activer un connecteur", sub: "Paramètres › Services connectés" }),
+      online.note("Recherche en ligne désactivée : aucun connecteur actif (AniList par exemple).",
+        option(href("/parametres", "connecteurs"), { isbnIcon: "plug", title: "Activer un connecteur", sub: "Paramètres › Connecteurs" }),
         option(href("/ajout", { q: title, creer: 1 }), { isbnIcon: "plus", title: `Créer « ${title} » à la main`, sub: "La série sera suivie, sans entrer dans la collection" }));
       refreshEmpty();
       return;
@@ -263,7 +263,7 @@ function searchIsbn(isbn, query, controller, { known, online, refreshEmpty }) {
     if (!stillShown(query, controller)) return;
     if (!c.isbn) {
       online.note("Identification en ligne désactivée (Open Library, Google Books).",
-        option(href("/parametres", "connecteurs"), { isbnIcon: "plug", title: "Activer un connecteur", sub: "Paramètres › Services connectés" }),
+        option(href("/parametres", "connecteurs"), { isbnIcon: "plug", title: "Activer un connecteur", sub: "Paramètres › Connecteurs" }),
         option(href("/ajout", { creer: 1 }), { isbnIcon: "plus", title: "Créer la série à la main", sub: "Suivie, sans entrer dans la collection" }));
       refreshEmpty();
       return;
@@ -430,6 +430,7 @@ let rescue = null; // démarrage en échec : ce qui le relance
 async function boot() {
   rescue?.();
   rescue = null;
+  collectionRow.stranded(false);
   view.replaceChildren(Skeleton({ kind: "cards", count: 12 }));
   const listed = loadCollections(); // avec les données : les droits sont connus dès le premier écran
   try {
@@ -441,6 +442,7 @@ async function boot() {
       return;
     }
     view.replaceChildren(ErrorState({ title: "Impossible de charger votre collection", message: error.message, onRetry: boot }));
+    collectionRow.stranded(true);
     rescue = store.subscribe(() => boot(), "data"); // une autre collection choisie dans la rangée : démarrer avec elle
     return;
   }

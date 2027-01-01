@@ -3,7 +3,7 @@ sinon la valeur saisie dans l'assistant de première installation ou les Paramè
 
 `SECRETS` est la **table déclarative unique des secrets** (audit 2026-12, lot 4) : elle est lue
 par `backup` (copies sans secrets), par `/api/status` (état « configuré / imposé
-par le déploiement », jamais la valeur) et par la saisie de Paramètres › Services connectés.
+par le déploiement », jamais la valeur) et par la saisie de Paramètres › Connecteurs.
 Tout nouveau secret s'ajoute ici, et nulle part ailleurs."""
 import json
 
@@ -90,7 +90,7 @@ SMTP_FIELDS = ("host", "port", "security", "user", "sender", "default_to")
 
 def smtp():
     """Serveur d'envoi effectif. Le déploiement (SMTP_HOST) l'emporte **en bloc** ; sinon la saisie de
-    Services connectés. Un mot de passe du déploiement ne part donc jamais vers un serveur saisi, ni l'inverse."""
+    Connecteurs. Un mot de passe du déploiement ne part donc jamais vers un serveur saisi, ni l'inverse."""
     if deployed("SMTP_HOST"):
         security = "ssl" if config.SMTP_PORT == 465 else "starttls" if config.SMTP_STARTTLS else "none"
         return {"host": config.SMTP_HOST, "port": config.SMTP_PORT, "security": security, "user": config.SMTP_USER,

@@ -1,5 +1,5 @@
-/* Profil (#/profil) : qui je suis, mes collections, les accès, mon compte. Mêmes groupes et mêmes lignes que Paramètres ; une
-   ligne s'ouvre sur ce qu'elle règle. Les réglages de la collection affichée restent dans Paramètres, son personnage dans
+/* Paramètres › Profil et collections (#/parametres/profil) : qui je suis, mes collections, les accès, mon compte. Une
+   ligne s'ouvre sur ce qu'elle règle. Les réglages de la collection affichée ont leurs rubriques, son personnage a sa page,
    Personnage. Chaque groupe vit dans son module. */
 
 import { isApp } from "../core/android.js";
@@ -13,8 +13,8 @@ import { ROLES, renderAccounts } from "./parametres-profils.js";
 export function render(root, _params, ctx) {
   const who = h("span", { class: "row" });
   const content = h("div");
-  root.append(h("div", { class: "page" }, PageHead({ title: "Profil", subtitle: [who] }), content));
-  ctx.setTitle("Profil");
+  root.append(h("div", { class: "page" }, PageHead({ title: "Profil et collections", subtitle: [who], back: { href: "#/parametres", label: "Paramètres" } }), content));
+  ctx.setTitle("Profil et collections · Paramètres");
   let turn = 0;
   let names = new Map(); // nom du personnage par collection
 

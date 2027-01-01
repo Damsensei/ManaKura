@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import auth, features, timeutil, transfer, transfer_csv
+from . import auth, features, timeutil, transfer, transfer_csv, transfer_format
 from .schemas import BaseModel, Field
 
 router = APIRouter()
@@ -42,6 +42,11 @@ class ProfileInput(BaseModel):
     options: dict[str, bool] = {}
 
 
+class FormatInput(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=transfer_format.MAX_TEXT)
+
+
 @router.get("/api/transfert", dependencies=Auth)
 def overview():
     return transfer.overview()
@@ -56,9 +61,10 @@ def export(series: str = "", format: Literal["manakura", "isbn"] = "manakura"):
 
 
 @router.post("/api/transfert/import", dependencies=Auth)
-async def open_file(request: Request, name: str = "fichier"):
+async def open_file(request: Request, name: str = "fichier", format: str = ""):
+    """`format` : nom d'un format décrit ; vide = export ManaKura reconnu, sinon colonnes à associer."""
     body = await features._body(request, transfer_csv.MAX_MB)
-    return await run_in_threadpool(_guard, transfer.open_file, body, name)
+    return await run_in_threadpool(_guard, transfer.open_file, body, name, format or None)
 
 
 @router.post("/api/transfert/import/{token}/apercu", dependencies=Auth)
@@ -89,3 +95,13 @@ def save_profile(values: ProfileInput):
 @router.delete("/api/transfert/profils", dependencies=Auth)
 def delete_profile(name: str):
     return _guard(transfer.delete_profile, name) or {"status": "ok"}
+
+
+@router.post("/api/transfert/formats", dependencies=Auth)
+def save_format(values: FormatInput):
+    return _guard(transfer.save_format, values.name, values.text)
+
+
+@router.delete("/api/transfert/formats", dependencies=Auth)
+def delete_format(name: str):
+    return _guard(transfer.delete_format, name) or {"status": "ok"}

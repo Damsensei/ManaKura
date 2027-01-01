@@ -53,7 +53,7 @@ dans `globalThis.APP$SERVERDATA.DATA_STORE` (catalogue normalisé + collection p
 essai automatique par jour pour tout le serveur ; « Synchroniser… » reste possible. Un seul message Discord est envoyé. La cause
 technique figure dans le diagnostic.
 
-**Si la source se vide d'un coup** : rien n'est effacé sans votre accord dans Paramètres › Services connectés si une liste (tomes,
+**Si la source se vide d'un coup** : rien n'est effacé sans votre accord dans Paramètres › Connecteurs si une liste (tomes,
 suivis ou coffrets) devient vide, perd plus d'un quart de ses éléments (et plus de 5), ou en perd au moins 3 et plus de la moitié.
 La comparaison porte sur la lecture précédente et sur le dernier niveau accepté : des baisses successives finissent donc par poser la
 question. Dès 3 éléments perdus, une copie de la base est faite avant. Une liste absente ou une valeur vide ne remplace jamais une valeur connue. Contrepartie : une date retirée par la source reste

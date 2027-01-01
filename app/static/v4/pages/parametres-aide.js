@@ -223,6 +223,6 @@ export async function renderHelp(redraw) {
   if (!reports) return [guidesCard(), ticketCard(), Notice({ text: "Diagnostic : réservé au propriétaire de la collection." }), aboutCard()];
   const [technical, github] = await Promise.all([technicalCard(),
     // Sur un serveur, l'interrupteur de ce service est déjà celui de la rubrique « Mises à jour ».
-    isReadOnly() ? null : servicesCard("Tickets GitHub directs", "Facultatif : avec un jeton, vos rapports deviennent des tickets en un clic.", ["github"], redraw, { toggle: isApp })]);
+    isReadOnly() ? null : servicesCard("Tickets GitHub directs", "Facultatif : avec un jeton, vos rapports deviennent des tickets en un clic.", ["github"])]);
   return [guidesCard(), isReadOnly() ? ticketCard() : ReportForm(reports, redraw), ReportList(reports, redraw), github, DiagnosticCard(), technical, aboutCard()];
 }

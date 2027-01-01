@@ -3,7 +3,7 @@
 Séparer plusieurs collections, donner un compte à quelqu'un, partager sans tout donner. Avec une seule collection, rien de tout cela
 n'apparaît hors des réglages.
 
-Tout est dans **Profil** : dans le menu de gauche sur ordinateur, en première ligne des Paramètres sur téléphone. On y trouve les collections, les comptes,
+Tout est dans **Paramètres › Profil et collections**, appelé « Profil » dans ce guide. On y trouve les collections, les comptes,
 son mot de passe et la déconnexion.
 
 ## Plusieurs collections

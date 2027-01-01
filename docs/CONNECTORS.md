@@ -1,9 +1,21 @@
 # Connecteurs
 
 Registre fixe : `app/connectors.py` (aucun plugin tiers, aucune exécution de code externe).
-Interface : Paramètres › **Services connectés** (informations, livres), **Prix et boutiques** (boutiques, eBay), **Notifications** (Discord,
-e-mail) et **Aide et diagnostic** (GitHub) ; pour chacun : activation, capacités, conditions, dernier
-succès, dernière erreur. API : `GET /api/connectors`, `PUT /api/connectors/{id}` `{"enabled": bool}`.
+Interface : Paramètres › **Connecteurs**, tous réunis par catégorie (`CATEGORIES`) : une phrase sur ce qu'on y récupère (`gets`), activation, clé,
+capacités, conditions, dernier succès, dernière erreur, retrait. Prix et boutiques, Notifications et Aide n'en montrent que l'état, avec un lien.
+API : `GET /api/connectors`, `PUT /api/connectors/{id}` `{"enabled": bool}`, `DELETE /api/connectors/{id}` (coupe et efface `secrets` ; propriétaire de la collection seulement).
+
+| Catégorie | Connecteurs | Se retire |
+| --- | --- | --- |
+| Fourni avec ManaKura | BnF | non, toujours actif |
+| Importer ma collection | MangaCollec ; Bubble et les autres applications par fichier | oui, les tomes importés restent |
+| Informations des séries | AniList, MangaUpdates, Wikipédia FR | se coupe |
+| Livres et ISBN | Open Library, Google Books | se coupe ; clé Google Books effacée |
+| Prix et boutiques | boutiques, eBay | se coupe ; clé eBay effacée |
+| Alertes et envois | Discord, e-mail | se coupe ; webhook ou serveur effacé |
+| Application | GitHub | se coupe ; jeton effacé |
+
+Aucun connecteur n'est la référence : la collection appartient à ManaKura.
 
 ## Activation
 - Choix explicite de l'utilisateur (`connectors.enabled` = 0/1) : toujours respecté.
@@ -11,8 +23,7 @@ succès, dernière erreur. API : `GET /api/connectors`, `PUT /api/connectors/{id
   SMTP). Les sources publiques sans configuration (AniList, Wikipédia, Open Library,
   Google Books, aperçus boutiques) sont **désactivées** sur une installation neuve.
 - Installation existante migrée (v3) : état antérieur conservé pour ne rien casser.
-- Désactiver MangaCollec écarte aussi ses données lues ; la réactiver les ramène. Après « Adopter en local », tomes, coffrets et
-  suivis restent dans tous les cas.
+- Couper ou retirer MangaCollec copie d'abord tomes, coffrets et suivis lus dans la collection locale (`library.keep_imported`) : rien ne disparaît.
 
 | Id | Capacités | Point d'appel gardé | Conditions |
 | --- | --- | --- | --- |
@@ -33,7 +44,7 @@ Manga-Sanctuary (CGU : reproduction interdite), Bédéthèque, Manga-News : lien
 construits depuis le titre ou l'ISBN (`GET /api/series/{id}/external-links`), aucune page lue.
 Jikan (MyAnimeList non officiel) : **exclu** (contraire à la licence MAL).
 La capture de prix par favori et partage PWA a été retirée (2026-12). Clé Google Books : saisissable
-dans Paramètres › Services connectés (ou secret de déploiement, prioritaire).
+dans Paramètres › Connecteurs (ou secret de déploiement, prioritaire).
 
 ## Garanties vérifiées par les tests
 - Installation neuve : tous inactifs ; démarrage, création manuelle, données, budget, plan,
@@ -50,7 +61,7 @@ récentes), si le connecteur est actif dans une collection dont la personne est 
 
 ## Imports (sources fichiers)
 Un fichier n'est pas un connecteur : aucun réseau, rien à activer. Écran Paramètres › Importer / Exporter, routes `/api/transfert/*` : aperçu sans
-écriture, confirmation, annulation. Règles et limites : [FORMAT-CSV.md](FORMAT-CSV.md). État service par service, sans essai réel à ce
+écriture, confirmation, annulation. Un format particulier se décrit en texte (`app/transfer_format.py`, [ECHANGES.md](ECHANGES.md#décrire-un-format)). Règles et limites : [FORMAT-CSV.md](FORMAT-CSV.md). État service par service, sans essai réel à ce
 jour : [INTEROPERABILITE.md](INTEROPERABILITE.md).
 
 Les anciennes routes `POST /api/import/csv|xlsx|isbn` (`?preview=true`, `allow_unown=true`) et `GET /api/export/collection.csv` restent disponibles pour

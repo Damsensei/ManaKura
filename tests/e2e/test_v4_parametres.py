@@ -8,10 +8,10 @@ from tests.e2e import test_e2e as base
 
 H = {"X-Requested-With": "fetch"}
 GROUPS = [
-    ("Général", [("Profil, collections et comptes", "profil"), ("Apparence", "apparence"), ("Notifications", "notifications"), ("Mises à jour", "mises-a-jour")]),
+    ("Général", [("Profil et collections", "profil"), ("Apparence", "apparence"), ("Notifications", "notifications")]),
     ("Mes données", [("Importer / Exporter", "transfert"), ("Sauvegardes", "sauvegardes"), ("Synchronisation", "synchro")]),
-    ("Sources et prix", [("Services connectés", "connecteurs"), ("Prix et boutiques", "prix")]),
-    ("Aide", [("Aide et diagnostic", "aide"), ("Avancé", "avance")]),
+    ("Sources et prix", [("Connecteurs", "connecteurs"), ("Prix et boutiques", "prix")]),
+    ("Application", [("Aide et diagnostic", "aide"), ("Mises à jour", "mises-a-jour"), ("Avancé", "avance")]),
 ]
 
 
@@ -81,7 +81,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
         for width, height in ((390, 844), (1440, 900)):
             context, page, _, errors = self.open(width, height)
             try:
-                for label, route in [row for _, rows in GROUPS for row in rows if row[1] != "profil"] + former:  # Profil est une page à part
+                for label, route in [row for _, rows in GROUPS for row in rows if row[1] != "profil"] + former:  # Profil : test_v4_profil
                     with self.subTest(width=width, route=route):
                         self.visit(page, f"parametres/{route}")
                         page.locator(".settings-content > h2.sr-only").get_by_text(label, exact=True).wait_for(state="attached")
@@ -92,7 +92,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                 context.close()
 
     def test_source_differences_join_the_sources_group(self):
-        """« Écarts entre sources » n'apparaît qu'avec une source lisible : en tête de Sources et prix, avec son compteur."""
+        """« Écarts entre sources » n'apparaît qu'avec un import relié : dans Sources et prix, après les connecteurs, et sur la roue."""
         context, page, _, _ = self.open(390, 844)
         try:
             page.route("**/api/sources/diff", lambda route: route.fulfill(json={"to_decide": 3, "sources": [{"id": "fictive", "name": "Source fictive", "available": True, "items": []}]}))
@@ -101,7 +101,8 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
             page.locator(".settings-nav").get_by_role("link", name="Écarts entre sources").wait_for()
             found = self.read(page)
             self.assertEqual([title for title, _ in found], [title for title, _ in GROUPS])
-            self.assertEqual(found[2][1], [("Écarts entre sources", "ecarts"), *GROUPS[2][1]])
+            self.assertEqual(found[2][1], [GROUPS[2][1][0], ("Écarts entre sources", "ecarts"), GROUPS[2][1][1]])
+            self.assertEqual(page.locator("#settings-link .nav-badge").inner_text(), "3")
         finally:
             context.close()
 
@@ -125,7 +126,7 @@ class SettingsGroupsBrowserTests(unittest.TestCase):
                     page.set_viewport_size({"width": width, "height": height})
                     page.goto("about:blank")
                     self.visit(page)
-                    self.assertEqual(self.read(page), [("Général", [("Profil, collections et comptes", "profil"), ("Apparence", "apparence")])])
+                    self.assertEqual(self.read(page), [("Général", [("Profil et collections", "profil"), ("Apparence", "apparence")])])
                     self.visit(page, "parametres/connecteurs")  # adresse saisie à la main : la vitrine à la place
                     page.locator(".vitrine-list").wait_for()
         finally:

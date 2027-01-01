@@ -219,7 +219,7 @@ export function renderIdeas(host) {
       // AniList coupé : l'analyse ne ferait aucune requête, elle n'est donc ni proposée ni annoncée.
       parts.push(!anilist && !running ? EmptyState({
         icon: "star", title: "Pas encore d'idées",
-        text: "Les idées viennent des lecteurs de vos séries (source AniList), désactivée sur cette installation. Activez AniList dans Paramètres › Services connectés pour lancer l'analyse. Rien n'est envoyé sans votre accord.",
+        text: "Les idées viennent des lecteurs de vos séries (source AniList), désactivée sur cette installation. Activez AniList dans Paramètres › Connecteurs pour lancer l'analyse. Rien n'est envoyé sans votre accord.",
         action: { write: true, label: "Activer AniList", icon: "plug", href: "#/parametres/connecteurs" },
       }) : EmptyState({
         icon: "star", title: running ? "Analyse en cours…" : "Pas encore d'idées",
@@ -227,7 +227,7 @@ export function renderIdeas(host) {
           : "Les idées viennent des lecteurs de vos séries (source AniList). Lancez l'analyse : les titres de vos séries sont envoyés à AniList.",
         action: running ? { label: "Actualiser", icon: "refresh", onClick: reload } : { write: true, label: "Lancer l'analyse", icon: "refresh", onClick: (e) => guard(e.currentTarget, async () => { await send("/api/enrich", "POST", {}); toast("Analyse lancée : revenez dans quelques minutes.", { tone: "success" }); setTimeout(reload, 1500); }) },
       }));
-      parts.push(h("p", { class: "muted small lib-center" }, h("a", { href: "#/parametres/connecteurs", text: "Gérer les sources (Paramètres › Services connectés)" })));
+      parts.push(h("p", { class: "muted small lib-center" }, h("a", { href: "#/parametres/connecteurs", text: "Gérer les sources (Paramètres › Connecteurs)" })));
     }
     host.replaceChildren(h("div", { class: "stack" }, parts));
   }

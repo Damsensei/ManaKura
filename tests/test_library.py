@@ -103,9 +103,9 @@ class LocalLibraryTests(Base):
         self.assertEqual(self.client.get("/api/sources").json()["mangacollec"]["enabled"], False)
         self.assertEqual(self.client.get("/api/data").json()["stats"]["totals"]["volumes"], before)
 
-    def test_disable_without_adoption_empties_mangacollec_part(self):
+    def test_disabling_the_import_keeps_its_volumes(self):
         self.client.put("/api/sources/mangacollec", headers=H, json={"enabled": False})
-        self.assertEqual(self.client.get("/api/data").json()["stats"]["totals"]["volumes"], 0)
+        self.assertEqual(self.client.get("/api/data").json()["stats"]["totals"]["volumes"], 4)
 
     def test_csv_import_preview_writes_nothing(self):
         before = self.client.get("/api/data").json()["stats"]["totals"]["volumes"]

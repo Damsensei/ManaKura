@@ -8,11 +8,12 @@ import re
 import secrets
 import time
 
-from . import backup, catalog as catalog_module, db, library, rejoin, removal, sales, timeutil, transfer_apply, transfer_csv as fmt
+from . import backup, catalog as catalog_module, db, library, rejoin, removal, sales, timeutil, transfer_apply, transfer_csv as fmt, transfer_format
 
 KEEP_PENDING, PENDING_SECONDS = 8, 3600
 KEEP_JOURNALS = 5
-PROFILES = "transfer_profiles"
+PROFILES = "transfer_profiles"   # colonnes associées à la main, reconnues au fichier suivant
+FORMATS = "transfer_formats"     # formats décrits par l'utilisateur : {nom: description} (transfer_format.py)
 _pending = {}
 
 # Champs proposés par l'assistant de correspondance, et en-têtes reconnus d'office.
@@ -140,16 +141,59 @@ def delete_profile(name):
         db.set_meta(connection, PROFILES, json.dumps(known, ensure_ascii=False))
 
 
+def formats(connection):
+    return json.loads(db.get_meta(connection, FORMATS) or "{}")
+
+
+def save_format(name, text):
+    name = (name or "").strip()[:60]
+    if not name:
+        raise ValueError("Donnez un nom à ce format.")
+    spec = transfer_format.compile(text, FIELDS)
+    with db.session() as connection:
+        known = formats(connection)
+        if name not in known and len(known) >= 30:
+            raise ValueError("30 formats au maximum : supprimez-en un.")
+        known[name] = text.strip()
+        db.set_meta(connection, FORMATS, json.dumps(known, ensure_ascii=False))
+    return {"name": name, "fields": [FIELDS[f][0] for c in spec["columns"] for f in c["fields"]]}
+
+
+def delete_format(name):
+    with db.session() as connection:
+        known = formats(connection)
+        if known.pop(name, None) is None:
+            raise LookupError("Format inconnu.")
+        db.set_meta(connection, FORMATS, json.dumps(known, ensure_ascii=False))
+
+
 def _options(options):
     return {k: bool((options or {}).get(k, default)) for k, default in transfer_apply.OPTIONS.items()}
 
 
 # ---- analyse ----------------------------------------------------------------------------------
-def open_file(content, name):
-    headers, rows, warnings = fmt.read(content)
+def _described(content, name):
+    """Fichier lu d'après un format décrit : ses colonnes sont déjà celles de ManaKura."""
+    with db.session() as connection:
+        text = formats(connection).get(name)
+    if text is None:
+        raise LookupError("Format inconnu : il a peut-être été supprimé.")
+    spec = transfer_format.compile(text, FIELDS)
+    headers, fields, rows, errors, unknown, warnings = transfer_format.apply(content, spec, FIELDS)
+    return headers, rows, warnings, {"format": "decrit", "rows": rows, "errors": errors, "unknown": unknown, "complete": True, "profile": name,
+                                     "mapping": dict(zip(headers, fields)), "options": _options({"default_owned": spec["default_owned"]})}
+
+
+def open_file(content, name, described=None):
+    if described:
+        headers, rows, warnings, read = _described(content, described)
+    else:
+        (headers, rows, warnings), read = fmt.read(content), None
     pending = {"collection": db.COLLECTION.get(), "name": (name or "fichier")[:80], "headers": headers, "at": time.monotonic(),
                "warnings": warnings, "mapping": None, "options": dict(transfer_apply.OPTIONS), "choices": {}, "digest": None}
-    if fmt.is_ours(headers):
+    if read:
+        pending.update(read)
+    elif fmt.is_ours(headers):
         parsed, errors, unknown, complete = fmt.parse(headers, rows)
         pending.update(format="manakura", parsed=parsed, errors=errors, unknown=unknown, complete=complete, rows=rows[:5])
     else:
@@ -200,7 +244,7 @@ def _run(connection, pending):
     engine = transfer_apply.Import(connection, rows, pending["options"], pending["choices"], own)
     engine.errors += pending["errors"]
     report = engine.run()
-    ignored = pending["unknown"] if own else [h for h, field in pending["mapping"].items() if not field]
+    ignored = pending["unknown"] + ([] if own else [h for h, field in pending["mapping"].items() if not field])
     return {**report, "ignored_columns": ignored, "incomplete": not pending["complete"], "warnings": pending["warnings"]}
 
 
@@ -391,9 +435,10 @@ def overview():
         cat = catalog_module.Catalog(connection)
         history = [{**dict(r), "undoable": r["id"] in undoable} for r in connection.execute("SELECT * FROM imports ORDER BY id DESC LIMIT 10")]
         saved = [{"name": n, "headers": p["headers"]} for n, p in sorted(profiles(connection).items())]
+        described = [{"name": n, "text": t} for n, t in sorted(formats(connection).items())]
     series = sorted(({"id": s, "title": cat.series[s]["title"], "owned": cat.owned_by_series.get(s, 0)} for s in cat.collection_series),
                     key=lambda s: catalog_module.normalize(s["title"]))
-    return {"collection": db.COLLECTION.get(), "series": series, "owned": sum(s["owned"] for s in series), "imports": history, "profiles": saved,
+    return {"collection": db.COLLECTION.get(), "series": series, "owned": sum(s["owned"] for s in series), "imports": history, "profiles": saved, "formats": described,
             "fields": [{"id": k, "label": label} for k, (label, _) in FIELDS.items()], "max_mb": fmt.MAX_MB}
 
 

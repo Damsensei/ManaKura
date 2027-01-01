@@ -21,6 +21,7 @@ Un export n'est pas une sauvegarde : il ne contient ni réglages, ni budgets, ni
 | Export ManaKura | reconnu tout seul ; le réimporter ne crée pas de doublon |
 | Ancien export CSV ou classeur Excel de ManaKura | lu comme un tableau, colonnes proposées ; la colonne « Commande » de l'ancien CSV n'est pas reprise |
 | Tableau d'un autre logiciel | vous associez chaque colonne à un champ, puis « Enregistrer comme modèle » si vous recommencerez |
+| Fichier d'un format particulier | vous [décrivez ce format](#décrire-un-format) une fois ; il reste proposé dans « Format du fichier » |
 | Liste d'ISBN | les tomes déjà connus du catalogue sont marqués possédés ; les autres sont listés, rien n'est deviné |
 
 **Vos données passent d'abord.** Un champ vide est complété. Une valeur différente est signalée et la vôtre est gardée, sauf si vous cochez
@@ -32,6 +33,41 @@ importées.
 
 **Se tromper n'est pas grave** : « Annuler cet import » reste proposé dans « Derniers imports » pour les cinq derniers, tant que leurs données n'ont pas
 été modifiées. Une copie de la base est aussi faite juste avant l'écriture.
+
+## Décrire un format
+
+Pour un fichier que l'association des colonnes ne suffit pas à lire : plusieurs informations dans la même colonne, dates à l'américaine, pas d'en-têtes…
+**Décrire un format…** accepte un texte saisi, collé ou lu dans un fichier. Exemple :
+
+```text
+# Mon ancienne application
+Titre = {série} - Tome {tome}
+EAN = ISBN
+Acheté le = Date d'achat
+Statut = Possédé
+
+séparateur : point-virgule
+dates : JJ/MM/AAAA
+possédé si : Dans ma collection
+```
+
+- **`Colonne = Champ`** : le nom de la colonne dans le fichier, puis le champ de ManaKura (la fenêtre les liste). Accents et majuscules ne comptent pas.
+- **`Colonne = {série} - Tome {tome}`** : plusieurs champs dans une colonne, avec le texte qui les sépare. `{}` saute une partie.
+- **`réglage : valeur`**, tous facultatifs :
+
+| Réglage | Valeurs |
+| --- | --- |
+| `séparateur` | point-virgule, virgule, tabulation, barre ; sinon reconnu tout seul |
+| `encodage` | UTF-8, Windows-1252, ISO-8859-1, UTF-16 ; sinon reconnu tout seul |
+| `en-têtes` | `non` si le fichier commence par les données ; les colonnes s'appellent alors `colonne 1`, `colonne 2`… |
+| `lignes à ignorer` | nombre de lignes avant les en-têtes |
+| `dates` | ordre et signes, avec JJ, MM et AAAA (ou AA) |
+| `possédé si`, `lu si` | valeurs qui veulent dire oui, séparées par des virgules ; toute autre valeur veut dire non |
+| `tous possédés` | `non` pour ne pas marquer possédés les tomes d'un fichier sans colonne « Possédé » |
+
+Une ligne commençant par `#` est un commentaire. Une description fautive est refusée avec le numéro de la ligne. À la lecture, une ligne du fichier qui ne
+suit pas la forme annoncée n'est pas importée et figure dans les erreurs de l'aperçu : rien n'est deviné. Le format appartient à la collection et ne
+part pas vers un téléphone.
 
 ## Exporter
 
