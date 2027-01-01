@@ -1,0 +1,395 @@
+{
+  "version": 2,
+  "genres": [
+    {
+      "id": "5f2df76f-b8d1-4db6-9e36-506cabdbb1db",
+      "genre": "Action",
+      "archetype": "a01",
+      "poids": 1
+    },
+    {
+      "id": "7673ab04-ceca-4388-b52b-7b4d2af58e45",
+      "genre": "Aventure",
+      "archetype": "a14",
+      "poids": 1
+    },
+    {
+      "id": "b19c9c05-2e40-4821-bf87-3bf9822ea6eb",
+      "genre": "Comédie",
+      "archetype": "a07",
+      "poids": 1
+    },
+    {
+      "id": "59a6ad18-392a-4e22-98ad-61fe58f0fee5",
+      "genre": "Fantasy",
+      "archetype": "a09",
+      "poids": 1
+    },
+    {
+      "id": "801bd235-3c3b-4b07-8912-01853f49a948",
+      "genre": "Combat",
+      "archetype": "a01",
+      "poids": 2
+    },
+    {
+      "id": "9d6a131c-4b4e-4cf6-a9aa-de78087d672d",
+      "genre": "Fantastique",
+      "archetype": "a09",
+      "poids": 1
+    },
+    {
+      "id": "ea05bf0a-f1f5-4b27-9bc7-7c7ca5f5a21a",
+      "genre": "Super-pouvoirs",
+      "archetype": "a10",
+      "poids": 1
+    },
+    {
+      "id": "acd6bec9-507d-46ab-a1de-f18f8b8ca83c",
+      "genre": "Drame",
+      "archetype": "a08",
+      "poids": 1
+    },
+    {
+      "id": "7aa9e1e9-5051-4cdf-b624-c99d49826e62",
+      "genre": "Arts martiaux",
+      "archetype": "a02",
+      "poids": 2
+    },
+    {
+      "id": "1c608d8c-7cc0-408d-b2ab-09cf0e6c7b1d",
+      "genre": "Magie",
+      "archetype": "a09",
+      "poids": 2
+    },
+    {
+      "id": "05e9dc5b-bad9-4fb6-be5c-66925d58b911",
+      "genre": "Démon",
+      "archetype": "a11",
+      "poids": 2
+    },
+    {
+      "id": "16553d4a-6ed4-459f-bd7d-050d0d017f3e",
+      "genre": "Monstre",
+      "archetype": "a13",
+      "poids": 2
+    },
+    {
+      "id": "20840e27-413b-47c1-83f3-042be2c5ff0d",
+      "genre": "Divinité",
+      "archetype": "a05",
+      "poids": 2
+    },
+    {
+      "id": "e2133aad-0b37-4ad7-ba95-07325253e56c",
+      "genre": "Pirate",
+      "archetype": "a14",
+      "poids": 2
+    },
+    {
+      "id": "2597a4da-1a45-4433-a95a-3d7774b3b3cf",
+      "genre": "Série fleuve",
+      "archetype": null,
+      "poids": 0
+    },
+    {
+      "id": "83558195-a5ee-4acb-a392-9da6f625ad7f",
+      "genre": "Tranche de vie",
+      "archetype": "a08",
+      "poids": 1
+    },
+    {
+      "id": "4b028255-c92e-4ff7-a732-7754bcf4afe6",
+      "genre": "Historique",
+      "archetype": "a20",
+      "poids": 2
+    },
+    {
+      "id": "97c92661-f67f-49b9-8ec1-cc8b08390283",
+      "genre": "Sport",
+      "archetype": "a22",
+      "poids": 2
+    },
+    {
+      "id": "805f36d4-88bb-42af-b586-1b9764d54208",
+      "genre": "Surnaturel",
+      "archetype": "a11",
+      "poids": 1
+    },
+    {
+      "id": "820abc9c-f616-437f-9f7e-d0f9a387072c",
+      "genre": "Suspense",
+      "archetype": "a18",
+      "poids": 1
+    },
+    {
+      "id": "6c7eb168-a23c-4177-8c95-5b1ae92b135b",
+      "genre": "Chevalier",
+      "archetype": "a03",
+      "poids": 2
+    },
+    {
+      "id": "36a16e6e-9003-42a3-95b1-2af5b13c62b3",
+      "genre": "Romance",
+      "archetype": "a08",
+      "poids": 2
+    },
+    {
+      "id": "049fbf8b-c981-4291-bdbd-0265c93a44ae",
+      "genre": "Voyage",
+      "archetype": "a14",
+      "poids": 2
+    },
+    {
+      "id": "46fc0278-1dd4-495e-a685-639a4f8ade67",
+      "genre": "Horreur",
+      "archetype": "a12",
+      "poids": 2
+    },
+    {
+      "id": "b11d8bef-8923-4ab3-a306-d8c81210a7ff",
+      "genre": "Militaire",
+      "archetype": "a01",
+      "poids": 2
+    },
+    {
+      "id": "97e6f992-1c27-41ac-af5a-6cdd0543132b",
+      "genre": "Mythologique",
+      "archetype": "a10",
+      "poids": 2
+    },
+    {
+      "id": "0771d495-f2a4-4f95-a99b-9dfc21d7685b",
+      "genre": "Ninja",
+      "archetype": "a16",
+      "poids": 2
+    },
+    {
+      "id": "24930b3b-9ff6-4d2f-bcf6-84490d5d5d87",
+      "genre": "Animaux",
+      "archetype": "a06",
+      "poids": 2
+    },
+    {
+      "id": "a856158d-13b3-404a-8b4f-9c1e74695e3b",
+      "genre": "Compétition",
+      "archetype": "a22",
+      "poids": 1
+    },
+    {
+      "id": "75d333db-5e37-4cf8-979c-7d3dcf808e14",
+      "genre": "Fantôme",
+      "archetype": "a11",
+      "poids": 2
+    },
+    {
+      "id": "6a9d36c4-1e9a-4165-b745-182bb748379a",
+      "genre": "Football",
+      "archetype": "a22",
+      "poids": 2
+    },
+    {
+      "id": "e0409a8f-b317-4f88-bc1f-47237ef28ea2",
+      "genre": "Gore",
+      "archetype": null,
+      "poids": 0
+    },
+    {
+      "id": "7a31f23b-f994-4730-a07f-09a73c41a4a6",
+      "genre": "Science-fiction",
+      "archetype": "a19",
+      "poids": 2
+    },
+    {
+      "id": "09d32c0b-dea9-4264-a405-6868ecd86b35",
+      "genre": "Guerre",
+      "archetype": "a01",
+      "poids": 2
+    },
+    {
+      "id": "17743df5-57b3-45c3-8d62-4c0d48c9cfc2",
+      "genre": "Humour",
+      "archetype": "a07",
+      "poids": 1
+    },
+    {
+      "id": "fe0872c2-2339-4b6d-b000-2882d3c2a9e9",
+      "genre": "Survie",
+      "archetype": "a04",
+      "poids": 2
+    },
+    {
+      "id": "ffa2e42e-0b8e-48f9-a20d-2d876c6278cd",
+      "genre": "Vie Scolaire",
+      "archetype": "a08",
+      "poids": 1
+    },
+    {
+      "id": "3d6414ff-b4b9-4d9b-92a3-5ffa1d1e823d",
+      "genre": "Époque Edo",
+      "archetype": "a20",
+      "poids": 2
+    },
+    {
+      "id": "a1da6af7-eab5-4e20-88be-305a578b806b",
+      "genre": "Guerrier",
+      "archetype": "a01",
+      "poids": 2
+    },
+    {
+      "id": "d9f8b122-6a18-4145-91ea-7ad381e6b541",
+      "genre": "Robot",
+      "archetype": "a19",
+      "poids": 2
+    },
+    {
+      "id": "1dc65199-088e-4a98-b9a7-5eeb416d0d4c",
+      "genre": "Samouraï",
+      "archetype": "a01",
+      "poids": 2
+    },
+    {
+      "id": "0e822e40-e38d-4715-8232-ef8648044bbc",
+      "genre": "Super-héros",
+      "archetype": "a03",
+      "poids": 2
+    },
+    {
+      "id": "d806ffd0-c43e-4e78-a557-8d7b41cc44e2",
+      "genre": "Assassin",
+      "archetype": "a16",
+      "poids": 2
+    },
+    {
+      "id": "02ce8ce5-be2d-4b07-bc8d-3bb5fffbfaff",
+      "genre": "Basket-ball",
+      "archetype": "a22",
+      "poids": 2
+    },
+    {
+      "id": "b0c22857-fc21-41c6-8196-730b234313cd",
+      "genre": "Biographique",
+      "archetype": "a20",
+      "poids": 2
+    },
+    {
+      "id": "cbeaab0d-a25d-4051-b517-5b37d22db0c8",
+      "genre": "Cyborg",
+      "archetype": "a19",
+      "poids": 2
+    },
+    {
+      "id": "0063c975-8321-4827-9661-0bfff734ea55",
+      "genre": "Extra-terrestre",
+      "archetype": "a19",
+      "poids": 1
+    },
+    {
+      "id": "b5668175-849c-47ef-98d9-2961f99a88f4",
+      "genre": "Gastronomie",
+      "archetype": "a21",
+      "poids": 2
+    },
+    {
+      "id": "f778e891-7ffe-44a8-b908-fea894d5dc38",
+      "genre": "Histoires courtes",
+      "archetype": null,
+      "poids": 0
+    },
+    {
+      "id": "8ad5487a-46e8-4d4b-b0e7-f903f57bb092",
+      "genre": "Jeu",
+      "archetype": "a18",
+      "poids": 2
+    },
+    {
+      "id": "5bc6edcc-976f-4bc4-8a7f-96bde0b3afa2",
+      "genre": "Jeu de société",
+      "archetype": "a18",
+      "poids": 2
+    },
+    {
+      "id": "bc1be654-f164-4ca8-9c7d-698218303bb2",
+      "genre": "Mafia",
+      "archetype": "a15",
+      "poids": 2
+    },
+    {
+      "id": "60c114e5-6837-4cba-a0af-e6df865020d7",
+      "genre": "Moyen Âge",
+      "archetype": "a20",
+      "poids": 2
+    },
+    {
+      "id": "62bf94f6-e5f6-4584-b13e-7a1431602161",
+      "genre": "Musique",
+      "archetype": "a07",
+      "poids": 2
+    },
+    {
+      "id": "4bd8b3c4-48f5-45e7-9210-d2f9d641ba71",
+      "genre": "Mystère",
+      "archetype": "a17",
+      "poids": 2
+    },
+    {
+      "id": "fa3722c2-f18c-480e-bd4d-e915de81e69d",
+      "genre": "Policier",
+      "archetype": "a17",
+      "poids": 2
+    },
+    {
+      "id": "cf8e30e2-3683-4e7f-92f9-9f312f53c716",
+      "genre": "Politique",
+      "archetype": "a18",
+      "poids": 2
+    },
+    {
+      "id": "5faba927-085f-4fbd-a468-4456352ba872",
+      "genre": "Psychologique",
+      "archetype": "a18",
+      "poids": 1
+    },
+    {
+      "id": "4e48969d-a4cb-4474-9111-73a46dfe75b4",
+      "genre": "Science",
+      "archetype": "a19",
+      "poids": 2
+    },
+    {
+      "id": "da7d1d11-799b-44af-b4d8-39e1bceaf2d1",
+      "genre": "Sensei",
+      "archetype": "a02",
+      "poids": 1
+    },
+    {
+      "id": "929a2f4f-36ab-4859-b760-7a57e8ea6af5",
+      "genre": "Sorcière",
+      "archetype": "a09",
+      "poids": 2
+    },
+    {
+      "id": "e0919979-ca6f-4025-ba1d-9897d5f075d4",
+      "genre": "Thriller",
+      "archetype": "a18",
+      "poids": 1
+    },
+    {
+      "id": "1014e80b-7c23-4f8e-9df5-fdad0eb1acbe",
+      "genre": "Vengeance",
+      "archetype": null,
+      "poids": 0
+    },
+    {
+      "id": "c9dde4e1-f849-4c68-84cf-7ccdca78df69",
+      "genre": "Violence",
+      "archetype": null,
+      "poids": 0
+    },
+    {
+      "id": "751fed7f-eb1c-439d-b1c3-8cfbbf6e9594",
+      "genre": "Yakuza",
+      "archetype": "a15",
+      "poids": 2
+    }
+  ]
+}

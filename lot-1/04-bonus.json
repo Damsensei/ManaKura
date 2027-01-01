@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "bonus": [
+    {
+      "titre": "Âme des félins",
+      "familier": "Chat",
+      "seuil": 3,
+      "part": 0.6,
+      "series": [
+        {
+          "id": "f05147f3-2656-401a-aa21-a32f0fee55ef",
+          "titre": "Carnet de chats"
+        },
+        {
+          "id": "8b6867d7-a4ab-4779-85ca-dac45a70d2de",
+          "titre": "Chat Malgré Moi"
+        },
+        {
+          "id": "de53f3a3-f887-46b7-816c-9970bf92906c",
+          "titre": "Chi - mon chaton"
+        },
+        {
+          "id": "1f9af0ff-7f3e-43dc-812c-4fe2b1cc2755",
+          "titre": "Chi - Une vie de chat"
+        }
+      ]
+    }
+  ]
+}
