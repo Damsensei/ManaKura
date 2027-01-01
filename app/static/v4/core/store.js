@@ -284,6 +284,7 @@ export async function reloadTodos() {
 export function patchVolume(id, patch) {
   const v = volume(id);
   if (!v) return () => {};
+  if ("read" in patch) patch = { ...patch, read_on: patch.read ? v.read_on || state.data?.today || null : null }; // jour du geste (core/journey.js)
   const before = Object.fromEntries(Object.keys(patch).map((k) => [k, v[k]]));
   Object.assign(v, patch);
   emit("data");

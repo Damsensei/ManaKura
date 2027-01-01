@@ -68,7 +68,7 @@ class HomeAndReadingTests(unittest.TestCase):
             self.visit(width, steps)
 
     def test_character_opens_the_home_page(self):
-        """Nom du personnage et nom de la collection, niveau depuis les lectures, mana depuis le budget ; une panne reste dans son cadre."""
+        """Nom du personnage et nom de la collection, niveau depuis les lectures, mana sans euro ni budget ; une panne reste dans son cadre."""
         def steps(context, page):
             api = context.request
             self.assertTrue(api.put("/api/personnage", headers=H, data={"name": "Kaede"}).ok)
@@ -80,22 +80,18 @@ class HomeAndReadingTests(unittest.TestCase):
             self.assertTrue(widget.locator(".home-char-title").inner_text().strip())
             known = next(c for c in api.get("/api/personnages").json() if c["character"] == "Kaede")
             self.assertEqual(widget.locator("[data-metric=home-xp]").inner_text(), f"{known['read']} XP")
-            self.assertEqual(widget.get_by_role("meter").count(), 2)  # niveau et budget
+            self.assertEqual(widget.get_by_role("meter").count(), 2)  # niveau et mana
+            self.assertRegex(widget.locator("[data-metric=home-mana]").inner_text(), r"^\d+ / \d+$")
+            for word in ("€", "budget", "prix"):
+                self.assertNotIn(word, widget.inner_text().lower())
             self.assertEqual(widget.get_by_role("group", name="Changer de personnage").count(), 0)  # une seule collection
             self.assertLess(widget.bounding_box()["y"], page.locator("[data-widget=ajouts]").bounding_box()["y"])
             page.screenshot(path=str(base.SHOTS / f"accueil-personnage-{page.viewport_size['width']}.png"))
-            # Sans nom ni budget : le nom de la collection, et ce qui a été dépensé, sans jauge.
+            # Sans nom : celui de la collection.
             self.assertTrue(api.put("/api/personnage", headers=H, data={"name": None}).ok)
-            budget = api.get("/api/data").json()["settings"]["monthly_budget"]
-            self.assertTrue(api.put("/api/settings", headers=H, data={"monthly_budget": 0}).ok)
-            try:
-                page.reload()
-                widget.get_by_role("link", name="Lui donner un nom").wait_for()
-                widget.get_by_role("link", name="Ma collection").wait_for()
-                widget.get_by_role("link", name="Fixer un budget").wait_for()
-                self.assertEqual(widget.get_by_role("meter").count(), 1)
-            finally:
-                self.assertTrue(api.put("/api/settings", headers=H, data={"monthly_budget": budget}).ok)
+            page.reload()
+            widget.get_by_role("link", name="Lui donner un nom").wait_for()
+            widget.get_by_role("link", name="Ma collection").wait_for()
             widget.get_by_role("link", name="Voir sa fiche").click()
             page.wait_for_url("**/#/personnage")
         for width in (390, 1440):

@@ -6,6 +6,7 @@ import { get } from "./api.js";
 import { classRules } from "./class-rules.js";
 import { classify } from "./classes.js";
 import { collections, currentCollection } from "./collections.js";
+import { elements } from "./invocations.js";
 import { levelOf } from "./level.js";
 import { hasXp } from "./mana.js";
 import * as offline from "./offline.js";
@@ -40,7 +41,7 @@ async function offlineList() {
   return { list, at: copy?.at || null };
 }
 
-/** { characters: [{ id, name, character, role, owner, archived, shared, unavailable, owned, read, mana, class, traits, genres, level }], at }
+/** { characters: [{ id, name, character, role, owner, archived, shared, unavailable, owned, read, mana, class, traits, genres, elements, level }], at }
     `genres` : les plus lus ; `level` : null pour un Viewer ; `at` : date d'une copie hors ligne. */
 export async function loadCharacters() {
   let found;
@@ -56,7 +57,7 @@ export async function loadCharacters() {
   const characters = found.list.map(({ series, ...c }) => ({
     character: null, mana: null, ...c,
     class: series ? classify(series, rules) : { available: false, bonus: [] },
-    traits: traits(series, rules), genres: topGenres(series, rules),
+    traits: traits(series, rules), genres: topGenres(series, rules), elements: elements(series, rules),
     level: c.read === null || c.read === undefined ? null : levelOf(c.read),
   }));
   return { characters, at: found.at };

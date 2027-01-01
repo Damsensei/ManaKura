@@ -47,10 +47,11 @@ function owned(state, id, body) {
   return true;
 }
 
-function setRead(state, v, on, day) {
+function setRead(state, v, on, day, noted = state.data.today || null) {
   if (Boolean(v.read) === on) return false;
   v.read = on;
   v.read_at = on ? day : null;
+  v.read_on = on ? noted : null;
   const e = editionOf(state, v.edition_id);
   bump(e, "read_count", on ? 1 : -1);
   if (v.state === "possede") bump(e, "to_read", on ? -1 : 1);
@@ -58,7 +59,7 @@ function setRead(state, v, on, day) {
 }
 function read(state, id, body) {
   const v = volumeOf(state, id);
-  return Boolean(v) && setRead(state, v, body.read !== false, body.read_at || body.day || state.data.today || null);
+  return Boolean(v) && setRead(state, v, body.read !== false, body.read_at || body.day || state.data.today || null, body.day || undefined);
 }
 function readUntil(state, id, body) {
   const target = volumeOf(state, id);

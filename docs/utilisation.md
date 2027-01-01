@@ -197,7 +197,7 @@ Tout ce qui se lit, sans le reste de la collection.
 
 ## Personnage
 
-Chaque collection est un personnage. Sa fiche réunit son portrait, son nom, son titre, son niveau, ses caractéristiques, ses quêtes et son parcours.
+Chaque collection est un personnage. Sa fiche réunit son portrait, son nom, son titre, son niveau, son mana, ses caractéristiques, ses invocations, ses quêtes et son parcours.
 
 - **Nom** : le crayon donne au personnage un nom à lui, différent de celui de la collection. Sans nom, c'est celui de la collection qui s'affiche.
 - **Changer de personnage** : touchez-en un autre sous la scène. « Toutes les collections » les montre tous.
@@ -208,32 +208,38 @@ Tout est recalculé d'après vos tomes, vos achats et vos dates de lecture ; seu
 
 | Mot | Sens |
 | --- | --- |
-| **Mana** | l'argent réellement dépensé. Avec un budget du mois, la jauge montre ce qui reste, commandes en cours déduites, comme dans Achats › Budget |
 | **XP** | tomes possédés et lus |
-| **Niveau** | monte avec l'XP : 5 tomes lus pour le niveau 2, 50 pour le 5, 225 pour le 10. Dépenser n'y change rien |
+| **Niveau** | monte avec l'XP : 5 tomes lus pour le niveau 2, 50 pour le 5, 225 pour le 10. Il n'y a pas de maximum |
+| **Mana** | la réserve du personnage, pleine au début du mois. Ajouter un tome en consomme, en lire un en rend |
+| **Potion de mana** | prise quand la réserve ne suffit plus ; le parcours le note |
 | **Butin** | tomes possédés |
 | **Caractéristiques** | Force, Défense, Cœur, Magie, Agilité et Savoir, selon les genres des tomes lus |
 | **Chemin ouvert** | tous les tomes parus d'une édition sont possédés, il en reste à lire |
-| **Compétence** | une édition, à mesure que vous la lisez |
+| **Invocation** | l'esprit d'une série, dès son premier tome lu. Les cinq plus puissants forment l'équipe |
 
-Une compétence, affichée sur la fiche de la série, est :
+La fiche ne parle jamais d'argent : dépenses et budget restent dans Achats.
 
-| État | Quand |
+Une invocation change de rang avec les tomes lus. Le rang s'affiche aussi sur la fiche de la série :
+
+| Rang | Part des tomes parus, possédés et lus |
 | --- | --- |
-| en apprentissage | au moins un tome possédé et lu |
-| à portée | tous les tomes parus sont possédés, il en reste à lire |
-| à jour | tous les tomes parus sont possédés et lus, mais la série continue, est arrêtée, ou sa fin n'est pas connue avec certitude |
-| amélioration disponible | un tome est paru après que vous aviez tout lu |
-| acquise | l'édition est terminée, possédée et lue en entier |
+| E | un premier tome |
+| D | un quart |
+| C | la moitié |
+| B | les trois quarts |
+| A, en apprentissage | tous ; la série continue, est arrêtée, ou sa fin n'est pas connue avec certitude |
+| S, expert | tous, et la série est terminée |
 
-Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome possédé et lu, la fiche n'affiche rien.
+Un tome lu mais non possédé (emprunté, vendu) ne compte pas. Sans aucun tome possédé et lu, la série n'a pas de rang. Toutes les règles, les tables et les illustrations :
+[le personnage en détail](personnage/README.md).
 
 **Tout le parcours** montre ce que la collection a vécu, mois par mois. La « voie » est la démographie de plus de la moitié de vos tomes lus ; « Voie libre » en dessous de
 10 tomes lus ou sans majorité. Viennent ensuite les étapes, de la plus récente à la plus ancienne :
 
 - plusieurs séries arrivées le même jour, après un import par exemple, tiennent sur une ligne ; la toucher montre leurs noms ;
 - une étape dont la date est inconnue est rangée tout en bas, « Avant le début du parcours » ;
-- une date corrigée, une vente ou un nouveau tome paru peut changer le parcours ;
+- chaque étape porte le jour où vous avez fait le geste, pas une date saisie pour le passé ;
+- un geste annulé ou un tome retiré disparaît du parcours ;
 - dans une collection que plusieurs comptes gèrent, les lectures sont celles de la collection, pas d'une personne.
 
 ## Mode magasin

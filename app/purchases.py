@@ -436,6 +436,15 @@ def _monthly_budget(settings, plans, month, paid_by_month):
     return _money(base), _money(carry), _money(exceptional), bool(settings.get("budget_strict"))
 
 
+def month_budgets(settings, plans, lines, months):
+    """{mois: budget}, report et budgets exceptionnels compris (0 : non défini)."""
+    paid = defaultdict(float)
+    for line in lines:
+        if line["booked_on"] and line["kind"] in ledger.PAID_KINDS:
+            paid[line["booked_on"][:7]] += line["amount"]
+    return {month: _money(sum(_monthly_budget(settings, plans, month, paid)[:3])) for month in months}
+
+
 def preorder_month(todo, current_month):
     """Mois d'imputation d'une précommande : sortie attendue, jamais avant le mois courant."""
     expected = (todo.get("expected_at") or "")[:7]
@@ -443,7 +452,7 @@ def preorder_month(todo, current_month):
 
 
 def month_status(settings, todos, plans, lines, month):
-    """Budget, payé, engagé et disponible d'un mois : mêmes chiffres pour l'écran Budget et le mana (app/characters.py).
+    """Budget, payé, engagé et disponible d'un mois.
     Ne demande pas le catalogue."""
     current = timeutil.today()[:7]
     paid_by_month = defaultdict(float)

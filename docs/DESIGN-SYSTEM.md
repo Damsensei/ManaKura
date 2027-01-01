@@ -209,8 +209,9 @@ si paru ; sinon non paru (`a_paraitre`, `date_inconnue`, `non_suivi`).
 - **Portrait** (`core/portrait.js`) : `Portrait({ character, size })`, `s` 48 px, `m` 132 px, `l` largeur du cadre. Un dessin SVG par famille, un débutant à défaut ; décoratif,
   le nom est toujours écrit à côté. Une image (`character.image`) prendra la même place ; en échec, le dessin reste.
 - **Radar des caractéristiques** : une seule série, la plus forte valeur touche le bord, les six valeurs et leurs genres en texte à côté.
-- **Parcours** : chemin vertical, une borne par étape ; losange ambre pour une compétence.
-- **Mots** : mana = argent réellement dépensé ; XP = tomes possédés et lus ; butin = tomes possédés. Aucune récompense, aucun niveau ni félicitation liés à une dépense.
+- **Parcours** : chemin vertical, une borne par étape ; losange ambre pour un rang S, cercle rose pour une potion.
+- **Invocations** : cartes prune aux teintes de l'élément (`[data-family]`), décor seulement ; rang et élément toujours écrits. Rang S sur fond ambre.
+- **Mots** : mana = réserve de jeu, jamais d'argent ni de budget ; XP = tomes possédés et lus ; butin = tomes possédés ; invocation = série lue. Aucune récompense, aucun niveau ni félicitation liés à une dépense. Règles : [personnage](personnage/README.md).
 
 ## 8. Interactions
 

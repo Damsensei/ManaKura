@@ -4,7 +4,7 @@ Trois façons de l'utiliser, ce qui marche dans chacune, et ce qui a vraiment é
 
 | État | Sens |
 | --- | --- |
-| **Livré** | dans la version 0.21.0, à télécharger aujourd'hui (l'ensemble reste en bêta) |
+| **Livré** | dans la version 0.21.1, à télécharger aujourd'hui (l'ensemble reste en bêta) |
 | **Prévu** | pas commencé ou pas utilisable |
 
 | Preuve | Sens |
@@ -53,7 +53,7 @@ du réseau. Avec un réseau lent, l'écran n'attend pas l'envoi. Budget, plan, p
 | Fonction | Android seule | Android et serveur | Navigateur et Docker | État |
 | --- | --- | --- | --- | --- |
 | Collection, lecture, exemplaires, prêts | oui | oui | oui | Livré |
-| Personnage : niveau, mana, caractéristiques, quêtes, parcours | oui | oui | oui | Livré |
+| Personnage : niveau, mana, caractéristiques, invocations, quêtes, parcours | oui | oui | oui | Livré |
 | Achats, envies, budget, statistiques | oui | oui | oui | Livré |
 | Scan d'un code-barres | oui | oui | selon le navigateur, sinon ISBN à saisir | Livré |
 | Sources, prix, alertes Discord | application ouverte | par le serveur | oui | Livré |

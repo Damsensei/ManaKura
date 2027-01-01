@@ -76,8 +76,9 @@ const LOOKS = {
 const CAT = [["l-steel", "M222 292C236 284 236 262 226 256"], ["steel", "M170 302C168 276 178 262 194 262C212 262 222 276 220 302Z"], ["steel", "M172 250L174 224L188 234H204L218 224L220 250C220 264 208 272 196 272C184 272 172 264 172 250Z"], ["ink", o(188, 250, 4, 5)], ["ink", o(205, 250, 4, 5)], ["ink", "M193 258H200L196.5 262Z"]];
 
 /** Famille de la classe, en identifiant simple ("agilite") ; « aucune » sans famille reconnue. */
-export function familyOf(character) {
-  const id = String(character?.class?.archetype?.family || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const familyOf = (character) => familyId(character?.class?.archetype?.family);
+export function familyId(family) {
+  const id = String(family || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   return Object.hasOwn(LOOKS, id) ? id : "aucune";
 }
 

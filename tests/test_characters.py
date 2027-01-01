@@ -1,4 +1,4 @@
-"""Personnages : nom, droits, mana aux mêmes chiffres que le budget, échange avec un téléphone et sauvegardes. Données fictives."""
+"""Personnages : nom, droits, mana sans euro ni budget, échange avec un téléphone et sauvegardes. Données fictives."""
 import json
 import unittest
 from unittest import mock
@@ -8,7 +8,7 @@ from tests.test_access import AccessBase, on
 from tests.test_link import LinkBase
 
 URL, SHEETS = "/api/personnage", "/api/personnages"
-MONEY_WORDS = ("spent", "budget", "left", "unknown", "paid", "price")
+MONEY_WORDS = ("spent", "charge", "potions", "budget", "left", "unknown", "paid", "price")
 
 
 class CharacterBase(AccessBase):
@@ -64,11 +64,11 @@ class NameTests(CharacterBase):
                 path.with_name(path.name + extra).unlink(missing_ok=True)
             with mock.patch.multiple(migrations, MIGRATIONS=migrations.MIGRATIONS[:20], LATEST=20), mock.patch("app.registry.collection", return_value=None):
                 with db.session() as connection:
-                    db.set_setting(connection, "monthly_budget", 25)
-                    connection.execute("INSERT INTO ledger(kind, amount, booked_on, source, source_id, created_at, updated_at) VALUES('achat', 10, ?, 'manuel', 'x', 'a', 'a')", (timeutil.today(),))
+                    db.set_setting(connection, "monthly_budget", 100)
+                    connection.execute("INSERT INTO ledger(kind, amount, booked_on, source, source_id, created_at, updated_at) VALUES('achat', 40, ?, 'manuel', 'x', ?, 'a')", (timeutil.today(), timeutil.now_iso()))
                 db.close(other)
         found = self.sheet(self.admin, other)
-        self.assertEqual((found["character"], found["mana"]), (None, {"spent": 10.0, "month": 10.0, "budget": 25.0, "left": 15.0, "unknown": 0}))
+        self.assertEqual((found["character"], found["mana"]), (None, {"charge": 60, "gain": 5, "potions": 0, "history": []}))
         self.assertEqual(self.call("PUT", URL, {"name": "Ren"}, other), {"character": "Ren"})
 
 
@@ -94,7 +94,7 @@ class RightsTests(CharacterBase):
         self.call("PUT", URL, {"name": "Aiko"}, other)
         self.paid(self.fill(other)[0], 7.5, collection=other)
         here, there = self.sheet(self.admin), self.sheet(self.admin, other)
-        self.assertEqual((here["character"], here["mana"]["spent"], there["character"], there["mana"]["spent"]), (None, 0, "Aiko", 7.5))
+        self.assertEqual((here["character"], here["mana"]["charge"], there["character"], there["mana"]["charge"]), (None, 100, "Aiko", 92))
 
     def test_a_viewer_receives_neither_money_nor_reading(self):
         shared = self.new_collection(self.admin, "Salon")
@@ -103,7 +103,7 @@ class RightsTests(CharacterBase):
         self.call("PUT", "/api/settings", {"monthly_budget": 83}, shared)
         self.call("POST", f"/api/volumes/{ids[0]}/read", {"read": True}, shared)
         full = self.sheet(self.admin, shared)
-        self.assertEqual((full["read"], full["series"][0]["read"], full["mana"]["spent"]), (1, 1, 71.37))
+        self.assertEqual((full["read"], full["series"][0]["read"], full["mana"]["charge"]), (1, 1, 19))
         viewer, _ = self.linked("camille", "viewer", shared)
         with mock.patch.object(characters, "mana", side_effect=AssertionError("jamais calculé pour un Viewer")):
             answer = viewer.get(SHEETS)
@@ -130,66 +130,121 @@ class RightsTests(CharacterBase):
 
 
 class ManaTests(CharacterBase):
+    """Réserve pleine en début de mois, tomes qui coûtent, lectures qui rendent, potions. Jour fixe : 20 mars 2026."""
+    def setUp(self):
+        super().setUp()
+        patched = mock.patch.object(timeutil, "today", return_value="2026-03-20")
+        patched.start()
+        self.addCleanup(patched.stop)
+
     def mana(self):
-        """Mana affiché, toujours égal à l'écran Budget."""
-        found, screen = self.sheet(self.admin)["mana"], self.admin.get("/api/budget/overview").json()
-        self.assertEqual((found["spent"], found["month"]), (screen["collection"]["paid_recorded"], screen["paid"]))
-        shown = screen["budget"] > 0
-        self.assertEqual((found["budget"], found["left"]), (screen["budget"], screen["available"]) if shown else (None, None))
+        found = self.sheet(self.admin)["mana"]
+        self.assertEqual(set(found), {"charge", "gain", "potions", "history"})
+        self.assertTrue(0 <= found["charge"] <= 100 and isinstance(found["charge"], int), found)
         return found
 
-    def test_without_purchase_nor_budget(self):
-        self.assertEqual(self.mana(), {"spent": 0, "month": 0, "budget": None, "left": None, "unknown": 0})
-        self.call("PUT", "/api/settings", {"monthly_budget": 0})
-        self.assertEqual((self.mana()["budget"], self.mana()["left"]), (None, None))
-
-    def test_an_unknown_price_is_not_a_gift(self):
-        ids = self.fill(db.DEFAULT)
-        self.assertEqual(self.mana()["unknown"], 3)
-        self.paid(ids[0], 0)
-        self.paid(ids[1], 7.5)
-        self.assertEqual((self.mana()["unknown"], self.mana()["spent"]), (1, 7.5))
-        purchases.add_copy(ids[2], paid_price=4)  # un second exemplaire ne dit rien du premier
-        self.assertEqual((self.mana()["unknown"], self.mana()["spent"]), (1, 11.5))
-        self.call("PUT", f"/api/volumes/{ids[2]}/owned", {"owned": False})
-        self.assertEqual(self.mana()["unknown"], 0)  # plus possédé : rien à connaître
-
-    def test_a_gift_received_from_the_list(self):
-        volume_id = self.fill(db.DEFAULT)[2]
-        self.call("PUT", f"/api/volumes/{volume_id}/owned", {"owned": False})
-        self.call("POST", "/api/todos", {"kind": "volume", "ref_id": volume_id, "label": "Tome 3"})
-        self.call("POST", f"/api/volumes/{volume_id}/buy", {"price": 0})
-        self.assertEqual((self.mana()["unknown"], self.mana()["spent"]), (2, 0))
-
-    def test_volumes_paid_with_their_box(self):
-        made = library.create_series(title="En coffret", publisher="Éditeur fictif", released=3, owned="3")
-        purchases.create_box(made["edition_id"], "Coffret 1-2", "1-2", owned=True, paid_price=15)
-        self.assertEqual((self.mana()["unknown"], self.mana()["spent"]), (1, 15))
-
-    def test_shipping_refund_and_resale(self):
-        for kind, amount in (("achat", 20), ("port", 3), ("remboursement", 5), ("revente", 12)):
-            self.call("POST", "/api/ledger", {"kind": kind, "amount": amount, "booked_on": timeutil.today(), "label": "Fictif"})
-        self.call("POST", "/api/ledger", {"kind": "achat", "amount": 9, "booked_on": "2020-01-15", "label": "Ancien"})
+    def state(self):
         found = self.mana()
-        self.assertEqual((found["spent"], found["month"]), (27, 18))
+        return found["charge"], found["potions"], [(h["on"], h["potions"]) for h in found["history"]]
 
-    def test_budget_left_then_exceeded(self):
+    def budget(self, amount, **more):
+        self.call("PUT", "/api/settings", {"monthly_budget": amount, **more})
+
+    def spend(self, amount, day, kind="achat", noted=None):
+        """Dépense datée de `day`, notée ce jour-là sauf indication contraire."""
+        with mock.patch.object(timeutil, "now_iso", return_value=f"{noted or day}T10:00:00+01:00"):
+            self.call("POST", "/api/ledger", {"kind": kind, "amount": amount, "booked_on": day, "label": "Fictif"})
+
+    def read(self, day, count=1, noted=None):
+        made = library.create_series(title=f"Lue {day}", publisher="Éditeur fictif", released=count, owned=f"1-{count}")
+        with db.session() as connection:
+            connection.execute("INSERT INTO reads(volume_id, read_at, created_at) SELECT id, ?, ? FROM volumes WHERE edition_id=?", (day, noted or day, made["edition_id"]))
+
+    def test_full_without_purchase(self):
+        self.assertEqual(self.state(), (100, 0, []))
+        self.budget(80)
+        self.assertEqual(self.state(), (100, 0, []))
+
+    def test_a_volume_costs_its_share_of_the_month(self):
+        self.budget(80)
+        self.spend(20, "2026-03-02")
+        self.assertEqual(self.state(), (75, 0, []))
+        self.spend(60, "2026-03-05")
+        self.assertEqual(self.state(), (0, 0, []))  # tout juste : aucune potion
+        self.spend(5, "2026-03-06", "remboursement")
+        self.assertEqual(self.state()[0], 6)
+
+    def test_a_potion_when_the_reserve_is_not_enough(self):
+        self.budget(80)
+        self.spend(80, "2026-03-02")
+        self.spend(20, "2026-03-09")
+        self.assertEqual(self.state(), (25, 1, [("2026-03-09", 1)]))
+        self.spend(100, "2026-03-10")
+        self.assertEqual(self.state(), (0, 3, [("2026-03-09", 1), ("2026-03-10", 2)]))
+
+    def test_reading_gives_mana_back_and_can_avoid_a_potion(self):
+        self.budget(100)
+        self.spend(50, "2026-03-02")
+        self.read("2026-03-03", 4)
+        self.assertEqual(self.state(), (70, 0, []))
+        self.spend(60, "2026-03-04")  # 110 sur 100, mais quatre tomes lus entre-temps
+        self.assertEqual(self.state(), (10, 0, []))
+        self.read("2026-03-05", 30)
+        self.assertEqual(self.state()[0], 100)  # jamais au-delà de la réserve
+
+    def test_the_same_day_purchases_come_first(self):
+        self.budget(100)
+        self.read("2026-03-04", 2)
+        self.spend(105, "2026-03-04")
+        self.assertEqual(self.state(), (55, 1, [("2026-03-04", 1)]))
+
+    def test_every_month_starts_full_and_keeps_its_potions(self):
+        self.budget(50)
+        self.spend(60, "2026-02-27")
+        self.assertEqual(self.state(), (100, 0, [("2026-02-27", 1)]))
+        self.spend(10, "2026-03-01")
+        self.assertEqual(self.state(), (80, 0, [("2026-02-27", 1)]))
+
+    def test_carried_over_exceptional_and_missing_budget(self):
+        self.spend(40, "2026-03-02")
+        self.assertEqual(self.state()[0], 60)  # sans budget : une réserve de 100
+        self.budget(20, budget_carry_over=True)
+        self.assertEqual(self.state(), (0, 0, []))
+        purchases.add_budget("exceptionnel", 40, label="2026-03 salon")
+        self.assertEqual(self.state()[0], 50)
+
+    def test_what_never_counts(self):
+        self.budget(50)
+        self.spend(30, "2026-03-02", "revente")
+        self.spend(30, "2026-04-02")  # à venir
+        self.fill(db.DEFAULT)  # possédés, prix inconnu
+        self.assertEqual(self.state(), (100, 0, []))
+
+    def test_nothing_is_told_in_the_past(self):
+        self.budget(50)
+        self.spend(500, "2025-11-04", noted="2026-03-10")  # vieil achat saisi aujourd'hui, ou importé
+        self.assertEqual(self.state(), (100, 0, []))
+        self.spend(60, "2026-03-02", noted="2026-03-11")
+        self.assertEqual(self.state(), (30, 1, [("2026-03-11", 1)]))  # daté du geste
+        self.read("2025-12-01", 4, noted="2026-03-12")
+        self.assertEqual(self.state()[0], 30)
+        self.read("2026-03-05", 4, noted="2026-03-12")
+        self.assertEqual(self.state()[0], 50)
+
+    def test_the_day_of_the_gesture_is_kept_apart_from_the_reading_date(self):
         ids = self.fill(db.DEFAULT)
-        self.call("PUT", "/api/settings", {"monthly_budget": 20})
-        self.paid(ids[0], 7.5)
-        self.assertEqual([self.mana()[k] for k in ("month", "budget", "left")], [7.5, 20, 12.5])
-        self.call("PUT", f"/api/volumes/{ids[2]}/owned", {"owned": False})
-        self.call("POST", "/api/todos", {"kind": "volume", "ref_id": ids[2], "label": "Tome 3"})
-        todo = self.admin.get("/api/todos").json()[0]["id"]
-        self.call("POST", f"/api/todos/{todo}/order", {"price": 10})
-        self.assertEqual([self.mana()[k] for k in ("month", "left")], [7.5, 2.5])  # commandé : engagé, pas encore dépensé
-        self.paid(ids[1], 15)
-        self.assertEqual([self.mana()[k] for k in ("month", "left")], [22.5, -12.5])
+        with mock.patch.object(timeutil, "now_iso", return_value="2026-03-20T09:00:00+01:00"):
+            self.call("POST", f"/api/volumes/{ids[0]}/read", {"read": True, "read_at": "2019-08-01"})
+            self.call("POST", f"/api/volumes/{ids[1]}/read", {"read": True, "day": "2026-03-18"})  # geste envoyé plus tard
+        found = {v["id"]: (v["read_at"], v["read_on"]) for v in self.admin.get("/api/data").json()["volumes"]}
+        self.assertEqual([found[i] for i in ids], [("2019-08-01", "2026-03-20"), ("2026-03-18", "2026-03-18"), (None, None)])
 
-    def test_carried_over_and_exceptional_budget(self):
-        self.call("PUT", "/api/settings", {"monthly_budget": 20, "budget_carry_over": True})
-        purchases.add_budget("exceptionnel", 50, label=f"{timeutil.today()[:7]} salon")
-        self.assertEqual(self.mana()["budget"], 90)
+    def test_no_amount_leaves_the_server(self):
+        self.budget(83)
+        self.spend(41.37, "2026-03-02")
+        text = json.dumps(self.sheet(self.admin)["mana"])
+        for word in ("41", "83", "budget", "price", "spent", "paid"):
+            self.assertNotIn(word, text)
 
 
 class ExchangeTests(LinkBase):

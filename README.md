@@ -25,7 +25,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
   fichier CSV ou Excel.
 - 🔎 **Recherche naturelle** : tapez « Boruto tome 4 », un ISBN ou `editeur:kana lu:non`.
 - 🎮 **Chaque collection est un personnage** : ses lectures le font monter de niveau, ses genres lui donnent un titre et des
-  caractéristiques.
+  caractéristiques, chaque série devient un esprit à ses côtés ([règles et illustrations](docs/personnage/README.md)).
 - 💶 **Budget réel** : ce que vous avez payé, ce qui est engagé, ce qu'il reste ce mois-ci et
   quoi acheter en priorité.
 - 🏪 **Mode magasin** : scannez un code-barres en librairie, ManaKura vous dit si vous l'avez déjà.
@@ -41,7 +41,7 @@ application, sur votre téléphone ou votre serveur, gratuite et sans publicité
 | Voir l'essentiel d'un coup d'œil | **Accueil** : derniers ajouts, dernières lectures, dernières sorties ; le reste en widgets à ajouter |
 | Parcourir mes séries | **Collection** : mur de couvertures ou liste, fiche détaillée par série, détail d'un tome affiché sous sa grille |
 | Savoir quoi lire ensuite | **Lecture** : pile, séries en cours et « Que lire ? », une série non commencée au hasard |
-| Voir sa collection comme un personnage de jeu | **Personnage** : titre, niveau, caractéristiques selon les genres lus, mana, quêtes et parcours |
+| Voir sa collection comme un personnage de jeu | **Personnage** : titre, niveau, caractéristiques selon les genres lus, mana, invocations, quêtes et parcours |
 | Gérer mes achats | **Achats** : liste d'achats, envies, budget du mois, plan d'achat, calendrier des sorties (.ics) |
 | Ne pas racheter un tome en boutique | **Mode magasin** : scan ou « titre tome N » |
 | Suivre mes prêts, vendre mes doubles | **Collection › Prêts / Doublons / À vendre** ([guide](docs/VENTES.md)) |
@@ -104,7 +104,7 @@ L'application et le site partagent cette interface. Captures sur un émulateur A
 
 | État | Contenu |
 | --- | --- |
-| **Livré** (0.21.0, bêta) | collection, lecture, personnage et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections réunies ou séparées, classes, partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
+| **Livré** (0.21.1, bêta) | collection, lecture, personnage et son parcours, achats, budget, statistiques, prix, mode magasin, ventes, créateurs suivis, plusieurs collections réunies ou séparées, classes, partage, import avec colonnes à associer, sauvegardes chiffrées et programmées, application Android autonome et ses mises à jour, synchronisation avec un serveur |
 | **Prévu** | application iPhone, magasins d'applications, service en ligne « Synchroniser avec ManaKura » |
 
 Aucun échange de fichier avec un autre service n'a été essayé en réel ; Google Drive, OneDrive, Dropbox, carte SD et clé USB non plus.

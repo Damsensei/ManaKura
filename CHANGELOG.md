@@ -4,6 +4,15 @@
 > jusqu'à la validation de l'application mobile, qui sera la 1.0.0. Les numéros 1.0 à 4.1 ci-dessous sont
 > d'anciennes étapes internes ; ils sont gardés comme repères dans l'historique et dans les noms de documents.
 
+## 0.21.1 — mana, potions et invocations (bêta)
+
+- **Plus d'argent dans la fiche du personnage** ni dans son bloc d'accueil : ni montant, ni budget. Ils restent dans Achats.
+- **Mana** : une réserve pleine au début du mois. Ajouter un tome en consomme, en lire un en rend. Elle grandit avec le niveau.
+- **Potions** : quand le mana manque, le personnage en prend une et son parcours s'en souvient.
+- **Invocations**, à la place des compétences : chaque série lue devient un esprit, avec un élément tiré de ses genres et un rang de E à S. Les cinq plus puissants forment l'équipe.
+- **Parcours** : l'historique de vos gestes, avec le nom du personnage. Il emprunte la voie d'une série, est en apprentissage quand tout ce qui est paru est lu, expert quand la série est finie. Chaque étape porte le jour du geste.
+- **Documentation** : un dossier réunit les règles du personnage, les tables, les matrices et les illustrations.
+
 ## 0.21.0 — votre collection devient un personnage (bêta)
 
 - **Personnage** : une fiche de jeu pour chaque collection, avec portrait, titre, niveau, caractéristiques tirées des genres lus et quêtes en cours. Le cadre du portrait pourra recevoir une image.

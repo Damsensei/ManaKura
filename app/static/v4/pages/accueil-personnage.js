@@ -1,6 +1,6 @@
 /* Widget « Mon personnage » de l'accueil (identifiant `mana`, cité par les réglages enregistrés) : qui est la collection
    affichée, son niveau et l'état de son mana. Il mène à la fiche (#/personnage). Chargé à part, après l'affichage de l'accueil.
-   Un Viewer n'a ni niveau, ni lecture, ni dépense : ces lignes disparaissent quand le serveur ne les donne pas. */
+   Un Viewer n'a ni niveau, ni lecture, ni mana : ces lignes disparaissent quand le serveur ne les donne pas. */
 
 import { onScope } from "../core/api.js";
 import { displayName } from "../core/characters.js";
@@ -33,13 +33,12 @@ function levelBlock(c) {
 /** `at` : date de la dernière réponse du serveur quand on est hors ligne (le mana vient alors d'elle). */
 function manaBlock(c, at) {
   if (c.read === null || c.read === undefined) return null;
-  const status = manaStatus(c.mana);
+  const status = manaStatus(c.mana, c.level?.level);
   if (!status) return store.isOffline() ? h("div", { class: "home-char-stat" }, h("p", { class: "small muted", text: "Mana : à voir au retour du serveur." })) : null;
   return h("div", { class: "home-char-stat" },
-    h("p", { class: "home-char-line" }, h("strong", { class: "home-char-level", text: status.title })),
-    status.max ? Meter({ value: status.value, max: status.max, tone: status.tone || "mana", label: `${status.title} : ${status.text}` }) : null,
-    h("p", { class: "small home-char-line" }, h("span", { class: "num muted", dataset: { metric: "home-mana" }, text: status.text }),
-      status.max || isReadOnly() ? null : h("a", { class: "home-char-link", href: "#/achats/budget", text: "Fixer un budget" })),
+    h("p", { class: "home-char-line" }, h("strong", { class: "home-char-level", text: "Mana" }), h("span", { class: "num", dataset: { metric: "home-mana" }, text: status.text })),
+    Meter({ value: status.value, max: status.max, tone: "mana", label: `Mana : ${status.text}` }),
+    h("p", { class: "small muted", text: status.note }),
     at ? h("p", { class: "small muted", text: `Hors ligne : mana du ${date(new Date(at).toISOString().slice(0, 10))}.` }) : null);
 }
 

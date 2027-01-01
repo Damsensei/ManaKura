@@ -82,7 +82,7 @@ async function Home(view) {
       tile("Valeur neuve", eur(t.value_new), "doubles compris", "valeur"))),
     h("section", { class: "card stack-s" }, h("h2", { class: "h3", text: "Par collection" }),
       EachTable(data, "Chiffres par collection", [["Tomes", (n) => num(n.possessions)], ["Séries", (n) => num(n.series)], ["Lus", (n) => num(n.read)], ["Part lue", (n) => rate(n.read_rate)], ["Manquants", (n) => num(n.missing)]]),
-      h("p", { class: "muted small", text: "Le niveau, le mana, les compétences et le titre appartiennent à chaque personnage : ils ne s'additionnent pas. " }, h("a", { href: "#/personnage", text: "Voir les personnages" }))),
+      h("p", { class: "muted small", text: "Le niveau, le mana, les invocations et le titre appartiennent à chaque personnage : ils ne s'additionnent pas. " }, h("a", { href: "#/personnage", text: "Voir les personnages" }))),
     at ? null : MatchesCard({ archives: wantsArchives(), onChange: view.redraw }),
     ArchiveSwitch(data.archived, view.redraw),
   ];

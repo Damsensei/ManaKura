@@ -21,6 +21,12 @@ def _sync_upto(connection, edition_id):
         connection.execute("INSERT OR REPLACE INTO reading VALUES(?,?,?)", (edition_id, row[0], timeutil.now_iso()))
 
 
+def _noted(day):
+    """Moment du geste, gardé à part de la date de lecture : le parcours du personnage s'y fie. `day` : jour d'un geste envoyé plus tard."""
+    now = timeutil.now_iso()
+    return (timeutil.past_day(day) or now[:10]) + now[10:]
+
+
 def set_read(volume_id, read=True, read_at=None, day=None):
     """Marque un tome lu ou non lu. Sans date : aujourd'hui (ou `day`, jour d'un geste envoyé plus tard) pour une première lecture ; un tome déjà lu garde la sienne,
     même inconnue (appel répété, rejeu hors ligne)."""
@@ -32,7 +38,7 @@ def set_read(volume_id, read=True, read_at=None, day=None):
             connection.execute(
                 "INSERT INTO reads(volume_id, read_at, created_at) VALUES(?,?,?) "
                 "ON CONFLICT(volume_id) DO UPDATE SET read_at=COALESCE(?, reads.read_at)",
-                (volume_id, read_at or timeutil.past_day(day) or timeutil.today(), timeutil.now_iso(), read_at))
+                (volume_id, read_at or timeutil.past_day(day) or timeutil.today(), _noted(day), read_at))
         else:
             connection.execute("DELETE FROM reads WHERE volume_id=?", (volume_id,))
         _sync_upto(connection, volume["edition_id"])
@@ -52,7 +58,7 @@ def set_read_until(volume_id, read=True, dates="jour", day=None):
     non lu = ce tome et tous les suivants. La lecture ne dépend pas de la possession
     (un tome emprunté se lit aussi). Les dates de lecture existantes sont conservées.
     `dates` des tomes ajoutés : « jour » (aujourd'hui), « sortie » (date de parution, inconnue à défaut) ou « inconnue »."""
-    now, today = timeutil.now_iso(), timeutil.past_day(day) or timeutil.today()
+    now, today = _noted(day), timeutil.past_day(day) or timeutil.today()
     with db.session() as connection:
         volume = connection.execute("SELECT edition_id, number FROM volumes WHERE id=?", (volume_id,)).fetchone()
         if not volume or volume["number"] is None:

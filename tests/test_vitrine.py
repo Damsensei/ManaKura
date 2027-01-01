@@ -268,7 +268,7 @@ class InvitationTests(LinkBase):
                 return next(c for c in answer.json() if c["id"] == here), answer.text
         self.exchange(here)
         found, _ = seen()
-        self.assertEqual((found["character"], found["read"], found["mana"]["spent"]), ("Aiko", 1, 71.37))
+        self.assertEqual((found["character"], found["read"], found["mana"]["charge"]), ("Aiko", 1, 100))
         with self.server:
             self.assertEqual(self.web.patch(f"/api/comptes/{user}", headers=H, json={"role": "viewer", "collections": [self.salon]}).status_code, 200)
             with db.use(self.salon), db.session() as connection:

@@ -8,12 +8,12 @@ from tests.e2e import test_e2e as base
 from tests.e2e.test_v4_mana import H, MISSING, TODAY, ManaPage, edition, tome
 
 HEADER = "X-ManaKura-Collection"
-JOURNEY = """async ([list, today, shared]) => {
+JOURNEY = """async ([list, today]) => {
   const main = new URL(document.querySelector('script[type=module][src*="v4/main.js"]').src);
   const { journey, way, began } = await import(new URL("core/journey.js", main));
   const editions = list.map(([e]) => e);
   const from = { editions, volumesOf: (id) => list.find(([e]) => e.id === id)[1] };
-  return { lines: journey({ ...from, today, shared }).map((l) => [l.day, l.text]), way: way(from), began: began(from) };
+  return { lines: journey({ ...from, today, who: 'Kaede' }).map((l) => [l.day, l.text]), way: way(from), began: began(from) };
 }"""
 
 
@@ -25,59 +25,58 @@ def series(name, volumes, status="terminee", last=3, **more):
 class JourneyTests(ManaPage):
     def test_steps(self):
         context, page, _, _ = self.open(390, 844)
-        lines = lambda *found, shared=False: [tuple(line) for line in page.evaluate(JOURNEY, [list(found), TODAY, shared])["lines"]]
+        lines = lambda *found: [tuple(line) for line in page.evaluate(JOURNEY, [list(found), TODAY])["lines"]]
         no = {"read": False}
         try:
             whole = [tome(1, got="2025-01-01", read_at="2025-01-05"), tome(2, got="2025-02-01", read_at="2025-02-05"), tome(3, got="2025-03-01", read_at="2025-04-02")]
-            with self.subTest("terminée"):
+            texts = lambda *found: [t for _, t in lines(*found)]
+            with self.subTest("terminée : expert"):
                 self.assertEqual(lines(series("Akira", whole)), [
-                    ("2025-04-02", "✦ Vous avez appris la compétence Akira"), ("2025-03-01", "Le chemin d'Akira est ouvert jusqu'au bout"),
-                    ("2025-02-05", "Votre technique s'affirme : Akira"), ("2025-01-05", "Vous débutez l'apprentissage d'Akira"), ("2025-01-01", "Un nouveau chemin s'ouvre : Akira")])
-            with self.subTest("partagée : rien n'est attribué à une personne"):
-                shared = lines(series("Akira", whole), shared=True)
-                self.assertEqual(shared[0][1], "✦ Compétence apprise : Akira")
-                self.assertFalse([text for _, text in shared if "ous" in text or "otre" in text])
-            with self.subTest("lue avant d'être possédée : datée de la dernière condition"):
+                    ("2025-04-02", "✦ Kaede est expert de la compétence Akira"), ("2025-03-01", "Kaede réunit tous les tomes parus d'Akira, jusqu'au tome 3"),
+                    ("2025-02-05", "Akira passe au rang C"), ("2025-01-05", "Kaede lit son premier tome d'Akira"), ("2025-01-01", "Kaede emprunte la voie d'Akira")])
+            with self.subTest("tout lu, série en cours : apprentissage"):
+                self.assertEqual(lines(series("Lame", whole, "en_cours"))[0], ("2025-04-02", "Kaede est en apprentissage de la compétence Lame"))
+            with self.subTest("nouveau tome paru : l'apprentissage reste à sa date"):
+                more = series("Lame", [*whole, tome(4, out="2026-06-01", **MISSING)], "en_cours")
+                self.assertEqual(lines(more)[0], ("2025-04-02", "Kaede est en apprentissage de la compétence Lame"))
+                self.assertFalse([t for t in texts(more) if "réunit" in t])
+            with self.subTest("apprentissage, puis expert quand le dernier tome est lu"):
+                end = series("Lame", [*whole, tome(4, out="2026-06-01", got="2026-06-02", read_at="2026-06-09")], last=4)
+                self.assertEqual([line for line in lines(end) if "compétence" in line[1]],
+                                 [("2026-06-09", "✦ Kaede est expert de la compétence Lame"), ("2025-04-02", "Kaede est en apprentissage de la compétence Lame")])
+            with self.subTest("lue avant d'être possédée : datée du dernier geste"):
                 late = [*whole[:2], tome(3, got="2025-06-01", read_at="2025-04-02")]
-                self.assertEqual(lines(series("Lame", late))[0], ("2025-06-01", "✦ Vous avez appris la compétence Lame"))
-            with self.subTest("en cours"):
-                self.assertEqual(lines(series("Lame", whole, "en_cours"))[:2], [
-                    ("2025-03-01", "Le chemin de Lame est ouvert jusqu'au tome 3"), ("2025-02-05", "Votre technique s'affirme : Lame")])
-            with self.subTest("nouveau tome paru : le chemin n'est plus ouvert en entier"):
-                texts = [t for _, t in lines(series("Lame", [*whole, tome(4, **MISSING)], "en_cours"))]
-                self.assertFalse([t for t in texts if "est ouvert" in t])
-            with self.subTest("vente"):
-                sold = [*whole[:2], tome(3, state="manquant")]
-                self.assertEqual([t for _, t in lines(series("Lame", sold))],
-                                 ["Votre technique s'affirme : Lame", "Vous débutez l'apprentissage de Lame", "Un nouveau chemin s'ouvre : Lame"])
+                self.assertEqual(lines(series("Lame", late))[0], ("2025-06-01", "✦ Kaede est expert de la compétence Lame"))
+            with self.subTest("date de lecture ancienne saisie aujourd'hui : le jour du geste, pas de rétrodatage"):
+                old = [tome(n, got="2025-01-01", read_at="2019-08-01", noted=TODAY) for n in (1, 2, 3)]
+                self.assertEqual([day for day, _ in lines(series("Lame", old))], [TODAY, "2025-01-01"])
+            with self.subTest("retrait d'un tome"):
+                self.assertEqual(texts(series("Lame", [*whole[:2], tome(3, state="manquant")])), ["Lame passe au rang C", "Kaede lit son premier tome de Lame", "Kaede emprunte la voie de Lame"])
             with self.subTest("édition courte"):
                 short = [tome(1, got="2025-01-01", read_at="2025-02-01"), tome(2, got="2025-01-02", read=False)]
-                self.assertEqual([t for _, t in lines(series("Duo", short, last=2))],
-                                 ["Vous débutez l'apprentissage de Duo", "Le chemin de Duo est ouvert jusqu'au bout", "Un nouveau chemin s'ouvre : Duo"])
+                self.assertEqual(texts(series("Duo", short, last=2)), ["Kaede lit son premier tome de Duo", "Kaede réunit tous les tomes parus de Duo, jusqu'au tome 2", "Kaede emprunte la voie de Duo"])
             with self.subTest("même jour : la plus importante seulement"):
                 day = {"got": TODAY, "read_at": TODAY}
-                self.assertEqual(lines(series("Lame", [tome(n, **day) for n in (1, 2, 3)])), [(TODAY, "✦ Vous avez appris la compétence Lame")])
+                self.assertEqual(lines(series("Lame", [tome(n, **day) for n in (1, 2, 3)])), [(TODAY, "✦ Kaede est expert de la compétence Lame")])
             with self.subTest("dates absentes : en bas, jamais inventées"):
                 undated = series("Ancienne", [tome(n, got=None, read_at=None) for n in (1, 2, 3)])
-                self.assertEqual(lines(undated), [("", "✦ Vous avez appris la compétence Ancienne")])
+                self.assertEqual(lines(undated), [("", "✦ Kaede est expert de la compétence Ancienne")])
                 self.assertEqual(lines(undated, series("Akira", whole))[-1][0], "")
-                bought = series("Datée", [tome(n, got="2025-05-01", read_at=None) for n in (1, 2, 3)])
-                self.assertEqual(lines(bought), [("2025-05-01", "Le chemin de Datée est ouvert jusqu'au bout"), ("", "✦ Vous avez appris la compétence Datée")])
             with self.subTest("import massif : une seule ligne"):
                 many = [series(f"Série {i}", [tome(1, got="2025-05-01T10:00:00", **no), tome(2, **MISSING), tome(3, **MISSING)]) for i in range(300)]
                 many += [series("Lue", [tome(n, got="2025-05-01", read_at="2025-05-01") for n in (1, 2, 3)])]
-                self.assertEqual(lines(*many), [("2025-05-01", "301 nouveaux chemins s'ouvrent, dont 1 jusqu'au dernier tome paru · ✦ 1 compétence apprise")])
+                self.assertEqual(lines(*many), [("2025-05-01", "Kaede emprunte 301 nouvelles voies, dont 1 avec tous les tomes parus · ✦ expert de 1 compétence")])
             with self.subTest("lectures cochées en lot"):
                 pair = [series(name, [tome(n, got=f"2025-01-0{i}", read_at="2025-07-01") for n in (1, 2, 3)]) for i, name in enumerate(("A", "B"), 1)]
-                self.assertEqual(lines(*pair)[0], ("2025-07-01", "✦ Vous avez appris 2 compétences"))
+                self.assertEqual(lines(*pair)[0], ("2025-07-01", "✦ Kaede est expert de 2 compétences"))
             with self.subTest("vide"):
-                self.assertEqual(page.evaluate(JOURNEY, [[series("Rien", [tome(1, **MISSING)])], TODAY, False]), {"lines": [], "way": None, "began": None})
+                self.assertEqual(page.evaluate(JOURNEY, [[series("Rien", [tome(1, **MISSING)])], TODAY]), {"lines": [], "way": None, "began": None})
         finally:
             context.close()
 
     def test_way(self):
         context, page, _, _ = self.open(390, 844)
-        found = lambda *list_: page.evaluate(JOURNEY, [list(list_), TODAY, False])
+        found = lambda *list_: page.evaluate(JOURNEY, [list(list_), TODAY])
         try:
             read = lambda n: [tome(i + 1) for i in range(n)]
             unread = [tome(i + 1, read=False) for i in range(50)]
@@ -134,8 +133,8 @@ class JourneyTests(ManaPage):
             sheet.get_by_text("Parcours de la collection").wait_for()
             sheet.get_by_text("Salon").wait_for()
             sheet.get_by_text("Au repos").wait_for()
-            sheet.get_by_text("0 compétence · 1 chemin ouvert").wait_for()
-            page.get_by_text("Le chemin de Forge est ouvert jusqu'au bout").wait_for()
+            sheet.get_by_text("0 invocation · 1 chemin ouvert").wait_for()
+            page.get_by_text("Le personnage réunit tous les tomes parus de Forge, jusqu'au tome 3").wait_for()
             self.assertNotIn("vous", page.locator("#view").inner_text().lower())
             page.screenshot(path=str(base.SHOTS / "parcours-partage-390.png"), full_page=True)
             self.assertEqual(errors, [])

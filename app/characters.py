@@ -1,12 +1,13 @@
-"""Personnages : une collection = un personnage, son nom, ses séries et son mana (l'argent réellement dépensé).
+"""Personnages : une collection = un personnage, son nom, ses séries et son mana.
 
 Le nom est un réglage de la collection (table `settings`, clé `NAME`), et non une table à lui : ces fiches circulent déjà entre
 téléphone et serveur et figurent dans les sauvegardes, une version qui ne connaît pas la clé la garde et la transmet sans la lire.
 Une table de plus changerait le schéma, et un téléphone et un serveur de schémas différents n'échangent plus rien
-(app/devices.py). Le mana reprend les calculs d'Achats › Budget (`purchases.month_status`), jamais un prix estimé.
+(app/devices.py). Le mana vient du registre et des lectures, jamais d'un prix estimé ; il sort d'ici sans montant.
 
 Classe, niveau et caractéristiques sont calculés par l'interface (core/characters.js)."""
 import json
+import math
 import unicodedata
 from collections import Counter
 from typing import Optional
@@ -43,18 +44,43 @@ def rename(connection, name):
 
 
 # ---- mana ------------------------------------------------------------------------------------------
+REST = 100  # réserve pleine, en pour cent : seule unité qui sort d'ici
+GAIN = 5  # rendu par un tome lu
+POTION = 50  # rendu par une potion
+UNBOUNDED = 100.0  # coût d'une réserve entière quand aucun budget n'est fixé
+
+
 def mana(connection, facts):
-    """Dépensé en tout et ce mois-ci, budget du mois et ce qu'il en reste (payé et engagé déduits), tomes au prix payé inconnu."""
-    lines = ledger.rows(connection)
-    todos = [dict(r) for r in connection.execute("SELECT * FROM todos")]
+    """Mana d'un personnage, en pour cent de sa réserve : aucun montant ni budget dans la réponse.
+
+    Chaque mois commence la réserve pleine. Un tome ajouté en consomme (sa part du budget du mois), un tome lu en rend `GAIN`. S'il en
+    manque, le personnage prend une potion, notée dans son parcours. Tout est daté du jour du geste, et un achat ou une lecture d'un
+    autre mois, noté après coup (import, rattrapage), ne compte pas : rien n'est raconté au passé."""
+    today = timeutil.today()
+    lines = [line for line in ledger.rows(connection) if line["kind"] in ledger.PAID_KINDS and line["booked_on"] and line["booked_on"] <= today]
     plans = [dict(r) for r in connection.execute("SELECT * FROM budgets")]
-    month = purchases.month_status(db.all_settings(connection), todos, plans, lines, timeutil.today()[:7])
-    known = purchases.priced_volumes(connection, lines)
-    boxed = purchases.priced_numbers(connection)
-    has_budget = month["budget"] > 0  # comme l'écran Budget : à zéro, il est « non défini »
-    return {"spent": ledger.summarize(lines)["paid"], "month": month["paid"], "budget": month["budget"] if has_budget else None,
-            "left": month["available"] if has_budget else None,
-            "unknown": sum(1 for v in ensemble.owned(facts) if v["id"] not in known and (v["edition_id"], v["number"]) not in boxed)}
+    costs, reads = Counter(), Counter()
+    for line in lines:
+        if line["created_at"][:7] == line["booked_on"][:7]:
+            costs[line["created_at"][:10]] += line["amount"]
+    for v in ensemble.owned(facts):
+        if v["read"] and v["read_on"] and (v["read_at"] or v["read_on"])[:7] == v["read_on"][:7]:
+            reads[v["read_on"]] += 1
+    budgets = purchases.month_budgets(db.all_settings(connection), plans, lines, {day[:7] for day in costs})
+    charge, month, history = float(REST), None, []
+    for day in sorted(d for d in {*costs, *reads} if d <= today):
+        if day[:7] != month:
+            charge, month = float(REST), day[:7]
+        # Le même jour, les achats passent d'abord : une lecture ne cache pas une potion.
+        charge = min(REST, charge - REST * costs[day] / (budgets.get(month) or UNBOUNDED))
+        if charge < -1e-6:
+            potions = math.ceil(-charge / POTION - 1e-6)
+            charge += potions * POTION
+            history.append({"on": day, "potions": potions})
+        charge = min(REST, charge + GAIN * reads[day])
+    if month != today[:7]:
+        charge = REST
+    return {"charge": max(0, round(charge)), "gain": GAIN, "potions": sum(h["potions"] for h in history if h["on"][:7] == today[:7]), "history": history}
 
 
 # ---- lecture ---------------------------------------------------------------------------------------

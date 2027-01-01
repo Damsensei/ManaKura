@@ -110,9 +110,9 @@ const TERMS = [
   ["Le personnage", "Une collection en est un. Ses séries lui donnent un titre, ses lectures des caractéristiques."],
   ["Le butin", "Les tomes possédés : autant d'histoires à découvrir."],
   ["L'expérience", "Un tome possédé et lu rapporte 1 XP. Les niveaux viennent d'elle, et d'elle seule."],
-  ["Le mana", "L'argent réellement dépensé. En dépenser plus ne rapporte rien."],
+  ["Le mana", "La réserve du personnage. Invoquer un tome en consomme, en lire un en rend ; elle se remplit chaque mois."],
   ["Les chemins", "Chaque édition en est un. Le premier tome l'ouvre, le dernier paru le mène jusqu'au bout."],
-  ["Les compétences", "Une édition terminée, possédée et lue en entier : une compétence apprise."],
+  ["Les invocations", "Chaque série commencée en est une. Elle passe du rang E au rang S à mesure que ses tomes sont lus : en apprentissage tant qu'elle continue, expert quand elle est finie."],
 ];
 const CLOSING = [
   "Tout commence avec une histoire. Un premier manga, puis l'envie d'en découvrir davantage.",

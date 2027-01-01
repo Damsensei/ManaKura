@@ -15,7 +15,7 @@ v4/
     collections.js   liste des collections, collection ouverte, changement de collection, vue « Toutes »
     classes.js       classe d'une collection (fonctions pures) ; class-rules.js : lecture des matrices
     class-tag.js     classe de la collection ouverte, pour l'en-tête
-    characters.js    personnages : collections + règles + calcul ; level.js, traits.js, mana-status.js, portrait.js : une chose chacun
+    characters.js    personnages : collections + règles + calcul ; level.js, traits.js, mana-status.js, invocations.js, portrait.js : une chose chacun (règles : docs/personnage)
     nav.js           mode ordinateur (is-desktop), barre latérale complète, pastille des écarts
     diagnostics.js   erreurs JS récentes et contexte du navigateur pour les rapports de bug
     search.js        recherche unifiée (une seule implémentation)
@@ -203,7 +203,7 @@ Toutes les pages sont livrées (lots L3–L5 + parité). Une page volumineuse es
 frères : `collection-library.js` / `collection-tabs.js`, `serie.js` (fiche) + `serie-tome.js`
 (panneau tome) + `serie-editions.js` (éditions, coffrets, tomes locaux) + `serie-infos.js`
 (descriptif) + `serie-actions.js` (suivi / achats d'une série non possédée), `achats-*.js`,
-`stats-sections.js` (+ `stats-blocks.js` : blocs de la vue d'ensemble personnalisable, préférence `stats_blocks` ; `stats-common.js` : outils et blocs partagés), `accueil-widgets.js`, `personnage-parcours.js`. XP, compétences et parcours : une seule règle, dans `core/mana.js` et `core/journey.js`. Feuilles propres à une page : `css/pages/<nom>.css`.
+`stats-sections.js` (+ `stats-blocks.js` : blocs de la vue d'ensemble personnalisable, préférence `stats_blocks` ; `stats-common.js` : outils et blocs partagés), `accueil-widgets.js`, `personnage-parcours.js`. XP, rangs et parcours : une seule règle, dans `core/mana.js` et `core/journey.js`. Feuilles propres à une page : `css/pages/<nom>.css`.
 
 **Prix d'un tome** (`pages/prix-tome.js`) : `BestPrices` (« à partir de »), `PriceSummary` (fiche), `compareDialog` et
 `PriceBlock` (comparaison complète, au moment d'acheter).

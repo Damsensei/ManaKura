@@ -30,6 +30,23 @@ class CharacterTests(ManaPage):
             self.assertTrue(added.ok, added.text())
         return made
 
+    def money(self, place):
+        """Mots d'argent visibles : une fiche de personnage ne parle qu'en mana."""
+        text = place.inner_text().lower()
+        return [word for word in ("€", "eur", "budget", "prix", "dépens", "achat") if word in text]
+
+    def test_the_exported_drawings_are_those_of_the_application(self):
+        from tools import personnage as tool
+        context, page, _, _ = self.open(390, 844)
+        try:
+            base_url = page.evaluate("location.origin")
+            page.route("**/v4/**", lambda route: route.continue_(url=route.request.url.replace("/v4/", "/assets/v4/", 1)) if "/assets/" not in route.request.url else route.continue_())
+            found = tool.drawings(page, base_url)
+            kept = {p.stem: p.read_text(encoding="utf-8") for p in (tool.OUT / "illustrations").glob("*.svg")}
+            self.assertEqual(found, kept, "Lancer : python tools/personnage.py --images")
+        finally:
+            context.close()
+
     def test_rules(self):
         context, page, _, _ = self.open(390, 844)
         try:
@@ -44,13 +61,27 @@ class CharacterTests(ManaPage):
             self.assertEqual(result["hint"], "Combat")
             self.assertEqual(result["refused"], [None] * 4)
             self.assertEqual(result["none"], [])
-            status = lambda **mana: self.call(page, "mana-status.manaStatus", mana)
-            self.assertIsNone(self.call(page, "mana-status.manaStatus", None))
-            free = status(spent=90, month=12, budget=None, left=None, unknown=0)
-            self.assertEqual([free["title"], free["value"], free["max"]], ["Mana consommé", None, None])
-            self.assertEqual(status(spent=0, month=0, budget=None, left=None, unknown=0)["text"], "Rien ce mois-ci")
-            self.assertEqual([(s["title"], s["value"], s["max"], s["tone"]) for s in (status(month=0, budget=80, left=80), status(month=20, budget=80, left=60), status(month=70, budget=80, left=10), status(month=90, budget=80, left=-10))],
-                             [("Mana plein", 80, 80, None), ("Mana disponible", 60, 80, None), ("Mana bas", 10, 80, None), ("Mana épuisé", 0, 80, "danger")])
+            shown = lambda mana, level: self.call(page, "mana-status.manaStatus", mana, level)
+            for old in (None, {"spent": 12.5, "month": 5, "budget": 80, "left": 75}):  # Viewer ; copie hors ligne de la 0.21.0
+                self.assertIsNone(shown(old, 1))
+            full = shown({"charge": 100, "gain": 5, "potions": 0}, 1)
+            self.assertEqual([full["text"], full["value"], full["max"]], ["100 / 100", 100, 100])
+            self.assertIn("Réserve pleine", full["note"])
+            self.assertEqual(shown({"charge": 50, "gain": 5, "potions": 0}, 11)["text"], "100 / 200")
+            self.assertIn("rend 10 mana", shown({"charge": 50, "gain": 5, "potions": 0}, 11)["note"])
+            self.assertIn("2 potions ce mois-ci", shown({"charge": 50, "gain": 5, "potions": 2}, 1)["note"])
+            history = {"history": [{"on": "2026-03-01", "potions": 1}, {"on": "2026-03-02", "potions": 2}, {"on": "2026-03-03", "potions": 9}]}
+            self.assertEqual([line["text"] for line in self.call(page, "mana-status.potionLines", history, "Kaede")],
+                             ["Kaede a pris une potion de mana", "Kaede a pris 2 potions de mana", "Kaede a vidé sa réserve de potions de mana"])
+            for read, total, rank, coming in ((1, 12, "E", ["D", 2]), (3, 12, "D", ["C", 3]), (6, 12, "C", ["B", 3]), (9, 12, "B", ["S", 3]), (1, 2, "C", ["S", 1])):
+                with self.subTest(read=read, total=total):
+                    self.assertEqual(self.call(page, "mana.rankOf", read, total), rank)
+                    self.assertEqual(list(self.call(page, "mana.nextRank", read, total, "S").values()), coming)
+            spirit = lambda family: {"element": family and {"family": family}}
+            team = lambda *families: self.call(page, "invocations.team", [spirit(f) for f in families])
+            self.assertEqual(team("Magie", "Combat", "Magie", None, "Magie", "Magie")["resonance"], {"family": "Magie", "size": 3})
+            self.assertEqual(len(team(*["Magie"] * 7)["members"]), 5)
+            self.assertIsNone(team("Magie", "Combat", "Magie", None)["resonance"])
         finally:
             context.close()
 
@@ -70,6 +101,10 @@ class CharacterTests(ManaPage):
             read = context.request.get("/api/reading").json()["stats"]["read_owned"]
             page.get_by_test_id("xp").get_by_text(f"{read} XP", exact=True).wait_for()
             page.get_by_test_id("mana").wait_for()
+            self.assertEqual(self.money(page.locator("#view")), [])
+            team = page.get_by_test_id("invocations")
+            self.assertLessEqual(team.locator(".spirit").count(), 5)
+            self.assertEqual(team.locator(".spirit .spirit-rank").count(), team.locator(".spirit").count())
             page.get_by_test_id("quetes").locator(".quest[data-state=a-portee]", has_text="Lame de Givre").get_by_text("Encore 2 tomes à lire").wait_for()
             page.get_by_test_id("pourquoi").get_by_text("un vote chacune").wait_for()
 
@@ -116,6 +151,27 @@ class CharacterTests(ManaPage):
         finally:
             context.close()
 
+    def test_a_potion_enters_the_journey(self):
+        context, page, _, errors = self.open(390, 844)
+        try:
+            budget = context.request.get("/api/data").json()["settings"]["monthly_budget"]
+            day = context.request.get("/api/data").json()["today"]
+            self.assertTrue(context.request.put("/api/personnage", headers=H, data={"name": "Kaede"}).ok)
+            context.request.put("/api/settings", headers=H, data={"monthly_budget": 40})
+            self.assertTrue(context.request.post("/api/ledger", headers=H, data={"kind": "achat", "amount": 400, "booked_on": day, "label": "Fictif"}).ok)
+            try:
+                for path in ("personnage", "personnage/parcours"):
+                    self.go(page, path)
+                    page.locator(".journey-line[data-kind=potion]").first.get_by_text("Kaede a vidé sa réserve de potions de mana").wait_for()
+                    self.assertEqual(self.money(page.locator("#view")), [])
+                    page.screenshot(path=str(base.SHOTS / f"potion-{path.replace('/', '-')}-390.png"), full_page=True)
+            finally:
+                context.request.put("/api/settings", headers=H, data={"monthly_budget": budget})
+                context.request.put("/api/personnage", headers=H, data={"name": None})
+            self.assertEqual(errors, [])
+        finally:
+            context.close()
+
     def test_offline_rules_lost_and_server_error(self):
         context, page, _, _ = self.open(390, 844)
         page.set_default_timeout(8000)
@@ -157,7 +213,7 @@ class CharacterTests(ManaPage):
             self.go(page, "personnage")
             page.get_by_test_id("fiche-personnage").wait_for()
             text = page.locator("#view").inner_text()
-            for word in ("€", "XP", "Niveau", "Mana", "mana", "Quêtes", "Parcours", "Compétences", "tomes lus"):
+            for word in ("€", "XP", "Niveau", "Mana", "mana", "Quêtes", "Parcours", "Invocations", "Rang", "potion", "tomes lus"):
                 self.assertNotIn(word, text)
             self.assertEqual(page.get_by_role("button", name="nom au personnage").filter(visible=True).count(), 0)
         finally:

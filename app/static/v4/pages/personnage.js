@@ -6,11 +6,12 @@
 import { send } from "../core/api.js";
 import { displayName, loadCharacters } from "../core/characters.js";
 import { collectionLabel, collections, currentCollection, isTogether, isViewer, onCollections } from "../core/collections.js";
-import { date, eur, num, percent, plural } from "../core/format.js";
+import { date, num, percent, plural } from "../core/format.js";
 import { editionTitle } from "../core/journey.js";
 import { hasXp, isOut, skill, totals } from "../core/mana.js";
 import { manaStatus } from "../core/mana-status.js";
-import { Portrait, familyOf } from "../core/portrait.js";
+import { RANKS, spirits, team } from "../core/invocations.js";
+import { Portrait, familyOf, familyId } from "../core/portrait.js";
 import { href } from "../core/router.js";
 import * as store from "../core/store.js";
 import { genresText } from "../core/traits.js";
@@ -74,8 +75,8 @@ function sheetPage(page) {
 // ------------------------------------------------------------------ fiche
 function sheet(c, characters, redraw) {
   const mine = c.level && store.data() && !store.data().showcase;
-  return [scene(c, redraw), roster(characters, c), mine ? quests() : null,
-    h("div", { class: "persona-pair" }, mine ? steps() : null, why(c))];
+  return [scene(c, redraw), roster(characters, c), mine ? invocations(c) : null, mine ? quests() : null,
+    h("div", { class: "persona-pair" }, mine ? steps(c) : null, why(c))];
 }
 
 const marks = (c) => [
@@ -93,7 +94,7 @@ function titleBlock(c) {
       h("span", {}, h("strong", { text: b.title }), b.companion ? ` · compagnon : ${b.companion.toLowerCase()}` : null)))) : null];
 }
 
-const bar = ({ kind, value, max, label, tone }) => h("div", { class: "persona-bar", role: "meter", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": String(max), "aria-valuenow": String(value), dataset: { kind, tone }, vars: { "--p": percent(value, max) } }, h("span"));
+const bar = ({ kind, value, max, label }) => h("div", { class: "persona-bar", role: "meter", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": String(max), "aria-valuenow": String(value), dataset: { kind }, vars: { "--p": percent(value, max) } }, h("span"));
 
 function xpBlock({ level, xp, from, to, left }) {
   return h("div", { class: "persona-gauge", dataset: { testid: "xp" } },
@@ -102,14 +103,13 @@ function xpBlock({ level, xp, from, to, left }) {
     h("p", { class: "persona-note", text: `Encore ${plural(left, "tome")} à lire avant le niveau ${num(level + 1)}` }));
 }
 
-function manaBlock({ mana, archived }) {
-  const status = manaStatus(mana);
+function manaBlock({ mana, level }) {
+  const status = manaStatus(mana, level?.level);
   if (!status) return null;
-  const all = [mana.spent ? `${eur(mana.spent)} depuis le début` : null, mana.unknown ? `${mana.spent ? "prix" : "Prix"} payé inconnu pour ${plural(mana.unknown, "tome")}` : null].filter(Boolean).join(" · ");
   return h("div", { class: "persona-gauge", dataset: { testid: "mana" } },
-    h("p", {}, h("strong", { text: status.title }), h("span", { class: "num", text: status.text })),
-    status.max ? bar({ kind: "mana", value: status.value, max: status.max, tone: status.tone, label: `Mana : ${status.text}` }) : null,
-    h("p", { class: "persona-note" }, all ? `${all}. ` : null, status.max || !archived ? h("a", { href: "#/achats/budget", text: status.max ? "Voir le budget" : "Fixer un budget" }) : null));
+    h("p", {}, h("strong", { text: "Mana" }), h("span", { class: "num", text: status.text })),
+    bar({ kind: "mana", value: status.value, max: status.max, label: `Mana : ${status.text}` }),
+    h("p", { class: "persona-note", text: status.note }));
 }
 
 /** Nom en grand, modifiable sur place. */
@@ -144,12 +144,12 @@ function nameBlock(c, redraw) {
   return host;
 }
 
-/** Ce que porte le personnage : tomes, séries, et compétences de la collection ouverte (un Viewer n'a pas les dernières). */
+/** Ce que porte le personnage : tomes, séries, et invocations de la collection ouverte (un Viewer n'a pas les dernières). */
 function bag(c) {
   if (!c.owned) return null;
   const facts = [["package", "Butin", c.owned, plural(c.owned, "tome possédé", "tomes possédés")],
     c.class.why ? ["books", "Séries", c.class.why.series, plural(c.class.why.series, "série")] : null,
-    c.level && store.data() && !store.data().showcase ? ["star", "Compétences", totals().skills, "séries terminées, possédées et lues en entier"] : null].filter(Boolean);
+    c.level && store.data() && !store.data().showcase ? ["star", "Invocations", totals().spirits, "séries dont au moins un tome est lu"] : null].filter(Boolean);
   return h("dl", { class: "persona-bag" }, facts.map(([ico, label, value, title]) => h("div", { title }, icon(ico), h("dd", { class: "num", text: num(value) }), h("dt", { text: label }))));
 }
 
@@ -239,10 +239,48 @@ function gallery(characters) {
       : EmptyState({ icon: "books", title: "Aucun personnage", text: "Une collection, un personnage : il apparaîtra avec la première." })];
 }
 
+// ------------------------------------------------------------------ invocations
+/** L'équipe des cinq esprits les plus puissants, puis tous les autres à la demande. Règles : core/invocations.js. */
+function invocations(c) {
+  const all = spirits({ editions: store.editions(), volumesOf: store.volumesOf, today: store.data().today, known: c.elements });
+  const { members, resonance } = team(all);
+  const counts = RANKS.map((rank) => [rank, all.filter((s) => s.rank === rank).length]).filter(([, n]) => n);
+  return h("section", { class: "spirits", dataset: { testid: "invocations" } },
+    SectionHead({ title: "Invocations" }),
+    members.length ? [
+      h("p", { class: "muted", text: "Chaque série lue est un esprit à vos côtés. Lisez ses tomes : il monte du rang E au rang S. Les cinq plus puissants forment l'équipe." }),
+      h("ul", { class: "spirit-team" }, members.map((s) => h("li", {}, spiritCard(s)))),
+      resonance ? h("p", { class: "spirit-resonance" }, icon("star"), h("span", {}, h("strong", { text: `Résonance ${resonance.family}` }), ` : ${resonance.size} esprits de l'équipe partagent cet élément.`)) : null,
+      all.length > members.length ? grimoire(all, counts) : null]
+      : h("p", { class: "muted", text: "Lisez un premier tome : l'esprit de sa série s'éveillera." }));
+}
+
+const rankBadge = (rank) => h("span", { class: "spirit-rank", dataset: { rank } }, h("span", { class: "sr-only", text: "Rang " }), rank);
+
+function spiritCard({ edition, rank, read, total, next, element }) {
+  return h("a", { class: "spirit", href: href("/serie", edition.series_id), dataset: { family: familyId(element?.family), rank } },
+    h("span", { class: "spirit-art" }, Cover({ src: coverOf(edition), title: edition.series }), rankBadge(rank)),
+    h("span", { class: "spirit-main" },
+      h("strong", { text: editionTitle(edition) }),
+      h("span", { class: "spirit-element", text: element ? `${element.label} · ${element.family}` : "Élément inconnu" }),
+      element?.power ? h("span", { class: "spirit-power", text: element.power }) : null,
+      h("span", { class: "spirit-next num", text: next ? `Rang ${next.rank} dans ${plural(next.left, "tome")}` : rank === "S" ? `Expert · ${plural(total, "tome")}` : `En apprentissage · ${num(read)} sur ${num(total)}` })));
+}
+
+/** Tous les esprits par rang, construits à l'ouverture : il peut y en avoir des centaines. */
+function grimoire(all, counts) {
+  const host = h("div", { class: "stack" });
+  return h("details", { class: "grimoire", on: { toggle: () => {
+    if (host.childElementCount) return;
+    host.append(...counts.map(([rank]) => h("section", { class: "stack-s" }, h("h3", {}, rankBadge(rank), ` ${plural(counts.find(([r]) => r === rank)[1], "esprit")}`),
+      h("ul", { class: "trophies" }, all.filter((s) => s.rank === rank).map(({ edition }) => h("li", {}, h("a", { href: href("/serie", edition.series_id) }, Cover({ src: coverOf(edition), title: edition.series }), h("span", { text: editionTitle(edition) }))))))));
+  } } }, h("summary", {}, icon("chevron-right"), h("span", { text: `Tous les esprits (${num(all.length)})` }), h("span", { class: "muted num", text: counts.map(([rank, n]) => `${rank} ${num(n)}`).join(" · ") })), host);
+}
+
 // ------------------------------------------------------------------ quêtes
 const lastRead = (volumes) => volumes.reduce((day, v) => (v.read_at > day ? v.read_at : day), "");
 
-/** Séries en cours et à portée, puis compétences acquises. Mêmes règles que la fiche série (core/mana.js). */
+/** Séries en cours et à portée. Mêmes règles que la fiche série (core/mana.js). */
 function quests() {
   const today = store.data().today;
   const found = { "a-portee": [], amelioration: [], apprentissage: [], "a-jour": [], acquise: [] };
@@ -256,18 +294,14 @@ function quests() {
   const recent = (a, b) => b.last.localeCompare(a.last) || editionTitle(a.edition).localeCompare(editionTitle(b.edition), "fr");
   const near = [...found["a-portee"].sort((a, b) => a.left - b.left || recent(a, b)), ...found.amelioration.sort(recent)].slice(0, 3);
   const active = [...near, ...found.apprentissage.sort(recent).slice(0, 6 - near.length)];
-  const done = found.acquise.sort(recent);
+  const done = found.acquise;
   const { paths } = totals();
   const facts = [found["a-jour"].length ? plural(found["a-jour"].length, "série à jour", "séries à jour") : null, paths ? plural(paths, "chemin ouvert", "chemins ouverts") : null].filter(Boolean).join(" · ");
   return h("section", { class: "quests", dataset: { testid: "quetes" } },
     SectionHead({ title: "Quêtes", action: Button({ label: "Mes lectures", variant: "ghost", size: "small", href: "#/lecture" }) }),
     active.length ? h("ul", { class: "quest-list" }, active.map(quest))
       : h("p", { class: "muted", text: done.length || found["a-jour"].length ? "Aucune quête en cours : tout ce qui est commencé est lu." : "Lisez un premier tome : sa série deviendra une quête." }),
-    facts ? h("p", { class: "muted small", text: facts }) : null,
-    done.length ? h("div", { class: "stack-s", dataset: { testid: "competences" } },
-      h("h3", {}, h("span", { class: "mana-spark", "aria-hidden": "true", text: "✦ " }), plural(done.length, "compétence acquise", "compétences acquises")),
-      h("ul", { class: "trophies" }, done.slice(0, 12).map(({ edition }) => h("li", {}, h("a", { href: href("/serie", edition.series_id) }, Cover({ src: coverOf(edition), title: edition.series }), h("span", { text: editionTitle(edition) })))),
-        done.length > 12 ? h("li", {}, h("a", { class: "trophies-more", href: "#/lecture/terminees" }, h("b", { class: "num", text: `+ ${num(done.length - 12)}` }), h("span", { text: "Toutes les séries terminées" }))) : null)) : null);
+    facts ? h("p", { class: "muted small", text: facts }) : null);
 }
 
 const coverOf = (edition) => edition.cover || store.series(edition.series_id)?.cover;
@@ -283,8 +317,8 @@ function quest({ edition, state, left, volume, read, total }) {
 }
 
 // ------------------------------------------------------------------ parcours et explication
-function steps() {
-  const list = LastSteps();
+function steps(c) {
+  const list = LastSteps(c);
   const facts = pathFacts();
   return h("section", { class: "persona-steps", dataset: { testid: "apercu-parcours" } },
     SectionHead({ title: "Parcours", action: list ? Button({ label: "Tout le parcours", variant: "ghost", size: "small", href: "#/personnage/parcours" }) : null }),
@@ -315,5 +349,5 @@ function why(c) {
   if (!c.class.why) return null;
   return h("section", { class: "persona-why", dataset: { testid: "pourquoi" } }, SectionHead({ title: "Pourquoi ce titre ?" }),
     h("ol", {}, reasons(c.class).map((text) => h("li", { text }))),
-    h("p", { class: "muted small", text: c.level ? "Le titre est un clin d'œil : il ne change ni l'expérience, ni le mana, ni les compétences." : "Le titre est un clin d'œil, calculé d'après les séries possédées." }));
+    h("p", { class: "muted small", text: c.level ? "Le titre est un clin d'œil : il ne change ni l'expérience, ni le mana, ni les invocations." : "Le titre est un clin d'œil, calculé d'après les séries possédées." }));
 }

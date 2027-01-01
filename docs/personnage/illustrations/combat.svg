@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="480" height="600">
+  <defs><radialGradient id="fond" cx=".5" cy=".4" r=".78"><stop stop-color="#ab381a"/><stop offset="1" stop-color="#450039"/></radialGradient></defs>
+  <rect width="240" height="300" fill="url(#fond)"/>
+  <path d="M26 132a94 94 0 1 0 188 0a94 94 0 1 0 -188 0Z" fill="#ffa5d1"/>
+  <path d="M12 132a108 108 0 1 0 216 0a108 108 0 1 0 -216 0Z" fill="none" stroke="#ff82bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 12"/>
+  <path d="M52 262L186 64" fill="none" stroke="#ffa521" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 250L190 58" fill="none" stroke="#efdaef" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M188 262L54 64" fill="none" stroke="#ffa521" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M180 250L50 58" fill="none" stroke="#efdaef" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 304C42 240 74 200 120 200C166 200 198 240 200 304Z" fill="#812027"/>
+  <path d="M120 200C166 200 198 240 200 304H150C156 262 148 222 120 200Z" fill="#450039" opacity="0.28"/>
+  <path d="M120 76C76 76 60 114 62 152C64 190 88 210 120 210C152 210 176 190 178 152C180 114 164 76 120 76Z" fill="#a6351b"/>
+  <path d="M120 76C164 76 180 114 178 152C176 190 152 210 120 210C146 196 160 176 160 148C160 114 146 88 120 76Z" fill="#450039" opacity="0.28"/>
+  <path d="M78 156a42 38 0 1 0 84 0a42 38 0 1 0 -84 0Z" fill="#450039"/>
+  <path d="M96 156a7 11 0 1 0 14 0a7 11 0 1 0 -14 0Z" fill="#ffffff"/>
+  <path d="M130 156a7 11 0 1 0 14 0a7 11 0 1 0 -14 0Z" fill="#ffffff"/>
+  <path d="M78 190C92 210 148 210 162 190C172 200 172 214 160 220C138 232 102 232 80 220C68 214 68 200 78 190Z" fill="#ff82bf"/>
+  <path d="M60 138C58 92 84 68 120 68C156 68 182 92 180 138C164 122 144 116 120 116C96 116 76 122 60 138Z" fill="#ff6500"/>
+  <path d="M60 134L42 158C54 164 64 162 70 152ZM180 134L198 158C186 164 176 162 170 152Z" fill="#812027"/>
+  <path d="M120 104C96 102 74 72 72 30C86 62 104 78 120 80C136 78 154 62 168 30C166 72 144 102 120 104Z" fill="#ffa521"/>
+  <path d="M109 98a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z" fill="#ff82bf"/>
+  <path d="M88 246L120 236L152 246L146 262L120 254L94 262Z" fill="#ffa521"/>
+  <path d="M92 276L120 266L148 276" fill="none" stroke="#ffa521" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

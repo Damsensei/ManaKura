@@ -115,7 +115,9 @@ class Catalog:
         self.reading.update((r["edition_id"], r["upto"]) for r in q(
             "SELECT v.edition_id, MAX(v.number) AS upto FROM reads r JOIN volumes v ON v.id=r.volume_id "
             "WHERE v.number IS NOT NULL GROUP BY v.edition_id"))
-        self.reads = {r["volume_id"]: r["read_at"] for r in q("SELECT volume_id, read_at FROM reads")}
+        self.reads, self.reads_noted = {}, {}
+        for r in q("SELECT volume_id, read_at, created_at FROM reads"):
+            self.reads[r["volume_id"]], self.reads_noted[r["volume_id"]] = r["read_at"], (r["created_at"] or "")[:10] or None
         self.dismissed = {(r["kind"], r["ref_id"]) for r in q("SELECT * FROM dismissed")}
         self.todo_refs = {(r["kind"], r["ref_id"]) for r in q("SELECT kind, ref_id FROM todos WHERE ref_id IS NOT NULL")}
         self.volumes_by_edition = defaultdict(list)
@@ -574,6 +576,7 @@ class Catalog:
             # Lecture indépendante de la possession (tome emprunté, lu en bibliothèque…).
             "read": volume["id"] in self.reads,
             "read_at": self.reads.get(volume["id"]),
+            "read_on": self.reads_noted.get(volume["id"]),  # jour du geste, pas de la lecture
         }
 
     def collection(self):

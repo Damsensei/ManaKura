@@ -295,7 +295,7 @@ export function render(root, params, ctx) {
       }) }) : null,
     ].filter(Boolean));
   }
-  /** Où en est la compétence de cette édition ; rien tant qu'aucun tome possédé n'est lu. */
+  /** Où en est l'invocation de cette édition ; rien tant qu'aucun tome possédé n'est lu. */
   function skillTag(e) {
     const known = skill(e, store.volumesOf(e.id), store.data()?.today);
     if (!known) return null;

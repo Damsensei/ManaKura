@@ -4,14 +4,15 @@
 
 ## État
 
-- Version du code : **0.21.0**, bêta. APK `versionCode` 2100, schéma **v22**. Branche `main`.
+- Version du code : **0.21.1**, bêta. APK `versionCode` 2101, schéma **v22**. Branche `main`.
 - 0.17.0 : nouvelle charte, un seul nom (application Android, projet Docker, base, fichiers, variables), documents de travail périmés supprimés.
 - 0.17.1 : logo complet avec la maison, version sombre du logo (`tools/logo_sombre.py`), Paramètres ouverts par la roue seule sur ordinateur.
 - 0.18.0 : Profil et comptes, suppression d'un compte ou d'un profil, prix payé jamais estimé, lecture sans réseau, correctifs de l'audit, maison dans l'onglet.
 - 0.18.1 : mêmes fonctions sur téléphone et ordinateur (menu de profil, thème, aide de la recherche, Mon parcours).
 - 0.19.0 : changement de collection en un geste, « Toutes les collections » modifiable, « À vérifier », classes, enregistrement d'abord sur l'appareil ([guide](COLLECTIONS.md), [contrats](CONTRATS.md)).
 - 0.20.0 : Admin, Utilisateur, Viewer, vitrine et lien public sans dépenses, invitation Android, Profil à gauche, maison sur téléphone ([guide](COLLECTIONS.md), [sécurité](SECURITY.md)).
-- 0.21.0 : page Personnage (niveau, mana = dépense réelle, caractéristiques, quêtes, parcours), nom du personnage, Profil présenté comme les Paramètres, thème en un clic ([contrat](CONTRATS.md#personnage-appcharacterspy)).
+- 0.21.1 : fiche sans argent, mana en réserve et potions, invocations à la place des compétences ([dossier du personnage](personnage/README.md)).
+- 0.21.0 : page Personnage (niveau, mana, caractéristiques, quêtes, parcours), nom du personnage, Profil présenté comme les Paramètres, thème en un clic ([contrat](CONTRATS.md#personnage-appcharacterspy)).
 - Passage depuis une version antérieure : [serveur](installation.md#passer-à-la-0170), [téléphone](MOBILE.md#passer-à-la-0170).
 
 ## Preuves de la 0.17.0 (30 décembre 2026)
@@ -52,9 +53,14 @@
 - Échange avec le code de la 0.20.0 : il garde, transmet et sauvegarde le nom du personnage sans l'afficher.
 - Émulateur Android 15 (version x86_64, clé de débogage) : mise à jour depuis la 0.20.0 sans perte, nom donné au personnage, ancienne adresse du parcours, thème en un geste.
 
+## Preuves de la 0.21.1 (1er janvier 2027)
+
+- Tests serveur, aussi avec les versions de l'application Android, et parcours navigateur au complet ; captures regardées à 390 et 1440 px, clair et sombre.
+- Aucun montant ni mot d'argent dans la fiche ni dans la réponse du serveur : vérifié par les tests.
+
 ## Prochaine action
 
-Portraits définitifs des personnages (cadre prêt, `character.image`). Essai de la 0.21.0 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
+Matrices, compétences et portraits définitifs ([demande à ChatGPT](personnage/PROMPT-CHATGPT.md)), à brancher une fois livrés. Essai de la 0.21.1 sur un vrai téléphone, invitation comprise, puis retrait des anciens volumes du serveur quand l'utilisateur le décide.
 
 ## Non vérifié
 

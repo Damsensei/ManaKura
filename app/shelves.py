@@ -52,7 +52,7 @@ def _build(connection):
         if view["publisher"] not in item["publishers"]:
             item["publishers"].append(view["publisher"])
         item["cover"] = item["cover"] or view["cover"]
-    kept = ("id", "edition_id", "number", "title", "state", "read", "read_at", "acquired_at", "loaned_to", "order_status",
+    kept = ("id", "edition_id", "number", "title", "state", "read", "read_at", "read_on", "acquired_at", "loaned_to", "order_status",
             "copies", "price_new", "paid", "isbn")
     return {
         "series": series,
